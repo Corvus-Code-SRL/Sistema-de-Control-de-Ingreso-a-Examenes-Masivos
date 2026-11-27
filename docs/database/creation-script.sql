@@ -2244,7 +2244,6 @@ CREATE UNIQUE INDEX unq_permiso_rol_vigente
     ON public.permiso_rol (id_permiso, id_rol)
     WHERE fecha_fin IS NULL;
 
-<<<<<<< HEAD
 -- Versión 24: auxiliares temporales de un examen (HU-067)
 --             (2026_11_28_000000_create_auxiliar_temporal)
 --   * Rol «Auxiliar temporal».
@@ -2426,7 +2425,6 @@ CREATE TABLE public.identidad_estudiante (
 );
 
 CREATE INDEX idx_identidad_estudiante_hmac ON public.identidad_estudiante (id_gestion_periodo, ci_hmac);
-=======
 -- Versión 24: registro de sesiones
 --             (2026_11_26_000002_rebuild_sesion_registry)
 --   * Una fila de sesion por cada inicio de sesión correcto (un token de Sanctum), con la IP y el
@@ -2477,4 +2475,3 @@ ALTER TABLE public.log
 CREATE INDEX idx_log_sesion
     ON public.log (id_sesion)
     WHERE id_sesion IS NOT NULL;
->>>>>>> 54846945 (feat(db): rehace la tabla sesion)
