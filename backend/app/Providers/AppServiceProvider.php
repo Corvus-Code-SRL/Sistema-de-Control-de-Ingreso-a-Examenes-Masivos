@@ -8,6 +8,7 @@ use App\Services\Academic\Importers\XlsxStudentRosterReader;
 use App\Services\Security\Contracts\SisGateway;
 use App\Services\Security\FakeSisGateway;
 use App\Support\Database\SciemPostgresConnector;
+use App\Support\Identity\CiKeyring;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Sanctum\Sanctum;
 
@@ -36,6 +37,15 @@ class AppServiceProvider extends ServiceProvider
                     return (int) config('sciem.nomina_max_filas');
                 });
         }
+
+        // Las claves del CI llegan por aquí: ninguna clase de Support/Identity lee la configuración.
+        $this->app->bind(CiKeyring::class, function () {
+            return new CiKeyring(
+                (string) config('sciem.identidad.ci_hmac_clave'),
+                (string) config('sciem.identidad.ci_cifrado_clave'),
+                (string) config('app.key')
+            );
+        });
     }
 
     public function boot()

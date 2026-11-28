@@ -420,9 +420,26 @@ return [
             'fragmentos' => [
                 'contrasenia', 'contrasena', 'password', 'passwd', 'token', 'secret', 'apikey', 'remember',
             ],
-            'exactos' => ['evidencia_url', 'evidencia_public_id'],
+            'exactos' => ['evidencia_url', 'evidencia_public_id', 'ci_cifrado', 'ci_hmac'],
             'excepciones' => ['debe_cambiar_contrasenia', 'contrasenia_cambiada'],
         ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | CI cifrado (RNF de CI cifrado, usado por HU-069 y el control de ingreso)
+    |--------------------------------------------------------------------------
+    |
+    | El CI nunca se guarda en claro: se guarda cifrado (reversible, para mostrarlo después de una
+    | comparación que coincide) y con una huella HMAC (para la igualdad exacta). Cada operación tiene su
+    | clave, de 32 bytes, distinta de la otra y de APP_KEY, solo en el .env del servidor. Se generan con
+    | php artisan sciem:claves-ci. Cambiarlas invalida los CI guardados (docs/security/ci-cifrado.md).
+    |
+    */
+
+    'identidad' => [
+        'ci_hmac_clave' => (string) env('SCIEM_CI_HMAC_CLAVE', ''),
+        'ci_cifrado_clave' => (string) env('SCIEM_CI_CIFRADO_CLAVE', ''),
     ],
 
     /*
