@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
+import { ExceptionalMark } from '@/components/common/ExceptionalMark';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api-client';
 import { normalizeSearch } from '@/lib/text';
@@ -213,7 +214,10 @@ export function ExamInProgressPage({ extensions }: ExamInProgressPageProps) {
         className="border-b last:border-0"
       >
         <td className="px-3 py-3">{student.cod_sis}</td>
-        <td className="px-3 py-3">{student.nombre_completo}</td>
+        <td className="px-3 py-3">
+          {student.nombre_completo}
+          {student.es_excepcional && <ExceptionalMark reason={student.motivo_excepcional} />}
+        </td>
         <td className="px-3 py-3">{student.ambiente ?? '—'}</td>
         <td className="px-3 py-3">{student.hora_ingreso ?? '—'}</td>
         <td className="px-3 py-3">{entryLabel(student)}</td>
@@ -395,7 +399,7 @@ export function ExamInProgressPage({ extensions }: ExamInProgressPageProps) {
 
               <input
                 aria-label="Buscar estudiante"
-                className="h-9 w-full rounded-lg border bg-background px-3 text-sm sm:w-56"
+                className="h-9 w-full rounded-lg border border-input bg-field px-3 text-sm sm:w-56"
                 placeholder="Nombre, SIS o CI"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
@@ -419,8 +423,8 @@ export function ExamInProgressPage({ extensions }: ExamInProgressPageProps) {
                     className={[
                       'shrink-0 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
                       selected
-                        ? 'border-brand-deep bg-brand-deep text-white'
-                        : 'bg-background text-foreground hover:bg-sunken',
+                        ? 'border-brand-strong bg-brand-strong text-on-solid'
+                        : 'bg-background text-foreground hover:bg-muted',
                     ].join(' ')}
                   >
                     {option.label}

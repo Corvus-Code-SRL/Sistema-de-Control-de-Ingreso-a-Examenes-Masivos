@@ -24,6 +24,7 @@ import {
   ScrollText,
   Square,
   ShieldAlert,
+  Shuffle,
   SquarePen,
   Unlink,
   UserCheck,
@@ -39,7 +40,7 @@ import type { Capability } from '@/features/auth'
 export const DISABLED_REASON = 'Disponible próximamente'
 
 /** Contadores que el menú puede mostrar junto a una entrada; el valor lo aporta quien dibuja. */
-export type NavBadge = 'pendingIncidents' | 'pendingInvitations'
+export type NavBadge = 'pendingIncidents' | 'pendingInvitations' | 'pendingRectifications'
 
 export interface NavItem {
   /** Estable: lo usan el estado activo, las pruebas y los contadores; nunca el texto visible. */
@@ -300,8 +301,15 @@ export const NAVIGATION: readonly NavSection[] = [
         id: 'teacher-upload-eligible',
         label: 'Cargar lista de habilitados',
         icon: UserCheck,
-        capability: 'examenes.gestionar',
+        capability: 'examenes.cargar-habilitados',
         to: '/examenes/habilitados'
+      },
+      {
+        id: 'teacher-distribute-eligible',
+        label: 'Distribuir habilitados',
+        icon: Shuffle,
+        capability: 'examenes.distribuir-habilitados',
+        to: '/examenes/distribucion'
       }
     ]
   },
@@ -318,6 +326,13 @@ export const NAVIGATION: readonly NavSection[] = [
         capability: 'ingreso.operar',
         to: '/control-ingreso',
         matches: ['/examenes/:examId/control-ingreso']
+      },
+      {
+        id: 'teacher-exam-timer',
+        label: 'Controlar tiempo del examen',
+        icon: Clock,
+        capability: 'examenes.controlar-tiempo',
+        to: '/examenes/controlar-tiempo'
       },
       {
         id: 'teacher-exam-in-progress',
@@ -350,6 +365,13 @@ export const NAVIGATION: readonly NavSection[] = [
         to: '/situacion-excepcional'
       },
       {
+        id: 'teacher-exceptional-student',
+        label: 'Registrar estudiante excepcional',
+        icon: UserPlus,
+        capability: 'casos-especiales.gestionar',
+        to: '/estudiante-excepcional'
+      },
+      {
         id: 'teacher-report-incident',
         label: 'Reportar incidencia',
         icon: FileWarning,
@@ -378,6 +400,14 @@ export const NAVIGATION: readonly NavSection[] = [
         icon: ShieldAlert,
         capability: 'riesgo.consultar',
         to: '/central-riesgo'
+      },
+      {
+        id: 'teacher-rectification-requests',
+        label: 'Solicitudes de rectificación',
+        icon: FilePenLine,
+        capability: 'riesgo.confirmar_rectificacion',
+        to: '/solicitudes-rectificacion',
+        badge: 'pendingRectifications'
       }
     ]
   },

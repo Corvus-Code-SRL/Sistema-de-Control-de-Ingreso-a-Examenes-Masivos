@@ -42,6 +42,7 @@ return [
     */
 
     'entry_control_cache_store' => env('ENTRY_CONTROL_CACHE_STORE', 'redis'),
+    'distribucion_suspendida_ttl_horas' => (int) env('SCIEM_DISTRIBUCION_SUSPENDIDA_TTL_HORAS', 24),
 
     /*
     |--------------------------------------------------------------------------
@@ -133,7 +134,9 @@ return [
     | auxiliares de grupo, no reporta auxiliares, no acepta casos especiales y, mientras no haya una
     | decisión de producto, no invita a otros docentes. La bitácora (audit_log) la consulta solo el
     | Administrador. Rectificar un registro de la Central de Riesgo (risk_rectify, HU-062) también es solo
-    | del Administrador: consultar la Central (risk_center) no lo concede.
+    | del Administrador: consultar la Central (risk_center) no lo concede. Confirmar o rechazar una solicitud
+    | de rectificación (risk_rectify_confirm) es del docente que aprobó el reporte: como el Invitado también
+    | aprueba reportes, lo ejerce igual que el Docente, aunque no consulte la Central.
     |
     */
 
@@ -148,6 +151,83 @@ return [
         'invite_teachers'  => [Role::DOCENTE],
         'audit_log'        => [Role::ADMINISTRADOR],
         'risk_rectify'     => [Role::ADMINISTRADOR],
+        'risk_rectify_confirm' => [Role::DOCENTE, Role::INVITADO],
+        'exam_timer'       => [Role::DOCENTE, Role::INVITADO],
+        'eligible_list'    => [Role::DOCENTE, Role::INVITADO],
+        'room_distribution' => [Role::DOCENTE, Role::INVITADO],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Pantallas (ui) que habilita cada permiso (RNF-01)
+    |--------------------------------------------------------------------------
+    |
+    | Registro histórico, no deciden el acceso: RolePermissionSeeder lleva estos mapas a las tablas
+    | permiso, permiso_rol, ui y ui_permiso, y /yo los devuelve en `navegacion`.
+    |
+    | - capacidades: las pantallas de cada función de `access` (un permiso por función).
+    | - permisos_propios: lo que un rol puede por sí mismo, fuera de `access` (el Administrador gestiona
+    |   cuentas; el Auxiliar opera el ingreso). Cada clave es un permiso con su rol y sus pantallas.
+    |
+    | DEBEN mantenerse iguales que CAPABILITIES_BY_FEATURE y ROLE_OWN_CAPABILITIES de
+    | frontend/src/features/auth/capabilities.ts: capabilities.access.test.ts falla si difieren.
+    |
+    */
+
+    'capacidades' => [
+        'teaching' => [
+            'grupos.gestionar',
+            'examenes.gestionar',
+            'ingreso.operar',
+            'incidencias.registrar',
+            'situaciones.registrar',
+        ],
+        'exam_assistants' => ['auxiliares.examen'],
+        'incidents' => ['incidencias.revisar'],
+        'risk_center' => ['riesgo.consultar'],
+        'group_assistants' => ['auxiliares.gestionar'],
+        'report_assistant' => ['auxiliares.reportar'],
+        'special_cases' => ['casos-especiales.gestionar'],
+        'invite_teachers' => ['docentes.invitar'],
+        'audit_log' => ['bitacora.consultar'],
+        'risk_rectify' => ['riesgo.rectificar'],
+        'risk_rectify_confirm' => ['riesgo.confirmar_rectificacion'],
+        'exam_timer' => ['examenes.controlar-tiempo'],
+        'eligible_list' => ['examenes.cargar-habilitados'],
+        'room_distribution' => ['examenes.distribuir-habilitados'],
+    ],
+
+    'permisos_propios' => [
+        'own_auxiliar' => [
+            'rol' => Role::AUXILIAR,
+            'capacidades' => [
+                'ingreso.operar',
+                'incidencias.registrar',
+                'situaciones.registrar',
+                'asignaciones.consultar',
+            ],
+        ],
+        'own_administrador' => [
+            'rol' => Role::ADMINISTRADOR,
+            'capacidades' => ['administracion.gestionar'],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Rectificación de la Central de Riesgo (HU-062)
+    |--------------------------------------------------------------------------
+    |
+    | - dias_vencimiento: días que tiene el docente para responder una solicitud de rectificación. Se
+    |   cuentan desde que se envía; pasado ese plazo la solicitud queda VENCIDA y el registro sigue en la Central.
+    | - dias_docente_inactivo: días que deben pasar desde que el docente aprobador dejó de estar activo para que
+    |   el Administrador rectifique sus registros sin su confirmación (180 días, aproximadamente un semestre).
+    |
+    */
+
+    'rectificacion' => [
+        'dias_vencimiento' => (int) env('SCIEM_RECTIFICACION_DIAS_VENCIMIENTO', 7),
+        'dias_docente_inactivo' => (int) env('SCIEM_RECTIFICACION_DIAS_DOCENTE_INACTIVO', 180),
     ],
 
     /*
@@ -212,6 +292,10 @@ return [
             'usuario_rol' => [
                 'modulo' => 'roles', 'etiqueta' => 'Rol de cuenta', 'claves' => ['id_usuario'], 'persona' => true,
             ],
+            'permiso' => ['modulo' => 'roles', 'etiqueta' => 'Permiso', 'claves' => ['nombre_permiso']],
+            'permiso_rol' => ['modulo' => 'roles', 'etiqueta' => 'Permiso de rol', 'claves' => ['permiso', 'rol']],
+            'ui' => ['modulo' => 'roles', 'etiqueta' => 'Pantalla', 'claves' => ['nombre_ui']],
+            'ui_permiso' => ['modulo' => 'roles', 'etiqueta' => 'Pantalla de permiso', 'claves' => ['ui', 'permiso']],
             'grupo' => ['modulo' => 'grupos', 'etiqueta' => 'Grupo', 'claves' => ['id_grupo']],
             'grupo_estudiante' => ['modulo' => 'grupos', 'etiqueta' => 'Nómina de grupo', 'claves' => ['id_grupo']],
             'materia_carrera' => [
@@ -252,6 +336,10 @@ return [
             'invitacion_examen' => [
                 'modulo' => 'examenes', 'etiqueta' => 'Invitación a examen', 'claves' => ['id_invitacion'],
             ],
+            'solicitud_rectificacion' => [
+                'modulo' => 'central_riesgo', 'etiqueta' => 'Solicitud de rectificación',
+                'claves' => ['id_solicitud_rect'],
+            ],
         ],
 
         'etiquetas_accion' => [
@@ -275,16 +363,28 @@ return [
             'RECHAZAR_INGRESO_RETRASO' => 'Rechazar ingreso con retraso',
             'REGISTRAR_INGRESO_RETRASO' => 'Registrar ingreso con retraso',
             'EXPULSAR_ESTUDIANTE' => 'Retirar estudiante',
+            'REGISTRAR_ESTUDIANTE_EXCEPCIONAL' => 'Registrar estudiante excepcional',
             'CAMBIAR_AMBIENTE' => 'Cambiar ambiente',
             'OBSERVAR_IDENTIDAD' => 'Observar identidad',
             'RECTIFICAR_REGISTRO' => 'Rectificar registro',
+            'SOLICITAR_RECTIFICACION' => 'Solicitar rectificación',
+            'ACEPTAR_RECTIFICACION' => 'Aceptar rectificación',
+            'RECHAZAR_RECTIFICACION' => 'Rechazar rectificación',
+            'RECTIFICAR_SIN_CONFIRMACION' => 'Rectificar sin confirmación',
             'GUARDAR_HABILITADOS' => 'Guardar habilitados',
             'INVITAR_COLABORADOR' => 'Invitar colaborador',
             'ACEPTAR_INVITACION' => 'Aceptar invitación',
             'RECHAZAR_INVITACION' => 'Rechazar invitación',
+            'INICIAR_CRONOMETRO' => 'Iniciar cronómetro',
+            'AJUSTAR_CRONOMETRO' => 'Ajustar cronómetro',
+            'GUARDAR_DISTRIBUCION' => 'Guardar distribución',
+            'DEJAR_USAR_DISTRIBUCION' => 'Dejar de usar distribución',
+            'INGRESO_CON_AVISO_AMBIENTE' => 'Ingreso con aviso de ambiente',
         ],
 
         'etiquetas_campo' => [
+            'cronometro_iniciado_en' => 'Inicio del cronómetro',
+            'cronometro_vence_en' => 'Vencimiento del cronómetro',
             'num_grupo' => 'Número de grupo',
             'id_gestion_periodo' => 'Gestión y período',
             'estado' => 'Estado',
@@ -302,6 +402,16 @@ return [
             'rectificado_en' => 'Fecha de rectificación',
             'id_usuario_rectificador' => 'Administrador que rectificó',
             'motivo_rectificacion' => 'Motivo de la rectificación',
+            'id_usuario_confirmador' => 'Docente que confirmó',
+            'id_usuario_docente' => 'Docente aprobador',
+            'id_usuario_docente_inactivo' => 'Docente inactivo',
+            'inactivo_desde' => 'Docente inactivo desde',
+            'fuente_inactividad' => 'Origen de la fecha de inactividad',
+            'motivo_solicitud' => 'Motivo de la solicitud',
+            'motivo_rechazo' => 'Motivo del rechazo',
+            'fecha_solicitud' => 'Fecha de la solicitud',
+            'vence_en' => 'Vencimiento de la solicitud',
+            'fecha_respuesta' => 'Fecha de respuesta',
             'permite_agregar_grupos' => 'Puede agregar sus grupos',
             'fecha_sin_efecto' => 'Fecha en que quedó sin efecto',
         ],

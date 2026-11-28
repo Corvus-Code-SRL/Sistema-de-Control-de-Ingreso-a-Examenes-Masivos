@@ -29,6 +29,9 @@ import {
   ExamDetailPage,
   ExamInProgressPage,
   FinishExamsPage,
+  ExamTimerPage,
+  ExamTimerCard,
+  ExamTimersProvider,
   ExamsPage,
   FinalReportPage,
   InProgressExamsPage,
@@ -36,6 +39,7 @@ import {
   ExamReportsPage,
   ExamHistorySummaryPage,
   ExamEligibleListPage,
+  RoomDistributionPage,
 } from '@/features/exams'
 
 import {
@@ -48,7 +52,12 @@ import {
 } from '@/features/groups'
 import { ClassroomsPage } from '@/features/classrooms'
 import { COLLABORATOR_INVITATIONS_PATH, CollaboratorInvitationsPage } from '@/features/collaborators'
-import { RectifyRiskRecordPage, RiskCenterPage } from '@/features/risk-center/academic'
+import {
+  RectificationRequestsPage,
+  RectifyRiskRecordPage,
+  RiskCenterPage,
+} from '@/features/risk-center/academic'
+import { ExceptionalStudentPage } from '@/features/exceptional-students'
 import { RosterUploadPage } from '@/features/students'
 import {
   AdminSubjectAssignmentsPage,
@@ -71,6 +80,20 @@ function guarded(capability: Capability, element: ReactElement) {
   return <ProtectedRoute capability={capability}>{element}</ProtectedRoute>
 }
 
+function TeacherLayout() {
+  const { estado, usuario } = useAuth()
+  const { capabilities } = useCurrentUser()
+  const { pathname } = useLocation()
+
+  if (estado !== 'autenticado' || !usuario || !capabilities.includes('examenes.controlar-tiempo')) return <AppLayout />
+
+  return (
+    <ExamTimersProvider key={usuario.id_usuario}>
+      <AppLayout outsideOutlet={pathname === '/examenes/controlar-tiempo' ? null : <ExamTimerCard />} />
+    </ExamTimersProvider>
+  )
+}
+
 /**
  * Rutas de la gestión académica del docente.
  *
@@ -80,7 +103,7 @@ function guarded(capability: Capability, element: ReactElement) {
 function DocenteRoutes() {
   return (
     <Routes>
-      <Route element={<AppLayout />}>
+      <Route element={<TeacherLayout />}>
         <Route path="/" element={<Navigate to="/materias" replace />} />
         <Route path="/materias" element={guarded('grupos.gestionar', <SubjectsPage />)} />
         <Route
@@ -113,6 +136,10 @@ function DocenteRoutes() {
         <Route
           path="/cargar-nomina"
           element={guarded('grupos.gestionar', <RosterUploadPage />)}
+        />
+        <Route
+          path="/estudiante-excepcional"
+          element={guarded('casos-especiales.gestionar', <ExceptionalStudentPage />)}
         />
         <Route path="/grupos/:idGrupo/nomina" element={<RosterUploadRedirect />} />
 
@@ -163,7 +190,12 @@ function DocenteRoutes() {
 
         <Route
           path="/examenes/habilitados"
-          element={guarded('examenes.gestionar', <ExamEligibleListPage />)}
+          element={guarded('examenes.cargar-habilitados', <ExamEligibleListPage />)}
+        />
+
+        <Route
+          path="/examenes/distribucion"
+          element={guarded('examenes.distribuir-habilitados', <RoomDistributionPage />)}
         />
 
         <Route path="/situacion-excepcional" element={guarded('situaciones.registrar', <ExamSituationsPage />)} />
@@ -173,6 +205,11 @@ function DocenteRoutes() {
         <Route
           path="/examenes/:examId/control-ingreso"
           element={guarded('ingreso.operar', <EntryControlPage />)}
+        />
+
+        <Route
+          path="/examenes/controlar-tiempo"
+          element={guarded('examenes.controlar-tiempo', <ExamTimerPage />)}
         />
 
         <Route
@@ -194,8 +231,12 @@ function DocenteRoutes() {
         <Route path="/historial" element={guarded('examenes.gestionar', <ExamHistoryPage />)} />
         <Route path="/historial/:id" element={guarded('examenes.gestionar', <ExamHistorySummaryPage />)} />
         <Route path="/incidencias" element={guarded('incidencias.revisar', <IncidentsPage />)} />
+        <Route
+          path="/solicitudes-rectificacion"
+          element={guarded('riesgo.confirmar_rectificacion', <RectificationRequestsPage />)}
+        />
         <Route path={INVITATIONS_PATH} element={guarded('examenes.gestionar', <InvitationsPage />)} />
-        
+
         <Route
           path="/central-riesgo/:id?"
           element={guarded('riesgo.consultar', <RiskCenterPage />)}

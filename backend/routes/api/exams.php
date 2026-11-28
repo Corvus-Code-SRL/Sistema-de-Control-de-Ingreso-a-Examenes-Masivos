@@ -4,6 +4,7 @@ use App\Http\Controllers\Exams\ExamInProgressController;
 use App\Http\Controllers\Exams\AssistantClassroomController;
 use App\Http\Controllers\Exams\CollaboratorInvitationController;
 use App\Http\Controllers\Exams\ExamController;
+use App\Http\Controllers\Exams\ExamTimerController;
 use App\Http\Controllers\Exams\ExamHistoryController;
 use App\Http\Controllers\Exams\ExamGroupController;
 use App\Http\Controllers\Exams\GroupExamController;
@@ -12,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Exams\ClassroomController;
 use App\Http\Controllers\Exams\FinalReportController;
 use App\Http\Controllers\Exams\ExamEligibleListController;
+use App\Http\Controllers\Exams\RoomDistributionController;
 
 // ...
 
@@ -36,16 +38,34 @@ Route::prefix('examenes')->name('examenes.')->group(function () {
     Route::get('/formulario', [ExamController::class, 'formOptions'])
          ->name('formulario');
 
-    // HU-028 — selector de exámenes para "Habilitar estudiantes".
+    // HU-028 — selector de exámenes para "Cargar lista de habilitados".
     // Debe ir antes de GET /{exam} para no chocar con el binding.
     Route::get('/habilitados', [ExamEligibleListController::class, 'exams'])
         ->name('habilitados.selector');
+
+    Route::get('/distribucion', [RoomDistributionController::class, 'exams'])
+        ->name('distribucion.selector');
+
+    Route::prefix('{exam}/distribucion')->where(['exam' => '[0-9]{1,9}'])->name('distribucion.')
+        ->group(function (): void {
+            Route::get('/', [RoomDistributionController::class, 'show'])->name('show');
+            Route::post('/propuesta', [RoomDistributionController::class, 'proposal'])->name('propuesta');
+            Route::put('/', [RoomDistributionController::class, 'save'])->name('save');
+            Route::post('/dejar-de-usar', [RoomDistributionController::class, 'stop'])->name('dejar-de-usar');
+        });
 
     Route::get('/', [ExamController::class, 'index'])
          ->name('index');
 
     Route::post('/', [ExamController::class, 'store'])
         ->name('store');
+
+    Route::get('/cronometros', [ExamTimerController::class, 'index'])
+        ->withoutMiddleware('throttle:api')->middleware('throttle:polling')->name('cronometros');
+    Route::get('/{exam}/cronometro', [ExamTimerController::class, 'show'])
+        ->where('exam', '[0-9]{1,9}')->name('cronometro.show');
+    Route::match(['post', 'put'], '/{exam}/cronometro', [ExamTimerController::class, 'save'])
+        ->where('exam', '[0-9]{1,9}')->name('cronometro.save');
 
     Route::get('/{exam}', [ExamController::class, 'show'])
         ->where('exam', '[0-9]{1,9}')
@@ -73,10 +93,6 @@ Route::prefix('examenes')->name('examenes.')->group(function () {
         Route::get('/', [ExamEligibleListController::class, 'current'])
             ->where('exam', '[0-9]{1,9}')
             ->name('current');
-
-        Route::put('/', [ExamEligibleListController::class, 'save'])
-            ->where('exam', '[0-9]{1,9}')
-            ->name('save');
 
         Route::post('/preview', [ExamEligibleListController::class, 'preview'])
             ->where('exam', '[0-9]{1,9}')

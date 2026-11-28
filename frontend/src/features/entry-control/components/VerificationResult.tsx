@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { AlertTriangle, CheckCircle2, CircleX, DoorOpen, Flag, RotateCcw, ShieldAlert, UserRound } from 'lucide-react'
+import { ExceptionalMark } from '@/components/common/ExceptionalMark'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import type { EntryStudent, Verification, VerificationActions } from '../types/entry-control.types'
@@ -86,6 +87,7 @@ function StudentDetails({ result, presentedCi, subjectName }: { result: Verifica
       <StudentPhoto key={`${student.id_estudiante}:${student.foto_url ?? ''}`} student={student} />
       <div className="min-w-0 flex-1">
         <p className="break-words text-lg font-semibold">{student.nombre_completo}</p>
+        {result.es_excepcional && <ExceptionalMark reason={result.motivo_excepcional} />}
         {status && <p className="text-xs text-muted-foreground">{status}</p>}
         <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm [&>dd]:break-words">
           <dt className="text-muted-foreground">Código SIS</dt><dd className="sciem-tnum font-medium">{student.cod_sis}</dd>
@@ -124,7 +126,7 @@ export function VerificationResult({
   const isAssistant = result.veredicto === 'AUXILIAR_EXAMEN' && result.auxiliar != null
   const canReport = !allowed && result.estudiante != null && result.veredicto !== 'AULA_NO_ASIGNADA'
   const Icon = cautious ? ShieldAlert : allowed ? CheckCircle2 : isAssistant ? UserRound : CircleX
-  const tone = cautious ? 'border-warn-border bg-warn-soft/35' : allowed ? 'border-ok/30 bg-ok-soft/35' : isAssistant ? 'border-border bg-card' : 'border-danger/25 bg-danger-soft/35'
+  const tone = cautious ? 'border-warn-border bg-warn-tint' : allowed ? 'border-ok/30 bg-ok-tint' : isAssistant ? 'border-border bg-card' : 'border-danger/25 bg-danger-tint'
   return <section aria-live="polite" aria-labelledby="entry-verdict" className={`${actionsLayout === 'card' ? '@container ' : ''}space-y-4 rounded-xl border p-4 shadow-sm sm:p-6 ${tone}`}>
     <div className="flex gap-3">
       <Icon className={`mt-0.5 size-6 shrink-0 ${cautious ? 'text-warn-fg' : allowed ? 'text-ok' : isAssistant ? 'text-brand-deep' : 'text-danger'}`} aria-hidden="true" />
@@ -135,6 +137,7 @@ export function VerificationResult({
     <AssistantDetails result={result} />
     {result.reporte_pendiente && <p role="status" className="flex items-center gap-2 rounded-lg border border-warn-border bg-warn-soft p-3 text-sm font-medium text-warn-fg"><ShieldAlert className="size-4" />Este estudiante tiene un reporte pendiente en este examen.</p>}
     {result.ambiente_asignado && result.veredicto === 'AULA_INCORRECTA' && <p className="flex items-center gap-2 rounded-lg border border-warn-border bg-warn-soft p-3 text-sm font-medium text-warn-fg"><DoorOpen className="size-4" />Dirija al estudiante a {result.ambiente_asignado.nro_aula}.</p>}
+    {result.avisos_ambiente?.map((warning) => <p key={warning.tipo} role="status" className="flex items-center gap-2 rounded-lg border border-warn-border bg-warn-soft p-3 text-sm font-medium text-warn-fg"><DoorOpen className="size-4" />{warning.mensaje}</p>)}
     {result.ingreso_previo && <div className="rounded-lg border border-danger/25 bg-card p-4 text-sm"><p className="font-semibold text-danger-fg">Ingreso ya registrado</p><p className="mt-1">Hora: {result.ingreso_previo.hora_ingreso ?? '—'} · Ambiente: {result.ingreso_previo.nro_aula ?? '—'}</p><p className="text-muted-foreground">Controló: {result.ingreso_previo.controlador || '—'}</p></div>}
     {result.antecedentes.total > 0 && <div className="rounded-lg border border-warn-border bg-warn-soft p-4 text-sm">
       <p className="flex items-center gap-2 font-semibold text-warn-fg"><ShieldAlert className="size-4" />Este estudiante tiene {result.antecedentes.total === 1 ? 'un registro' : `${result.antecedentes.total} registros`} en la Central de Riesgo</p>

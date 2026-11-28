@@ -7,6 +7,7 @@ use App\Models\Exam;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\EntryControl\EntryControlSnapshotService;
+use App\Services\Exams\Distribution\RoomDistributionReader;
 use App\Services\Security\UserRoleService;
 use App\Services\Incidents\ExamInProgressSituationService;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -19,7 +20,8 @@ class ExamInProgressQueryService
         private ExamTimingService $timing,
         private UserRoleService $roles,
         private ExamInProgressSituationService $situations,
-        private ExamCollaboratorService $collaborators
+        private ExamCollaboratorService $collaborators,
+        private RoomDistributionReader $distribution
     ) {}
 
     public function show(Exam $exam, User $actor): array
@@ -108,6 +110,8 @@ class ExamInProgressQueryService
                 'nomina.apellido_paterno',
                 'nomina.apellido_materno',
                 'nomina.id_grupo',
+                'nomina.es_excepcional',
+                'nomina.motivo_excepcional',
                 'ee.estado_ingreso',
                 'ee.estado_habilitacion',
                 'ee.hora_ingreso',
@@ -117,12 +121,7 @@ class ExamInProgressQueryService
             ->orderBy('nomina.id_estudiante')
             ->get();
 
-        $assignedRooms = EntryControlSnapshotService::assignRooms(
-            $roster->pluck('id_estudiante')
-                ->map(fn ($id) => (int) $id)
-                ->all(),
-            $rooms
-        );
+        $assignedRooms = $this->distribution->assignedRooms($examId);
 
         $roomNames = collect($rooms)
             ->pluck('nro_aula', 'id_ambiente');
@@ -138,7 +137,8 @@ class ExamInProgressQueryService
                 ? ($assignedRooms[$studentId]['id_ambiente'] ?? null)
                 : (int) $student->id_ambiente;
 
-            if (!$isTeacher && $roomId !== $assignedRoomId) {
+            // Sin ambiente planificado puede ingresar por cualquiera: el auxiliar también lo ve como pendiente.
+            if (!$isTeacher && $roomId !== null && $roomId !== $assignedRoomId) {
                 continue;
             }
 
@@ -146,6 +146,8 @@ class ExamInProgressQueryService
                 'id_estudiante' => $studentId,
                 // Grupo por el que figura en la nómina; la vista lo usa si la lista va separada por grupo.
                 'id_grupo' => $student->id_grupo === null ? null : (int) $student->id_grupo,
+                'es_excepcional' => (bool) $student->es_excepcional,
+                'motivo_excepcional' => $student->motivo_excepcional,
                 'cod_sis' => $student->cod_sis,
                 'ci' => $student->ci,
                 'nombre_completo' => trim(implode(' ', array_filter([

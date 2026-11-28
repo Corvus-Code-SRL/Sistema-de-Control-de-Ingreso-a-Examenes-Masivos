@@ -33,12 +33,13 @@ describe('NAVIGATION', () => {
     expect(labels).not.toContain('Inicio')
   })
 
-  it('las insignias son los contadores de invitaciones e incidencias pendientes', () => {
+  it('las insignias son los contadores de invitaciones, incidencias y solicitudes de rectificación pendientes', () => {
     const withBadge = NAVIGATION.flatMap((section) => section.items).filter((item) => item.badge)
 
     expect(withBadge.map((item) => [item.label, item.badge])).toEqual([
       ['Invitaciones recibidas', 'pendingInvitations'],
-      ['Revisar reportes de incidencias', 'pendingIncidents']
+      ['Revisar reportes de incidencias', 'pendingIncidents'],
+      ['Solicitudes de rectificación', 'pendingRectifications']
     ])
   })
 })
@@ -103,17 +104,20 @@ describe('menú por capacidades', () => {
           ['Habilitar auxiliar para el examen', undefined],
           ['Invitar docentes colaboradores', '/colaboradores/invitar'],
           ['Invitaciones recibidas', '/invitaciones'],
-          ['Cargar lista de habilitados', '/examenes/habilitados']
+          ['Cargar lista de habilitados', '/examenes/habilitados'],
+          ['Distribuir habilitados', '/examenes/distribucion']
         ]
       },
       {
         label: 'Control de ingreso y examen en curso',
         items: [
           ['Control de ingreso', '/control-ingreso'],
+          ['Controlar tiempo del examen', '/examenes/controlar-tiempo'],
           ['En curso', '/examenes/en-curso'],
           ['Terminar examen', '/examenes/terminar'],
           ['Registrar estudiante con retraso', '/retrasos'],
           ['Registrar situación excepcional', '/situacion-excepcional'],
+          ['Registrar estudiante excepcional', '/estudiante-excepcional'],
           ['Reportar incidencia', '/reportar-incidencia']
         ]
       },
@@ -121,7 +125,8 @@ describe('menú por capacidades', () => {
         label: 'Central de riesgo',
         items: [
           ['Revisar reportes de incidencias', '/incidencias'],
-          ['Central de riesgo', '/central-riesgo']
+          ['Central de riesgo', '/central-riesgo'],
+          ['Solicitudes de rectificación', '/solicitudes-rectificacion']
         ]
       },
       {
@@ -175,6 +180,7 @@ describe('menú por capacidades', () => {
         'Registrar examen',
         'Habilitar auxiliar para el examen',
         'Control de ingreso',
+        'Controlar tiempo del examen',
         'En curso',
         'Terminar examen',
         'Registrar situación excepcional',
@@ -185,10 +191,26 @@ describe('menú por capacidades', () => {
     )
   })
 
-  it('invitado: la única entrada de su sección de riesgo es la revisión de incidencias', () => {
+  it('invitado: su sección de riesgo tiene la revisión de incidencias y las solicitudes de rectificación', () => {
     const risk = menuOf('Invitado').find((section) => section.label === 'Central de riesgo')
 
-    expect(risk?.items).toEqual([['Revisar reportes de incidencias', '/incidencias']])
+    expect(risk?.items).toEqual([
+      ['Revisar reportes de incidencias', '/incidencias'],
+      ['Solicitudes de rectificación', '/solicitudes-rectificacion']
+    ])
+  })
+
+  it('«Solicitudes de rectificación» exige riesgo.confirmar_rectificacion', () => {
+    const entry = (capabilities: Parameters<typeof visibleSections>[0]) =>
+      visibleSections(capabilities)
+        .flatMap((section) => section.items)
+        .some((item) => item.label === 'Solicitudes de rectificación')
+
+    expect(entry(capabilitiesOf('Docente'))).toBe(true)
+    expect(entry(capabilitiesOf('Invitado'))).toBe(true)
+    expect(entry(capabilitiesOf('Administrador'))).toBe(false)
+    expect(entry(capabilitiesOf('Auxiliar'))).toBe(false)
+    expect(entry(['examenes.gestionar'])).toBe(false)
   })
 
   it('una sección sin ninguna entrada permitida no se devuelve', () => {
@@ -246,10 +268,28 @@ describe('menú por capacidades', () => {
     expect(adminEntries).not.toContain('Registrar situación excepcional')
   })
 
-  it('«Registrar estudiante excepcional» ya no existe en ningún menú', () => {
-    const labels = NAVIGATION.flatMap((section) => section.items.map((item) => item.label))
+  it('«Registrar estudiante excepcional» es solo del Docente, con la capacidad de casos especiales', () => {
+    const entries = NAVIGATION.flatMap((section) => section.items).filter(
+      (item) => item.label === 'Registrar estudiante excepcional'
+    )
 
-    expect(labels).not.toContain('Registrar estudiante excepcional')
+    expect(entries.map((item) => [item.to, item.capability])).toEqual([
+      ['/estudiante-excepcional', 'casos-especiales.gestionar']
+    ])
+    const inEntryControl = menuOf('Docente').find(
+      (section) => section.label === 'Control de ingreso y examen en curso'
+    )
+
+    expect(inEntryControl?.items).toContainEqual([
+      'Registrar estudiante excepcional',
+      '/estudiante-excepcional'
+    ])
+
+    for (const role of ['Invitado', 'Auxiliar', 'Administrador'] as const) {
+      const labels = menuOf(role).flatMap((section) => section.items.map(([label]) => label))
+
+      expect(labels).not.toContain('Registrar estudiante excepcional')
+    }
   })
 
   it('la entrada de situaciones no depende de un examen: solo de la capacidad', () => {

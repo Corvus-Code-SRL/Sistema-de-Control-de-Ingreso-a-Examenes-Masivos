@@ -89,10 +89,88 @@ class ActionSeeder extends Seeder
                 'tipo_operacion' => 'UPDATE',
                 'descripcion' => 'Rechazo de una invitación a colaborar en un examen',
             ],
+            [
+                'operacion' => 'REGISTRAR_ESTUDIANTE_EXCEPCIONAL',
+                'tipo_operacion' => 'INSERT',
+                'descripcion' => 'Registro de un estudiante excepcional en un examen',
+            ],
         ];
 
         foreach ($responses as $response) {
             DB::table('accion')->updateOrInsert(['operacion' => $response['operacion']], $response);
+        }
+
+        // HU-038: también al final, después de los anteriores, para no mover los ids existentes.
+        $timer = [
+            [
+                'operacion' => 'INICIAR_CRONOMETRO',
+                'tipo_operacion' => 'UPDATE',
+                'descripcion' => 'Inicio del cronómetro de un examen',
+            ],
+            [
+                'operacion' => 'AJUSTAR_CRONOMETRO',
+                'tipo_operacion' => 'UPDATE',
+                'descripcion' => 'Ajuste del cronómetro de un examen',
+            ],
+        ];
+
+        foreach ($timer as $action) {
+            DB::table('accion')->updateOrInsert(['operacion' => $action['operacion']], $action);
+        }
+
+        // HU-062: confirmación del docente en la rectificación; al final para no mover los ids existentes.
+        $rectification = [
+            [
+                'operacion' => 'SOLICITAR_RECTIFICACION',
+                'tipo_operacion' => 'INSERT',
+                'descripcion' => 'Solicitud de rectificación de un registro de la Central de Riesgo',
+            ],
+            [
+                'operacion' => 'ACEPTAR_RECTIFICACION',
+                'tipo_operacion' => 'UPDATE',
+                'descripcion' => 'Aceptación de una solicitud de rectificación por el docente',
+            ],
+            [
+                'operacion' => 'RECHAZAR_RECTIFICACION',
+                'tipo_operacion' => 'UPDATE',
+                'descripcion' => 'Rechazo de una solicitud de rectificación por el docente',
+            ],
+            [
+                'operacion' => 'RECTIFICAR_SIN_CONFIRMACION',
+                'tipo_operacion' => 'UPDATE',
+                'descripcion' => 'Rectificación de un registro sin confirmación por docente inactivo',
+            ],
+        ];
+
+        foreach ($rectification as $action) {
+            DB::table('accion')->updateOrInsert(['operacion' => $action['operacion']], $action);
+        }
+
+        DB::table('accion')->updateOrInsert(
+            ['operacion' => 'GUARDAR_DISTRIBUCION'],
+            [
+                'operacion' => 'GUARDAR_DISTRIBUCION',
+                'tipo_operacion' => 'UPDATE',
+                'descripcion' => 'Guardado de la distribución de habilitados por ambiente',
+            ]
+        );
+
+        // HU-031: distribución opcional; al final para no mover los ids existentes.
+        $optionalDistribution = [
+            [
+                'operacion' => 'DEJAR_USAR_DISTRIBUCION',
+                'tipo_operacion' => 'UPDATE',
+                'descripcion' => 'El docente deja de usar la distribución de ambientes del examen',
+            ],
+            [
+                'operacion' => 'INGRESO_CON_AVISO_AMBIENTE',
+                'tipo_operacion' => 'UPDATE',
+                'descripcion' => 'Ingreso registrado pese a un aviso de ambiente distinto o lleno',
+            ],
+        ];
+
+        foreach ($optionalDistribution as $action) {
+            DB::table('accion')->updateOrInsert(['operacion' => $action['operacion']], $action);
         }
     }
 }

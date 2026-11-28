@@ -1914,3 +1914,332 @@ BEGIN
             CHECK (NOT lista_por_grupo OR permite_agregar_grupos);
     END IF;
 END $$;
+
+-- Versión 18: estudiante excepcional en la lista de UN examen (HU-023)
+--             (2026_11_17_000002_add_excepcional_to_examen_estudiante)
+--   * La acción de bitácora REGISTRAR_ESTUDIANTE_EXCEPCIONAL no va en el esquema: la siembra ActionSeeder, que
+--     debe correr después de migrar (y antes de publicar el código).
+--   * El excepcional es una fila de examen_estudiante con es_excepcional = true: id_grupo queda NULL y su grupo
+--     en id_grupo_excepcional, de modo que fk_examen_estudiante_grupo_estudiante se conserva sin cambios (una
+--     clave compuesta con un componente NULL no se verifica). No se escribe en grupo_estudiante.
+--   * chk_examen_estudiante_excepcional: o es una fila normal (id_grupo y sin datos de excepcional) o es un
+--     excepcional completo (grupo, carrera, docente y motivo). La unicidad por examen y estudiante la da
+--     pk_examen_estudiante.
+--   * id_grupo_efectivo: grupo con el que se cuenta al estudiante en el examen (columna generada).
+
+ALTER TABLE public.examen_estudiante
+    ALTER COLUMN id_grupo DROP NOT NULL,
+    ADD COLUMN es_excepcional boolean NOT NULL DEFAULT false,
+    ADD COLUMN motivo_excepcional varchar(255),
+    ADD COLUMN id_usuario_docente_excepcional uuid,
+    ADD COLUMN id_grupo_excepcional integer,
+    ADD COLUMN id_carrera_excepcional integer;
+
+ALTER TABLE public.examen_estudiante
+    ADD COLUMN id_grupo_efectivo integer
+        GENERATED ALWAYS AS (COALESCE(id_grupo, id_grupo_excepcional)) STORED;
+
+ALTER TABLE public.examen_estudiante
+    ADD CONSTRAINT fk_examen_estudiante_docente_excepcional
+        FOREIGN KEY (id_usuario_docente_excepcional) REFERENCES public.usuario(id_usuario),
+    ADD CONSTRAINT fk_examen_estudiante_grupo_examen_excepcional
+        FOREIGN KEY (id_grupo_excepcional, id_examen) REFERENCES public.grupo_examen(id_grupo, id_examen),
+    ADD CONSTRAINT fk_examen_estudiante_grupo_oferta_excepcional
+        FOREIGN KEY (id_grupo_excepcional, id_carrera_excepcional)
+        REFERENCES public.grupo_oferta(id_grupo, id_carrera),
+    ADD CONSTRAINT chk_examen_estudiante_excepcional
+    CHECK (
+        (
+            es_excepcional = false
+            AND id_grupo IS NOT NULL
+            AND id_grupo_excepcional IS NULL
+            AND id_carrera_excepcional IS NULL
+            AND id_usuario_docente_excepcional IS NULL
+            AND motivo_excepcional IS NULL
+        )
+        OR
+        (
+            es_excepcional = true
+            AND id_grupo IS NULL
+            AND id_grupo_excepcional IS NOT NULL
+            AND id_carrera_excepcional IS NOT NULL
+            AND id_usuario_docente_excepcional IS NOT NULL
+            AND motivo_excepcional IS NOT NULL
+            AND length(btrim(motivo_excepcional)) > 0
+        )
+    );
+
+CREATE INDEX idx_examen_estudiante_excepcional
+    ON public.examen_estudiante(id_examen) WHERE es_excepcional;
+CREATE INDEX idx_examen_estudiante_grupo_efectivo
+    ON public.examen_estudiante(id_grupo_efectivo);
+
+-- Versión 19: cronómetro del examen, independiente de su ciclo de vida (HU-038)
+--             (2026_11_17_120000_add_cronometro_to_examen)
+--   * Las acciones de bitácora INICIAR_CRONOMETRO y AJUSTAR_CRONOMETRO no van en el esquema: las siembra
+--     ActionSeeder, que debe correr después de migrar.
+--   * cronometro_iniciado_en y cronometro_vence_en son nulas hasta que el docente inicia el cronómetro; no
+--     cambian el estado del examen ni el control de ingreso.
+--   * examen_cronometro_fechas_check: o ambas son nulas o ambas existen y el vencimiento es posterior al inicio.
+
+ALTER TABLE public.examen
+    ADD COLUMN IF NOT EXISTS cronometro_iniciado_en timestamp with time zone,
+    ADD COLUMN IF NOT EXISTS cronometro_vence_en timestamp with time zone;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'examen_cronometro_fechas_check'
+          AND conrelid = 'public.examen'::regclass
+    ) THEN
+        ALTER TABLE public.examen
+            ADD CONSTRAINT examen_cronometro_fechas_check CHECK (
+                (cronometro_iniciado_en IS NULL AND cronometro_vence_en IS NULL)
+                OR (cronometro_iniciado_en IS NOT NULL AND cronometro_vence_en IS NOT NULL
+                    AND cronometro_vence_en > cronometro_iniciado_en)
+            );
+    END IF;
+END $$;
+
+-- Versión 20: autovacuum más frecuente en las tablas de alta escritura (RNF-14)
+--             (2026_11_19_000000_tune_autovacuum_on_high_write_tables)
+--   * examen_estudiante recibe un UPDATE por cada estudiante que ingresa; intento_ingreso y log solo crecen.
+--   * Por defecto PostgreSQL limpia una tabla con el 20 % de filas muertas y actualiza estadísticas al 10 %;
+--     aquí se baja a 5 % y 2 % para que vaya al ritmo de un día de examen.
+--   * Son parámetros de almacenamiento: no cambian columnas, datos ni consultas.
+
+ALTER TABLE public.examen_estudiante SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_analyze_scale_factor = 0.02);
+ALTER TABLE public.intento_ingreso   SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_analyze_scale_factor = 0.02);
+ALTER TABLE public.log               SET (autovacuum_vacuum_scale_factor = 0.05, autovacuum_analyze_scale_factor = 0.02);
+
+-- Versión 21: doble confirmación de la rectificación de la Central de Riesgo (HU-062)
+--             (2026_11_21_000000_create_solicitud_rectificacion)
+--   * Rectificar ya no retira el registro de inmediato: el Administrador envía una solicitud al docente que aprobó
+--     el reporte (reporte_estudiante.id_usuario_revisor) y el registro solo sale de la Central si la acepta.
+--   * solicitud_rectificacion guarda cada solicitud; las rechazadas, aceptadas y vencidas quedan como historial.
+--     Solo puede haber UNA pendiente por registro (índice único parcial). `vence_en` se fija al enviar. Una PENDIENTE
+--     pasada de `vence_en` se trata como VENCIDA al leer, aunque la tarea programada aún no la haya marcado.
+--   * docente_inactivo_deteccion guarda la primera vez que se detecta inactivo a un docente aprobador sin fecha de
+--     cierre de rol, para que los días de espera de la rectificación sin confirmación no se reinicien. Una fila por
+--     cuenta (`id_usuario`) o, si el reporte no tiene aprobador, por registro (`id_cr_estudiante`).
+--   * central_riesgo no cambia: un registro con solicitud pendiente, rechazada o vencida sigue activo. Toda lectura
+--     de la Central sigue ignorando solo los registros con rectificado_en.
+--   * Las acciones de bitácora SOLICITAR_RECTIFICACION, ACEPTAR_RECTIFICACION, RECHAZAR_RECTIFICACION y
+--     RECTIFICAR_SIN_CONFIRMACION no van en el esquema: las siembra ActionSeeder (y la migración, solo si faltan).
+
+CREATE TABLE IF NOT EXISTS public.solicitud_rectificacion (
+    id_solicitud_rect      bigint GENERATED BY DEFAULT AS IDENTITY NOT NULL,
+    id_cr_estudiante       integer NOT NULL,
+    id_usuario_solicitante uuid NOT NULL,
+    motivo_solicitud       text NOT NULL,
+    id_usuario_docente     uuid NOT NULL,
+    estado                 varchar(10) NOT NULL DEFAULT 'PENDIENTE',
+    fecha_solicitud        timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    vence_en               timestamp with time zone NOT NULL,
+    fecha_respuesta        timestamp with time zone,
+    motivo_rechazo         text,
+    evidencia_public_id    varchar(255),
+
+    CONSTRAINT pk_solicitud_rectificacion PRIMARY KEY (id_solicitud_rect)
+);
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_solicitud_rect_registro'
+                   AND conrelid = 'public.solicitud_rectificacion'::regclass) THEN
+        ALTER TABLE public.solicitud_rectificacion
+            ADD CONSTRAINT fk_solicitud_rect_registro
+            FOREIGN KEY (id_cr_estudiante) REFERENCES public.central_riesgo(id_cr_estudiante);
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_solicitud_rect_solicitante'
+                   AND conrelid = 'public.solicitud_rectificacion'::regclass) THEN
+        ALTER TABLE public.solicitud_rectificacion
+            ADD CONSTRAINT fk_solicitud_rect_solicitante
+            FOREIGN KEY (id_usuario_solicitante) REFERENCES public.usuario(id_usuario);
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_solicitud_rect_docente'
+                   AND conrelid = 'public.solicitud_rectificacion'::regclass) THEN
+        ALTER TABLE public.solicitud_rectificacion
+            ADD CONSTRAINT fk_solicitud_rect_docente
+            FOREIGN KEY (id_usuario_docente) REFERENCES public.usuario(id_usuario);
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_solicitud_rect_estado'
+                   AND conrelid = 'public.solicitud_rectificacion'::regclass) THEN
+        ALTER TABLE public.solicitud_rectificacion
+            ADD CONSTRAINT chk_solicitud_rect_estado CHECK (
+                estado IN ('PENDIENTE', 'ACEPTADA', 'RECHAZADA', 'VENCIDA')
+            );
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_solicitud_rect_fechas'
+                   AND conrelid = 'public.solicitud_rectificacion'::regclass) THEN
+        ALTER TABLE public.solicitud_rectificacion
+            ADD CONSTRAINT chk_solicitud_rect_fechas CHECK (
+                vence_en > fecha_solicitud
+                AND length(btrim(motivo_solicitud)) > 0
+            );
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_solicitud_rect_respuesta'
+                   AND conrelid = 'public.solicitud_rectificacion'::regclass) THEN
+        ALTER TABLE public.solicitud_rectificacion
+            ADD CONSTRAINT chk_solicitud_rect_respuesta CHECK (
+                (estado IN ('PENDIENTE', 'VENCIDA')
+                    AND fecha_respuesta IS NULL
+                    AND motivo_rechazo IS NULL
+                    AND evidencia_public_id IS NULL)
+                OR
+                (estado = 'ACEPTADA'
+                    AND fecha_respuesta IS NOT NULL
+                    AND motivo_rechazo IS NULL
+                    AND evidencia_public_id IS NULL)
+                OR
+                (estado = 'RECHAZADA'
+                    AND fecha_respuesta IS NOT NULL
+                    AND motivo_rechazo IS NOT NULL
+                    AND length(btrim(motivo_rechazo)) > 0)
+            );
+    END IF;
+END $$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_solicitud_rect_pendiente_registro
+    ON public.solicitud_rectificacion (id_cr_estudiante)
+    WHERE estado = 'PENDIENTE';
+
+CREATE INDEX IF NOT EXISTS idx_solicitud_rect_docente_estado
+    ON public.solicitud_rectificacion (id_usuario_docente, estado, vence_en);
+
+CREATE INDEX IF NOT EXISTS idx_solicitud_rect_registro_fecha
+    ON public.solicitud_rectificacion (id_cr_estudiante, fecha_solicitud DESC);
+
+CREATE TABLE IF NOT EXISTS public.docente_inactivo_deteccion (
+    id_deteccion     bigint GENERATED BY DEFAULT AS IDENTITY NOT NULL,
+    id_usuario       uuid,
+    id_cr_estudiante integer,
+    detectado_en     timestamp with time zone NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT pk_docente_inactivo_deteccion PRIMARY KEY (id_deteccion)
+);
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_docente_inactivo_deteccion_usuario'
+                   AND conrelid = 'public.docente_inactivo_deteccion'::regclass) THEN
+        ALTER TABLE public.docente_inactivo_deteccion
+            ADD CONSTRAINT fk_docente_inactivo_deteccion_usuario
+            FOREIGN KEY (id_usuario) REFERENCES public.usuario(id_usuario);
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'fk_docente_inactivo_deteccion_registro'
+                   AND conrelid = 'public.docente_inactivo_deteccion'::regclass) THEN
+        ALTER TABLE public.docente_inactivo_deteccion
+            ADD CONSTRAINT fk_docente_inactivo_deteccion_registro
+            FOREIGN KEY (id_cr_estudiante) REFERENCES public.central_riesgo(id_cr_estudiante);
+    END IF;
+
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_docente_inactivo_deteccion_clave'
+                   AND conrelid = 'public.docente_inactivo_deteccion'::regclass) THEN
+        ALTER TABLE public.docente_inactivo_deteccion
+            ADD CONSTRAINT chk_docente_inactivo_deteccion_clave CHECK (
+                (id_usuario IS NOT NULL AND id_cr_estudiante IS NULL)
+                OR (id_usuario IS NULL AND id_cr_estudiante IS NOT NULL)
+            );
+    END IF;
+END $$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_docente_inactivo_deteccion_usuario
+    ON public.docente_inactivo_deteccion (id_usuario)
+    WHERE id_usuario IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_docente_inactivo_deteccion_registro
+    ON public.docente_inactivo_deteccion (id_cr_estudiante)
+    WHERE id_cr_estudiante IS NOT NULL;
+
+-- Versión 22: distribución opcional de habilitados por ambiente (HU-031)
+--             (2026_11_18_000000_create_distribucion_ambiente_table y
+--              2026_11_23_000000_add_optional_distribution_tracking)
+--   * distribucion_ambiente guarda la planificación del docente y es independiente del ambiente real registrado
+--     en examen_estudiante durante el ingreso. No referencia examen_ambiente: quitar un ambiente del examen sigue
+--     permitido; la lectura concilia la planificación con los ambientes y habilitados actuales.
+--   * asignado_en conserva microsegundos para versionar guardados dentro del mismo segundo.
+--   * La distribución es una referencia: un ambiente distinto o lleno avisa y deja registrar, nunca rechaza.
+--     examen_estudiante.id_ambiente sigue siendo el aula real; id_ambiente_planificado solo se llena si el
+--     estudiante ingresó fuera del ambiente que tenía asignado.
+--   * examen.distribucion_suspendida_en: el docente creador dejó de usar la distribución; es irreversible.
+--   * Las acciones GUARDAR_DISTRIBUCION, DEJAR_USAR_DISTRIBUCION e INGRESO_CON_AVISO_AMBIENTE no van en el
+--     esquema ni en las migraciones: las siembra ActionSeeder, que debe correr después de migrar.
+
+CREATE TABLE IF NOT EXISTS public.distribucion_ambiente (
+    id_examen             integer NOT NULL,
+    id_estudiante         integer NOT NULL,
+    id_ambiente           integer NOT NULL,
+    id_usuario_asignador  uuid NOT NULL,
+    asignado_en           timestamp(6) with time zone NOT NULL,
+
+    CONSTRAINT pk_distribucion_ambiente
+        PRIMARY KEY (id_examen, id_estudiante),
+    CONSTRAINT fk_distribucion_ambiente_examen
+        FOREIGN KEY (id_examen) REFERENCES public.examen(id_examen),
+    CONSTRAINT fk_distribucion_ambiente_estudiante
+        FOREIGN KEY (id_estudiante) REFERENCES public.estudiante(id_estudiante),
+    CONSTRAINT fk_distribucion_ambiente_ambiente
+        FOREIGN KEY (id_ambiente) REFERENCES public.ambiente(id_ambiente),
+    CONSTRAINT fk_distribucion_ambiente_usuario
+        FOREIGN KEY (id_usuario_asignador) REFERENCES public.usuario(id_usuario)
+);
+
+CREATE INDEX IF NOT EXISTS idx_distribucion_ambiente_examen_ambiente
+    ON public.distribucion_ambiente(id_examen, id_ambiente);
+
+ALTER TABLE public.examen
+    ADD COLUMN IF NOT EXISTS distribucion_suspendida_en timestamp with time zone,
+    ADD COLUMN IF NOT EXISTS id_usuario_suspende_distribucion uuid;
+
+ALTER TABLE public.examen_estudiante
+    ADD COLUMN IF NOT EXISTS id_ambiente_planificado integer;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'fk_examen_usuario_suspende_distribucion'
+          AND conrelid = 'public.examen'::regclass
+    ) THEN
+        ALTER TABLE public.examen
+            ADD CONSTRAINT fk_examen_usuario_suspende_distribucion
+                FOREIGN KEY (id_usuario_suspende_distribucion) REFERENCES public.usuario(id_usuario);
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint
+        WHERE conname = 'fk_examen_estudiante_ambiente_planificado'
+          AND conrelid = 'public.examen_estudiante'::regclass
+    ) THEN
+        ALTER TABLE public.examen_estudiante
+            ADD CONSTRAINT fk_examen_estudiante_ambiente_planificado
+                FOREIGN KEY (id_ambiente_planificado) REFERENCES public.ambiente(id_ambiente);
+    END IF;
+END $$;
+
+-- Versión 23: vigencia de permisos por rol (RNF-01)
+--             (2026_11_26_000001_add_vigencia_to_permiso_rol)
+--   * permiso_rol guarda desde y hasta cuándo un rol tuvo un permiso, como usuario_rol con los roles.
+--     Quitar un permiso cierra la fila (fecha_fin); nunca se borra. Una sola fila abierta por par.
+--   * El rol de cada operación de la bitácora se calcula con log.fecha_hora y las fechas de usuario_rol.
+--   * permiso, permiso_rol, ui y ui_permiso los llena RolePermissionSeeder desde config/sciem.php.
+
+ALTER TABLE public.permiso_rol DROP CONSTRAINT pk_permiso_rol;
+
+ALTER TABLE public.permiso_rol
+    ADD COLUMN fecha_inicio timestamptz DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    ADD COLUMN fecha_fin timestamptz,
+    ADD CONSTRAINT pk_permiso_rol PRIMARY KEY (id_permiso, id_rol, fecha_inicio),
+    ADD CONSTRAINT chk_permiso_rol_fechas CHECK (fecha_fin IS NULL OR fecha_fin >= fecha_inicio);
+
+CREATE UNIQUE INDEX unq_permiso_rol_vigente
+    ON public.permiso_rol (id_permiso, id_rol)
+    WHERE fecha_fin IS NULL;

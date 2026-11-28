@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Square, X } from 'lucide-react';
+import { CircleStop, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
@@ -58,13 +58,13 @@ export function FinishExamAction({ exam, onFinished, onConflict }: FinishExamAct
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
-        <Button type="button" variant="danger" aria-label={`Terminar examen: ${exam.nombre_examen}`}>
-          <Square aria-hidden="true" /> Terminar examen
+        <Button type="button" variant="danger-outline" aria-label={`Terminar examen: ${exam.nombre_examen}`}>
+          <CircleStop aria-hidden="true" /> Terminar examen
         </Button>
       </DialogTrigger>
       <DialogContent
         showCloseButton={false}
-        className="sm:max-w-md"
+        className="sm:max-w-xl"
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           cancelButton.current?.focus();
@@ -82,7 +82,11 @@ export function FinishExamAction({ exam, onFinished, onConflict }: FinishExamAct
             <X aria-hidden="true" />
           </Button>
         </DialogClose>
-        <DialogHeader className="pr-8">
+
+        <DialogHeader className="flex-row items-center gap-3 pr-8">
+          <span className="rounded-lg bg-destructive/10 p-2 text-destructive">
+            <CircleStop className="size-5" aria-hidden="true" />
+          </span>
           <DialogTitle>¿Terminar el examen?</DialogTitle>
           <DialogDescription className="break-words font-medium text-foreground">
             {exam.nombre_examen}
@@ -106,6 +110,10 @@ export function FinishExamAction({ exam, onFinished, onConflict }: FinishExamAct
             <dd><ExamStatusBadge status={exam.estado} /></dd>
           </div>
         </dl>
+        <p className="text-sm text-muted-foreground">
+          Esta acción es irreversible. Una vez finalizado el examen,
+          no podrá continuar con las operaciones de un examen en curso.
+        </p>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <DialogFooter>
           <DialogClose asChild>
@@ -114,7 +122,7 @@ export function FinishExamAction({ exam, onFinished, onConflict }: FinishExamAct
             </Button>
           </DialogClose>
           <Button type="button" variant="danger" disabled={pending} onClick={() => void finish()}>
-            <Square aria-hidden="true" /> {pending ? 'Terminando examen…' : 'Terminar examen'}
+            <CircleStop aria-hidden="true" /> {pending ? 'Terminando examen…' : 'Terminar examen'}
           </Button>
         </DialogFooter>
       </DialogContent>
