@@ -32,6 +32,8 @@ import {
   ExamTimerPage,
   ExamTimerCard,
   ExamTimersProvider,
+  ExamScheduleNotices,
+  ExamSchedulesProvider,
   ExamsPage,
   FinalReportPage,
   InProgressExamsPage,
@@ -410,12 +412,22 @@ function LoginRoute() {
  * de la otra.
  */
 function AreaRoutes() {
-  const { area } = useCurrentUser()
+  const { estado, usuario } = useAuth()
+  const { area, capabilities } = useCurrentUser()
 
   if (area === 'administrador') return <AdministradorRoutes />
-  if (area === 'auxiliar') return <AuxiliarRoutes />
+  const assistant = area === 'auxiliar'
+  const routes = assistant ? <AuxiliarRoutes /> : <DocenteRoutes />
+  const canReadSchedule = assistant ? capabilities.includes('asignaciones.consultar') : capabilities.includes('examenes.gestionar')
+  if (estado !== 'autenticado' || !usuario || !canReadSchedule) return routes
 
-  return <DocenteRoutes />
+  return (
+    <ExamSchedulesProvider key={`${usuario.id_usuario}-${area}`} sessionScope={usuario.id_usuario}
+      audience={assistant ? 'assistant' : 'teacher'}>
+      {routes}
+      <ExamScheduleNotices />
+    </ExamSchedulesProvider>
+  )
 }
 
 /**
