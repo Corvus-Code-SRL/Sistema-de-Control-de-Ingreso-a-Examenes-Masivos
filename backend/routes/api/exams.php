@@ -142,6 +142,9 @@ Route::get('grupos/{id_grupo}/examenes', [GroupExamController::class, 'index'])
 // HU-09 — vista de solo lectura del auxiliar.
 Route::get('auxiliar/examenes', [AssistantClassroomController::class, 'myExams'])
      ->name('auxiliar.examenes');
+Route::get('auxiliar/examenes/horario', [AssistantClassroomController::class, 'mySchedule'])
+      ->withoutMiddleware('throttle:api')->middleware('throttle:polling')
+      ->name('auxiliar.examenes.horario');
 
 // HU-026 — invitar docentes colaboradores a un examen propio. La recepción y respuesta de las invitaciones
 // (HU-027) vive en otras rutas.

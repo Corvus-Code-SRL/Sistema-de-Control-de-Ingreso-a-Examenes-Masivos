@@ -11,6 +11,7 @@ use App\Models\ExamAssistant;
 use App\Services\EntryControl\EntryControlSnapshotService;
 use App\Services\Security\AuditLogService;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as BaseCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -135,14 +136,33 @@ class AssistantClassroomService
      */
     public function listForAssistant(string $userId): Collection
     {
+        return $this->assistantAssignments($userId, false);
+    }
+
+    public function listScheduleForAssistant(string $userId): BaseCollection
+    {
+        return $this->assistantAssignments($userId, true)
+            ->filter(fn (ExamAssistant $assignment) => $assignment->classroom !== null)
+            ->pluck('exam');
+    }
+
+    private function assistantAssignments(string $userId, bool $includeRecentClosures): Collection
+    {
         $assignments = ExamAssistant::query()
             ->select('examen_auxiliar.*')
             ->join('examen', 'examen.id_examen', '=', 'examen_auxiliar.id_examen')
             ->where('examen_auxiliar.id_usuario', $userId)
-            ->whereIn('examen.estado', self::ACTIVE_STATES)
+            ->where(function ($query) use ($includeRecentClosures): void {
+                $query->whereIn('examen.estado', self::ACTIVE_STATES);
+                if ($includeRecentClosures) {
+                    $query->orWhere(fn ($closed) => $closed->where('examen.estado', Exam::FINALIZADO)
+                        ->where('examen.fin_real_en', '>=', now('UTC')->subDay()->toIso8601String()));
+                }
+            })
             ->orderBy('examen.fecha')
             ->orderBy('examen.hora_inicio')
-            ->with(['exam.subject', 'exam.classrooms', 'classroom'])
+            ->with(['exam.classrooms', 'classroom'])
+            ->when(! $includeRecentClosures, fn ($query) => $query->with('exam.subject'))
             ->get();
 
         return $assignments->each(fn (ExamAssistant $assignment) => $this->applyDefaultClassroom($assignment));
