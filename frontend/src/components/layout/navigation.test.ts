@@ -92,7 +92,8 @@ describe('menú por capacidades', () => {
           ['Materias', '/materias'],
           ['Mis grupos', '/mis-cursos'],
           ['Cargar nómina de estudiantes', '/cargar-nomina'],
-          ['Mis auxiliares', '/mis-auxiliares']
+          ['Mis auxiliares', '/mis-auxiliares'],
+          ['Solicitar registro previo', '/registro-previo']
         ]
       },
       {

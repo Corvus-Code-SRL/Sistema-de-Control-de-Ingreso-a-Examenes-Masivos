@@ -17,6 +17,7 @@ import {
   Landmark,
   Library,
   Link2,
+  MailCheck,
   MailOpen,
   PlaySquare,
   ScanFace,
@@ -245,6 +246,14 @@ export const NAVIGATION: readonly NavSection[] = [
         icon: UserCheck,
         capability: 'auxiliares.gestionar',
         to: '/mis-auxiliares'
+      },
+      {
+        // HU-070: pedir a la nómina que registre su identidad antes del examen.
+        id: 'teacher-identity-requests',
+        label: 'Solicitar registro previo',
+        icon: MailCheck,
+        capability: 'grupos.gestionar',
+        to: '/registro-previo'
       }
     ]
   },
