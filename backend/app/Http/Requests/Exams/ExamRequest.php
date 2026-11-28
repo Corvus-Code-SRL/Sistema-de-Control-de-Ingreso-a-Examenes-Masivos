@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Exams;
 
+use App\Models\Exam;
 use App\Services\Security\UserRoleService;
 use App\Support\CurrentUser;
 use App\Support\RecordStatus;
@@ -72,7 +73,7 @@ abstract class ExamRequest extends FormRequest
             'fecha'         => ['required', 'date_format:Y-m-d'],
             'hora_inicio'   => ['required', 'date_format:H:i'],
             // Menos de un día: la hora de fin se guarda como hora del día.
-            'duracion'      => ['required', 'integer', 'min:1', 'max:1439'],
+            'duracion'      => ['required', 'integer', 'min:1', 'max:' . Exam::MAX_DURATION_MINUTES],
             'minutos_apertura' => ['bail', 'sometimes', 'required', 'integer', 'min:0', 'max:120'],
             'ambientes'     => ['required', 'array', 'min:1'],
             'ambientes.*'   => [

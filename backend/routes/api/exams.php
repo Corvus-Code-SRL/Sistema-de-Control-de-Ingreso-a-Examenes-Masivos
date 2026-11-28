@@ -89,6 +89,10 @@ Route::prefix('examenes')->name('examenes.')->group(function () {
         ->where('exam', '[0-9]{1,9}')
         ->name('finalizar');
 
+    Route::post('/{exam}/ampliar-horario', [ExamController::class, 'extendSchedule'])
+        ->where('exam', '[0-9]{1,9}')
+        ->name('ampliar-horario');
+
     Route::prefix('{exam}/habilitados')->name('habilitados.')->group(function () {
         Route::get('/', [ExamEligibleListController::class, 'current'])
             ->where('exam', '[0-9]{1,9}')
