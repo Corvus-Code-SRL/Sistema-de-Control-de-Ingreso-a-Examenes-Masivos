@@ -528,7 +528,48 @@ class ExamService
         $startsAt = $this->startsAt($data);
         $endsAt = $startsAt->copy()->addMinutes((int) $data['duracion']);
 
-        $occupied = $this->overlapping($startsAt, $endsAt, $ignoredExamId)
+        $occupied = $this->foreignClassroomOverlaps($startsAt, $endsAt, $teacherId, $data['ambientes'], $ignoredExamId)
+            ->pluck('ambiente.nro_aula')->unique()->values();
+
+        if ($occupied->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'ambientes' => [
+                    'Los ambientes ' . $occupied->implode(', ')
+                    . ' ya están reservados por otro docente en ese horario. '
+                    . 'Seleccione otro ambiente u horario.',
+                ],
+            ]);
+        }
+    }
+
+    public function assertExtensionRoomsAvailable(Exam $exam, Carbon $from, Carbon $until): void
+    {
+        $teacherId = (string) $exam->id_usuario_docente;
+        $roomIds = $exam->classrooms()->pluck('ambiente.id_ambiente')->all();
+        $this->lockSchedules($teacherId, $roomIds);
+
+        $occupied = $this->foreignClassroomOverlaps($from, $until, $teacherId, $roomIds, $exam->id_examen)
+            ->whereIn('examen.estado', [Exam::PROGRAMADO, Exam::EN_CURSO])
+            ->pluck('ambiente.nro_aula')->unique()->values();
+
+        if ($occupied->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'minutos_adicionales' => [
+                    'Los ambientes ' . $occupied->implode(', ')
+                    . ' están reservados por otro docente durante la ampliación.',
+                ],
+            ]);
+        }
+    }
+
+    private function foreignClassroomOverlaps(
+        Carbon $from,
+        Carbon $until,
+        string $teacherId,
+        array $roomIds,
+        ?int $ignoredExamId
+    ): Builder {
+        return $this->overlapping($from, $until, $ignoredExamId)
             ->join(
                 'examen_ambiente',
                 'examen_ambiente.id_examen',
@@ -542,21 +583,8 @@ class ExamService
                 'examen_ambiente.id_ambiente'
             )
             ->where('examen.id_usuario_docente', '<>', $teacherId)
-            ->whereIn('examen_ambiente.id_ambiente', $data['ambientes'])
-            ->orderBy('ambiente.nro_aula')
-            ->pluck('ambiente.nro_aula')
-            ->unique()
-            ->values();
-
-        if ($occupied->isNotEmpty()) {
-            throw ValidationException::withMessages([
-                'ambientes' => [
-                    'Los ambientes ' . $occupied->implode(', ')
-                    . ' ya están reservados por otro docente en ese horario. '
-                    . 'Seleccione otro ambiente u horario.',
-                ],
-            ]);
-        }
+            ->whereIn('examen_ambiente.id_ambiente', $roomIds)
+            ->orderBy('ambiente.nro_aula');
     }
 
     private function detectWarnings(array $data, string $teacherId, ?int $ignoredExamId): array
@@ -640,8 +668,7 @@ class ExamService
             ])
             ->whereRaw('(examen.fecha + examen.hora_inicio) < ?::timestamp', [$endsAt->format('Y-m-d H:i:s')])
             ->whereRaw(
-                '(examen.fecha + examen.hora_inicio + make_interval(mins => coalesce(examen.duracion, 0)))'
-                . ' > ?::timestamp',
+                '(' . ExamTimingService::EFFECTIVE_END_SQL . ') > ?::timestamp',
                 [$startsAt->format('Y-m-d H:i:s')]
             );
     }
