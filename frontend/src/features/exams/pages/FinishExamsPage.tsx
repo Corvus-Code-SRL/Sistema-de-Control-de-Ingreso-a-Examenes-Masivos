@@ -138,7 +138,7 @@ function SelectedExam({ exam }: { exam: OfficialExamSchedule }) {
                   type="button"
                   variant="outline"
                   size="xl"
-                  className="w-full sm:w-auto"
+                  className="h-16 w-full gap-3 rounded-lg px-10 text-lg font-semibold sm:w-auto sm:min-w-[280px]"
                   onClick={(event) =>
                     setAction({
                       examId: exam.id_examen,
@@ -147,7 +147,7 @@ function SelectedExam({ exam }: { exam: OfficialExamSchedule }) {
                     })
                   }
                 >
-                  <CalendarPlus aria-hidden="true" />
+                  <CalendarPlus className="size-6" aria-hidden="true" />
                   Ampliar tiempo
                 </Button>
               )}
