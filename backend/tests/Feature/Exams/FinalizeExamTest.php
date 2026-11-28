@@ -14,6 +14,7 @@ use App\Services\Exams\ExamLifecycleService;
 use App\Services\Exams\ExamParticipantService;
 use App\Services\Exams\ExamTimingService;
 use App\Services\Exams\FinalReportService;
+use App\Services\Security\AuditLogQueryService;
 use App\Services\Security\AuditLogService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -117,6 +118,10 @@ class FinalizeExamTest extends TestCase
             ['id_examen' => $exam->id_examen, 'estado' => Exam::FINALIZADO],
             $log->nuevo_valor
         );
+        $detail = app(AuditLogQueryService::class)->find($log->id_log);
+        $this->assertFalse($detail['automatico']);
+        $this->assertSame('persona', $detail['usuario']['tipo']);
+        $this->assertSame($this->docenteId, $detail['usuario']['id_usuario']);
         $this->assertSame(2, DB::table('examen_estudiante')
             ->where('id_examen', $exam->id_examen)
             ->where('estado_ingreso', 'NO_INGRESO')
@@ -169,6 +174,10 @@ class FinalizeExamTest extends TestCase
         $this->postJson($this->url($exam))
             ->assertForbidden()
             ->assertJsonPath('message', 'Solo un docente puede finalizar un examen.');
+        $this->postJson("/api/examenes/{$exam->id_examen}/ampliar-horario", [
+            'minutos_adicionales' => 15,
+            'motivo' => 'Tiempo adicional',
+        ])->assertForbidden();
 
         $this->assertSame(Exam::EN_CURSO, $exam->fresh()->estado);
         $this->assertSame(0, AuditLog::query()->where('tabla_afectada', 'examen')->count());
@@ -260,12 +269,15 @@ class FinalizeExamTest extends TestCase
         ]);
         $deadline = Carbon::parse('2026-10-01 11:44:00', config('sciem.zona_horaria'));
         $this->partialMock(ExamTimingService::class, function ($mock) use ($exam, $deadline): void {
-            $mock->shouldReceive('finishesAutomaticallyAt')->once()->andReturnUsing(
+            $mock->shouldReceive('finishesAutomaticallyAt')->twice()->andReturnUsing(
                 function () use ($exam, $deadline): Carbon {
-                    $this->postJson($this->url($exam))->assertOk();
+                    Carbon::withTestNow($deadline->copy()->subSecond(), function () use ($exam): void {
+                        $this->postJson($this->url($exam))->assertOk();
+                    });
 
                     return $deadline;
-                }
+                },
+                fn (): Carbon => $deadline->copy()
             );
         });
 
@@ -346,6 +358,11 @@ class FinalizeExamTest extends TestCase
         $this->assertSame('FINALIZAR', $log->accion->operacion);
         $this->assertSame('AUTOMATICA', $log->nuevo_valor['tipo_finalizacion']);
         $this->assertArrayNotHasKey('estudiantes_esperados', $log->nuevo_valor);
+        $detail = app(AuditLogQueryService::class)->find($log->id_log);
+        $this->assertTrue($detail['automatico']);
+        $this->assertSame('automatico', $detail['usuario']['tipo']);
+        $this->assertSame($this->docenteId, $detail['usuario']['id_usuario']);
+        $this->assertSame($log->usuario->cod_sis, $detail['docente_examen']['cod_sis']);
     }
 
     public function test_cierre_automatico_tardio_conserva_fin_programado_mas_diez_minutos(): void
@@ -440,7 +457,16 @@ class FinalizeExamTest extends TestCase
         $manualAt = Carbon::parse('2026-10-01T15:10:30Z');
         Carbon::setTestNow($manualAt);
         try {
-            $this->postJson($this->url($exam))->assertOk();
+            $this->getJson("/api/examenes/{$exam->id_examen}")
+                ->assertOk()
+                ->assertJsonPath('data.horario_ampliado', false)
+                ->assertJsonPath('data.fin_efectivo_en', '2026-10-01T11:34:00-04:00')
+                ->assertJsonPath('data.fin_vigente_en', null)
+                ->assertJsonPath('data.plazo_cierre_automatico_en', '2026-10-01T11:44:00-04:00')
+                ->assertJsonPath('data.tipo_cierre', null);
+            $this->postJson($this->url($exam))
+                ->assertOk()
+                ->assertJsonPath('data.tipo_cierre', 'MANUAL');
         } finally {
             Carbon::setTestNow();
         }
@@ -448,6 +474,54 @@ class FinalizeExamTest extends TestCase
         $closed = $exam->fresh();
         $this->assertTrue($closed->fin_real_en->equalTo($manualAt));
         $this->assertFalse($closed->fin_automatico);
+        $this->assertNull($closed->cronometro_iniciado_en);
+    }
+
+    public function test_cierre_manual_vencido_no_reemplaza_al_cierre_automatico(): void
+    {
+        $exam = $this->createExam([
+            'fecha' => '2026-10-01',
+            'hora_inicio' => '10:04',
+            'duracion' => 90,
+            'estado' => Exam::EN_CURSO,
+        ]);
+        $deadline = Carbon::parse('2026-10-01 11:44:00', config('sciem.zona_horaria'));
+        foreach ([$deadline, $deadline->copy()->addSecond()] as $now) {
+            Carbon::withTestNow($now, function () use ($exam): void {
+                $this->postJson($this->url($exam))->assertStatus(409);
+            });
+        }
+
+        $this->assertSame(Exam::EN_CURSO, $exam->fresh()->estado);
+        $this->assertNull($exam->fresh()->fin_real_en);
+        $this->assertSame(0, AuditLog::query()->where('tabla_afectada', 'examen')->count());
+
+        $lifecycle = app(ExamLifecycleService::class);
+        $this->assertSame(1, $lifecycle->finishExpired($deadline->copy()->addMinute()));
+        $this->assertSame(0, $lifecycle->finishExpired($deadline->copy()->addMinutes(2)));
+        $closed = $exam->fresh();
+        $this->assertTrue($closed->fin_automatico);
+        $this->assertTrue($closed->fin_real_en->equalTo($deadline));
+    }
+
+    public function test_cierre_manual_con_ampliacion_respeta_el_nuevo_plazo(): void
+    {
+        $exam = $this->createExam([
+            'fecha' => '2026-10-01',
+            'hora_inicio' => '14:30',
+            'duracion' => 60,
+            'estado' => Exam::EN_CURSO,
+        ]);
+
+        Carbon::withTestNow(Carbon::parse('2026-10-01T19:35:00Z'), function () use ($exam): void {
+            $this->postJson("/api/examenes/{$exam->id_examen}/ampliar-horario", [
+                'minutos_adicionales' => 15,
+                'motivo' => 'Tiempo adicional',
+            ])->assertOk()->assertJsonPath('data.plazo_cierre_automatico_en', '2026-10-01T15:55:00-04:00');
+        });
+        Carbon::withTestNow(Carbon::parse('2026-10-01T19:54:59Z'), function () use ($exam): void {
+            $this->postJson($this->url($exam))->assertOk()->assertJsonPath('data.tipo_cierre', 'MANUAL');
+        });
     }
 
     public function test_finalizacion_conserva_ingresos_existentes(): void
