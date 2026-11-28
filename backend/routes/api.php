@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Academic\IdentityRegistrationController;
 use App\Http\Controllers\Security\AuthController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +22,18 @@ Route::post('auth/login', [AuthController::class, 'login'])
     ->withoutMiddleware('throttle:api')
     ->middleware('throttle:login')
     ->name('auth.login');
+
+// HU-069: registro de identidad desde el enlace personal del estudiante, que no tiene cuenta (el token es el
+// permiso). El token va en el cuerpo, no en la URL, para que no quede en los registros de acceso. Limiter
+// propio por IP y por token; RoutesRequireAuthenticationTest las declara como las únicas otras públicas.
+Route::middleware(['identity.headers', 'throttle:identity'])
+    ->withoutMiddleware('throttle:api')
+    ->prefix('registro-identidad')
+    ->group(function () {
+        Route::post('consultar', [IdentityRegistrationController::class, 'show'])->name('identity-registration.show');
+        Route::post('foto', [IdentityRegistrationController::class, 'photo'])->name('identity-registration.photo');
+        Route::post('/', [IdentityRegistrationController::class, 'store'])->name('identity-registration.store');
+    });
 
 // Todo lo demás exige el token de Sanctum, una cuenta ACTIVA y la contraseña temporal ya cambiada.
 // Un módulo nuevo queda protegido sin tocar nada aquí; RoutesRequireAuthenticationTest falla si

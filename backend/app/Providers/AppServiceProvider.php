@@ -9,6 +9,7 @@ use App\Services\Security\Contracts\SisGateway;
 use App\Services\Security\FakeSisGateway;
 use App\Support\Database\SciemPostgresConnector;
 use App\Support\Identity\CiKeyring;
+use App\Support\Identity\FacePhoto;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Sanctum\Sanctum;
 
@@ -44,6 +45,15 @@ class AppServiceProvider extends ServiceProvider
                 (string) config('sciem.identidad.ci_hmac_clave'),
                 (string) config('sciem.identidad.ci_cifrado_clave'),
                 (string) config('app.key')
+            );
+        });
+
+        // HU-069: la foto del rostro recibe sus límites por constructor.
+        $this->app->bind(FacePhoto::class, function () {
+            return new FacePhoto(
+                (int) config('sciem.registro_identidad.foto.min_ancho'),
+                (int) config('sciem.registro_identidad.foto.min_alto'),
+                (int) config('sciem.registro_identidad.foto.max_pixeles')
             );
         });
     }

@@ -63,6 +63,7 @@ class Handler extends ExceptionHandler
     protected $dontReport = [
         GroupNotEditableException::class,
         \App\Exceptions\Academic\IdentityLinkRequestException::class,
+        \App\Exceptions\Academic\IdentityLinkException::class,
         StudentRosterFileException::class,
         StudentRosterGroupAccessException::class,
         StudentRosterPreviewUnavailableException::class,
