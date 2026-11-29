@@ -17,7 +17,7 @@ use Tests\Concerns\SeedsCollaboratorInvitations;
 use Tests\Concerns\SeedsExamAssistants;
 use Tests\TestCase;
 
-/** Comprueba la nómina interna por grupo de HU-066. */
+/** Comprueba la nómina interna y la resolución de ambientes de HU-066. */
 class ExamAttendanceQueryServiceTest extends TestCase
 {
     use AssignsIncidentRole;
@@ -48,8 +48,8 @@ class ExamAttendanceQueryServiceTest extends TestCase
             'apellido_materno' => 'Rojas',
         ]);
 
-        $ownerRows = $this->query->rosterByGroup(User::findOrFail($this->docenteId), $exam->id_examen)->get();
-        $collaboratorRows = $this->query->rosterByGroup(User::findOrFail($this->otroDocenteId), $exam->id_examen)
+        $ownerRows = $this->query->roster(User::findOrFail($this->docenteId), $exam->id_examen)->get();
+        $collaboratorRows = $this->query->roster(User::findOrFail($this->otroDocenteId), $exam->id_examen)
             ->get();
 
         $this->assertEqualsCanonicalizing($studentIds, $ownerRows->pluck('id_estudiante')->all());
@@ -65,6 +65,9 @@ class ExamAttendanceQueryServiceTest extends TestCase
             'id_carrera' => $this->sistemasId,
             'carrera' => 'Ingenieria de Sistemas',
             'es_excepcional' => false,
+            'id_ambiente' => $this->aulaId,
+            'ambiente' => '691A',
+            'origen_ambiente' => 'disponible',
         ], (array) $ownerRows->firstWhere('id_estudiante', $studentIds[0]));
     }
 
@@ -93,8 +96,8 @@ class ExamAttendanceQueryServiceTest extends TestCase
         ]);
         $this->addMembership($studentId, $this->grupoPropioId);
 
-        $ownerRows = $this->query->rosterByGroup(User::findOrFail($this->docenteId), $exam->id_examen)->get();
-        $collaboratorRows = $this->query->rosterByGroup(User::findOrFail($this->otroDocenteId), $exam->id_examen)
+        $ownerRows = $this->query->roster(User::findOrFail($this->docenteId), $exam->id_examen)->get();
+        $collaboratorRows = $this->query->roster(User::findOrFail($this->otroDocenteId), $exam->id_examen)
             ->get();
 
         $this->assertNotContains($studentId, $ownerRows->pluck('id_estudiante')->all());
@@ -115,7 +118,7 @@ class ExamAttendanceQueryServiceTest extends TestCase
         DB::table('grupo_estudiante')->where('id_grupo', $this->grupoPropioId)->where('id_estudiante', $first)
             ->update(['id_carrera' => $this->informaticaId]);
 
-        $rows = $this->query->rosterByGroup(User::findOrFail($this->docenteId), $exam->id_examen)
+        $rows = $this->query->roster(User::findOrFail($this->docenteId), $exam->id_examen)
             ->get()->keyBy('id_estudiante');
 
         $this->assertCount(2, $rows);
@@ -133,7 +136,7 @@ class ExamAttendanceQueryServiceTest extends TestCase
         $studentId = $this->studentIds($this->grupoPropioId)[0];
         $this->addMembership($studentId, $secondGroup, $this->informaticaId);
 
-        $rows = $this->query->rosterByGroup(User::findOrFail($this->docenteId), $exam->id_examen)->get();
+        $rows = $this->query->roster(User::findOrFail($this->docenteId), $exam->id_examen)->get();
 
         $this->assertCount(2, $rows);
         $row = $rows->firstWhere('id_estudiante', $studentId);
@@ -141,22 +144,83 @@ class ExamAttendanceQueryServiceTest extends TestCase
         $this->assertSame($this->sistemasId, $row->id_carrera);
     }
 
-    public function test_assistant_base_roster_is_limited_to_the_enabling_teachers_groups(): void
+    public function test_single_room_includes_ineligible_students_from_the_enabling_teachers_groups(): void
     {
         $exam = $this->sharedExam();
         $this->enrollStudents($this->grupoAjenoId, 1);
-        $this->assignAuxiliarRole($this->mariaId);
-        ExamAssistant::create([
+        $studentId = $this->studentIds($this->grupoAjenoId)[0];
+        DB::table('examen_estudiante')->insert([
             'id_examen' => $exam->id_examen,
-            'id_usuario' => $this->mariaId,
-            'id_usuario_docente_habilita' => $this->otroDocenteId,
-            'id_ambiente' => $this->aulaId,
-            'tipo' => ExamAssistant::TYPE_GROUP,
+            'id_estudiante' => $studentId,
+            'id_grupo' => $this->grupoAjenoId,
+            'estado_habilitacion' => 'NO_HABILITADO',
+            'estado_ingreso' => StudentExam::NO_INGRESO,
         ]);
+        $assistant = $this->assistantInRoom($exam, $this->otroDocenteId, $this->aulaId);
 
-        $rows = $this->query->rosterByGroup(User::findOrFail($this->mariaId), $exam->id_examen)->get();
+        $rows = $this->query->roster($assistant, $exam->id_examen)->get();
 
-        $this->assertSame($this->studentIds($this->grupoAjenoId), $rows->pluck('id_estudiante')->all());
+        $this->assertSame([$studentId], $rows->pluck('id_estudiante')->all());
+        $this->assertSame($this->aulaId, $rows->first()->id_ambiente);
+        $this->assertSame('disponible', $rows->first()->origen_ambiente);
+        $this->assertDatabaseCount('distribucion_ambiente', 0);
+    }
+
+    public function test_real_room_and_exceptional_room_take_priority_over_live_distribution(): void
+    {
+        $exam = $this->sharedExam();
+        $exam->classrooms()->attach($this->otraAulaId);
+        $this->enrollStudents($this->grupoPropioId, 1);
+        [$transferred, $planned, $pending] = $this->studentIds($this->grupoPropioId);
+        $exceptional = $this->registerExceptionalInRoom($exam, $this->otraAulaId);
+        $this->planRoom($exam, $transferred, $this->aulaId);
+        $this->planRoom($exam, $planned, $this->aulaId);
+        $this->planRoom($exam, $exceptional, $this->aulaId);
+        $this->registerEntry($exam, $transferred, $this->grupoPropioId, $this->aulaId);
+        DB::table('examen_estudiante')->where('id_examen', $exam->id_examen)->where('id_estudiante', $transferred)
+            ->update(['id_ambiente' => $this->otraAulaId]);
+
+        $rows = $this->query->roster(User::findOrFail($this->docenteId), $exam->id_examen)
+            ->get()->keyBy('id_estudiante');
+
+        $this->assertCount(4, $rows);
+        $this->assertSame($this->otraAulaId, $rows[$transferred]->id_ambiente);
+        $this->assertSame('real', $rows[$transferred]->origen_ambiente);
+        $this->assertSame($this->otraAulaId, $rows[$exceptional]->id_ambiente);
+        $this->assertSame('excepcional', $rows[$exceptional]->origen_ambiente);
+        $this->assertSame($this->aulaId, $rows[$planned]->id_ambiente);
+        $this->assertSame('planificado', $rows[$planned]->origen_ambiente);
+        $this->assertNull($rows[$pending]->id_ambiente);
+        $this->assertNull($rows[$pending]->origen_ambiente);
+        $this->assertDatabaseHas('distribucion_ambiente', [
+            'id_examen' => $exam->id_examen,
+            'id_estudiante' => $transferred,
+            'id_ambiente' => $this->aulaId,
+        ]);
+    }
+
+    public function test_assistant_excludes_other_groups_pending_students_and_suspended_plans(): void
+    {
+        $exam = $this->sharedExam();
+        $exam->classrooms()->attach($this->otraAulaId);
+        $this->enrollStudents($this->grupoAjenoId, 1);
+        [$planned] = $this->studentIds($this->grupoPropioId);
+        [$outsideGroup] = $this->studentIds($this->grupoAjenoId);
+        $this->planRoom($exam, $planned, $this->otraAulaId);
+        $this->registerEntry($exam, $outsideGroup, $this->grupoAjenoId, $this->otraAulaId);
+        $assistant = $this->assistantInRoom($exam, $this->docenteId, $this->otraAulaId);
+
+        $rows = $this->query->roster($assistant, $exam->id_examen)->get();
+
+        $this->assertSame([$planned], $rows->pluck('id_estudiante')->all());
+
+        $exam->forceFill(['distribucion_suspendida_en' => now()])->save();
+
+        $this->assertFalse($this->query->roster($assistant, $exam->id_examen)->exists());
+        $teacherRows = $this->query->roster(User::findOrFail($this->docenteId), $exam->id_examen)->get();
+        $this->assertCount(2, $teacherRows);
+        $this->assertSame([null, null], $teacherRows->pluck('id_ambiente')->all());
+        $this->assertDatabaseCount('distribucion_ambiente', 1);
     }
 
     public function test_roster_loads_all_rows_in_one_query_without_selecting_ci(): void
@@ -167,7 +231,7 @@ class ExamAttendanceQueryServiceTest extends TestCase
 
         DB::enableQueryLog();
         try {
-            $rows = $this->query->rosterByGroup($teacher, $exam->id_examen)->get();
+            $rows = $this->query->roster($teacher, $exam->id_examen)->get();
             $queries = array_column(DB::getQueryLog(), 'query');
         } finally {
             DB::disableQueryLog();
@@ -186,7 +250,7 @@ class ExamAttendanceQueryServiceTest extends TestCase
         $exam->groups()->attach($this->grupoPropioId);
 
         $this->expectException(AuthorizationException::class);
-        $this->query->rosterByGroup(User::findOrFail($this->otroDocenteId), $exam->id_examen)->get();
+        $this->query->roster(User::findOrFail($this->otroDocenteId), $exam->id_examen)->get();
     }
 
     private function sharedExam(): Exam
@@ -196,6 +260,69 @@ class ExamAttendanceQueryServiceTest extends TestCase
         $this->createInvitation($exam, $this->otroDocenteId, ExamInvitation::ACEPTADA);
 
         return $exam;
+    }
+
+    private function assistantInRoom(Exam $exam, string $teacherId, int $roomId): User
+    {
+        $this->assignAuxiliarRole($this->mariaId);
+        ExamAssistant::create([
+            'id_examen' => $exam->id_examen,
+            'id_usuario' => $this->mariaId,
+            'id_usuario_docente_habilita' => $teacherId,
+            'id_ambiente' => $roomId,
+            'tipo' => ExamAssistant::TYPE_GROUP,
+        ]);
+
+        return User::findOrFail($this->mariaId);
+    }
+
+    private function planRoom(Exam $exam, int $studentId, int $roomId): void
+    {
+        DB::table('distribucion_ambiente')->insert([
+            'id_examen' => $exam->id_examen,
+            'id_estudiante' => $studentId,
+            'id_ambiente' => $roomId,
+            'id_usuario_asignador' => $this->docenteId,
+            'asignado_en' => now(),
+        ]);
+    }
+
+    private function registerEntry(Exam $exam, int $studentId, int $groupId, int $roomId): void
+    {
+        StudentExam::create([
+            'id_examen' => $exam->id_examen,
+            'id_estudiante' => $studentId,
+            'id_grupo' => $groupId,
+            'estado_habilitacion' => StudentExam::HABILITADO,
+            'estado_ingreso' => StudentExam::CON_RETRASO,
+            'hora_ingreso' => '08:15',
+            'id_ambiente' => $roomId,
+        ]);
+    }
+
+    private function registerExceptionalInRoom(Exam $exam, int $roomId): int
+    {
+        $studentId = DB::table('estudiante')->insertGetId([
+            'cod_sis' => '202600778',
+            'nombre' => 'Luis',
+            'apellido_paterno' => 'López',
+            'estado' => RecordStatus::ACTIVE,
+        ], 'id_estudiante');
+        $this->offerCareerInGroup($this->grupoPropioId, $this->sistemasId);
+        DB::table('examen_estudiante')->insert([
+            'id_examen' => $exam->id_examen,
+            'id_estudiante' => $studentId,
+            'es_excepcional' => true,
+            'motivo_excepcional' => 'Registro aprobado para el examen.',
+            'id_usuario_docente_excepcional' => $this->docenteId,
+            'id_grupo_excepcional' => $this->grupoPropioId,
+            'id_carrera_excepcional' => $this->sistemasId,
+            'estado_habilitacion' => StudentExam::HABILITADO,
+            'estado_ingreso' => StudentExam::NO_INGRESO,
+            'id_ambiente' => $roomId,
+        ]);
+
+        return $studentId;
     }
 
     private function studentIds(int $groupId): array

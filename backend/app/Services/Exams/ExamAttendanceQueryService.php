@@ -5,17 +5,23 @@ namespace App\Services\Exams;
 use App\Models\Exam;
 use App\Models\StudentExam;
 use App\Models\User;
+use App\Services\Exams\Distribution\DistributionRosterQuery;
+use App\Services\Exams\Distribution\RoomDistributionReader;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as ExamCollection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-/** Consulta las tarjetas y la nómina base por grupo para el seguimiento de ingreso. */
+/** Consulta las tarjetas y la nómina de seguimiento dentro del alcance autorizado. */
 class ExamAttendanceQueryService
 {
-    public function __construct(private ExamAttendanceAccess $access)
-    {
+    public function __construct(
+        private ExamAttendanceAccess $access,
+        private RoomDistributionReader $distribution,
+        private DistributionRosterQuery $distributionRoster
+    ) {
     }
 
     /** @return ExamCollection<int, Exam> */
@@ -32,8 +38,9 @@ class ExamAttendanceQueryService
             return $exams;
         }
 
-        $groups = $this->groupsByExam($scope);
-        $rooms = $this->roomsByExam($scope);
+        $groups = $this->groupsInScope($scope)->orderBy('g.num_grupo')->orderBy('g.id_grupo')
+            ->get()->groupBy('id_examen');
+        $rooms = $this->roomsByExam($scope, $exams);
 
         foreach ($exams as $exam) {
             $exam->setRelation('attendanceGroups', $groups->get($exam->id_examen, collect()));
@@ -43,24 +50,19 @@ class ExamAttendanceQueryService
         return $exams;
     }
 
-    /** Nómina interna por grupo. La consulta del auxiliar aún debe restringirse por ambiente. */
-    public function rosterByGroup(User $actor, int $examId): QueryBuilder
+    public function roster(User $actor, int $examId): QueryBuilder
     {
         $exam = $this->access->forExam($actor, $examId);
         $groups = $this->access->groupsFor($exam)
-            ->select(['grupo.id_grupo', 'grupo.num_grupo', 'grupo.id_carrera'])
+            ->select(['grupo_examen.id_examen', 'grupo.id_grupo', 'grupo.num_grupo', 'grupo.id_carrera'])
             ->toBase();
-        $regular = $this->regularMemberships($groups, $examId);
-        $exceptional = DB::query()->fromSub($groups, 'g')
-            ->join('examen_estudiante as ee', 'ee.id_grupo_excepcional', '=', 'g.id_grupo')
-            ->where('ee.id_examen', $examId)
-            ->where('ee.es_excepcional', true)
-            ->select(['ee.id_estudiante', 'g.id_grupo', 'g.num_grupo', 'ee.id_carrera_excepcional as id_carrera'])
-            ->selectRaw('TRUE AS es_excepcional');
+        $exams = new ExamCollection([$exam]);
+        $resolved = $this->resolveRooms($this->memberships($groups), $exams);
 
-        return DB::query()->fromSub($regular->unionAll($exceptional), 'nomina')
+        $roster = DB::query()->fromSub($resolved, 'nomina')
             ->join('estudiante as e', 'e.id_estudiante', '=', 'nomina.id_estudiante')
             ->leftJoin('carrera as c', 'c.id_carrera', '=', 'nomina.id_carrera')
+            ->leftJoin('ambiente as a', 'a.id_ambiente', '=', 'nomina.id_ambiente')
             ->select([
                 'e.id_estudiante',
                 'e.cod_sis',
@@ -72,10 +74,33 @@ class ExamAttendanceQueryService
                 'nomina.id_carrera',
                 'c.nombre as carrera',
                 'nomina.es_excepcional',
+                'nomina.id_ambiente',
+                'a.nro_aula as ambiente',
+                'nomina.origen_ambiente',
             ]);
+
+        if ($exam->attendance_room_id !== null) {
+            $roster->where('nomina.id_ambiente', $exam->attendance_room_id);
+        }
+
+        return $roster;
     }
 
-    private function regularMemberships(QueryBuilder $groups, int $examId): QueryBuilder
+    private function memberships(QueryBuilder $groups): QueryBuilder
+    {
+        $exceptional = DB::query()->fromSub($groups, 'g')
+            ->join('examen_estudiante as ee', function (JoinClause $join): void {
+                $join->on('ee.id_examen', '=', 'g.id_examen')->on('ee.id_grupo_excepcional', '=', 'g.id_grupo');
+            })
+            ->where('ee.es_excepcional', true)
+            ->select(['g.id_examen', 'ee.id_estudiante', 'g.id_grupo', 'g.num_grupo'])
+            ->addSelect('ee.id_carrera_excepcional as id_carrera')
+            ->selectRaw('TRUE AS es_excepcional');
+
+        return $this->regularMemberships($groups)->unionAll($exceptional);
+    }
+
+    private function regularMemberships(QueryBuilder $groups): QueryBuilder
     {
         // Solo se respalda con la carrera del grupo si este tiene una única carrera.
         $career = <<<'SQL'
@@ -87,67 +112,117 @@ class ExamAttendanceQueryService
 
         return DB::query()->fromSub($groups, 'g')
             ->join('grupo_estudiante as ge', 'ge.id_grupo', '=', 'g.id_grupo')
-            ->whereNotExists(function (QueryBuilder $exceptional) use ($examId): void {
+            ->whereNotExists(function (QueryBuilder $exceptional): void {
                 $exceptional->selectRaw('1')->from('examen_estudiante as ee')
-                    ->where('ee.id_examen', $examId)
+                    ->whereColumn('ee.id_examen', 'g.id_examen')
                     ->whereColumn('ee.id_estudiante', 'ge.id_estudiante')
                     ->where('ee.es_excepcional', true);
             })
             // Una sola fila por estudiante, con grupo y carrera de la misma inscripción.
-            ->selectRaw('DISTINCT ON (ge.id_estudiante) ge.id_estudiante, g.id_grupo, g.num_grupo')
+            ->selectRaw('DISTINCT ON (g.id_examen, ge.id_estudiante) g.id_examen, ge.id_estudiante')
+            ->addSelect(['g.id_grupo', 'g.num_grupo'])
             ->selectRaw($career)
             ->selectRaw('FALSE AS es_excepcional')
+            ->orderBy('g.id_examen')
             ->orderBy('ge.id_estudiante')
             ->orderBy('g.id_grupo');
     }
 
-    private function groupsByExam(Builder $scope): Collection
+    private function groupsInScope(Builder $scope): QueryBuilder
     {
         return DB::query()->fromSub($scope, 'alcance')
             ->join('grupo_examen as gx', 'gx.id_examen', '=', 'alcance.id_examen')
             ->join('grupo as g', 'g.id_grupo', '=', 'gx.id_grupo')
             ->whereColumn('g.id_usuario_docente', 'alcance.attendance_teacher_id')
-            ->orderBy('g.num_grupo')
-            ->orderBy('g.id_grupo')
-            ->get(['gx.id_examen', 'g.id_grupo', 'g.num_grupo'])
-            ->groupBy('id_examen');
+            ->select(['gx.id_examen', 'g.id_grupo', 'g.num_grupo', 'g.id_carrera']);
     }
 
-    private function roomsByExam(Builder $scope): Collection
+    private function roomsByExam(Builder $scope, ExamCollection $exams): Collection
     {
-        return DB::query()->fromSub($scope, 'alcance')
+        $rooms = DB::query()->fromSub($scope, 'alcance')
             ->join('examen_ambiente as ea', 'ea.id_examen', '=', 'alcance.id_examen')
-            ->join('ambiente as a', 'a.id_ambiente', '=', 'ea.id_ambiente')
-            ->where(function (QueryBuilder $rooms): void {
-                $rooms->whereColumn('ea.id_ambiente', 'alcance.attendance_room_id')
-                    ->orWhere(function (QueryBuilder $teacherRooms): void {
-                        $teacherRooms->whereNull('alcance.attendance_room_id')
-                            ->where(fn (QueryBuilder $available) => $this->constrainTeacherRooms($available));
-                    });
-            })
+            ->join('ambiente as a', 'a.id_ambiente', '=', 'ea.id_ambiente');
+
+        if ($exams->first()->attendance_room_id !== null) {
+            $rooms->whereColumn('ea.id_ambiente', 'alcance.attendance_room_id');
+        } else {
+            $resolved = $this->resolveRooms($this->memberships($this->groupsInScope($scope)), $exams);
+            $rooms->where(function (QueryBuilder $available) use ($resolved): void {
+                $available->whereNotExists(function (QueryBuilder $other): void {
+                    $other->selectRaw('1')->from('examen_ambiente as otro')
+                        ->whereColumn('otro.id_examen', 'ea.id_examen')
+                        ->whereColumn('otro.id_ambiente', '<>', 'ea.id_ambiente');
+                })->orWhereExists(function (QueryBuilder $attendance) use ($resolved): void {
+                    $attendance->selectRaw('1')->fromSub($resolved, 'nomina')
+                        ->whereColumn('nomina.id_examen', 'ea.id_examen')
+                        ->whereColumn('nomina.id_ambiente', 'ea.id_ambiente');
+                });
+            });
+        }
+
+        return $rooms
             ->orderBy('a.nro_aula')
             ->orderBy('a.id_ambiente')
             ->get(['ea.id_examen', 'a.id_ambiente', 'a.nro_aula'])
             ->groupBy('id_examen');
     }
 
-    /** El docente ve un ambiente único disponible o los vinculados a sus grupos por registros oficiales. */
-    private function constrainTeacherRooms(QueryBuilder $rooms): void
+    private function resolveRooms(QueryBuilder $memberships, ExamCollection $exams): QueryBuilder
     {
-        $rooms->whereNotExists(function (QueryBuilder $other): void {
-            $other->selectRaw('1')->from('examen_ambiente as otro')
-                ->whereColumn('otro.id_examen', 'ea.id_examen')
-                ->whereColumn('otro.id_ambiente', '<>', 'ea.id_ambiente');
-        })->orWhereExists(function (QueryBuilder $attendance): void {
-            $attendance->selectRaw('1')->from('examen_estudiante as ee')
-                ->join('grupo as g', 'g.id_grupo', '=', 'ee.id_grupo_efectivo')
-                ->whereColumn('ee.id_examen', 'ea.id_examen')
-                ->whereColumn('ee.id_ambiente', 'ea.id_ambiente')
-                ->whereColumn('g.id_usuario_docente', 'alcance.attendance_teacher_id')
-                ->where(function (QueryBuilder $registered): void {
-                    $registered->whereIn('ee.estado_ingreso', [StudentExam::INGRESO, StudentExam::CON_RETRASO])
-                        ->orWhere('ee.es_excepcional', true);
-                });
-        });
+        $confirmed = [StudentExam::INGRESO, StudentExam::CON_RETRASO];
+        $onlyRooms = DB::table('examen_ambiente')
+            ->whereIn('id_examen', $exams->modelKeys())
+            ->selectRaw('id_examen, MIN(id_ambiente) AS id_ambiente')
+            ->groupBy('id_examen')->havingRaw('COUNT(*) = 1');
+
+        return DB::query()->fromSub($memberships, 'nomina')
+            ->leftJoin('examen_estudiante as ee', function (JoinClause $join): void {
+                $join->on('ee.id_examen', '=', 'nomina.id_examen')
+                    ->on('ee.id_estudiante', '=', 'nomina.id_estudiante')
+                    ->on('ee.id_grupo_efectivo', '=', 'nomina.id_grupo');
+            })
+            ->leftJoinSub($this->plannedRooms($exams), 'plan', function (JoinClause $join): void {
+                $join->on('plan.id_examen', '=', 'nomina.id_examen')
+                    ->on('plan.id_estudiante', '=', 'nomina.id_estudiante')
+                    ->where('nomina.es_excepcional', false);
+            })
+            ->leftJoinSub($onlyRooms, 'unico', 'unico.id_examen', '=', 'nomina.id_examen')
+            ->select('nomina.*')
+            ->selectRaw(
+                'COALESCE(CASE WHEN ee.estado_ingreso IN (?, ?) OR nomina.es_excepcional THEN ee.id_ambiente END, '
+                    . 'plan.id_ambiente, unico.id_ambiente) AS id_ambiente',
+                $confirmed
+            )
+            ->selectRaw(<<<'SQL'
+                CASE
+                    WHEN ee.id_ambiente IS NOT NULL AND ee.estado_ingreso IN (?, ?) THEN 'real'
+                    WHEN ee.id_ambiente IS NOT NULL AND nomina.es_excepcional THEN 'excepcional'
+                    WHEN plan.id_ambiente IS NOT NULL THEN 'planificado'
+                    WHEN unico.id_ambiente IS NOT NULL THEN 'disponible'
+                END AS origen_ambiente
+                SQL, $confirmed);
+    }
+
+    private function plannedRooms(ExamCollection $exams): QueryBuilder
+    {
+        $eligibleIds = $exams->whereNull('distribucion_suspendida_en')->modelKeys();
+        $assignments = [];
+
+        foreach ($this->distributionRoster->examsWithDistribution($eligibleIds) as $examId) {
+            foreach ($this->distribution->assignedRooms($examId) as $studentId => $room) {
+                $assignments[] = [
+                    'id_examen' => $examId,
+                    'id_estudiante' => $studentId,
+                    'id_ambiente' => $room['id_ambiente'],
+                ];
+            }
+        }
+
+        // El lector oficial reconcilia el plan por examen; a la consulta solo pasan los identificadores.
+        return DB::query()->fromRaw(
+            'jsonb_to_recordset(CAST(? AS jsonb)) '
+                . 'AS asignados(id_examen integer, id_estudiante integer, id_ambiente integer)',
+            [json_encode($assignments, JSON_THROW_ON_ERROR)]
+        );
     }
 }

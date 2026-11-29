@@ -103,6 +103,39 @@ class ExamAttendanceIndexTest extends TestCase
             ->assertJsonPath('data.0.ambientes', []);
     }
 
+    public function test_teacher_cards_only_show_resolved_rooms_from_current_plans_in_their_groups(): void
+    {
+        $exam = $this->examForGroups([$this->grupoPropioId, $this->grupoAjenoId], [$this->aulaId, $this->otraAulaId]);
+        $this->createInvitation($exam, $this->otroDocenteId, ExamInvitation::ACEPTADA);
+        $this->enrollStudents($this->grupoAjenoId, 1);
+
+        foreach ([
+            $this->grupoPropioId => $this->aulaId,
+            $this->grupoAjenoId => $this->otraAulaId,
+        ] as $groupId => $room) {
+            $studentId = DB::table('grupo_estudiante')->where('id_grupo', $groupId)->value('id_estudiante');
+            DB::table('distribucion_ambiente')->insert([
+                'id_examen' => $exam->id_examen,
+                'id_estudiante' => $studentId,
+                'id_ambiente' => $room,
+                'id_usuario_asignador' => $this->docenteId,
+                'asignado_en' => now(),
+            ]);
+        }
+
+        $this->getJson(self::URL)->assertOk()
+            ->assertJsonPath('data.0.ambientes', [['id_ambiente' => $this->aulaId, 'nro_aula' => '691A']]);
+
+        $this->actAsTeacher($this->otroDocenteId);
+        $this->getJson(self::URL)->assertOk()
+            ->assertJsonPath('data.0.ambientes', [['id_ambiente' => $this->otraAulaId, 'nro_aula' => '692B']]);
+
+        $exam->forceFill(['distribucion_suspendida_en' => now()])->save();
+
+        $this->getJson(self::URL)->assertOk()->assertJsonPath('data.0.ambientes', []);
+        $this->assertDatabaseCount('distribucion_ambiente', 2);
+    }
+
     public function test_permanent_assistant_cards_keep_each_exams_assignment_separate(): void
     {
         $groups = [$this->grupoPropioId, $this->grupoAjenoId];
