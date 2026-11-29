@@ -158,6 +158,11 @@ class ExamAttendanceQueryService
             }
         }
 
+        $studentType = $filters['tipo_estudiante'] ?? null;
+        if ($studentType !== null) {
+            $roster->where('nomina.es_excepcional', $studentType === 'excepcional');
+        }
+
         $identity = "concat_ws(' ', e.nombre, e.apellido_paterno, e.apellido_materno, e.cod_sis)";
         $terms = preg_split('/\s+/u', AccentInsensitiveSearch::normalize($filters['q'] ?? ''), -1, PREG_SPLIT_NO_EMPTY);
         foreach ($terms ?: [] as $term) {

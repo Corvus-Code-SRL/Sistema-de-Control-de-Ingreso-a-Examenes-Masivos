@@ -7,6 +7,7 @@ use App\Models\ExamAssistant;
 use App\Models\ExamInvitation;
 use App\Models\StudentExam;
 use App\Services\EntryControl\RoomAssignmentService;
+use App\Support\RecordStatus;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -131,14 +132,18 @@ class ExamAttendanceShowTest extends TestCase
         $exam = $this->examForGroups([$this->grupoPropioId]);
         [$registered, $pending] = $this->studentIds($this->grupoPropioId);
         $this->recordEntry($exam, $registered, $this->grupoPropioId, $this->aulaId, StudentExam::CASO_ESPECIAL);
+        $sis = DB::table('estudiante')->where('id_estudiante', $registered)->value('cod_sis');
 
         $this->getJson($this->url($exam, [
+            'q' => $sis,
             'carrera' => $this->sistemasId,
             'ambiente' => $this->aulaId,
             'habilitacion' => 'CASO_ESPECIAL',
             'estado_ingreso' => 'A_TIEMPO',
+            'tipo_estudiante' => 'regular',
         ]))->assertOk()->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.estudiantes.0.id_estudiante', $registered)
+            ->assertJsonPath('data.estudiantes.0.es_excepcional', false)
             ->assertJsonPath('data.estudiantes.0.hora_ingreso', '08:15')
             ->assertJsonPath('meta.estadisticas', [
                 'total' => 2, 'habilitados' => 2, 'no_habilitados' => 0,
@@ -155,6 +160,53 @@ class ExamAttendanceShowTest extends TestCase
 
         $this->getJson($this->url($exam, ['ambiente' => $this->aulaId, 'estado_ingreso' => 'PENDIENTE']))
             ->assertOk()->assertJsonPath('meta.total', 0)->assertJsonPath('meta.estadisticas.pendientes', 1);
+    }
+
+    public function test_student_type_filters_before_pagination_and_keeps_the_roster_statistics(): void
+    {
+        $exam = $this->examForGroups([$this->grupoPropioId]);
+        $this->enrollStudents($this->grupoPropioId, 49);
+        DB::table('estudiante')->whereIn('id_estudiante', $this->studentIds($this->grupoPropioId))
+            ->update(['apellido_paterno' => 'Alba']);
+        $exceptional = $this->recordExceptionalStudent($exam, '202677001', $this->grupoPropioId, $this->aulaId);
+
+        $all = $this->getJson($this->url($exam, ['page' => 2]))->assertOk()
+            ->assertJsonPath('meta.total', 52)->assertJsonCount(2, 'data.estudiantes')
+            ->assertJsonPath('data.estudiantes.1.id_estudiante', $exceptional);
+
+        $this->getJson($this->url($exam, ['tipo_estudiante' => 'excepcional']))->assertOk()
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('meta.last_page', 1)
+            ->assertJsonCount(1, 'data.estudiantes')
+            ->assertJsonPath('data.estudiantes.0.id_estudiante', $exceptional)
+            ->assertJsonPath('data.estudiantes.0.es_excepcional', true)
+            ->assertJsonPath('data.estudiantes.0.estado_habilitacion', 'HABILITADO')
+            ->assertJsonPath('meta.estadisticas', $all->json('meta.estadisticas'));
+
+        $this->getJson($this->url($exam, ['tipo_estudiante' => 'regular', 'page' => 2]))->assertOk()
+            ->assertJsonPath('meta.total', 51)->assertJsonPath('meta.current_page', 2)
+            ->assertJsonCount(1, 'data.estudiantes')->assertJsonPath('data.estudiantes.0.es_excepcional', false)
+            ->assertJsonPath('meta.estadisticas', $all->json('meta.estadisticas'));
+    }
+
+    public function test_exceptional_filter_respects_teachers_groups_and_assistants_rooms(): void
+    {
+        $exam = $this->examForGroups([$this->grupoPropioId, $this->grupoAjenoId]);
+        $this->createInvitation($exam, $this->otroDocenteId, ExamInvitation::ACEPTADA);
+        $inScope = $this->recordExceptionalStudent($exam, '202677001', $this->grupoPropioId, $this->aulaId);
+        $otherRoom = $this->recordExceptionalStudent($exam, '202677002', $this->grupoPropioId, $this->otraAulaId);
+        $this->recordExceptionalStudent($exam, '202677003', $this->grupoAjenoId, $this->aulaId);
+        [$regular] = $this->studentIds($this->grupoPropioId);
+        $this->recordEntry($exam, $regular, $this->grupoPropioId, $this->aulaId);
+        $url = $this->url($exam, ['tipo_estudiante' => 'excepcional']);
+
+        $teacher = $this->getJson($url)->assertOk()->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('meta.estadisticas.total', 4);
+        $this->assertSame([$inScope, $otherRoom], array_column($teacher->json('data.estudiantes'), 'id_estudiante'));
+
+        $this->actAsAssistant($exam);
+        $this->getJson($url)->assertOk()->assertJsonCount(1, 'data.estudiantes')
+            ->assertJsonPath('data.estudiantes.0.id_estudiante', $inScope)
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('meta.estadisticas.total', 2);
     }
 
     public function test_rows_statistics_and_filters_obey_the_assistants_room_and_teacher_scope(): void
@@ -284,9 +336,9 @@ class ExamAttendanceShowTest extends TestCase
         $exam = $this->examForGroups([$this->grupoPropioId]);
         $this->getJson($this->url($exam, [
             'q' => str_repeat('x', 101), 'page' => 0, 'carrera' => 'otra', 'ambiente' => 'ninguno',
-            'habilitacion' => 'INEXISTENTE', 'estado_ingreso' => 'AUSENTE',
+            'habilitacion' => 'INEXISTENTE', 'estado_ingreso' => 'AUSENTE', 'tipo_estudiante' => 'CASO_ESPECIAL',
         ]))->assertStatus(422)->assertJsonValidationErrors([
-            'q', 'page', 'carrera', 'ambiente', 'habilitacion', 'estado_ingreso',
+            'q', 'page', 'carrera', 'ambiente', 'habilitacion', 'estado_ingreso', 'tipo_estudiante',
         ]);
 
         $this->actAsGuest();
@@ -352,6 +404,36 @@ class ExamAttendanceShowTest extends TestCase
             'estado_ingreso' => StudentExam::INGRESO,
             'hora_ingreso' => '08:15',
         ]);
+    }
+
+    private function recordExceptionalStudent(Exam $exam, string $sis, int $groupId, int $roomId): int
+    {
+        $studentId = DB::table('estudiante')->insertGetId([
+            'cod_sis' => $sis,
+            'nombre' => 'Andrea',
+            'apellido_paterno' => 'Zapata',
+            'estado' => RecordStatus::ACTIVE,
+        ], 'id_estudiante');
+        DB::table('grupo_oferta')->insertOrIgnore([
+            'id_grupo' => $groupId,
+            'id_carrera' => $this->sistemasId,
+            'id_materia' => $this->calculoId,
+            'id_gestion_periodo' => $this->periodoActivoId,
+        ]);
+        DB::table('examen_estudiante')->insert([
+            'id_examen' => $exam->id_examen,
+            'id_estudiante' => $studentId,
+            'es_excepcional' => true,
+            'motivo_excepcional' => 'Registro aprobado para el examen.',
+            'id_usuario_docente_excepcional' => $this->docenteId,
+            'id_grupo_excepcional' => $groupId,
+            'id_carrera_excepcional' => $this->sistemasId,
+            'estado_habilitacion' => StudentExam::HABILITADO,
+            'estado_ingreso' => StudentExam::NO_INGRESO,
+            'id_ambiente' => $roomId,
+        ]);
+
+        return $studentId;
     }
 
     private function actAsAssistant(Exam $exam): void
