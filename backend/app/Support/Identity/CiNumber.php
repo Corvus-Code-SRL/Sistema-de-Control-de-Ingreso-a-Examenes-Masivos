@@ -59,6 +59,44 @@ final class CiNumber
         return new self($number, $complement === '' ? null : $complement);
     }
 
+    /**
+     * Interpreta el CI escrito en un solo campo («7894561», «7894561-1B», «7894561B»).
+     *
+     * Aquí el guion sí cuenta: separa el complemento. Sin guion, el complemento son las letras finales
+     * (un complemento que empieza con dígito exige el guion, porque si no se confunde con el número).
+     * Lanza InvalidCiException con el motivo si no cumple el formato.
+     */
+    public static function fromString(string $text): self
+    {
+        $text = (string) preg_replace('/[\s\p{Z}]+/u', '', $text);
+
+        if (strpos($text, '-') !== false) {
+            $parts = array_values(array_filter(explode('-', $text), fn (string $part): bool => $part !== ''));
+
+            if (count($parts) > 2) {
+                throw new InvalidCiException(InvalidCiException::NUMBER_FORMAT);
+            }
+
+            return self::fromParts($parts[0] ?? '', $parts[1] ?? null);
+        }
+
+        if (preg_match('/^([0-9]+)([A-Za-z][A-Za-z0-9]?)$/', $text, $matches) === 1) {
+            return self::fromParts($matches[1], $matches[2]);
+        }
+
+        return self::fromParts($text);
+    }
+
+    /** Igual que fromString(), pero devuelve null si el formato no es válido. */
+    public static function tryFromString(string $text): ?self
+    {
+        try {
+            return self::fromString($text);
+        } catch (InvalidCiException $exception) {
+            return null;
+        }
+    }
+
     public function canonical(): string
     {
         return $this->complement === null ? $this->number : $this->number . '-' . $this->complement;

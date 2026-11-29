@@ -31,6 +31,14 @@ final class CiFingerprint
         return hash_hmac('sha256', $ci->canonical(), $this->keys->hmacKey());
     }
 
+    /** Huella de un CI escrito a mano; null si no cumple el formato (no se puede buscar por él). */
+    public function ofText(string $text): ?string
+    {
+        $ci = CiNumber::tryFromString($text);
+
+        return $ci === null ? null : $this->of($ci);
+    }
+
     /** Compara en tiempo constante el CI presentado con la huella guardada. */
     public function matches(CiNumber $ci, string $storedFingerprint): bool
     {
