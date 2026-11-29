@@ -11,7 +11,6 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\Security\Contracts\SisGateway;
 use App\Support\SisCode;
-use Generator;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -22,20 +21,21 @@ class UserService
 
     private const GUEST_MAX_NUMBER = 9999;
 
-    /** Intentos al azar antes de buscar uno de los códigos que aún quedan libres. */
-    private const GUEST_RANDOM_ATTEMPTS = 10;
-
-    private const UNIQUE_VIOLATION = '23505';
-
     private SisGateway $sis;
     private AuditLogService $auditoria;
     private UserRoleService $roles;
+    private AccessCodeGenerator $codes;
 
-    public function __construct(SisGateway $sis, AuditLogService $auditoria, UserRoleService $roles)
-    {
+    public function __construct(
+        SisGateway $sis,
+        AuditLogService $auditoria,
+        UserRoleService $roles,
+        AccessCodeGenerator $codes
+    ) {
         $this->sis = $sis;
         $this->auditoria = $auditoria;
         $this->roles = $roles;
+        $this->codes = $codes;
     }
 
     /**
@@ -147,13 +147,13 @@ class UserService
     /** Código INV libre en este momento, para mostrarlo al administrador antes de registrar la cuenta. */
     public function suggestGuestCode(): string
     {
-        foreach ($this->guestCodeCandidates() as $code) {
-            if (! $this->guestCodeExists($code)) {
-                return $code;
-            }
+        $code = $this->codes->firstFree(SisCode::GUEST_PREFIX, self::GUEST_MIN_NUMBER, self::GUEST_MAX_NUMBER);
+
+        if ($code === null) {
+            throw new GuestCodesExhaustedException();
         }
 
-        throw new GuestCodesExhaustedException();
+        return $code;
     }
 
     private function createGuestAccount(array $attributes, ?string $requestedCode): User
@@ -162,12 +162,14 @@ class UserService
             return $this->createGuestAccountWithCode($attributes, $requestedCode);
         }
 
-        foreach ($this->guestCodeCandidates() as $code) {
+        $candidates = $this->codes->candidates(SisCode::GUEST_PREFIX, self::GUEST_MIN_NUMBER, self::GUEST_MAX_NUMBER);
+
+        foreach ($candidates as $code) {
             try {
                 // Una transacción anidada es un savepoint: la colisión no deja abortada la externa.
                 return DB::transaction(fn () => User::create($attributes + ['cod_sis' => $code]));
             } catch (QueryException $e) {
-                if (! $this->isCodeCollision($e)) {
+                if (! $this->codes->isCollision($e)) {
                     throw $e;
                 }
             }
@@ -178,7 +180,7 @@ class UserService
 
     private function createGuestAccountWithCode(array $attributes, string $code): User
     {
-        if ($this->guestCodeExists($code)) {
+        if ($this->codes->exists($code)) {
             throw new GuestCodeTakenException($code, $this->suggestGuestCode());
         }
 
@@ -186,56 +188,12 @@ class UserService
             return DB::transaction(fn () => User::create($attributes + ['cod_sis' => $code]));
         } catch (QueryException $e) {
             // Otra petición tomó el código entre la comprobación y el INSERT.
-            if (! $this->isCodeCollision($e)) {
+            if (! $this->codes->isCollision($e)) {
                 throw $e;
             }
 
             throw new GuestCodeTakenException($code, $this->suggestGuestCode());
         }
-    }
-
-    private function guestCodeExists(string $code): bool
-    {
-        return User::whereRaw('upper(cod_sis) = ?', [$code])->exists();
-    }
-
-    /**
-     * Códigos INV1000 a INV9999: primero al azar y, si todos chocan, los que realmente quedan
-     * libres. Cuando no queda ninguno, el generador termina y el registro informa el error.
-     *
-     * @return Generator<int, string>
-     */
-    private function guestCodeCandidates(): Generator
-    {
-        for ($attempt = 0; $attempt < self::GUEST_RANDOM_ATTEMPTS; $attempt++) {
-            yield SisCode::GUEST_PREFIX . random_int(self::GUEST_MIN_NUMBER, self::GUEST_MAX_NUMBER);
-        }
-
-        $used = User::query()
-            ->where('cod_sis', 'like', SisCode::GUEST_PREFIX . '%')
-            ->pluck('cod_sis')
-            ->all();
-
-        $free = array_diff($this->allGuestCodes(), $used);
-        shuffle($free);
-
-        foreach (array_slice($free, 0, self::GUEST_RANDOM_ATTEMPTS) as $code) {
-            yield $code;
-        }
-    }
-
-    /** @return array<int, string> */
-    private function allGuestCodes(): array
-    {
-        return array_map(
-            fn (int $number) => SisCode::GUEST_PREFIX . $number,
-            range(self::GUEST_MIN_NUMBER, self::GUEST_MAX_NUMBER)
-        );
-    }
-
-    private function isCodeCollision(QueryException $e): bool
-    {
-        return (string) $e->getCode() === self::UNIQUE_VIOLATION && strpos($e->getMessage(), 'cod_sis') !== false;
     }
 
     private function assertSisAvailable(): void
