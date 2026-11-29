@@ -60,16 +60,17 @@ export function BertoGreeting({ className }: { className?: string }) {
             aria-hidden="true"
             className={cn(
               // Sale de arriba a la derecha de la cabeza (que termina en el 81 % del ancho y empieza en el 12 %
-              // del alto) y crece hacia arriba: así no tapa la mano que saluda, ni con una frase larga.
-              'pointer-events-none absolute bottom-[86%] left-[64%] flex w-max max-w-52 items-center gap-2 xl:max-w-60',
-              'origin-bottom-left rounded-2xl border-2 border-sb-sub bg-on-solid py-2 pr-3 pl-2 shadow-sm',
-              'font-brand text-[13px] leading-[18px] font-semibold text-sidebar xl:text-sm',
+              // del alto) y crece hacia arriba: así no tapa la mano que saluda, ni con una frase larga. En
+              // tablet el ancho máximo es menor porque el panel mide 360 px.
+              'pointer-events-none absolute bottom-[86%] left-[64%] flex w-max max-w-52 items-center gap-2.5 xl:max-w-72',
+              'origin-bottom-left rounded-2xl border-2 border-sb-sub bg-on-solid py-2 pr-3.5 pl-2.5 shadow-sm',
+              'font-brand text-sm leading-5 font-semibold text-sidebar xl:text-base xl:leading-6',
               'motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-90'
             )}
           >
             {/* Pico del globo, apuntando a la cabeza. */}
             <span className="absolute -bottom-[7px] left-5 size-3 rotate-45 border-r-2 border-b-2 border-sb-sub bg-on-solid" />
-            <img src={umssMono} alt="" className="relative h-7 w-auto flex-none" />
+            <img src={umssMono} alt="" className="relative h-8 w-auto flex-none xl:h-10" />
             <span className="relative">{message}</span>
           </div>
         )}

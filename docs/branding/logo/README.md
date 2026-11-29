@@ -105,8 +105,10 @@ que queda sobre el botón «Ingresar», desde 700 px de alto y con el teclado ce
 
 En el celular no sigue el dedo: mira a los lados por su cuenta. Con «reducir movimiento» queda quieto.
 
-El globo lleva el logo de la UMSS (`frontend/src/assets/logos/umss-teal.png`) en una sola tinta teal: el rojo
-del original no combina con la paleta. Es de la universidad, no de SCIEM: va aparte del dibujo de Berto y no se redibuja.
+El globo lleva el logo de la UMSS (`frontend/src/assets/logos/umss-teal.png`) solo en teal: el rojo del original no
+combina con la paleta. Las líneas van en el teal del sidebar (`#05383E`), engrosadas para que se lean a 32 px, y las
+alas en el teal de marca oscuro (`#2E7F82`). Es de la universidad, no de SCIEM: va aparte del dibujo de Berto y no
+se redibuja.
 
 Los SVG de `animado/` se mueven con CSS propio, sin JavaScript. El detallado flota, mira, parpadea y gira el anillo
 del ojo. El pequeño solo mira y parpadea, porque a 28 px la flotación se vería como un temblor. Ambos se quedan
