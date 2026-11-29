@@ -15,12 +15,10 @@ class GeneratedCredentialsResource extends JsonResource
     public function toArray($request): array
     {
         $user = $this->resource['usuario'];
-        $profile = $this->resource['perfil'];
 
         return [
             'id_usuario' => $user->id_usuario,
             'nombre_completo' => $user->nombre_completo,
-            'ci' => $profile->ci,
             'cod_sis' => $user->cod_sis,
             'id_ambiente' => $this->resource['id_ambiente'] ?? null,
             'contrasenia' => $this->resource['contrasenia'],

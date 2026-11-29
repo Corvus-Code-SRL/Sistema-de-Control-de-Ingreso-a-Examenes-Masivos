@@ -12,11 +12,13 @@ use App\Models\ExamAssistant;
 use App\Models\Role;
 use App\Models\TemporaryAssistant;
 use App\Models\User;
+use App\Rules\ValidCi;
 use App\Services\Security\AccessCodeGenerator;
 use App\Services\Security\AuditLogService;
 use App\Services\Security\TemporaryAssistantLifetime;
 use App\Services\Security\UserRoleService;
 use App\Support\GeneratedPassword;
+use App\Support\Identity\CiFingerprint;
 use App\Support\SisCode;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -40,17 +42,20 @@ class TemporaryAssistantService
     private AccessCodeGenerator $codes;
     private TemporaryAssistantLifetime $lifetime;
     private UserRoleService $roles;
+    private CiFingerprint $fingerprint;
 
     public function __construct(
         AuditLogService $auditLog,
         AccessCodeGenerator $codes,
         TemporaryAssistantLifetime $lifetime,
-        UserRoleService $roles
+        UserRoleService $roles,
+        CiFingerprint $fingerprint
     ) {
         $this->auditLog = $auditLog;
         $this->codes = $codes;
         $this->lifetime = $lifetime;
         $this->roles = $roles;
+        $this->fingerprint = $fingerprint;
     }
 
     /**
@@ -68,7 +73,8 @@ class TemporaryAssistantService
             $exam = $this->lockOperableExam($exam, $teacherId);
             $classroomId = $this->resolveClassroom($exam, $data['id_ambiente'] ?? null);
 
-            $this->assertCiIsFree((int) $exam->id_examen, $data['ci']);
+            $fingerprint = $this->fingerprintOf($data['ci']);
+            $this->assertCiIsFree((int) $exam->id_examen, $fingerprint);
 
             $password = GeneratedPassword::make();
             $user = $this->createAccount($data, $password);
@@ -91,7 +97,7 @@ class TemporaryAssistantService
             $profile = TemporaryAssistant::create([
                 'id_usuario' => $user->id_usuario,
                 'id_examen' => $exam->id_examen,
-                'ci' => $data['ci'],
+                'ci_hmac' => $fingerprint,
                 'telefono' => $data['telefono'] ?? null,
             ]);
 
@@ -241,12 +247,23 @@ class TemporaryAssistantService
         return $requested;
     }
 
-    private function assertCiIsFree(int $examId, string $ci): void
+    private function fingerprintOf(string $ci): string
+    {
+        $fingerprint = $this->fingerprint->ofText($ci);
+
+        if ($fingerprint === null) {
+            throw ValidationException::withMessages(['ci' => ValidCi::MESSAGE]);
+        }
+
+        return $fingerprint;
+    }
+
+    private function assertCiIsFree(int $examId, string $fingerprint): void
     {
         $taken = TemporaryAssistant::query()
             ->where('id_examen', $examId)
             ->whereNull('fecha_fin')
-            ->whereRaw('upper(ci) = ?', [mb_strtoupper($ci)])
+            ->where('ci_hmac', $fingerprint)
             ->exists();
 
         if ($taken) {
