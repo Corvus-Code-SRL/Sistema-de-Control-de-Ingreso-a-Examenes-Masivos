@@ -3,7 +3,9 @@
 namespace App\Services\Incidents;
 
 use App\Models\Exam;
+use App\Models\Role;
 use App\Models\User;
+use App\Services\Security\UserRoleService;
 use Illuminate\Support\Facades\DB;
 
 /** Conecta los resúmenes y la revisión del historial con la consulta de HU-038-A. */
@@ -11,14 +13,18 @@ class ExamInProgressSituationService
 {
     public function __construct(
         private ExamSituationAccessService $access,
-        private ExamSituationSummaryService $summaries
+        private ExamSituationSummaryService $summaries,
+        private UserRoleService $roles
     ) {
     }
 
     public function forExam(Exam $exam, array $studentIds, User $actor): array
     {
-        // Las situaciones académicas no se mezclan con exámenes de admisión.
-        if ($exam->id_carrera === null) {
+        // Las situaciones académicas no se mezclan con exámenes de admisión, y el auxiliar temporal no las usa
+        // (HU-067).
+        $isTemporary = $this->roles->hasAnyActiveRole($actor->id_usuario, [Role::AUXILIAR_TEMPORAL]);
+
+        if ($exam->id_carrera === null || $isTemporary) {
             return ['enabled' => false, 'revision' => 0, 'students' => []];
         }
 

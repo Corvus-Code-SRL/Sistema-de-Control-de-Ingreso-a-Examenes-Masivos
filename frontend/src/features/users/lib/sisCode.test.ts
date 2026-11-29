@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isGuestCode, normalizeSisCode, roleCodeMismatch, sisCodeError } from './sisCode'
+import { isGuestCode, isTemporaryCode, normalizeSisCode, roleCodeMismatch, sisCodeError } from './sisCode'
 
 const YEAR = 2026
 
@@ -46,6 +46,15 @@ describe('sisCodeError', () => {
   it('reserva el prefijo INV para el sistema y el rol Invitado para los docentes sin código SIS', () => {
     expect(sisCodeError('INV4821', 'Docente', YEAR)).toMatch(/genera el sistema/)
     expect(sisCodeError('10452', 'Invitado', YEAR)).toMatch(/genera el sistema/)
+  })
+
+  it('reserva el prefijo TMP para los auxiliares temporales que crea el docente', () => {
+    expect(sisCodeError('TMP4821', 'Docente', YEAR)).toBe(
+      'Los códigos que empiezan con TMP son de auxiliares temporales y los genera el sistema.'
+    )
+    expect(sisCodeError('tmp4821', null, YEAR)).toMatch(/auxiliares temporales/)
+    expect(isTemporaryCode('TMP4821')).toBe(true)
+    expect(isTemporaryCode('10452')).toBe(false)
   })
 })
 

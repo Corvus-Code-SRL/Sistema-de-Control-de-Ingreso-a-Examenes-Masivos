@@ -26,7 +26,7 @@ class UserQueryService
     public function paginate(?string $search, $roleFilter, int $page, int $perPage): LengthAwarePaginator
     {
         $query = User::query()
-            ->with('activeRoles')
+            ->with(['activeRoles', 'temporaryAssistant.exam:id_examen,nombre_examen,fecha'])
             ->orderBy('apellido_paterno')
             ->orderBy('apellido_materno')
             ->orderBy('nombre')
@@ -50,6 +50,7 @@ class UserQueryService
     {
         return $user->load([
             'activeRoles',
+            'temporaryAssistant.exam:id_examen,nombre_examen,fecha',
             'roles' => fn ($query) => $query->orderByPivot('fecha_inicio', 'desc'),
         ]);
     }

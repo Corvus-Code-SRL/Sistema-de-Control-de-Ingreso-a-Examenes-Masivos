@@ -5,7 +5,7 @@
  * otro sprint y esas rutas no existen. Cada rol va a la pantalla de entrada que ya tiene hoy:
  * - Administrador → /cuentas/nueva (la home de su área).
  * - Docente e Invitado → /materias (la home de su área).
- * - Auxiliar → «/»: el router del área Auxiliar lo lleva a /mis-examenes, su home (HU-09).
+ * - Auxiliar y Auxiliar temporal → «/»: el router del área Auxiliar lo lleva a /mis-examenes, su home (HU-09).
  */
 export const LOGIN_PATH = '/login'
 
@@ -17,6 +17,7 @@ const HOME_BY_ROLE: Record<string, string> = {
   Docente: '/materias',
   Invitado: '/materias',
   Auxiliar: '/',
+  'Auxiliar temporal': '/',
 }
 
 export function homeForRole(roleName: string | null | undefined): string {

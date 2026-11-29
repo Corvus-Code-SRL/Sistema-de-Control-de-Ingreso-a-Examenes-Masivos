@@ -103,8 +103,8 @@ describe('menú por capacidades', () => {
         items: [
           ['Programados', '/examenes/programados'],
           ['Registrar examen', '/examenes/nuevo'],
-          ['Editar examen', undefined],
-          ['Habilitar auxiliar para el examen', undefined],
+          ['Editar examen', '/examenes/editar'],
+          ['Habilitar auxiliar para el examen', '/examenes/auxiliares'],
           ['Invitar docentes colaboradores', '/colaboradores/invitar'],
           ['Invitaciones recibidas', '/invitaciones'],
           ['Cargar lista de habilitados', '/examenes/habilitados'],

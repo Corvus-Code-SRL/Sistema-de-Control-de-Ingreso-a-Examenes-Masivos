@@ -12,6 +12,7 @@ import {
   makeAccount,
   roles,
   teacher,
+  temporaryAssistant,
   userMatchers,
 } from '@/test/userFixtures'
 
@@ -135,6 +136,43 @@ describe('ModificarRolPage — tabla', () => {
     expect(locked).toHaveClass('disabled:bg-muted', 'disabled:text-muted-foreground')
     expect(locked).toHaveAccessibleDescription('El rol de docente invitado no se puede cambiar.')
     expect(table().queryByRole('link', { name: /rol/i })).not.toBeInTheDocument()
+  })
+
+  it('el auxiliar temporal se ve en solo lectura: examen, vencimiento y estado, sin cambiar el rol', async () => {
+    stubBackend(() => accountsResponse([temporaryAssistant]))
+
+    await renderPage()
+
+    expect(table().getByText('Auxiliar temporal')).toBeInTheDocument()
+    expect(table().getByText('Activo')).toBeInTheDocument()
+    expect(table().getByText('Parcial de Cálculo I')).toBeInTheDocument()
+    expect(table().getByText('01/12/2026, 23:59')).toBeInTheDocument()
+
+    const locked = table().getByRole('button', { name: 'Modificar rol de Marta Quispe' })
+
+    expect(locked).toBeDisabled()
+    expect(locked).toHaveAccessibleDescription(
+      'Las cuentas de auxiliar temporal las administra el docente del examen: su rol no se cambia ni se reactivan.'
+    )
+    expect(table().queryByRole('link', { name: /rol/i })).not.toBeInTheDocument()
+  })
+
+  it('una cuenta temporal cerrada muestra su estado y el motivo', async () => {
+    stubBackend(() =>
+      accountsResponse([
+        {
+          ...temporaryAssistant,
+          estado: 'INACTIVO',
+          temporal: { ...temporaryAssistant.temporal!, estado: 'DESACTIVADO', motivo_fin_etiqueta: 'Examen cancelado' },
+        },
+      ])
+    )
+
+    await renderPage()
+
+    expect(table().getByText('Desactivado')).toBeInTheDocument()
+    expect(table().getByText('Examen cancelado')).toBeInTheDocument()
+    expect(table().getByText('Deshabilitada')).toBeInTheDocument()
   })
 
   it('el aviso del botón bloqueado aparece como tooltip al pasar el cursor', async () => {
