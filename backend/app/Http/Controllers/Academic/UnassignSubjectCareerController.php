@@ -44,8 +44,6 @@ class UnassignSubjectCareerController extends Controller
     /** POST /api/catalogo/desvincular-materia — estado → INACTIVO. */
     public function unassign(UnassignSubjectCareerRequest $request): JsonResponse
     {
-        $this->authorize('create', SubjectCareer::class);
-
         $validated = $request->validated();
 
         $oferta = $this->service->unassign(
