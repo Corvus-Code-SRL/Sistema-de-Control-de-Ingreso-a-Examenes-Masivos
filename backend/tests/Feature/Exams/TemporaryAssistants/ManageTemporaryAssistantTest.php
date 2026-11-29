@@ -83,6 +83,16 @@ class ManageTemporaryAssistantTest extends TestCase
         $this->assertSame(1, AuditLog::query()->where('tabla_afectada', 'auxiliar_temporal')->count());
     }
 
+    public function test_regenerar_la_contrasena_no_se_cachea(): void
+    {
+        $user = $this->createTemporaryAssistant((int) $this->exam->id_examen);
+
+        $response = $this->postJson($this->url("/{$user->id_usuario}/regenerar-contrasenia"))->assertOk();
+
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        $response->assertHeader('Pragma', 'no-cache');
+    }
+
     public function test_criterio_9_regenerar_entrega_una_contrasena_nueva_y_invalida_la_anterior(): void
     {
         $user = $this->createTemporaryAssistant((int) $this->exam->id_examen);

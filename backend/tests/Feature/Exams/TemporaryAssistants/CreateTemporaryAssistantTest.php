@@ -72,6 +72,16 @@ class CreateTemporaryAssistantTest extends TestCase
         );
     }
 
+    public function test_la_respuesta_con_la_contrasena_generada_no_se_cachea(): void
+    {
+        $exam = $this->createExam([], [$this->aulaId]);
+
+        $response = $this->postJson($this->url($exam), $this->payload())->assertCreated();
+
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        $response->assertHeader('Pragma', 'no-cache');
+    }
+
     public function test_deja_la_habilitacion_temporal_con_su_ambiente_y_el_perfil(): void
     {
         $exam = $this->createExam([], [$this->aulaId, $this->otraAulaId]);

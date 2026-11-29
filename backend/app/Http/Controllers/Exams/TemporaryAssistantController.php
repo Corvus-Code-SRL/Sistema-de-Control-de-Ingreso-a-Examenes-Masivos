@@ -51,10 +51,10 @@ class TemporaryAssistantController extends Controller
     {
         $created = $this->service->create($exam, $request->validated(), $this->currentUser->teacherId());
 
-        return ApiResponse::created(
+        return $this->withoutCaching(ApiResponse::created(
             new GeneratedCredentialsResource($created),
             'Auxiliar temporal creado. Guarde su contraseña: no se volverá a mostrar.'
-        );
+        ));
     }
 
     /** POST /api/examenes/{exam}/auxiliares-temporales/{user}/regenerar-contrasenia */
@@ -62,10 +62,10 @@ class TemporaryAssistantController extends Controller
     {
         $result = $this->service->regenerate($exam, $user, $this->currentUser->teacherId());
 
-        return ApiResponse::success(
+        return $this->withoutCaching(ApiResponse::success(
             new GeneratedCredentialsResource($result),
             'Contraseña regenerada. Guárdela: no se volverá a mostrar.'
-        );
+        ));
     }
 
     /** POST /api/examenes/{exam}/auxiliares-temporales/{user}/desactivar */
@@ -74,5 +74,14 @@ class TemporaryAssistantController extends Controller
         $this->service->deactivate($exam, $user, $this->currentUser->teacherId());
 
         return ApiResponse::success(null, 'Auxiliar temporal desactivado.');
+    }
+
+    /** La respuesta lleva una contraseña que se muestra una sola vez: ningún cache debe guardarla. */
+    private function withoutCaching(JsonResponse $response): JsonResponse
+    {
+        return $response->withHeaders([
+            'Cache-Control' => 'private, no-store',
+            'Pragma' => 'no-cache',
+        ]);
     }
 }
