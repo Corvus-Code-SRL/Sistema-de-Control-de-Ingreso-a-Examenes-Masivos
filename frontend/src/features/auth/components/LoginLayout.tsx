@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import berto from '@/assets/logos/berto-color-oscuro-animado.svg'
 import { cn } from '@/lib/utils'
 
 /**
@@ -40,12 +41,7 @@ function BrandPane() {
       )}
     >
       <div className="flex items-center gap-3.5">
-        <span
-          aria-hidden="true"
-          className="font-brand flex size-12 flex-none items-center justify-center rounded-xl bg-brand text-[22px] font-bold text-on-solid"
-        >
-          S
-        </span>
+        <img src={berto} alt="" className="size-15 flex-none" />
         <div>
           <p className="font-brand text-[22px] leading-[1.1] font-bold tracking-[.02em] text-on-solid">SCIEM</p>
           <p className="mt-[3px] text-[13px] leading-[1.3] text-sb-sub">Control de Ingreso a Exámenes</p>
