@@ -89,12 +89,24 @@ navegador puede frenar los temporizadores.
 | Lugar | Código (dentro de `frontend/`) | Archivo usado |
 |---|---|---|
 | Pestaña y celular | `index.html`, `public/`, `src/lib/tabIcon.ts` | Iconos de `web/` y cuadros de `web/pestana/` |
-| Login, panel de marca | `src/features/auth/components/LoginLayout.tsx` | `berto-color-oscuro-animado.svg` a 60 px |
+| Login, panel de marca | `src/features/auth/components/BertoWatcher.tsx` | Capas de `animado/capas/` a 60 px; el ojo sigue al mouse |
 | Menú lateral, cabecera | `src/components/layout/AppSidebar.tsx` | `berto-pequeno-oscuro-animado.svg` a 30 px |
-| Login, bajo el título | `src/features/auth/components/LoginLayout.tsx` | `berto-cuerpo-saludo-oscuro-animado.svg`, 192 px de alto (240 px desde 1280 px de ancho) |
+| Login, bajo el título | `src/features/auth/components/BertoGreeting.tsx` | `berto-cuerpo-saludo-oscuro-animado.svg`, 192 px de alto (240 px desde 1280 px de ancho); habla al acercar el mouse |
+| Login en el celular, sobre «Ingresar» | `src/features/auth/components/BertoWavingPicture.tsx` | `berto-cuerpo-saludo-claro-animado.svg` u `-oscuro-`, según el tema, a 144 px |
 
-Berto de cuerpo entero aparece solo desde 768 px de ancho y 680 px de alto: en el celular el panel del login es
-una barra superior, y en pantallas bajas empujaría el pie del panel. Ahí se mantiene solo la cabeza.
+Berto de cuerpo entero aparece en el panel desde 768 px de ancho y 680 px de alto. En el celular saluda en el hueco
+que queda sobre el botón «Ingresar», desde 700 px de alto y con el teclado cerrado.
+
+**Con mouse** (no en pantallas táctiles):
+
+- El ojo de la cabeza junto a «SCIEM» sigue al puntero, también hacia abajo. Para eso la cabeza va en tres capas
+  (`animado/capas/`: cabeza, ojo y párpados). Sin mover el mouse 2,5 s, vuelve a mirar por su cuenta.
+- Al acercarse a Berto de cuerpo entero, dice una frase en un globo («¡No hagas trampa!», «Te estoy viendo.»…).
+
+En el celular no sigue el dedo: mira a los lados por su cuenta. Con «reducir movimiento» queda quieto.
+
+El globo lleva el logo de la UMSS (`frontend/src/assets/logos/umss-teal.png`) en una sola tinta teal: el rojo
+del original no combina con la paleta. Es de la universidad, no de SCIEM: va aparte del dibujo de Berto y no se redibuja.
 
 Los SVG de `animado/` se mueven con CSS propio, sin JavaScript. El detallado flota, mira, parpadea y gira el anillo
 del ojo. El pequeño solo mira y parpadea, porque a 28 px la flotación se vería como un temblor. Ambos se quedan
