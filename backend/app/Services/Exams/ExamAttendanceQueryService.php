@@ -11,7 +11,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-/** Prepara las tarjetas de seguimiento dentro del alcance autorizado. */
+/** Consulta las tarjetas y la nómina base por grupo para el seguimiento de ingreso. */
 class ExamAttendanceQueryService
 {
     public function __construct(private ExamAttendanceAccess $access)
@@ -41,6 +41,64 @@ class ExamAttendanceQueryService
         }
 
         return $exams;
+    }
+
+    /** Nómina interna por grupo. La consulta del auxiliar aún debe restringirse por ambiente. */
+    public function rosterByGroup(User $actor, int $examId): QueryBuilder
+    {
+        $exam = $this->access->forExam($actor, $examId);
+        $groups = $this->access->groupsFor($exam)
+            ->select(['grupo.id_grupo', 'grupo.num_grupo', 'grupo.id_carrera'])
+            ->toBase();
+        $regular = $this->regularMemberships($groups, $examId);
+        $exceptional = DB::query()->fromSub($groups, 'g')
+            ->join('examen_estudiante as ee', 'ee.id_grupo_excepcional', '=', 'g.id_grupo')
+            ->where('ee.id_examen', $examId)
+            ->where('ee.es_excepcional', true)
+            ->select(['ee.id_estudiante', 'g.id_grupo', 'g.num_grupo', 'ee.id_carrera_excepcional as id_carrera'])
+            ->selectRaw('TRUE AS es_excepcional');
+
+        return DB::query()->fromSub($regular->unionAll($exceptional), 'nomina')
+            ->join('estudiante as e', 'e.id_estudiante', '=', 'nomina.id_estudiante')
+            ->leftJoin('carrera as c', 'c.id_carrera', '=', 'nomina.id_carrera')
+            ->select([
+                'e.id_estudiante',
+                'e.cod_sis',
+                'e.nombre',
+                'e.apellido_paterno',
+                'e.apellido_materno',
+                'nomina.id_grupo',
+                'nomina.num_grupo',
+                'nomina.id_carrera',
+                'c.nombre as carrera',
+                'nomina.es_excepcional',
+            ]);
+    }
+
+    private function regularMemberships(QueryBuilder $groups, int $examId): QueryBuilder
+    {
+        // Solo se respalda con la carrera del grupo si este tiene una única carrera.
+        $career = <<<'SQL'
+            COALESCE(ge.id_carrera, CASE WHEN NOT EXISTS (
+                SELECT 1 FROM grupo_oferta go
+                WHERE go.id_grupo = g.id_grupo AND go.id_carrera <> g.id_carrera
+            ) THEN g.id_carrera END) AS id_carrera
+            SQL;
+
+        return DB::query()->fromSub($groups, 'g')
+            ->join('grupo_estudiante as ge', 'ge.id_grupo', '=', 'g.id_grupo')
+            ->whereNotExists(function (QueryBuilder $exceptional) use ($examId): void {
+                $exceptional->selectRaw('1')->from('examen_estudiante as ee')
+                    ->where('ee.id_examen', $examId)
+                    ->whereColumn('ee.id_estudiante', 'ge.id_estudiante')
+                    ->where('ee.es_excepcional', true);
+            })
+            // Una sola fila por estudiante, con grupo y carrera de la misma inscripción.
+            ->selectRaw('DISTINCT ON (ge.id_estudiante) ge.id_estudiante, g.id_grupo, g.num_grupo')
+            ->selectRaw($career)
+            ->selectRaw('FALSE AS es_excepcional')
+            ->orderBy('ge.id_estudiante')
+            ->orderBy('g.id_grupo');
     }
 
     private function groupsByExam(Builder $scope): Collection
