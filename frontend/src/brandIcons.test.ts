@@ -45,7 +45,7 @@ const HEAD_CENTER = { x: 128, y: 130 }
 describe('Berto animado (login y menú lateral)', () => {
   const read = (name: string) => readFileSync(frontendPath('src/assets/logos', name), 'utf8')
 
-  it.each(['berto-color-oscuro-animado.svg', 'berto-pequeno-oscuro-animado.svg'])(
+  it.each(['berto-color-oscuro-animado.svg', 'berto-pequeno-oscuro-animado.svg', 'berto-cuerpo-saludo-oscuro-animado.svg'])(
     '%s mira, parpadea y se detiene si se pide reducir movimiento',
     (name) => {
       const svg = read(name)
@@ -70,4 +70,19 @@ describe('Berto animado (login y menú lateral)', () => {
       expect(y + height / 2).toBeCloseTo(HEAD_CENTER.y, 0)
     }
   )
+})
+
+describe('Berto de cuerpo entero (pantalla de ingreso)', () => {
+  const svg = readFileSync(frontendPath('src/assets/logos', 'berto-cuerpo-saludo-oscuro-animado.svg'), 'utf8')
+
+  it('saluda con el brazo y flota', () => {
+    for (const part of ['wave', 'bob']) {
+      expect(svg, part).toContain(`class="${part}"`)
+      expect(svg, part).toContain(`@keyframes ${part}`)
+    }
+  })
+
+  it('solo muestra la expresión normal (sin barrido ni señal de autorizado)', () => {
+    expect(svg).toMatch(/\.ex-scan,\.ex-ok\{display:none\}/)
+  })
 })

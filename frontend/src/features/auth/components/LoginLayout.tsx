@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import berto from '@/assets/logos/berto-color-oscuro-animado.svg'
+import bertoWaving from '@/assets/logos/berto-cuerpo-saludo-oscuro-animado.svg'
 import { cn } from '@/lib/utils'
 
 /**
@@ -55,6 +56,15 @@ function BrandPane() {
         <p className="text-[15px] leading-6 text-sb-sub">
           Universidad Mayor de San Simón · Facultad de Ciencias y Tecnología
         </p>
+        {/*
+          Berto de cuerpo entero, decorativo. En pantallas bajas se oculta para no empujar el pie del
+          panel; en el celular todo este bloque se oculta porque el panel es una barra superior.
+        */}
+        <img
+          src={bertoWaving}
+          alt=""
+          className="mt-4 hidden h-48 w-auto self-start [@media(min-height:680px)]:block xl:mt-6 xl:h-60"
+        />
       </div>
 
       <p className="hidden text-xs text-sb-group md:block">Corvus Code S.R.L. · 2026</p>
