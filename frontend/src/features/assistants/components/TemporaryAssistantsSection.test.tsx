@@ -200,8 +200,9 @@ describe('TemporaryAssistantsSection — creación', () => {
     await user.click(screen.getByRole('button', { name: 'Crear auxiliar temporal' }))
     const dialog = within(await screen.findByRole('dialog'))
 
-    expect(dialog.queryByRole('combobox', { name: 'Ambiente' })).not.toBeInTheDocument()
-    expect(dialog.getByText(/se asigna automáticamente/)).toBeInTheDocument()
+    const room = dialog.getByRole('combobox', { name: 'Ambiente' })
+    expect(room).toBeDisabled()
+    expect(room).toHaveTextContent('691A')
 
     await fillForm(user, { 'Teléfono \\(opcional\\)': '70123456' })
     await user.click(dialog.getByRole('button', { name: 'Crear auxiliar temporal' }))

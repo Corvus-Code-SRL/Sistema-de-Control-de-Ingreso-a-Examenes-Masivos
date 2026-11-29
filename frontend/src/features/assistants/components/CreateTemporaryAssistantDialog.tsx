@@ -29,8 +29,8 @@ interface CreateTemporaryAssistantDialogProps {
 }
 
 /**
- * Formulario de un auxiliar temporal: nombres, apellidos, CI, teléfono opcional y, solo si el examen tiene varios
- * ambientes, el ambiente donde controlará el ingreso. Con un solo ambiente el sistema lo asigna.
+ * Formulario de un auxiliar temporal: nombres, apellidos, CI, teléfono opcional y el ambiente donde controlará el
+ * ingreso. Con varios ambientes se elige; con uno solo aparece preseleccionado y bloqueado, y el sistema lo asigna.
  */
 export function CreateTemporaryAssistantDialog({
   open,
@@ -123,25 +123,19 @@ export function CreateTemporaryAssistantDialog({
             />
           </FormField>
 
-          {needsClassroom ? (
+          {classrooms.length > 0 && (
             <FormField id="tmp-ambiente" label="Ambiente" required error={errors.id_ambiente}>
               <FormSelect
                 id="tmp-ambiente"
-                value={draft.ambiente}
+                value={needsClassroom ? draft.ambiente : String(classrooms[0].id_ambiente)}
                 placeholder="Elija un ambiente"
                 ariaLabel="Ambiente"
                 invalid={Boolean(errors.id_ambiente)}
+                disabled={!needsClassroom}
                 options={classrooms.map((room) => ({ value: String(room.id_ambiente), label: room.nro_aula }))}
                 onValueChange={(value) => form.setField('ambiente', value)}
               />
             </FormField>
-          ) : (
-            classrooms.length === 1 && (
-              <p className="text-sm text-muted-foreground">
-                Ambiente: <span className="font-medium text-foreground">{classrooms[0].nro_aula}</span> (se asigna
-                automáticamente).
-              </p>
-            )
           )}
 
           {form.formError && (
