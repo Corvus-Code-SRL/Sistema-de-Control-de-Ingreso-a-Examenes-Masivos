@@ -8,6 +8,7 @@ use App\Models\Exam;
 use App\Models\LateEntryRequest;
 use App\Models\User;
 use App\Support\Database\AccentInsensitiveSearch;
+use App\Support\Identity\CiFingerprint;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -28,11 +29,16 @@ class LateEntryQueryService
 
     private LateEntryAccessService $access;
     private LateEntryOtherExamService $otherExams;
+    private CiFingerprint $fingerprint;
 
-    public function __construct(LateEntryAccessService $access, LateEntryOtherExamService $otherExams)
-    {
+    public function __construct(
+        LateEntryAccessService $access,
+        LateEntryOtherExamService $otherExams,
+        CiFingerprint $fingerprint
+    ) {
         $this->access = $access;
         $this->otherExams = $otherExams;
+        $this->fingerprint = $fingerprint;
     }
 
     /**
@@ -79,11 +85,11 @@ class LateEntryQueryService
 
     /**
      * Sugerencias del ingreso con retraso: lo mismo que la búsqueda de HU-032, pero sobre la
-     * nómina en PostgreSQL, porque durante EN_CURSO ya no hay snapshot en Redis. El CI solo
-     * vuelve en la búsqueda por CI.
+     * nómina en PostgreSQL, porque durante EN_CURSO ya no hay snapshot en Redis. El CI solo se
+     * busca exacto (por huella) y nunca vuelve en la respuesta.
      *
      * @param array{nombre?: string, sis?: string, ci?: string} $input
-     * @return array<int, array{id_estudiante: int, cod_sis: string, nombre_completo: string, ci?: string|null}>
+     * @return array<int, array{id_estudiante: int, cod_sis: string, nombre_completo: string}>
      */
     public function search(Exam $exam, User $actor, array $input): array
     {
@@ -105,7 +111,7 @@ class LateEntryQueryService
                     ->whereColumn('ee.id_estudiante', 'est.id_estudiante')
                     ->where('ee.id_examen', $exam->id_examen)
                     ->where('ee.es_excepcional', true)))
-            ->select(['est.id_estudiante', 'est.cod_sis', 'est.ci'])
+            ->select(['est.id_estudiante', 'est.cod_sis'])
             ->selectRaw(self::FULL_NAME . ' as nombre_completo')
             ->limit(self::SEARCH_LIMIT);
 
@@ -114,17 +120,16 @@ class LateEntryQueryService
                 AccentInsensitiveSearch::condition(self::FULL_NAME),
                 [AccentInsensitiveSearch::pattern(AccentInsensitiveSearch::normalize($input['nombre']))]
             )->orderByRaw(self::FULL_NAME);
+        } elseif (isset($input['sis'])) {
+            $query->where('est.cod_sis', 'like', $input['sis'] . '%')->orderBy('est.cod_sis');
         } else {
-            $column = isset($input['sis']) ? 'est.cod_sis' : 'est.ci';
-            $query->where($column, 'like', ($input['sis'] ?? $input['ci']) . '%')->orderBy($column);
+            $query->where('est.ci_hmac', $this->fingerprint->ofText($input['ci']))->orderBy('est.cod_sis');
         }
-
-        $withCi = isset($input['ci']);
 
         return $query->get()->map(fn (object $student): array => [
             'id_estudiante' => (int) $student->id_estudiante,
             'cod_sis' => $student->cod_sis,
             'nombre_completo' => $student->nombre_completo,
-        ] + ($withCi ? ['ci' => $student->ci] : []))->all();
+        ])->all();
     }
 }
