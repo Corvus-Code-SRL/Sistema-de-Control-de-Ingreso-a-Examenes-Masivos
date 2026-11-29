@@ -19,9 +19,9 @@ recibe 403. Los ids son numéricos (`[0-9]{1,9}`) y los de usuario, UUID.
 ### Crear
 
 Cuerpo: `nombre`, `apellidos`, `ci` (obligatorios), `telefono` (opcional) e `id_ambiente`. Con un solo ambiente se
-asigna solo; con varios es obligatorio y debe ser del examen. No se repite el CI vigente dentro del mismo examen.
+asigna solo; con varios es obligatorio y debe ser del examen. No se repite el CI vigente dentro del mismo examen. El CI solo se guarda como huella (RNF-08): ninguna respuesta lo devuelve.
 
-Respuesta 201: `{ data: { id_usuario, nombre_completo, ci, cod_sis, id_ambiente, contrasenia } }`. La contraseña
+Respuesta 201: `{ data: { id_usuario, nombre_completo, cod_sis, id_ambiente, contrasenia } }`. La contraseña
 solo aparece en esta respuesta y en la de regeneración: se guarda con hash y nunca llega a logs ni a la bitácora.
 
 ### Errores

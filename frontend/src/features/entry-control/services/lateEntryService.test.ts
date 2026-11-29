@@ -55,16 +55,16 @@ describe('lateEntryService', () => {
       .rejects.toMatchObject({ status: 409, message: 'Existe una solicitud pendiente para este estudiante.' })
   })
 
-  it('busca por nombre o por prefijo en la ruta de HU-037, no en la de HU-032', async () => {
+  it('busca por nombre o por prefijo del SIS en la ruta de HU-037, no en la de HU-032', async () => {
     const match = { id_estudiante: 501, cod_sis: '202301903', nombre_completo: 'Lucía Fernández Rojas' }
     const { calls } = mockApiWith(() => ({ body: { data: [match] } }))
 
     await expect(LATE_ENTRY_SEARCH.byName(7, 'lucia')).resolves.toEqual([match])
-    await expect(LATE_ENTRY_SEARCH.byIdentifier(7, 'ci', '9342')).resolves.toEqual([match])
+    await expect(LATE_ENTRY_SEARCH.bySis(7, '2023')).resolves.toEqual([match])
 
     expect(calls.map(({ url }) => url.slice(url.indexOf('/control-ingreso')))).toEqual([
       '/control-ingreso/examenes/7/retrasos/buscar?nombre=lucia',
-      '/control-ingreso/examenes/7/retrasos/buscar?ci=9342',
+      '/control-ingreso/examenes/7/retrasos/buscar?sis=2023',
     ])
   })
 
@@ -73,7 +73,7 @@ describe('lateEntryService', () => {
 
     await expect(LATE_ENTRY_SEARCH.byName(7, 'lucia'))
       .rejects.toMatchObject({ status: 429, message: 'Muchas consultas seguidas. Intente de nuevo en 4 s.' })
-    await expect(LATE_ENTRY_SEARCH.byIdentifier(7, 'sis', '2023'))
+    await expect(LATE_ENTRY_SEARCH.bySis(7, '2023'))
       .rejects.toMatchObject({ status: 429, message: 'Muchas consultas seguidas. Intente de nuevo en 4 s.' })
   })
 

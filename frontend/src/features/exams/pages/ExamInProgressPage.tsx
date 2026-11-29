@@ -196,7 +196,6 @@ export function ExamInProgressPage({ extensions }: ExamInProgressPageProps) {
     const matchesSearch = normalizeSearch([
       student.nombre_completo,
       student.cod_sis,
-      student.ci ?? '',
     ].join(' ')).includes(query);
 
     return matchesStatus && matchesSearch;
@@ -400,7 +399,7 @@ export function ExamInProgressPage({ extensions }: ExamInProgressPageProps) {
               <input
                 aria-label="Buscar estudiante"
                 className="h-9 w-full rounded-lg border border-input bg-field px-3 text-sm sm:w-56"
-                placeholder="Nombre, SIS o CI"
+                placeholder="Nombre o SIS"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
               />

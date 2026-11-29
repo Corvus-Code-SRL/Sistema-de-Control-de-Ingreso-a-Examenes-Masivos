@@ -24,12 +24,12 @@ async function verifyStudent(hook: ReturnType<typeof mount>) {
 }
 
 describe('useLateEntryVerification', () => {
-  it('exige un SIS de 9 dígitos y solo acepta dígitos', async () => {
+  it('exige un SIS de 9 dígitos y deja en el CI solo letras, dígitos y guion', async () => {
     const verify = vi.spyOn(lateEntryService, 'verify')
     const hook = mount()
 
-    act(() => hook.result.current.changeCi('12a3'))
-    expect(hook.result.current.ci).toBe('123')
+    act(() => hook.result.current.changeCi('12a3#'))
+    expect(hook.result.current.ci).toBe('12A3')
 
     await act(async () => { await hook.result.current.verify() })
     expect(hook.result.current.error).toBe(LATE_ENTRY_MESSAGES.sisRequired)
@@ -127,15 +127,15 @@ describe('useLateEntryVerification', () => {
     expect(hook.result.current.result).toBeNull()
   })
 
-  it('una sugerencia completa el campo desde el que se eligió', () => {
+  it('una sugerencia completa el código SIS y deja el CI como lo escribió quien controla', () => {
     const hook = mount()
-    const student = { id_estudiante: 501, cod_sis: '202301903', nombre_completo: 'Lucía Fernández Rojas', ci: '9342145' }
+    const student = { id_estudiante: 501, cod_sis: '202301903', nombre_completo: 'Lucía Fernández Rojas' }
 
-    act(() => hook.result.current.choose(student, 'sis'))
+    act(() => hook.result.current.changeCi('9342145-1b'))
+    act(() => hook.result.current.choose(student))
+
     expect(hook.result.current.sis).toBe('202301903')
-
-    act(() => hook.result.current.choose(student, 'ci'))
-    expect(hook.result.current.ci).toBe('9342145')
+    expect(hook.result.current.ci).toBe('9342145-1B')
   })
 
   it('un 429 al verificar muestra la espera, no el texto del servidor', async () => {

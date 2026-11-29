@@ -24,12 +24,14 @@ export interface StudentMatch {
   id_estudiante: number
   cod_sis: string
   nombre_completo: string
-  ci?: string | null
 }
 
+/** Resultado de comparar en el servidor el CI escrito con el registrado; el CI nunca viaja de vuelta. */
+export type CiState = 'COINCIDE' | 'NO_COINCIDE' | 'NO_REGISTRADO' | 'NO_PRESENTADO'
+
 export interface EntryStudent extends StudentMatch {
-  ci: string | null
   ci_pendiente: boolean
+  ci_estado?: CiState
   carrera: string | null
   foto_url: string | null
 }
@@ -205,5 +207,5 @@ export interface CurrentRejectedAttempt {
 /** De dónde salen las sugerencias de la identificación; cada flujo aporta la suya. */
 export interface StudentSearchSource {
   byName: (examId: number, name: string, signal?: AbortSignal) => Promise<StudentMatch[]>
-  byIdentifier: (examId: number, field: 'sis' | 'ci', prefix: string, signal?: AbortSignal) => Promise<StudentMatch[]>
+  bySis: (examId: number, prefix: string, signal?: AbortSignal) => Promise<StudentMatch[]>
 }

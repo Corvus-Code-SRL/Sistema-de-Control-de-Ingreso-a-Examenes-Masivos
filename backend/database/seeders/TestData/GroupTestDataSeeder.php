@@ -2,6 +2,7 @@
 
 namespace Database\Seeders\TestData;
 
+use App\Support\Identity\CiFingerprint;
 use App\Support\SisCode;
 use Database\Seeders\Support\LocalDatabaseGuard;
 use Database\Seeders\TestData\TestDataIds as Ids;
@@ -70,7 +71,7 @@ class GroupTestDataSeeder extends Seeder
         DB::table('estudiante')->upsert(array_map(fn (array $student) => [
             'id_estudiante' => $student[0],
             'cod_sis' => SisCode::normalize($student[1]),
-            'ci' => $student[2],
+            'ci_hmac' => app(CiFingerprint::class)->ofText((string) $student[2]),
             'nombre' => $student[3],
             'apellido_paterno' => $student[4],
             'apellido_materno' => $student[5],

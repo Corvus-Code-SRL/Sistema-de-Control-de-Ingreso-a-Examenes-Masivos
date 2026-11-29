@@ -104,7 +104,7 @@ class StudentRosterBatchConfirmTest extends TestCase
 
         foreach ($this->rosterRows(50) as $row) {
             $records[] = [
-                'cod_sis' => $row[0], 'ci' => null, 'nombre' => 'PREVIO', 'apellido_paterno' => 'EXISTENTE',
+                'cod_sis' => $row[0], 'ci_hmac' => null, 'nombre' => 'PREVIO', 'apellido_paterno' => 'EXISTENTE',
                 'estado' => RecordStatus::ACTIVE,
             ];
         }
@@ -166,7 +166,7 @@ class StudentRosterBatchConfirmTest extends TestCase
 
         // Otro docente lo importó entre el preview y la confirmación.
         $existingId = DB::table('estudiante')->insertGetId([
-            'cod_sis' => '300000002', 'ci' => '7654321', 'nombre' => 'OTRO DOCENTE',
+            'cod_sis' => '300000002', 'ci_hmac' => $this->ciHash('7654321'), 'nombre' => 'OTRO DOCENTE',
             'apellido_paterno' => 'IMPORTO', 'estado' => RecordStatus::ACTIVE,
         ], 'id_estudiante');
 
@@ -188,7 +188,7 @@ class StudentRosterBatchConfirmTest extends TestCase
     public function test_una_inscripcion_que_otra_confirmacion_hizo_antes_cuenta_como_ya_inscrita(): void
     {
         $studentId = DB::table('estudiante')->insertGetId([
-            'cod_sis' => '300000001', 'ci' => null, 'nombre' => 'ANA', 'apellido_paterno' => 'PEREZ',
+            'cod_sis' => '300000001', 'ci_hmac' => null, 'nombre' => 'ANA', 'apellido_paterno' => 'PEREZ',
             'estado' => RecordStatus::ACTIVE,
         ], 'id_estudiante');
         DB::table('grupo_estudiante')->insert([

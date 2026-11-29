@@ -6,6 +6,7 @@ use App\Models\Exam;
 use App\Models\Student;
 use App\Models\User;
 use App\Support\Database\AccentInsensitiveSearch;
+use App\Support\Identity\CiFingerprint;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
@@ -19,11 +20,16 @@ class ExamSituationWorkspaceService
 {
     private ExamSituationAccessService $access;
     private ExamSituationSummaryService $summaries;
+    private CiFingerprint $fingerprint;
 
-    public function __construct(ExamSituationAccessService $access, ExamSituationSummaryService $summaries)
-    {
+    public function __construct(
+        ExamSituationAccessService $access,
+        ExamSituationSummaryService $summaries,
+        CiFingerprint $fingerprint
+    ) {
         $this->access = $access;
         $this->summaries = $summaries;
+        $this->fingerprint = $fingerprint;
     }
 
     public function exams(array $filters, User $actor, array $scope = []): LengthAwarePaginator
@@ -88,11 +94,16 @@ class ExamSituationWorkspaceService
 
         if (($filters['q'] ?? '') !== '') {
             $pattern = AccentInsensitiveSearch::pattern(AccentInsensitiveSearch::normalize($filters['q']));
-            $query->where(function ($search) use ($pattern) {
+            $query->where(function ($search) use ($pattern, $filters) {
                 $name = "concat_ws(' ', estudiante.nombre, estudiante.apellido_paterno, estudiante.apellido_materno)";
                 $search->whereRaw(AccentInsensitiveSearch::condition($name), [$pattern])
-                    ->orWhereRaw(AccentInsensitiveSearch::condition('estudiante.cod_sis'), [$pattern])
-                    ->orWhereRaw(AccentInsensitiveSearch::condition('estudiante.ci'), [$pattern]);
+                    ->orWhereRaw(AccentInsensitiveSearch::condition('estudiante.cod_sis'), [$pattern]);
+
+                // El CI solo coincide exacto, por huella: no se guarda en claro ni se busca por prefijo.
+                $fingerprint = $this->fingerprint->ofText($filters['q']);
+                if ($fingerprint !== null) {
+                    $search->orWhere('estudiante.ci_hmac', $fingerprint);
+                }
             });
         }
 

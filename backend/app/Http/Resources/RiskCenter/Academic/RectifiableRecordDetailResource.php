@@ -38,7 +38,6 @@ class RectifiableRecordDetailResource extends JsonResource
                 'id_estudiante' => (int) $this->student->id_estudiante,
                 'nombre_completo' => $this->student->nombre_completo,
                 'cod_sis' => $this->student->cod_sis,
-                'ci' => $this->student->ci,
             ],
             'examen' => [
                 'id_examen' => (int) $exam->id_examen,

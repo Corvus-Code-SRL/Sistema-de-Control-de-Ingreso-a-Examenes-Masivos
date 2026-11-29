@@ -67,7 +67,7 @@ class RoomDistributionExceptionalTest extends TestCase
             'id_gestion_periodo' => $group->id_gestion_periodo,
         ]);
         $this->exceptionalId = (int) DB::table('estudiante')->insertGetId([
-            'cod_sis' => '202600777', 'ci' => '7654399', 'nombre' => 'Eva',
+            'cod_sis' => '202600777', 'ci_hmac' => $this->ciHash('7654399'), 'nombre' => 'Eva',
             'apellido_paterno' => 'Abad', 'estado' => 'ACTIVO',
         ], 'id_estudiante');
         DB::table('examen_estudiante')->insert([

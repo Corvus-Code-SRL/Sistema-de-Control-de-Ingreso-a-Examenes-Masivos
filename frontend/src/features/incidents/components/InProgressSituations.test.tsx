@@ -25,10 +25,10 @@ const fixture: ExamInProgress = {
   totales: { a_tiempo: 1, con_retraso: 0, ausentes: 1, no_habilitados: 0, presentes: 1, total: 2, incidencias_pendientes: 0 },
   situaciones_habilitadas: true, total_situaciones: 0,
   estudiantes: [
-    { id_estudiante: 19, cod_sis: '202309201', ci: '1234567', nombre_completo: 'Carlos Rocha',
+    { id_estudiante: 19, cod_sis: '202309201', nombre_completo: 'Carlos Rocha',
       estado_ingreso: 'INGRESO', hora_ingreso: '08:00', id_ambiente: 5, ambiente: '691A',
       situaciones: { identidad_observada: false, ultimo_cambio_ambiente: null } },
-    { id_estudiante: 20, cod_sis: '202309202', ci: '1234568', nombre_completo: 'Ana Ausente',
+    { id_estudiante: 20, cod_sis: '202309202', nombre_completo: 'Ana Ausente',
       estado_ingreso: 'NO_INGRESO', hora_ingreso: null, id_ambiente: 5, ambiente: '691A' },
   ],
 }

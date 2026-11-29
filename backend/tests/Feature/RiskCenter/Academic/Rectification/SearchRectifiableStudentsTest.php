@@ -85,13 +85,13 @@ class SearchRectifiableStudentsTest extends TestCase
     public function test_encuentra_por_carnet_de_identidad_exacto(): void
     {
         $id = $this->insertStudent('Rosa', 'Tapia', null, '202422222');
-        DB::table('estudiante')->where('id_estudiante', $id)->update(['ci' => '7654321']);
+        DB::table('estudiante')->where('id_estudiante', $id)->update(['ci_hmac' => $this->ciHash('7654321')]);
 
         $this->search('7654321')
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id_estudiante', $id)
-            ->assertJsonPath('data.0.ci', '7654321');
+            ->assertJsonMissingPath('data.0.ci');
     }
 
     public function test_un_dato_numerico_sin_coincidencia_exacta_no_busca_por_nombre(): void

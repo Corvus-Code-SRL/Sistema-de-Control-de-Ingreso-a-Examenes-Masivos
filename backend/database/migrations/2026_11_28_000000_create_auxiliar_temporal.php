@@ -97,10 +97,17 @@ BEGIN
     END IF;
 END $$;
 
--- Un CI no se repite entre los auxiliares temporales vigentes de un mismo examen.
-CREATE UNIQUE INDEX IF NOT EXISTS unq_auxiliar_temporal_examen_ci_vigente
-    ON public.auxiliar_temporal (id_examen, ci)
-    WHERE fecha_fin IS NULL;
+-- Un CI no se repite entre los auxiliares temporales vigentes de un mismo examen. Si la columna en claro ya se
+-- reemplazó por su huella (RNF-08), el índice equivalente lo crea esa migración.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public'
+               AND table_name = 'auxiliar_temporal' AND column_name = 'ci') THEN
+        CREATE UNIQUE INDEX IF NOT EXISTS unq_auxiliar_temporal_examen_ci_vigente
+            ON public.auxiliar_temporal (id_examen, ci)
+            WHERE fecha_fin IS NULL;
+    END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS idx_auxiliar_temporal_examen
     ON public.auxiliar_temporal (id_examen);

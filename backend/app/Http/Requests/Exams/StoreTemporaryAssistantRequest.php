@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Exams;
 
+use App\Rules\ValidCi;
+
 /**
  * Datos de un auxiliar temporal nuevo (HU-067). Nombres, apellidos y CI son obligatorios; el teléfono, opcional.
  *
@@ -38,7 +40,7 @@ class StoreTemporaryAssistantRequest extends TemporaryAssistantRequest
             'apellidos' => [
                 'bail', 'required', 'string', 'max:' . $config['maximo_apellidos'], 'regex:' . $config['patron_nombre'],
             ],
-            'ci' => ['bail', 'required', 'string', 'regex:' . $config['patron_ci']],
+            'ci' => ['bail', 'required', 'string', new ValidCi()],
             'telefono' => ['nullable', 'string', 'regex:' . $config['patron_telefono']],
             'id_ambiente' => ['nullable', 'integer', 'min:1', 'max:' . self::MAX_ID],
         ];
@@ -54,7 +56,6 @@ class StoreTemporaryAssistantRequest extends TemporaryAssistantRequest
             'apellidos.max' => 'Los apellidos no pueden superar los :max caracteres.',
             'apellidos.regex' => 'Los apellidos solo pueden contener letras, espacios, punto, guion y apóstrofo.',
             'ci.required' => 'Ingrese el CI.',
-            'ci.regex' => 'El CI no tiene un formato válido.',
             'telefono.regex' => 'El teléfono no tiene un formato válido.',
             'id_ambiente.integer' => 'El ambiente seleccionado no es válido.',
             'id_ambiente.min' => 'El ambiente seleccionado no es válido.',

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders\TestData;
 
+use App\Support\Identity\CiFingerprint;
 use Carbon\Carbon;
 use Database\Seeders\Support\LocalDatabaseGuard;
 use Database\Seeders\TestData\TestDataIds as Ids;
@@ -154,7 +155,7 @@ class Sprint6QaSeeder extends Seeder
             DB::table('auxiliar_temporal')->insert([
                 'id_usuario' => $userId,
                 'id_examen' => $examId,
-                'ci' => $idCard,
+                'ci_hmac' => app(CiFingerprint::class)->ofText($idCard),
                 'telefono' => $phone,
                 'fecha_fin' => $endedAt,
                 'motivo_fin' => $reason,

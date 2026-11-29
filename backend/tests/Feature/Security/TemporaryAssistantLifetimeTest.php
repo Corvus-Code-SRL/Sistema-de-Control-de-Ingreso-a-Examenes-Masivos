@@ -270,7 +270,7 @@ class TemporaryAssistantLifetimeTest extends TestCase
         $this->assertSame(['estado', 'fecha_fin', 'id_examen', 'id_usuario', 'motivo_fin'], $keys);
         $this->assertStringNotContainsString($this->temporaryPassword, $stored);
         $this->assertStringNotContainsString('71234567', $stored);
-        $this->assertStringNotContainsString($this->profile($user)->ci, $stored);
+        $this->assertStringNotContainsString($this->profile($user)->ci_hmac, $stored);
     }
 
     public function test_la_tarea_esta_programada_cada_minuto_sin_solaparse(): void

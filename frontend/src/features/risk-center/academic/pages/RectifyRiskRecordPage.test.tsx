@@ -186,7 +186,7 @@ describe('RectifyRiskRecordPage — búsqueda de estudiantes', () => {
     expect(location()).toBe('/rectificar-registro')
     expect(items).toHaveLength(2)
     expect(within(items[0]).getByText('María Pérez Gómez')).toBeInTheDocument()
-    expect(within(items[0]).getByText('Código SIS 202170101 · Carnet 7400101')).toBeInTheDocument()
+    expect(within(items[0]).getByText('Código SIS 202170101')).toBeInTheDocument()
     expect(within(items[1]).getByText('Luis Perez Soliz')).toBeInTheDocument()
     expect(screen.queryByRole('note')).not.toBeInTheDocument()
 
@@ -305,7 +305,7 @@ describe('RectifyRiskRecordPage — ficha del registro', () => {
     expect(location()).toBe('/rectificar-registro/9702?registro=9962')
     expect(field('Estudiante')).toHaveTextContent('Carla Condori Vega')
     expect(field('Código SIS')).toHaveTextContent('202170103')
-    expect(field('Carnet de identidad')).toHaveTextContent('7400103')
+    expect(screen.queryByText('Carnet de identidad', { selector: 'dt' })).not.toBeInTheDocument()
     expect(field('Examen')).toHaveTextContent('2do Parcial')
     expect(field('Materia')).toHaveTextContent('Cálculo I')
     expect(field('Fecha del examen')).toHaveTextContent('10/09/2026')

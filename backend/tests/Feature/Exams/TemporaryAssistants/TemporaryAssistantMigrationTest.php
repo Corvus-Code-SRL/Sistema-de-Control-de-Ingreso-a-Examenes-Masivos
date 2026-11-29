@@ -42,7 +42,7 @@ class TemporaryAssistantMigrationTest extends TestCase
 
     private function profile(int $examId, string $userId, array $overrides = []): array
     {
-        return array_merge(['id_usuario' => $userId, 'id_examen' => $examId, 'ci' => '1234567'], $overrides);
+        return array_merge(['id_usuario' => $userId, 'id_examen' => $examId, 'ci_hmac' => $this->ciHash('1234567')], $overrides);
     }
 
     private function assertDatabaseError(callable $write, string $sqlState, string $message): void
