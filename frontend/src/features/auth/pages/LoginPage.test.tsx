@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import bertoWavingDark from '@/assets/logos/berto-cuerpo-saludo-oscuro-animado.svg'
+import bertoWavingLight from '@/assets/logos/berto-cuerpo-saludo-claro-animado.svg'
 import { mockApiWith } from '@/test/http'
 import {
   TOKEN_STORAGE_KEY,
@@ -73,6 +75,19 @@ function stubServer(login: { status?: number; body: unknown; headers?: Record<st
 afterEach(() => {
   window.localStorage.clear()
   vi.useRealTimers()
+})
+
+describe('LoginPage — Berto en el celular', () => {
+  it('saluda entre los campos y el botón, solo en el celular y en el color del tema', () => {
+    const { container } = renderLogin()
+    const picture = container.querySelector('form picture')
+
+    expect(picture).not.toBeNull()
+    expect(picture?.querySelector('img')).toHaveAttribute('src', bertoWavingLight)
+    expect(picture?.querySelector('source')).toHaveAttribute('srcset', bertoWavingDark)
+    expect(picture?.querySelector('source')).toHaveAttribute('media', '(prefers-color-scheme: dark)')
+    expect(picture?.closest('.md\\:hidden')).not.toBeNull()
+  })
 })
 
 describe('LoginPage — campos y accesibilidad', () => {
@@ -233,7 +248,16 @@ describe('LoginPage — validación al enviar (L.3)', () => {
     expect(sisField()).toHaveFocus()
   })
 
-  it.each(['10452', '201800451', 'ADM0001', 'adm0001', 'INV4821', 'inv4821'])('acepta %s como formato reconocido', async (sis) => {
+  it.each([
+    '10452',
+    '201800451',
+    'ADM0001',
+    'adm0001',
+    'INV4821',
+    'inv4821',
+    'TMP4821',
+    'tmp4821',
+  ])('acepta %s como formato reconocido', async (sis) => {
     const user = userEvent.setup()
     const { calls } = stubServer(loginErrors.credentials)
 
@@ -327,6 +351,32 @@ describe('LoginPage — los resultados, elegidos por `motivo` y no por el mensaj
 
     expect(mail.getAttribute('href')).toContain('mailto:soporte.sciem@umss.edu?subject=')
     expect(decodeURIComponent(mail.getAttribute('href') ?? '')).toContain('201800451')
+  })
+
+  it('403 (cuenta_temporal_vencida): panel gris con el aviso de la cuenta que ya no está vigente', async () => {
+    stubServer({ status: 403, body: { message: 'Texto del servidor.', motivo: 'cuenta_temporal_vencida' } })
+
+    renderLogin()
+    await fillAndSubmit('TMP4821', 'Clave2026xyz')
+
+    expect(await screen.findByRole('heading', { name: 'No puede ingresar' })).toBeInTheDocument()
+    expect(screen.getByText('Esta cuenta temporal ya no está vigente.')).toBeInTheDocument()
+    expect(screen.getByText(/sirvió para un solo examen y ya terminó/)).toBeInTheDocument()
+    expect(screen.getByText('TMP4821')).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Código SIS/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Su cuenta está inactiva')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Escribir al Administrador' })).not.toBeInTheDocument()
+  })
+
+  it('un auxiliar temporal activo inicia sesión con su código y su contraseña, sin cambiarla', async () => {
+    mockApiWith(({ url }) =>
+      url.endsWith('/auth/yo') ? { body: meBody('temporal') } : { body: loginBody('temporal') }
+    )
+
+    renderLogin()
+    await fillAndSubmit('TMP4821', 'Clave2026xyz')
+
+    await waitFor(() => expect(screen.getByTestId('estado')).toHaveTextContent('autenticado:Auxiliar temporal'))
   })
 
   it('«Usar otra cuenta» devuelve el formulario vacío con el foco en el código', async () => {

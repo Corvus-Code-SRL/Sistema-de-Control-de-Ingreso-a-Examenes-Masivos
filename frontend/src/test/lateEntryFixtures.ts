@@ -32,7 +32,6 @@ export function makeLateEntryVerification(
       id_estudiante: 501,
       cod_sis: '202301903',
       nombre_completo: 'Lucía Fernández Rojas',
-      ci: '9342145',
       ci_pendiente: false,
       carrera: 'Ing. de Sistemas',
       foto_url: null,

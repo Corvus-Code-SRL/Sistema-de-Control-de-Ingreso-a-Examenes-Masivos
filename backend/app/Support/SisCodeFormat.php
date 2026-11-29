@@ -15,8 +15,8 @@ use App\Models\Role;
  * - Docente: alfanumérico de 3 a 15 caracteres, sin formato fijo (existen códigos numéricos como 10452).
  * - Sin rol: cualquiera de los anteriores.
  *
- * Ningún código puede empezar con INV: ese prefijo es de los docentes invitados, cuyo código lo
- * genera el sistema.
+ * Ningún código puede empezar con INV ni con el prefijo de los auxiliares temporales (TMP): son de
+ * cuentas cuyo código genera el sistema.
  */
 final class SisCodeFormat
 {
@@ -26,7 +26,12 @@ final class SisCodeFormat
 
     public static function isValid(string $code, ?string $roleName): bool
     {
-        if ($code === '' || strlen($code) > self::MAX_LENGTH || SisCode::isGuest($code)) {
+        if (
+            $code === ''
+            || strlen($code) > self::MAX_LENGTH
+            || SisCode::isGuest($code)
+            || SisCode::isTemporary($code)
+        ) {
             return false;
         }
 

@@ -14,6 +14,10 @@ import type { Area, RoleName } from './types/auth.types'
  * las comparten los roles que ejercen la docencia. Las propias de la auxiliatura
  * (`asignaciones.consultar`) quedan fuera de esa herencia.
  *
+ * El Auxiliar temporal (HU-067) es una cuenta que crea el docente de un examen: solo opera la puerta de
+ * ese examen (`ingreso.operar`, `ingreso.puerta`). No tiene incidencias, situaciones excepcionales, grupos
+ * ni Central de Riesgo. Crearlo es una función del Docente y del Invitado (`temporary_assistants`).
+ *
  * Esto NO decide si un docente puede actuar sobre UN examen concreto (ser su dueño, estar
  * habilitado como auxiliar o haber aceptado una invitación): esa es una política del backend.
  */
@@ -34,6 +38,7 @@ export type AccessFeature =
   | 'exam_timer'
   | 'eligible_list'
   | 'room_distribution'
+  | 'temporary_assistants'
 
 /**
  * Qué roles ejercen cada función. El Invitado (docente sin código SIS) ejerce la docencia, habilita
@@ -59,6 +64,7 @@ export const ACCESS_BY_FEATURE: Record<AccessFeature, readonly RoleName[]> = {
   exam_timer: ['Docente', 'Invitado'],
   eligible_list: ['Docente', 'Invitado'],
   room_distribution: ['Docente', 'Invitado'],
+  temporary_assistants: ['Docente', 'Invitado'],
 }
 
 export const CAPABILITIES_BY_FEATURE = {
@@ -82,10 +88,18 @@ export const CAPABILITIES_BY_FEATURE = {
   exam_timer: ['examenes.controlar-tiempo'],
   eligible_list: ['examenes.cargar-habilitados'],
   room_distribution: ['examenes.distribuir-habilitados'],
+  temporary_assistants: ['auxiliares.temporales'],
 } as const
 
 export const ROLE_OWN_CAPABILITIES = {
-  Auxiliar: ['ingreso.operar', 'incidencias.registrar', 'situaciones.registrar', 'asignaciones.consultar'],
+  Auxiliar: [
+    'ingreso.operar',
+    'incidencias.registrar',
+    'situaciones.registrar',
+    'asignaciones.consultar',
+    'ingreso.puerta',
+  ],
+  'Auxiliar temporal': ['ingreso.operar', 'ingreso.puerta'],
   Administrador: ['administracion.gestionar'],
   Docente: [],
   Invitado: [],
@@ -110,6 +124,7 @@ const CAPABILITIES_BY_ROLE: Record<RoleName, readonly Capability[]> = {
   Docente: buildCapabilities('Docente'),
   Auxiliar: buildCapabilities('Auxiliar'),
   Invitado: buildCapabilities('Invitado'),
+  'Auxiliar temporal': buildCapabilities('Auxiliar temporal'),
 }
 
 function isRoleName(name: string): name is RoleName {
@@ -128,7 +143,7 @@ export function hasCapability(roleName: string | null | undefined, capability: C
 /** El área de trabajo (navegación y rutas) que corresponde a un rol. */
 export function areaForRole(roleName: string | null | undefined): Area {
   if (roleName === 'Administrador') return 'administrador'
-  if (roleName === 'Auxiliar') return 'auxiliar'
+  if (roleName === 'Auxiliar' || roleName === 'Auxiliar temporal') return 'auxiliar'
 
   return 'docente'
 }

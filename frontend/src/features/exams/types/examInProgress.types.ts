@@ -19,7 +19,6 @@ export interface InProgressStudent {
     es_excepcional?: boolean;
     motivo_excepcional?: string | null;
     cod_sis: string;
-    ci: string | null;
     nombre_completo: string;
     estado_ingreso: EntryState;
     estado_habilitacion?: string;

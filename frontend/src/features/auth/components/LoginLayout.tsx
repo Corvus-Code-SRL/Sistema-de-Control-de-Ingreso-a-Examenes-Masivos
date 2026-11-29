@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
+import { BertoGreeting } from './BertoGreeting'
+import { BertoWatcher } from './BertoWatcher'
 
 /**
  * Marco de la pantalla de acceso (docs/design/rnf-02/17-login.html, L.1 y L.13).
@@ -40,12 +42,7 @@ function BrandPane() {
       )}
     >
       <div className="flex items-center gap-3.5">
-        <span
-          aria-hidden="true"
-          className="font-brand flex size-12 flex-none items-center justify-center rounded-xl bg-brand text-[22px] font-bold text-on-solid"
-        >
-          S
-        </span>
+        <BertoWatcher className="size-15 flex-none" />
         <div>
           <p className="font-brand text-[22px] leading-[1.1] font-bold tracking-[.02em] text-on-solid">SCIEM</p>
           <p className="mt-[3px] text-[13px] leading-[1.3] text-sb-sub">Control de Ingreso a Exámenes</p>
@@ -56,9 +53,16 @@ function BrandPane() {
         <p className="font-brand text-[26px] leading-[34px] font-semibold tracking-[-.01em] text-on-solid xl:text-[32px] xl:leading-10">
           Control de ingreso a exámenes masivos
         </p>
-        <p className="text-[15px] leading-6 text-sb-sub">
-          Universidad Mayor de San Simón · Facultad de Ciencias y Tecnología
-        </p>
+        <p className="text-[15px] leading-6 text-sb-sub">Universidad Mayor de San Simón</p>
+        {/*
+          Berto de cuerpo entero. En pantallas bajas se oculta para no empujar el pie del panel; en el
+          celular todo este bloque se oculta porque el panel es una barra superior (ahí saluda junto al
+          formulario, ver LoginForm).
+        */}
+        {/* El margen deja sitio al globo, que sobresale por encima de la cabeza. */}
+        <div className="mt-10 hidden self-start [@media(min-height:680px)]:block">
+          <BertoGreeting />
+        </div>
       </div>
 
       <p className="hidden text-xs text-sb-group md:block">Corvus Code S.R.L. · 2026</p>

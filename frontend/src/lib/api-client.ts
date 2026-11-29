@@ -141,18 +141,24 @@ type Query = Record<string, string | number | undefined>
 export const INACTIVE_ACCOUNT_MOTIVO = 'cuenta_inactiva'
 
 /**
+ * Código `motivo` con el que el servidor rechaza a un auxiliar temporal cuya cuenta ya no está vigente (venció al
+ * terminar el día de su examen, o el docente la desactivó). También cierra la sesión: el servidor revocó sus tokens.
+ */
+export const TEMPORARY_ACCOUNT_ENDED_MOTIVO = 'cuenta_temporal_vencida'
+
+/**
  * Código `motivo` con el que el servidor rechaza TODA ruta (salvo /auth/yo, logout y cambiar-contrasenia)
  * mientras la cuenta tiene una contraseña temporal por cambiar. La sesión sigue viva.
  */
 export const PASSWORD_CHANGE_REQUIRED_MOTIVO = 'cambio_de_clave_pendiente'
 
 /** Por qué terminó la sesión cuando no fue un simple vencimiento del token (401). */
-export type SessionEndReason = typeof INACTIVE_ACCOUNT_MOTIVO
+export type SessionEndReason = typeof INACTIVE_ACCOUNT_MOTIVO | typeof TEMPORARY_ACCOUNT_ENDED_MOTIVO
 
 /**
  * Lo que el cliente HTTP necesita saber de la sesión sin depender del feature `auth`:
  * el token a enviar y qué hacer cuando una petición con token deja la sesión sin efecto: un 401
- * (sin `reason`) o un 403 `cuenta_inactiva` (con `reason`).
+ * (sin `reason`) o un 403 `cuenta_inactiva` o `cuenta_temporal_vencida` (con `reason`).
  */
 export interface SessionHandlers {
   getToken: () => string | null
@@ -291,6 +297,8 @@ export async function apiClient<TResponse>(
         sessionHandlers?.onSessionExpired()
       } else if (token && apiError.isForbidden && apiError.motivo === INACTIVE_ACCOUNT_MOTIVO) {
         sessionHandlers?.onSessionExpired(INACTIVE_ACCOUNT_MOTIVO)
+      } else if (token && apiError.isForbidden && apiError.motivo === TEMPORARY_ACCOUNT_ENDED_MOTIVO) {
+        sessionHandlers?.onSessionExpired(TEMPORARY_ACCOUNT_ENDED_MOTIVO)
       } else if (token && apiError.isForbidden && apiError.motivo === PASSWORD_CHANGE_REQUIRED_MOTIVO) {
         sessionHandlers?.onPasswordChangeRequired?.()
       }

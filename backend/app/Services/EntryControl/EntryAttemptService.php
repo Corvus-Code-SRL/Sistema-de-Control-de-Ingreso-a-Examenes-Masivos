@@ -5,6 +5,7 @@ namespace App\Services\EntryControl;
 use App\Models\Exam;
 use App\Models\User;
 use App\Services\Security\AuditLogService;
+use App\Support\Identity\CiFingerprint;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -12,11 +13,16 @@ class EntryAttemptService
 {
     private VerificationService $verification;
     private AuditLogService $auditLog;
+    private CiFingerprint $fingerprint;
 
-    public function __construct(VerificationService $verification, AuditLogService $auditLog)
-    {
+    public function __construct(
+        VerificationService $verification,
+        AuditLogService $auditLog,
+        CiFingerprint $fingerprint
+    ) {
         $this->verification = $verification;
         $this->auditLog = $auditLog;
+        $this->fingerprint = $fingerprint;
     }
 
     public function recordDenied(int $examId, array $input, User $actor, array $verdict): ?array
@@ -75,7 +81,8 @@ class EntryAttemptService
                 'id_examen' => $examId,
                 'id_estudiante' => $studentId,
                 'cod_sis' => $input['cod_sis'] ?? ($verdict['estudiante']['cod_sis'] ?? null),
-                'ci_presentado' => $input['ci'] ?? null,
+                'ci_hmac_presentado' => isset($input['ci']) ? $this->fingerprint->ofText((string) $input['ci']) : null,
+                'ci_coincide' => StudentCiMatcher::matchedFlag($verdict['estudiante']['ci_estado'] ?? null),
                 'id_ambiente' => (int) $input['id_ambiente'],
                 'id_usuario_controlador' => $actor->id_usuario,
                 'motivo' => $reason,

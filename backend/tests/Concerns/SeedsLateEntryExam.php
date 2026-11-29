@@ -94,8 +94,11 @@ trait SeedsLateEntryExam
         Carbon::setTestNow(Carbon::parse("2026-10-31 {$time}:00", config('sciem.zona_horaria')));
     }
 
+    /** El CI no se guarda: el de estos estudiantes de prueba es su código SIS (SeedsAcademicCatalog). */
     protected function studentColumn(int $studentId, string $column): string
     {
+        $column = $column === 'ci' ? 'cod_sis' : $column;
+
         return (string) DB::table('estudiante')->where('id_estudiante', $studentId)->value($column);
     }
 

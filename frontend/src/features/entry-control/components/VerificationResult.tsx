@@ -3,7 +3,7 @@ import { AlertTriangle, CheckCircle2, CircleX, DoorOpen, Flag, RotateCcw, Shield
 import { ExceptionalMark } from '@/components/common/ExceptionalMark'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import type { EntryStudent, Verification, VerificationActions } from '../types/entry-control.types'
+import type { CiState, EntryStudent, Verification, VerificationActions } from '../types/entry-control.types'
 
 /** Acciones del control de ingreso normal (HU-032). */
 export const ENTRY_VERIFICATION_ACTIONS: VerificationActions = {
@@ -74,6 +74,14 @@ function StudentPhoto({ student }: { student: EntryStudent }) {
   </div>
 }
 
+/** Lo que dice el servidor de la comparación: el CI registrado nunca llega a la pantalla. */
+function CiStateMark({ state }: { state?: CiState }) {
+  if (state === 'COINCIDE') return <span className="text-ok-fg"> · coincide</span>
+  if (state === 'NO_COINCIDE') return <span className="text-danger-fg"> · No coincide</span>
+  if (state === 'NO_REGISTRADO') return <span className="text-muted-foreground"> · sin CI registrado</span>
+  return null
+}
+
 function StudentDetails({ result, presentedCi, subjectName }: { result: Verification; presentedCi?: string; subjectName?: string | null }) {
   const student = result.estudiante
   if (!student) return null
@@ -91,7 +99,7 @@ function StudentDetails({ result, presentedCi, subjectName }: { result: Verifica
         {status && <p className="text-xs text-muted-foreground">{status}</p>}
         <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm [&>dd]:break-words">
           <dt className="text-muted-foreground">Código SIS</dt><dd className="sciem-tnum font-medium">{student.cod_sis}</dd>
-          <dt className="text-muted-foreground">CI</dt><dd className="sciem-tnum font-medium">{presentedCi ? <>{presentedCi}{student.ci && (presentedCi === student.ci ? <span className="text-ok-fg"> · coincide</span> : <span className="text-danger-fg"> · registrado: {student.ci}</span>)}</> : 'No ingresado'}</dd>
+          <dt className="text-muted-foreground">CI</dt><dd className="sciem-tnum font-medium">{presentedCi ? <>{presentedCi}<CiStateMark state={student.ci_estado} /></> : 'No ingresado'}</dd>
           <dt className="text-muted-foreground">Carrera</dt><dd className="font-medium">{student.carrera ?? 'No disponible'}</dd>
           <dt className="text-muted-foreground">Grupo</dt><dd className="font-medium">{result.grupo ? `Grupo ${result.grupo.num_grupo}${subjectName ? ` · ${subjectName}` : ''}${result.grupo.docente ? ` · ${result.grupo.docente}` : ''}` : '—'}</dd>
           <dt className="text-muted-foreground">Ambiente</dt><dd className="font-medium">{result.ambiente_asignado ? `Aula ${result.ambiente_asignado.nro_aula}` : '—'}</dd>

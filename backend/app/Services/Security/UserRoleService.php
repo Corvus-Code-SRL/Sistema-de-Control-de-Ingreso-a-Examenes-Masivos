@@ -47,6 +47,10 @@ class UserRoleService
             throw RoleNotAllowedForAccountException::guestRoleLocked();
         }
 
+        if (SisCode::isTemporary(SisCode::normalize($user->cod_sis))) {
+            throw RoleNotAllowedForAccountException::temporaryRoleLocked();
+        }
+
         $newRole = Role::findOrFail($roleId);
 
         $this->assertRoleFitsAccount($user->cod_sis, $newRole->nombre_rol);
@@ -148,7 +152,8 @@ class UserRoleService
 
     /**
      * Una cuenta de docente invitado (código INV) solo puede tener el rol Invitado; una cuenta con
-     * código SIS, nunca. Sin rol (null) cualquiera de las dos es válida.
+     * código SIS, nunca. Una de auxiliar temporal (código TMP) solo el rol Auxiliar temporal, y ninguna otra.
+     * Sin rol (null) cualquiera de las dos es válida.
      */
     public function assertRoleFitsAccount(string $accountCode, ?string $roleName): void
     {
@@ -156,7 +161,18 @@ class UserRoleService
             return;
         }
 
-        $isGuestAccount = SisCode::isGuest(SisCode::normalize($accountCode));
+        $code = SisCode::normalize($accountCode);
+        $isTemporaryAccount = SisCode::isTemporary($code);
+
+        if ($isTemporaryAccount && $roleName !== Role::AUXILIAR_TEMPORAL) {
+            throw RoleNotAllowedForAccountException::temporaryAccount();
+        }
+
+        if (! $isTemporaryAccount && $roleName === Role::AUXILIAR_TEMPORAL) {
+            throw RoleNotAllowedForAccountException::notTemporaryAccount();
+        }
+
+        $isGuestAccount = SisCode::isGuest($code);
 
         if ($isGuestAccount && $roleName !== Role::INVITADO) {
             throw RoleNotAllowedForAccountException::guestAccount();

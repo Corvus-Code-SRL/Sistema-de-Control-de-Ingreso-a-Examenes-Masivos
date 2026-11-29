@@ -143,10 +143,11 @@ export const NAVIGATION: readonly NavSection[] = [
         to: '/materias/asignaciones'
       },
       {
-        id: 'admin-disable-subject',
-        label: 'Deshabilitar materia de carrera',
+        id: 'admin-unassign-subject',
+        label: 'Desvincular materia de carrera',
         icon: Unlink,
-        capability: 'administracion.gestionar'
+        capability: 'administracion.gestionar',
+        to: '/catalogo/desvincular-materia'
       },
       {
         id: 'admin-register-classroom',
@@ -197,7 +198,8 @@ export const NAVIGATION: readonly NavSection[] = [
         id: 'admin-audit-report',
         label: 'Generar reporte de bitácora',
         icon: FileText,
-        capability: 'administracion.gestionar'
+        capability: 'bitacora.consultar',
+        to: '/reportes/bitacora'
       },
       {
         id: 'admin-alien-attempts-report',
@@ -273,13 +275,17 @@ export const NAVIGATION: readonly NavSection[] = [
         id: 'teacher-edit-exam',
         label: 'Editar examen',
         icon: FilePenLine,
-        capability: 'examenes.gestionar'
+        capability: 'examenes.gestionar',
+        to: '/examenes/editar',
+        matches: ['/examenes/:examId/editar']
       },
       {
         id: 'teacher-enable-assistant',
         label: 'Habilitar auxiliar para el examen',
         icon: UserPlus,
-        capability: 'auxiliares.examen'
+        capability: 'auxiliares.examen',
+        to: '/examenes/auxiliares',
+        matches: ['/examenes/:examId/auxiliares']
       },
       {
         id: 'teacher-invite-collaborators',
@@ -423,7 +429,6 @@ export const NAVIGATION: readonly NavSection[] = [
         capability: 'examenes.gestionar',
         to: '/examenes/reportes',
         matches: ['/examenes/:examId/reporte-final']
-
       }
     ]
   },
@@ -433,7 +438,7 @@ export const NAVIGATION: readonly NavSection[] = [
     id: 'assistant-exams',
     label: 'Exámenes y grupos',
     icon: GraduationCap,
-    capability: 'asignaciones.consultar',
+    capability: 'ingreso.puerta',
     items: [
       {
         id: 'assistant-my-groups',
@@ -454,7 +459,7 @@ export const NAVIGATION: readonly NavSection[] = [
     id: 'assistant-entry-and-reports',
     label: 'Control de ingreso y reportes',
     icon: DoorOpen,
-    capability: 'asignaciones.consultar',
+    capability: 'ingreso.puerta',
     items: [
       {
         id: 'assistant-entry-control',

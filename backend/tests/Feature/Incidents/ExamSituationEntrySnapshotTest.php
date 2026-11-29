@@ -70,7 +70,7 @@ class ExamSituationEntrySnapshotTest extends TestCase
             ->assertJsonPath('data.ultimos_ingresos.0.nro_aula', $this->roomNumber($this->otraAulaId));
         $this->postJson($this->entryUrl('verificar'), [
             'cod_sis' => $this->situationStudent->cod_sis,
-            'ci' => $this->situationStudent->ci,
+            'ci' => $this->situationStudent->cod_sis,
             'id_ambiente' => $this->otraAulaId,
         ])->assertOk()->assertJsonPath('data.veredicto', 'DUPLICADO')
             ->assertJsonPath('data.ingreso_previo.id_ambiente', $this->otraAulaId)

@@ -187,7 +187,7 @@ class AssistantControllerTest extends TestCase
         // Crear un estudiante y registrarlo en el examen
         $estudianteId = DB::table('estudiante')->insertGetId([
             'cod_sis' => '202400003',
-            'ci' => '99999999',
+            'ci_hmac' => $this->ciHash('99999999'),
             'nombre' => 'Carlos',
             'apellido_paterno' => 'Estudiante',
             'estado' => RecordStatus::ACTIVE,

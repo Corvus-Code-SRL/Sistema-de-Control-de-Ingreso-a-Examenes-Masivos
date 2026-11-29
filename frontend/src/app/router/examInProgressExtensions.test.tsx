@@ -15,7 +15,7 @@ const exam: ExamInProgress = {
   incidencias_habilitadas: true,
   situaciones_habilitadas: true,
   estudiantes: [{
-    id_estudiante: 19, cod_sis: '202309201', ci: '7654321', nombre_completo: 'Carlos Rocha',
+    id_estudiante: 19, cod_sis: '202309201', nombre_completo: 'Carlos Rocha',
     estado_ingreso: 'INGRESO', hora_ingreso: '08:00', id_ambiente: 5, ambiente: '691A',
     expulsado_en: null, total_incidencias: 2,
   }],

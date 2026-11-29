@@ -16,7 +16,7 @@ const context: EntryContext = {
 }
 const verdict: Verification = {
   veredicto: 'AUTORIZADO', motivo: 'Inscrito en un grupo del examen.', autorizado: true,
-  estudiante: { id_estudiante: 19, cod_sis: '202309201', ci: null, ci_pendiente: true,
+  estudiante: { id_estudiante: 19, cod_sis: '202309201', ci_pendiente: true,
     nombre_completo: 'Olga Rojas', carrera: 'Sistemas', foto_url: null },
   grupo: { id_grupo: 1, num_grupo: '1' }, ambiente_asignado: { id_ambiente: 6, nro_aula: '692B' },
   avisos_ambiente: [WARNING], antecedentes: { total: 0, latest: null }, ingreso_previo: null,

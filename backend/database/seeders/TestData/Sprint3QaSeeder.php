@@ -3,6 +3,7 @@
 namespace Database\Seeders\TestData;
 
 use App\Services\EntryControl\EntryControlSnapshotService;
+use App\Support\Identity\CiFingerprint;
 use App\Support\ReportStatus;
 use App\Support\SisCode;
 use Carbon\Carbon;
@@ -190,7 +191,7 @@ class Sprint3QaSeeder extends Seeder
         $rows[] = [
             'id_estudiante' => self::FIRST_STUDENT_35,
             'cod_sis' => SisCode::normalize('202165001'),
-            'ci' => '7300001',
+            'ci_hmac' => app(CiFingerprint::class)->ofText('7300001'),
             'nombre' => 'María',
             'apellido_paterno' => 'Núñez',
             'apellido_materno' => 'Rojas',
@@ -422,7 +423,8 @@ class Sprint3QaSeeder extends Seeder
             'id_examen' => 9807,
             'id_estudiante' => 9501,
             'cod_sis' => $student->cod_sis,
-            'ci_presentado' => $student->ci,
+            'ci_hmac_presentado' => $student->ci_hmac,
+            'ci_coincide' => $student->ci_hmac === null ? null : true,
             'id_ambiente' => self::ROOM_691A,
             'id_usuario_controlador' => Ids::ASSISTANT_1,
             'motivo' => 'DECISION_CONTROLADOR',
@@ -502,7 +504,7 @@ class Sprint3QaSeeder extends Seeder
         return [
             'id_estudiante' => $id,
             'cod_sis' => SisCode::normalize($sisCode),
-            'ci' => (string) $ci,
+            'ci_hmac' => app(CiFingerprint::class)->ofText((string) $ci),
             'nombre' => self::FIRST_NAMES[$seed % count(self::FIRST_NAMES)],
             'apellido_paterno' => self::SURNAMES[$seed % count(self::SURNAMES)],
             'apellido_materno' => self::SURNAMES[intdiv($seed, count(self::SURNAMES)) % count(self::SURNAMES)],

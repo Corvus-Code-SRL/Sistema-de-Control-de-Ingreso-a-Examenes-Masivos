@@ -87,9 +87,6 @@ export function RectifyRecordCard({ record }: { record: RectifiableRecordDetail 
         <Field label="Código SIS">
           <span className="sciem-tnum">{estudiante.cod_sis}</span>
         </Field>
-        <Field label="Carnet de identidad">
-          <span className="sciem-tnum">{estudiante.ci ?? 'Sin dato'}</span>
-        </Field>
         <Field label="Examen">{examen.nombre}</Field>
         <Field label="Materia">{examen.materia ?? 'Sin materia'}</Field>
         <Field label="Fecha del examen">{formatPlainDate(examen.fecha)}</Field>

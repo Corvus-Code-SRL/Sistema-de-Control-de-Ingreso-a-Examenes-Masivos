@@ -229,7 +229,7 @@ class EligibleListFlowTest extends TestCase
             ->join('grupo_estudiante', 'grupo_estudiante.id_estudiante', '=', 'estudiante.id_estudiante')
             ->where('grupo_estudiante.id_grupo', $this->grupoPropioId)
             ->orderBy('estudiante.id_estudiante')
-            ->get(['estudiante.id_estudiante', 'estudiante.cod_sis', 'estudiante.ci'])
+            ->get(['estudiante.id_estudiante', 'estudiante.cod_sis'])
             ->all();
         [$manual, $porArchivo, $entra, $ausente] = $students;
 
@@ -274,7 +274,7 @@ class EligibleListFlowTest extends TestCase
         foreach ($rejected as [$student, $reason]) {
             $this->postJson("/api/control-ingreso/examenes/{$examId}/verificar", [
                 'cod_sis' => $student->cod_sis,
-                'ci' => $student->ci,
+                'ci' => $student->cod_sis,
                 'id_ambiente' => $this->aulaId,
             ])
                 ->assertOk()
@@ -287,14 +287,14 @@ class EligibleListFlowTest extends TestCase
 
         $this->postJson("/api/control-ingreso/examenes/{$examId}/verificar", [
             'cod_sis' => $porArchivo->cod_sis,
-            'ci' => $porArchivo->ci,
+            'ci' => $porArchivo->cod_sis,
             'id_ambiente' => $this->aulaId,
         ])->assertJsonPath('data.motivo', 'El estudiante no está habilitado para este examen. '
             . 'Motivo: No figura en la lista cargada.');
 
         $this->postJson("/api/control-ingreso/examenes/{$examId}/verificar", [
             'cod_sis' => $entra->cod_sis,
-            'ci' => $entra->ci,
+            'ci' => $entra->cod_sis,
             'id_ambiente' => $this->aulaId,
         ])->assertOk();
         $this->postJson("/api/control-ingreso/examenes/{$examId}/confirmar-ingreso", [

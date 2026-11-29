@@ -43,10 +43,6 @@ function makeExam(estado: ExamStatus, groups: Group[] = [], overrides: Partial<E
 function mockExam(estado: ExamStatus, groups: Group[] = [], overrides: Partial<Exam> = {}) {
   mockApi([
     { matches: (url) => url.endsWith('/examenes/formulario'), body: { data: { materias: [], ambientes: [], grupos: [] } } },
-    {
-      matches: (url) => url.endsWith('/examenes/9/auxiliares'),
-      body: { data: { estado, editable: false, ambientes: [], auxiliares: [] } },
-    },
     { matches: (url) => url.endsWith('/examenes/9'), body: { data: makeExam(estado, groups, overrides) } },
   ])
 }
@@ -144,36 +140,22 @@ describe('ExamDetailPage: texto de solo lectura (HU-024)', () => {
     expect(screen.getByRole('button', { name: /cancelar examen/i })).toBeInTheDocument()
   })
 
-  it('muestra las acciones de auxiliares y ambientes cuando está PROGRAMADO', async () => {
-    mockExam('PROGRAMADO')
-    await renderDetail()
-
-    expect(
-      screen.getByRole('button', { name: /habilitar auxiliares/i })
-    ).toBeInTheDocument()
-
-    expect(
-      screen.getByRole('button', { name: /asignar ambientes/i })
-    ).toBeInTheDocument()
-  })
-
   it.each([
+    'PROGRAMADO',
     'EN_CURSO',
     'FINALIZADO',
     'CANCELADO',
   ] as ExamStatus[])(
-    'oculta las acciones de auxiliares y ambientes cuando está %s',
+    'no ofrece accesos a auxiliares ni ambientes cuando está %s: tienen su propia entrada en el menú',
     async (estado) => {
       mockExam(estado)
       await renderDetail()
 
-      expect(
-        screen.queryByRole('button', { name: /habilitar auxiliares/i })
-      ).not.toBeInTheDocument()
-
-      expect(
-        screen.queryByRole('button', { name: /asignar ambientes/i })
-      ).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /habilitar auxiliares/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /ver auxiliares/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /asignar ambientes/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /ver ambientes/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('region', { name: /personal del control de ingreso/i })).not.toBeInTheDocument()
     }
   )
 
@@ -216,27 +198,6 @@ describe('ExamDetailPage: texto de solo lectura (HU-024)', () => {
     expect(screen.queryByRole('button', { name: /controlar ingreso/i })).not.toBeInTheDocument()
   })
 
-  it('ubica las acciones de auxiliares en su sección', async () => {
-    mockExam('PROGRAMADO')
-    await renderDetail()
-
-    const section = screen.getByRole('region', {
-      name: /personal del control de ingreso/i,
-    })
-
-    expect(
-      within(section).getByRole('button', {
-        name: /habilitar auxiliares/i,
-      })
-    ).toBeInTheDocument()
-
-    expect(
-      within(section).getByRole('button', {
-        name: /asignar ambientes/i,
-      })
-    ).toBeInTheDocument()
-  })
-
   it('muestra los datos del examen en una tarjeta', async () => {
     mockExam('PROGRAMADO')
     await renderDetail()
@@ -271,7 +232,6 @@ describe('ExamDetailPage — origen de navegación', () => {
   it('regresa a los exámenes del grupo y refleja ese contexto en los breadcrumbs', async () => {
     const { calls } = mockApiWith(({ url }) => {
       if (url.endsWith('/examenes/9')) return { body: { data: makeExam('FINALIZADO', [originGroup]) } }
-      if (url.endsWith('/examenes/9/auxiliares')) return { body: { data: { estado: 'FINALIZADO', editable: false, ambientes: [], auxiliares: [] } } }
     })
     await renderDetail('/examenes/9?grupo=100')
     expect(screen.getByRole('link', { name: 'Volver a exámenes del grupo' })).toHaveAttribute('href', '/grupos/100/examenes')
@@ -301,24 +261,6 @@ function LocationProbe() {
   const { pathname, search } = useLocation()
   return <output data-testid="location">{pathname}{search}</output>
 }
-
-describe('ExamDetailPage — navegación a auxiliares', () => {
-  it.each([
-    ['?grupo=100', '/examenes/9/auxiliares?grupo=100'],
-    ['', '/examenes/9/auxiliares'],
-    ['?grupo=abc', '/examenes/9/auxiliares'],
-    ['?grupo=200', '/examenes/9/auxiliares'],
-    ['?grupo=0', '/examenes/9/auxiliares'],
-  ])('Ver auxiliares desde el detalle con %s navega a %s', async (search, destination) => {
-    mockExam('FINALIZADO', [originGroup])
-    renderWithRouter(<><ExamDetailPage /><LocationProbe /></>, {
-      route: `/examenes/9${search}`,
-      path: '/examenes/:examId/*',
-    })
-    fireEvent.click(await screen.findByRole('button', { name: 'Ver auxiliares' }))
-    expect(screen.getByTestId('location').textContent).toBe(destination)
-  })
-})
 
 describe('ExamDetailPage — navegación a edición', () => {
   it.each([
@@ -363,12 +305,11 @@ describe('ExamDetailPage — reporte final (HU-051)', () => {
 it('un grupo sintácticamente válido que no pertenece al examen usa el regreso y breadcrumbs generales', async () => {
   const { calls } = mockApiWith(({ url }) => {
     if (url.endsWith('/examenes/9')) return { body: { data: makeExam('PROGRAMADO', [{ ...originGroup, id_grupo: 200 }]) } }
-    if (url.endsWith('/examenes/9/auxiliares')) return { body: { data: { estado: 'PROGRAMADO', editable: false, ambientes: [], auxiliares: [] } } }
   })
   await renderDetail('/examenes/9?grupo=100')
   expect(screen.getByRole('link', { name: 'Volver a Programados' })).toHaveAttribute('href', '/examenes/programados')
   expect(screen.queryByRole('link', { name: 'Exámenes del grupo' })).not.toBeInTheDocument()
   const breadcrumbs = within(screen.getByRole('navigation', { name: 'breadcrumb' }))
   expect(breadcrumbs.getByRole('link', { name: 'Programados' })).toHaveAttribute('href', '/examenes/programados')
-  expect(calls.map((call) => new URL(call.url).pathname)).toEqual(['/api/examenes/9', '/api/examenes/9/auxiliares'])
+  expect(calls.map((call) => new URL(call.url).pathname)).toEqual(['/api/examenes/9'])
 })
