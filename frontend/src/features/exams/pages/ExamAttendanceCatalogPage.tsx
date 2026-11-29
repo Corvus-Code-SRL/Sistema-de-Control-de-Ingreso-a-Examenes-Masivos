@@ -6,24 +6,29 @@ import { LoadingState } from '@/components/common/LoadingState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
-import { useAsyncResource } from '@/hooks/useAsyncResource'
 import { ExamStatusBadge } from '../components/ExamStatusBadge'
 import { EXAM_ATTENDANCE_DETAIL_PATH } from '../examAttendancePaths'
+import { isAttendanceUnavailable, useExamAttendancePolling } from '../hooks/useExamAttendancePolling'
 import { examAttendanceService } from '../services/examAttendanceService'
 import { formatDate, formatTime } from '../utils/eligibleListUtils'
 
 const TITLE = 'Seguimiento de ingreso'
 
 export function ExamAttendanceCatalogPage() {
-  const { data, status, error, reload } = useAsyncResource(examAttendanceService.listAttendanceExams, [])
+  const { data, error, notice, reload } = useExamAttendancePolling(examAttendanceService.listAttendanceExams, 'catalog')
 
   return (
     <AppShell mobileTitle={TITLE} breadcrumbs={[{ label: 'Exámenes' }, { label: TITLE }]}>
       <PageHeader title={TITLE} subtitle="Seleccione un examen para consultar el ingreso de sus estudiantes." />
 
-      {status === 'loading' && <LoadingState rows={3} label="Cargando exámenes disponibles" />}
-      {error && <ErrorState error={error} onRetry={error.isForbidden ? undefined : reload} />}
-      {status === 'success' && data && (data.length === 0 ? (
+      {(notice || (data && error)) && (
+        <p role="status" className="rounded-lg border border-warn-border bg-warn-soft p-3 text-sm text-warn-fg">
+          {notice ?? 'No se pudo actualizar el catálogo. Se reintentará automáticamente.'}
+        </p>
+      )}
+      {!data && !error && !notice && <LoadingState rows={3} label="Cargando exámenes disponibles" />}
+      {!data && error && <ErrorState error={error} onRetry={isAttendanceUnavailable(error) ? undefined : reload} />}
+      {data && (data.length === 0 ? (
         <EmptyState
           icon={ClipboardList}
           title="No tiene exámenes con ingreso abierto ni en curso"

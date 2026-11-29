@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/api-client'
 import { EXAM_ATTENDANCE_CATALOG_PATH, EXAM_ATTENDANCE_DETAIL_PATH } from '../examAttendancePaths'
 import { examAttendanceService } from '../services/examAttendanceService'
@@ -55,7 +55,7 @@ const detail: ExamAttendanceDetailResponse = {
     }],
   },
   meta: {
-    current_page: 2,
+    current_page: 1,
     last_page: 3,
     per_page: 50,
     total: 120,
@@ -72,6 +72,10 @@ const detail: ExamAttendanceDetailResponse = {
 const detailPath = '/examenes/8/seguimiento-ingreso'
 const list = vi.mocked(examAttendanceService.listAttendanceExams)
 const show = vi.mocked(examAttendanceService.getAttendance)
+
+function atPage(page: number): ExamAttendanceDetailResponse {
+  return { ...detail, meta: { ...detail.meta, current_page: page } }
+}
 
 function TestLocation() {
   return <output aria-label="Consulta en la URL">{useLocation().search}</output>
@@ -120,7 +124,7 @@ describe('HU-066: vistas de seguimiento de ingreso', () => {
   })
 
   it('muestra las ocho columnas y los seis indicadores con la página que devuelve la API', async () => {
-    show.mockResolvedValue(detail)
+    show.mockResolvedValue(atPage(2))
     renderPages(`${detailPath}?q=P%C3%A9rez&carrera=3&ambiente=4&habilitacion=CASO_ESPECIAL&estado_ingreso=CON_RETRASO&page=2`)
 
     const table = await screen.findByRole('table')
@@ -146,8 +150,8 @@ describe('HU-066: vistas de seguimiento de ingreso', () => {
 
   it('conserva los filtros al paginar y reinicia la página al filtrar y limpiar', async () => {
     const empty = { data: { ...detail.data, estudiantes: [] }, meta: { ...detail.meta, current_page: 1, last_page: 1, total: 0 } }
-    show.mockResolvedValueOnce(detail)
-      .mockResolvedValueOnce({ ...detail, meta: { ...detail.meta, current_page: 3 } })
+    show.mockResolvedValueOnce(atPage(2))
+      .mockResolvedValueOnce(atPage(3))
       .mockResolvedValueOnce(empty)
       .mockResolvedValueOnce(detail)
     renderPages(`${detailPath}?carrera=3&estado_ingreso=CON_RETRASO&page=2`)
@@ -171,7 +175,7 @@ describe('HU-066: vistas de seguimiento de ingreso', () => {
 
   it('cancela una búsqueda sustituida y descarta su respuesta tardía', async () => {
     let resolveOld = (_response: ExamAttendanceDetailResponse) => {}
-    show.mockResolvedValueOnce(detail)
+    show.mockResolvedValueOnce(atPage(2))
       .mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve }))
       .mockResolvedValueOnce({ ...detail, data: { ...detail.data, estudiantes: [{ ...detail.data.estudiantes[0], nombre_completo: 'López Luis' }] } })
     renderPages(`${detailPath}?page=2`)
@@ -180,7 +184,7 @@ describe('HU-066: vistas de seguimiento de ingreso', () => {
     fireEvent.change(search, { target: { value: 'Pérez' } })
     expect(screen.getByText('Cargando resultados')).toBeInTheDocument()
     expect(screen.queryByRole('table')).toBeNull()
-    expect(show).toHaveBeenLastCalledWith(8, expect.objectContaining({ q: 'Pérez', page: 1 }), expect.any(AbortSignal))
+    await waitFor(() => expect(show).toHaveBeenLastCalledWith(8, expect.objectContaining({ q: 'Pérez', page: 1 }), expect.any(AbortSignal)))
     expect(screen.getByLabelText('Consulta en la URL')).toHaveTextContent('?q=P%C3%A9rez')
     const oldSignal = show.mock.calls[1][2]
 
@@ -204,12 +208,94 @@ describe('HU-066: vistas de seguimiento de ingreso', () => {
   })
 
   it('muestra el error del detalle conservando la consulta para reintentar', async () => {
-    show.mockRejectedValueOnce(new ApiError(500, 'No se pudo consultar el examen')).mockResolvedValueOnce(detail)
+    show.mockRejectedValueOnce(new ApiError(500, 'No se pudo consultar el examen')).mockResolvedValueOnce(atPage(2))
     renderPages(`${detailPath}?carrera=3&page=2`)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo consultar el examen')
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(await screen.findByRole('table')).toBeInTheDocument()
+    expect(show).toHaveBeenLastCalledWith(8, expect.objectContaining({ carrera: 3, page: 2 }), expect.any(AbortSignal))
+  })
+})
+
+describe('HU-066: actualización automática de las vistas', () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] }))
+  afterEach(() => vi.useRealTimers())
+
+  async function advance(ms: number) {
+    await act(async () => { await vi.advanceTimersByTimeAsync(ms) })
+  }
+
+  it('actualiza cada cinco segundos con la misma consulta, sin ocultar la tabla ni superponer peticiones', async () => {
+    show.mockResolvedValueOnce(atPage(2)).mockImplementation(() => new Promise(() => {}))
+    const url = '?q=Ana&carrera=3&ambiente=4&habilitacion=CASO_ESPECIAL&estado_ingreso=CON_RETRASO&page=2'
+    const view = renderPages(`${detailPath}${url}`)
+    await advance(4_999)
+    expect(show).toHaveBeenCalledTimes(1)
+
+    await advance(1)
+    expect(show).toHaveBeenCalledTimes(2)
+    expect(show.mock.calls[1]?.slice(0, 2)).toEqual(show.mock.calls[0]?.slice(0, 2))
+    expect(screen.getByLabelText('Consulta en la URL')).toHaveTextContent(url)
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    await advance(15_000)
+    expect(show).toHaveBeenCalledTimes(2)
+    view.unmount()
+    expect(show.mock.calls[1][2]?.aborted).toBe(true)
+  })
+
+  it('respeta un Retry-After superior a 30 segundos aunque cambien los filtros', async () => {
+    show.mockResolvedValueOnce(detail)
+      .mockRejectedValueOnce(new ApiError(429, 'Límite de consultas', {}, undefined, { retryAfter: 45 }))
+      .mockResolvedValue(detail)
+    renderPages(detailPath)
+    await advance(5_000)
+    expect(screen.getByText(/reintentando en 45 s/)).toBeInTheDocument()
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Ana' } })
+    await advance(44_999)
+    expect(show).toHaveBeenCalledTimes(2)
+    await advance(1)
+    expect(show).toHaveBeenCalledTimes(3)
+    expect(show).toHaveBeenLastCalledWith(8, expect.objectContaining({ q: 'Ana' }), expect.any(AbortSignal))
+    expect(screen.queryByText(/reintentando en/)).toBeNull()
+  })
+
+  it.each([
+    [403, 'Sin permiso'],
+    [409, 'La consulta del examen ha terminado'],
+  ])('borra el detalle y detiene las consultas ante un %s', async (status, message) => {
+    show.mockResolvedValueOnce(detail).mockRejectedValueOnce(new ApiError(status, 'El examen dejó de estar disponible'))
+    renderPages(detailPath)
+    await advance(5_000)
+    expect(screen.getByText(message)).toBeInTheDocument()
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByLabelText('Estadísticas de ingreso')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+    await advance(15_000)
+    expect(show).toHaveBeenCalledTimes(2)
+  })
+
+  it('mantiene visible un examen en curso después del horario y lo retira cuando la API lo excluye', async () => {
+    list.mockResolvedValueOnce([{ ...exam, estado: 'EN_CURSO', hora_fin: '12:00' }]).mockResolvedValueOnce([])
+    renderPages(EXAM_ATTENDANCE_CATALOG_PATH)
+    await advance(0)
+    expect(screen.getByRole('article')).toHaveTextContent('En curso')
+    await advance(5_000)
+    expect(screen.queryByRole('article')).toBeNull()
+    expect(screen.getByText('No tiene exámenes con ingreso abierto ni en curso')).toBeInTheDocument()
+  })
+
+  it('conserva la página que el backend ajusta si baja el número de resultados', async () => {
+    const reduced = { ...detail, meta: { ...detail.meta, last_page: 2, current_page: 2, total: 62 } }
+    show.mockResolvedValueOnce(atPage(3)).mockResolvedValue(reduced)
+    renderPages(`${detailPath}?carrera=3&page=3`)
+    await advance(0)
+    expect(screen.getByText('Página 3 de 3')).toBeInTheDocument()
+    await advance(5_000)
+    expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
+    expect(screen.getByLabelText('Consulta en la URL')).toHaveTextContent('?carrera=3&page=2')
+    await advance(5_000)
     expect(show).toHaveBeenLastCalledWith(8, expect.objectContaining({ carrera: 3, page: 2 }), expect.any(AbortSignal))
   })
 })
