@@ -155,6 +155,7 @@ return [
         'exam_timer'       => [Role::DOCENTE, Role::INVITADO],
         'eligible_list'    => [Role::DOCENTE, Role::INVITADO],
         'room_distribution' => [Role::DOCENTE, Role::INVITADO],
+        'temporary_assistants' => [Role::DOCENTE, Role::INVITADO],
     ],
 
     /*
@@ -195,6 +196,7 @@ return [
         'exam_timer' => ['examenes.controlar-tiempo'],
         'eligible_list' => ['examenes.cargar-habilitados'],
         'room_distribution' => ['examenes.distribuir-habilitados'],
+        'temporary_assistants' => ['auxiliares.temporales'],
     ],
 
     'permisos_propios' => [
@@ -205,7 +207,12 @@ return [
                 'incidencias.registrar',
                 'situaciones.registrar',
                 'asignaciones.consultar',
+                'ingreso.puerta',
             ],
+        ],
+        'own_auxiliar_temporal' => [
+            'rol' => Role::AUXILIAR_TEMPORAL,
+            'capacidades' => ['ingreso.operar', 'ingreso.puerta'],
         ],
         'own_administrador' => [
             'rol' => Role::ADMINISTRADOR,
@@ -228,6 +235,47 @@ return [
     'rectificacion' => [
         'dias_vencimiento' => (int) env('SCIEM_RECTIFICACION_DIAS_VENCIMIENTO', 7),
         'dias_docente_inactivo' => (int) env('SCIEM_RECTIFICACION_DIAS_DOCENTE_INACTIVO', 180),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Auxiliares temporales de un examen (HU-067)
+    |--------------------------------------------------------------------------
+    |
+    | El docente dueño de un examen crea una cuenta que solo sirve en ese examen y se vence al terminar el día
+    | del examen (hora_fin, en la zona horaria de zona_horaria). Nunca se borra ni se reactiva.
+    |
+    | - prefijo, numero_minimo y numero_maximo: el código de ingreso (TMP seguido de 4 dígitos). El prefijo queda
+    |   reservado: ninguna otra cuenta puede registrarse con él.
+    | - longitud_contrasenia y alfabeto_contrasenia: la contraseña se genera con estos símbolos, sin los que se
+    |   confunden al leerlos (0/O, 1/l/I).
+    | - dominio_correo: usuario.correo es obligatorio y único; la cuenta recibe uno sintético en un dominio
+    |   reservado que no existe (.invalid), así que nunca se envía nada a esa dirección.
+    | - patron_ci: formato del carnet de identidad (5 a 10 dígitos y un complemento opcional).
+    | - patron_telefono: formato del teléfono opcional (dígitos, espacios y + ( ) -).
+    | - hora_fin: hora local del campus en que vence la cuenta, el día del examen.
+    | - etiquetas_motivo_fin: cómo se nombra el cierre de la cuenta en pantalla.
+    |
+    */
+
+    'auxiliar_temporal' => [
+        'prefijo' => env('SCIEM_AUXILIAR_TEMPORAL_PREFIJO', 'TMP'),
+        'numero_minimo' => 1000,
+        'numero_maximo' => 9999,
+        'longitud_contrasenia' => 10,
+        'alfabeto_contrasenia' => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789',
+        'dominio_correo' => env('SCIEM_AUXILIAR_TEMPORAL_DOMINIO_CORREO', 'temporal.sciem.invalid'),
+        'patron_ci' => '/^[0-9]{5,10}(-?[A-Za-z0-9]{1,2})?$/',
+        'patron_telefono' => '/^[0-9+() -]{6,20}$/',
+        'patron_nombre' => "/^[\p{L}][\p{L} .'-]*$/u",
+        'maximo_nombre' => 50,
+        'maximo_apellidos' => 60,
+        'hora_fin' => '23:59:59',
+        'etiquetas_motivo_fin' => [
+            'DESACTIVADO' => 'Desactivado por el docente',
+            'VENCIDO' => 'Venció al terminar el día del examen',
+            'EXAMEN_CANCELADO' => 'Examen cancelado',
+        ],
     ],
 
     /*
@@ -312,6 +360,9 @@ return [
             'examen_auxiliar' => [
                 'modulo' => 'auxiliares', 'etiqueta' => 'Auxiliar de examen', 'claves' => ['id_examen'],
             ],
+            'auxiliar_temporal' => [
+                'modulo' => 'auxiliares', 'etiqueta' => 'Auxiliar temporal', 'claves' => ['id_examen'],
+            ],
             'examen_estudiante' => [
                 'modulo' => 'ingreso',
                 'etiqueta' => 'Ingreso de estudiante',
@@ -380,6 +431,10 @@ return [
             'GUARDAR_DISTRIBUCION' => 'Guardar distribución',
             'DEJAR_USAR_DISTRIBUCION' => 'Dejar de usar distribución',
             'INGRESO_CON_AVISO_AMBIENTE' => 'Ingreso con aviso de ambiente',
+            'CREAR_AUXILIAR_TEMPORAL' => 'Crear auxiliar temporal',
+            'REGENERAR_CLAVE_AUXILIAR_TEMPORAL' => 'Regenerar contraseña de auxiliar temporal',
+            'DESACTIVAR_AUXILIAR_TEMPORAL' => 'Desactivar auxiliar temporal',
+            'VENCER_AUXILIAR_TEMPORAL' => 'Vencer auxiliar temporal',
         ],
 
         'etiquetas_campo' => [

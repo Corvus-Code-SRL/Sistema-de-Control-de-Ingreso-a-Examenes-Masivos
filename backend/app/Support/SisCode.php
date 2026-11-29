@@ -25,6 +25,22 @@ final class SisCode
         return strncmp($code, self::GUEST_PREFIX, strlen(self::GUEST_PREFIX)) === 0;
     }
 
+    /**
+     * ¿Es el código de acceso de un auxiliar temporal (HU-067)? Recibe el código ya normalizado. El prefijo
+     * sale de config('sciem.auxiliar_temporal.prefijo').
+     */
+    public static function isTemporary(string $code): bool
+    {
+        $prefix = self::temporaryPrefix();
+
+        return strncmp($code, $prefix, strlen($prefix)) === 0;
+    }
+
+    public static function temporaryPrefix(): string
+    {
+        return (string) config('sciem.auxiliar_temporal.prefijo');
+    }
+
     public static function normalize(string $code): string
     {
         // \p{Z} cubre el espacio duro (U+00A0) que Excel deja en las celdas copiadas.
