@@ -6,6 +6,7 @@ use App\Jobs\FinalizeExpiredExamsJob;
 use App\Jobs\OpenEntryControlJob;
 use App\Services\Exams\ExamLifecycleService;
 use App\Services\RiskCenter\Academic\RectificationExpiryService;
+use App\Services\Security\TemporaryAssistantExpiryService;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 
@@ -39,6 +40,12 @@ class Kernel extends ConsoleKernel
         $schedule->call(function (): void {
             app(RectificationExpiryService::class)->expireDue();
         })->name('expire-rectification-requests')->hourly()->withoutOverlapping(10);
+
+        // HU-067: las cuentas de auxiliares temporales vencen al terminar el día del examen. El acceso ya se rechaza
+        // por la fecha (login y middleware); la tarea solo las deja cerradas y con su constancia en la bitácora.
+        $schedule->call(function (): void {
+            app(TemporaryAssistantExpiryService::class)->expireDue();
+        })->name('expire-temporary-assistants')->everyMinute()->withoutOverlapping(2);
 
         // Respaldo diario de la base: solo donde se encendió SCIEM_RESPALDO_DIARIO.
         if (config('sciem.respaldo.diario')) {

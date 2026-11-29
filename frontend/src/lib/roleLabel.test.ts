@@ -6,7 +6,7 @@ describe('roleLabel', () => {
     expect(roleLabel('Invitado')).toBe('Docente invitado')
   })
 
-  it.each(['Administrador', 'Docente', 'Auxiliar'])('deja %s como viene', (name) => {
+  it.each(['Administrador', 'Docente', 'Auxiliar', 'Auxiliar temporal'])('deja %s como viene', (name) => {
     expect(roleLabel(name)).toBe(name)
   })
 })

@@ -5,11 +5,12 @@ import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
-import { INACTIVE_ACCOUNT_MOTIVO } from '@/lib/api-client'
+import { INACTIVE_ACCOUNT_MOTIVO, TEMPORARY_ACCOUNT_ENDED_MOTIVO } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
 import { useAuth } from '../hooks/useAuth'
 import { LOGIN_FIELD_IDS, type UseLoginFormResult } from '../hooks/useLoginForm'
 import { supportMailto } from '../lib/support'
+import { TEMPORARY_ACCOUNT_ENDED_MESSAGE } from '../lib/temporaryAccount'
 import { LINK_CLASSNAME, SupportFooter } from './SupportFooter'
 import { ThrottleNotice } from './ThrottleNotice'
 
@@ -38,7 +39,8 @@ export function LoginForm({ form, keyboardOpen }: LoginFormProps) {
   const { failure, fieldErrors, isReadOnly, isSubmitting, throttleRemaining } = form
   const { estado, motivoSesion } = useAuth()
   const accountDeactivated = estado === 'expirada' && motivoSesion === INACTIVE_ACCOUNT_MOTIVO
-  const sessionExpired = estado === 'expirada' && !accountDeactivated
+  const temporaryEnded = estado === 'expirada' && motivoSesion === TEMPORARY_ACCOUNT_ENDED_MOTIVO
+  const sessionExpired = estado === 'expirada' && !accountDeactivated && !temporaryEnded
 
   const isThrottled = throttleRemaining > 0
   const credentialsFailed = failure?.kind === 'credenciales'
@@ -76,6 +78,17 @@ export function LoginForm({ form, keyboardOpen }: LoginFormProps) {
         >
           <TriangleAlert aria-hidden="true" />
           <AlertTitle>{INACTIVE_ACCOUNT_NOTICE}</AlertTitle>
+        </Alert>
+      )}
+
+      {temporaryEnded && (
+        <Alert
+          role="status"
+          className="border-warn-border bg-warn-soft text-sm text-warn-fg"
+          data-notice="cuenta-temporal-vencida"
+        >
+          <TriangleAlert aria-hidden="true" />
+          <AlertTitle>{TEMPORARY_ACCOUNT_ENDED_MESSAGE}</AlertTitle>
         </Alert>
       )}
 

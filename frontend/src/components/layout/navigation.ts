@@ -273,13 +273,17 @@ export const NAVIGATION: readonly NavSection[] = [
         id: 'teacher-edit-exam',
         label: 'Editar examen',
         icon: FilePenLine,
-        capability: 'examenes.gestionar'
+        capability: 'examenes.gestionar',
+        to: '/examenes/editar',
+        matches: ['/examenes/:examId/editar']
       },
       {
         id: 'teacher-enable-assistant',
         label: 'Habilitar auxiliar para el examen',
         icon: UserPlus,
-        capability: 'auxiliares.examen'
+        capability: 'auxiliares.examen',
+        to: '/examenes/auxiliares',
+        matches: ['/examenes/:examId/auxiliares']
       },
       {
         id: 'teacher-invite-collaborators',
@@ -433,7 +437,7 @@ export const NAVIGATION: readonly NavSection[] = [
     id: 'assistant-exams',
     label: 'Exámenes y grupos',
     icon: GraduationCap,
-    capability: 'asignaciones.consultar',
+    capability: 'ingreso.puerta',
     items: [
       {
         id: 'assistant-my-groups',
@@ -454,7 +458,7 @@ export const NAVIGATION: readonly NavSection[] = [
     id: 'assistant-entry-and-reports',
     label: 'Control de ingreso y reportes',
     icon: DoorOpen,
-    capability: 'asignaciones.consultar',
+    capability: 'ingreso.puerta',
     items: [
       {
         id: 'assistant-entry-control',
