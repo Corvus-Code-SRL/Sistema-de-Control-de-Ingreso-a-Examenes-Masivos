@@ -136,16 +136,16 @@ class ActionSeederTest extends TestCase
         $this->seed(ActionSeeder::class);
 
         // Las acciones de HU-039, HU-031 y HU-008 las siembra solo ActionSeeder: quedan al final del catálogo.
-       $lastSeven = DB::table('accion')->orderByDesc('id_accion')->limit(8)->pluck('operacion')
+        $lastEight = DB::table('accion')->orderByDesc('id_accion')->limit(8)->pluck('operacion')
             ->reverse()->values()->all();
 
         $this->assertSame(
             [
                 'REGISTRAR_ESTUDIANTE_EXCEPCIONAL', 'INICIAR_CRONOMETRO', 'AJUSTAR_CRONOMETRO',
                 'GUARDAR_DISTRIBUCION', 'DEJAR_USAR_DISTRIBUCION', 'INGRESO_CON_AVISO_AMBIENTE',
-                'DESVINCULAR_MATERIA_CARRERA','REACTIVAR_MATERIA_CARRERA',
+                'DESVINCULAR_MATERIA_CARRERA', 'REACTIVAR_MATERIA_CARRERA',
             ],
-            $lastSeven
+            $lastEight
         );
     }
 
