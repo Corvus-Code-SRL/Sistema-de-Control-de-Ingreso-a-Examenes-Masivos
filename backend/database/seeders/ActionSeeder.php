@@ -172,5 +172,33 @@ class ActionSeeder extends Seeder
         foreach ($optionalDistribution as $action) {
             DB::table('accion')->updateOrInsert(['operacion' => $action['operacion']], $action);
         }
+
+        // HU-067: auxiliares temporales de examen; al final para no mover los ids existentes.
+        $temporaryAssistants = [
+            [
+                'operacion' => 'CREAR_AUXILIAR_TEMPORAL',
+                'tipo_operacion' => 'INSERT',
+                'descripcion' => 'Creación de un auxiliar temporal de examen',
+            ],
+            [
+                'operacion' => 'REGENERAR_CLAVE_AUXILIAR_TEMPORAL',
+                'tipo_operacion' => 'UPDATE',
+                'descripcion' => 'Regeneración de la contraseña de un auxiliar temporal',
+            ],
+            [
+                'operacion' => 'DESACTIVAR_AUXILIAR_TEMPORAL',
+                'tipo_operacion' => 'UPDATE',
+                'descripcion' => 'Desactivación de un auxiliar temporal antes de su vencimiento',
+            ],
+            [
+                'operacion' => 'VENCER_AUXILIAR_TEMPORAL',
+                'tipo_operacion' => 'UPDATE',
+                'descripcion' => 'Vencimiento de un auxiliar temporal al terminar el día del examen',
+            ],
+        ];
+
+        foreach ($temporaryAssistants as $action) {
+            DB::table('accion')->updateOrInsert(['operacion' => $action['operacion']], $action);
+        }
     }
 }

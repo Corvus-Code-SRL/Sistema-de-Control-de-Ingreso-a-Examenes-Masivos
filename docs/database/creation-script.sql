@@ -2243,3 +2243,59 @@ ALTER TABLE public.permiso_rol
 CREATE UNIQUE INDEX unq_permiso_rol_vigente
     ON public.permiso_rol (id_permiso, id_rol)
     WHERE fecha_fin IS NULL;
+
+-- Versión 24: auxiliares temporales de un examen (HU-067)
+--             (2026_11_28_000000_create_auxiliar_temporal)
+--   * Rol «Auxiliar temporal».
+--   * examen_auxiliar.tipo: GRUPO (auxiliar de grupo habilitado por el docente, valor de las filas existentes)
+--     o TEMPORAL (cuenta creada por el docente dueño del examen).
+--   * auxiliar_temporal: un perfil por cuenta (CI, teléfono y cierre). El vencimiento no se guarda: es el
+--     final del día del examen (config sciem.auxiliar_temporal.hora_fin, America/La_Paz).
+--   * Acciones de bitácora CREAR_/REGENERAR_CLAVE_/DESACTIVAR_/VENCER_AUXILIAR_TEMPORAL (se insertan si faltan).
+
+INSERT INTO public.rol (nombre_rol, descripcion)
+SELECT 'Auxiliar temporal', 'Ayuda en la puerta de un solo examen, hasta el final del día del examen.'
+WHERE NOT EXISTS (SELECT 1 FROM public.rol WHERE nombre_rol = 'Auxiliar temporal');
+
+ALTER TABLE public.examen_auxiliar
+    ADD COLUMN IF NOT EXISTS tipo varchar(10) NOT NULL DEFAULT 'GRUPO';
+
+ALTER TABLE public.examen_auxiliar
+    ADD CONSTRAINT chk_examen_auxiliar_tipo CHECK (tipo IN ('GRUPO', 'TEMPORAL'));
+
+CREATE TABLE IF NOT EXISTS public.auxiliar_temporal (
+    id_usuario  uuid NOT NULL,
+    id_examen   integer NOT NULL,
+    ci          varchar(15) NOT NULL,
+    telefono    varchar(20),
+    fecha_fin   timestamptz,
+    motivo_fin  varchar(20),
+
+    CONSTRAINT pk_auxiliar_temporal PRIMARY KEY (id_usuario),
+    CONSTRAINT fk_auxiliar_temporal_usuario
+        FOREIGN KEY (id_usuario) REFERENCES public.usuario(id_usuario),
+    CONSTRAINT fk_auxiliar_temporal_examen_auxiliar
+        FOREIGN KEY (id_examen, id_usuario) REFERENCES public.examen_auxiliar(id_examen, id_usuario),
+    CONSTRAINT chk_auxiliar_temporal_motivo_fin
+        CHECK (motivo_fin IN ('DESACTIVADO', 'VENCIDO', 'EXAMEN_CANCELADO')),
+    CONSTRAINT chk_auxiliar_temporal_cierre
+        CHECK ((fecha_fin IS NULL) = (motivo_fin IS NULL))
+);
+
+-- Un CI no se repite entre los auxiliares temporales vigentes de un mismo examen.
+CREATE UNIQUE INDEX IF NOT EXISTS unq_auxiliar_temporal_examen_ci_vigente
+    ON public.auxiliar_temporal (id_examen, ci)
+    WHERE fecha_fin IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_auxiliar_temporal_examen
+    ON public.auxiliar_temporal (id_examen);
+
+INSERT INTO public.accion (operacion, tipo_operacion, descripcion)
+SELECT v.operacion, v.tipo_operacion, v.descripcion
+FROM (VALUES
+    ('CREAR_AUXILIAR_TEMPORAL', 'INSERT', 'Creación de un auxiliar temporal de examen'),
+    ('REGENERAR_CLAVE_AUXILIAR_TEMPORAL', 'UPDATE', 'Regeneración de la contraseña de un auxiliar temporal'),
+    ('DESACTIVAR_AUXILIAR_TEMPORAL', 'UPDATE', 'Desactivación de un auxiliar temporal antes de su vencimiento'),
+    ('VENCER_AUXILIAR_TEMPORAL', 'UPDATE', 'Vencimiento de un auxiliar temporal al terminar el día del examen')
+) AS v(operacion, tipo_operacion, descripcion)
+WHERE NOT EXISTS (SELECT 1 FROM public.accion a WHERE a.operacion = v.operacion);
