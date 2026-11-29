@@ -53,15 +53,14 @@ function BrandPane() {
         <p className="font-brand text-[26px] leading-[34px] font-semibold tracking-[-.01em] text-on-solid xl:text-[32px] xl:leading-10">
           Control de ingreso a exámenes masivos
         </p>
-        <p className="text-[15px] leading-6 text-sb-sub">
-          Universidad Mayor de San Simón · Facultad de Ciencias y Tecnología
-        </p>
+        <p className="text-[15px] leading-6 text-sb-sub">Universidad Mayor de San Simón</p>
         {/*
           Berto de cuerpo entero. En pantallas bajas se oculta para no empujar el pie del panel; en el
           celular todo este bloque se oculta porque el panel es una barra superior (ahí saluda junto al
           formulario, ver LoginForm).
         */}
-        <div className="mt-4 hidden self-start [@media(min-height:680px)]:block xl:mt-6">
+        {/* El margen deja sitio al globo, que sobresale por encima de la cabeza. */}
+        <div className="mt-10 hidden self-start [@media(min-height:680px)]:block">
           <BertoGreeting />
         </div>
       </div>

@@ -13,10 +13,12 @@ describe('LoginLayout', () => {
     expect(screen.getByText('SCIEM')).toBeInTheDocument()
   })
 
-  it('el nombre de la universidad va solo, sin el logo de la UMSS al lado', () => {
+  it('el nombre de la universidad va solo, sin facultad ni el logo de la UMSS al lado', () => {
     const { container } = render(<LoginLayout>formulario</LoginLayout>)
-    const university = screen.getByText(/Universidad Mayor de San Simón/)
+    // SCIEM sirve a varias facultades: el ingreso no nombra a ninguna.
+    const university = screen.getByText('Universidad Mayor de San Simón')
 
+    expect(screen.queryByText(/Facultad/)).not.toBeInTheDocument()
     // Va directo debajo del título, sin una fila con logo.
     expect(university.previousElementSibling).toHaveTextContent('Control de ingreso a exámenes masivos')
     expect(container.querySelectorAll('aside img[src*="umss"]')).toHaveLength(0)

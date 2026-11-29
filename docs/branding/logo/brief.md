@@ -4,8 +4,8 @@ Estado: logo aprobado, Berto (2026-11-28) · Alcance: identidad del **producto S
 
 ## Resumen
 
-SCIEM es la plataforma web que controla el ingreso a exámenes masivos de la Universidad Mayor de San Simón
-(Facultad de Ciencias y Tecnología): identifica y valida a cada estudiante en el punto de control, registra
+SCIEM es la plataforma web que controla el ingreso a exámenes masivos de la Universidad Mayor de San Simón,
+para varias facultades: identifica y valida a cada estudiante en el punto de control, registra
 tardanzas, intentos no autorizados e incidencias con evidencia, y mantiene centrales de riesgo. La desarrolla
 Corvus Code S.R.L. en el marco de la materia TIS (convocatoria CPTIS-452026-2026).
 
