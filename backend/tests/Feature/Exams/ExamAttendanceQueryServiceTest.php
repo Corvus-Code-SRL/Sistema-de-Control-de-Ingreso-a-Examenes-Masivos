@@ -17,7 +17,7 @@ use Tests\Concerns\SeedsCollaboratorInvitations;
 use Tests\Concerns\SeedsExamAssistants;
 use Tests\TestCase;
 
-/** Comprueba la nómina interna y la resolución de ambientes de HU-066. */
+/** Comprueba la nómina interna, los ambientes y los estados de HU-066. */
 class ExamAttendanceQueryServiceTest extends TestCase
 {
     use AssignsIncidentRole;
@@ -68,6 +68,11 @@ class ExamAttendanceQueryServiceTest extends TestCase
             'id_ambiente' => $this->aulaId,
             'ambiente' => '691A',
             'origen_ambiente' => 'disponible',
+            'estado_habilitacion' => StudentExam::HABILITADO,
+            'habilitado' => true,
+            'estado_ingreso' => 'PENDIENTE',
+            'hora_ingreso' => null,
+            'expulsado_en' => null,
         ], (array) $ownerRows->firstWhere('id_estudiante', $studentIds[0]));
     }
 
@@ -242,6 +247,106 @@ class ExamAttendanceQueryServiceTest extends TestCase
         $rosterQueries = array_values(array_filter($queries, fn (string $sql) => str_contains($sql, '"estudiante"')));
         $this->assertCount(1, $rosterQueries);
         $this->assertDoesNotMatchRegularExpression('/"ci"|"e"\.\*/', $rosterQueries[0]);
+    }
+
+    public function test_special_case_remains_eligible_and_only_disabled_without_entry_is_not_applicable(): void
+    {
+        $exam = $this->sharedExam();
+        $exam->forceFill($this->entryOpen(true))->save();
+        [$special, $disabled] = $this->studentIds($this->grupoPropioId);
+
+        foreach ([$special => StudentExam::CASO_ESPECIAL, $disabled => 'NO_HABILITADO'] as $studentId => $status) {
+            DB::table('examen_estudiante')->insert([
+                'id_examen' => $exam->id_examen,
+                'id_estudiante' => $studentId,
+                'id_grupo' => $this->grupoPropioId,
+                'estado_habilitacion' => $status,
+                'estado_ingreso' => StudentExam::NO_INGRESO,
+            ]);
+        }
+
+        $rows = $this->query->roster(User::findOrFail($this->docenteId), $exam->id_examen)
+            ->get()->keyBy('id_estudiante');
+
+        $this->assertSame('CASO_ESPECIAL', $rows[$special]->estado_habilitacion);
+        $this->assertTrue($rows[$special]->habilitado);
+        $this->assertSame('PENDIENTE', $rows[$special]->estado_ingreso);
+        $this->assertSame('NO_HABILITADO', $rows[$disabled]->estado_habilitacion);
+        $this->assertFalse($rows[$disabled]->habilitado);
+        $this->assertSame('NO_APLICA', $rows[$disabled]->estado_ingreso);
+        $this->assertNull($rows[$special]->hora_ingreso);
+        $this->assertNull($rows[$disabled]->hora_ingreso);
+    }
+
+    public function test_registered_entries_preserve_their_official_state_regardless_of_time_or_expulsion(): void
+    {
+        $exam = $this->sharedExam();
+        [$ordinary, $late] = $this->studentIds($this->grupoPropioId);
+        $entries = [
+            $ordinary => [
+                'estado_ingreso' => StudentExam::INGRESO,
+                'hora_ingreso' => '08:40:00',
+                'expulsado_en' => null,
+            ],
+            $late => [
+                'estado_ingreso' => StudentExam::CON_RETRASO,
+                'hora_ingreso' => '07:45:00',
+                'expulsado_en' => now(),
+            ],
+        ];
+        foreach ($entries as $studentId => $entry) {
+            DB::table('examen_estudiante')->insert($entry + [
+                'id_examen' => $exam->id_examen,
+                'id_estudiante' => $studentId,
+                'id_grupo' => $this->grupoPropioId,
+                'estado_habilitacion' => 'NO_HABILITADO',
+                'id_ambiente' => $this->aulaId,
+            ]);
+        }
+
+        $rows = $this->query->roster(User::findOrFail($this->docenteId), $exam->id_examen)
+            ->get()->keyBy('id_estudiante');
+
+        $this->assertSame('A_TIEMPO', $rows[$ordinary]->estado_ingreso);
+        $this->assertSame('08:40:00', $rows[$ordinary]->hora_ingreso);
+        $this->assertNull($rows[$ordinary]->expulsado_en);
+        $this->assertSame('CON_RETRASO', $rows[$late]->estado_ingreso);
+        $this->assertSame('07:45:00', $rows[$late]->hora_ingreso);
+        $this->assertNotNull($rows[$late]->expulsado_en);
+        foreach ($rows as $row) {
+            $this->assertSame('NO_HABILITADO', $row->estado_habilitacion);
+            $this->assertFalse($row->habilitado);
+        }
+    }
+
+    public function test_registered_entries_with_missing_hours_keep_their_official_classification(): void
+    {
+        $exam = $this->sharedExam();
+        [$ordinary, $late] = $this->studentIds($this->grupoPropioId);
+
+        // Simula datos históricos incompletos. PostgreSQL revierte el DDL al cerrar la transacción de prueba.
+        DB::statement('ALTER TABLE examen_estudiante DROP CONSTRAINT chk_examen_estudiante_hora_ingreso');
+        foreach ([$ordinary => StudentExam::INGRESO, $late => StudentExam::CON_RETRASO] as $studentId => $status) {
+            DB::table('examen_estudiante')->insert([
+                'id_examen' => $exam->id_examen,
+                'id_estudiante' => $studentId,
+                'id_grupo' => $this->grupoPropioId,
+                'estado_habilitacion' => 'NO_HABILITADO',
+                'estado_ingreso' => $status,
+                'hora_ingreso' => null,
+                'id_ambiente' => $this->aulaId,
+            ]);
+        }
+
+        $rows = $this->query->roster(User::findOrFail($this->docenteId), $exam->id_examen)
+            ->get()->keyBy('id_estudiante');
+
+        $this->assertSame('A_TIEMPO', $rows[$ordinary]->estado_ingreso);
+        $this->assertSame('CON_RETRASO', $rows[$late]->estado_ingreso);
+        foreach ($rows as $row) {
+            $this->assertNull($row->hora_ingreso);
+            $this->assertSame('real', $row->origen_ambiente);
+        }
     }
 
     public function test_roster_refuses_access_without_membership_in_the_exam(): void

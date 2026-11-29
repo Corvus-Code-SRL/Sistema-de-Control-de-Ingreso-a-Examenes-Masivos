@@ -57,7 +57,7 @@ class ExamAttendanceQueryService
             ->select(['grupo_examen.id_examen', 'grupo.id_grupo', 'grupo.num_grupo', 'grupo.id_carrera'])
             ->toBase();
         $exams = new ExamCollection([$exam]);
-        $resolved = $this->resolveRooms($this->memberships($groups), $exams);
+        $resolved = $this->resolveAttendance($this->memberships($groups), $exams);
 
         $roster = DB::query()->fromSub($resolved, 'nomina')
             ->join('estudiante as e', 'e.id_estudiante', '=', 'nomina.id_estudiante')
@@ -77,6 +77,11 @@ class ExamAttendanceQueryService
                 'nomina.id_ambiente',
                 'a.nro_aula as ambiente',
                 'nomina.origen_ambiente',
+                'nomina.estado_habilitacion',
+                'nomina.habilitado',
+                'nomina.estado_ingreso',
+                'nomina.hora_ingreso',
+                'nomina.expulsado_en',
             ]);
 
         if ($exam->attendance_room_id !== null) {
@@ -146,7 +151,7 @@ class ExamAttendanceQueryService
         if ($exams->first()->attendance_room_id !== null) {
             $rooms->whereColumn('ea.id_ambiente', 'alcance.attendance_room_id');
         } else {
-            $resolved = $this->resolveRooms($this->memberships($this->groupsInScope($scope)), $exams);
+            $resolved = $this->resolveAttendance($this->memberships($this->groupsInScope($scope)), $exams);
             $rooms->where(function (QueryBuilder $available) use ($resolved): void {
                 $available->whereNotExists(function (QueryBuilder $other): void {
                     $other->selectRaw('1')->from('examen_ambiente as otro')
@@ -167,7 +172,7 @@ class ExamAttendanceQueryService
             ->groupBy('id_examen');
     }
 
-    private function resolveRooms(QueryBuilder $memberships, ExamCollection $exams): QueryBuilder
+    private function resolveAttendance(QueryBuilder $memberships, ExamCollection $exams): QueryBuilder
     {
         $confirmed = [StudentExam::INGRESO, StudentExam::CON_RETRASO];
         $onlyRooms = DB::table('examen_ambiente')
@@ -188,6 +193,24 @@ class ExamAttendanceQueryService
             })
             ->leftJoinSub($onlyRooms, 'unico', 'unico.id_examen', '=', 'nomina.id_examen')
             ->select('nomina.*')
+            ->addSelect(['ee.hora_ingreso', 'ee.expulsado_en'])
+            ->selectRaw(<<<'SQL'
+                CASE WHEN ee.estado_habilitacion = ? THEN 'CASO_ESPECIAL'
+                    ELSE COALESCE(ee.estado_habilitacion::text, ?)
+                END AS estado_habilitacion
+                SQL, [StudentExam::CASO_ESPECIAL, StudentExam::HABILITADO])
+            ->selectRaw('COALESCE(ee.estado_habilitacion IN (?, ?), TRUE) AS habilitado', [
+                StudentExam::HABILITADO,
+                StudentExam::CASO_ESPECIAL,
+            ])
+            ->selectRaw(<<<'SQL'
+                CASE
+                    WHEN ee.estado_ingreso = ? THEN 'A_TIEMPO'
+                    WHEN ee.estado_ingreso = ? THEN 'CON_RETRASO'
+                    WHEN ee.estado_habilitacion = ? THEN 'NO_APLICA'
+                    ELSE 'PENDIENTE'
+                END AS estado_ingreso
+                SQL, [StudentExam::INGRESO, StudentExam::CON_RETRASO, 'NO_HABILITADO'])
             ->selectRaw(
                 'COALESCE(CASE WHEN ee.estado_ingreso IN (?, ?) OR nomina.es_excepcional THEN ee.id_ambiente END, '
                     . 'plan.id_ambiente, unico.id_ambiente) AS id_ambiente',
