@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils'
 import { useAuth } from '../hooks/useAuth'
 import { LOGIN_FIELD_IDS, type UseLoginFormResult } from '../hooks/useLoginForm'
 import { supportMailto } from '../lib/support'
+import { BertoWavingPicture } from './BertoWavingPicture'
 import { LINK_CLASSNAME, SupportFooter } from './SupportFooter'
 import { ThrottleNotice } from './ThrottleNotice'
 
@@ -250,6 +251,14 @@ export function LoginForm({ form, keyboardOpen }: LoginFormProps) {
       {isThrottled && <ThrottleNotice remaining={throttleRemaining} />}
 
       {/* En móvil la barra del botón se ancla al borde inferior: alcanzable con el teclado abierto. */}
+      {/*
+        Solo en el celular, en el hueco que queda sobre el botón fijo; los dos `mt-auto` reparten ese
+        espacio y Berto queda centrado. Con el teclado abierto o en pantallas bajas no hay lugar.
+      */}
+      {!keyboardOpen && (
+        <BertoWavingPicture className="mt-auto self-center md:hidden [@media(max-height:699px)]:hidden" />
+      )}
+
       <div
         className={cn(
           'sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col gap-2 border-t border-border-soft bg-surface px-4 pt-3',

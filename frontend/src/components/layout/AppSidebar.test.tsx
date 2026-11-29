@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import bertoSmall from '@/assets/logos/berto-pequeno-oscuro-animado.svg'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { roleLabel } from '@/lib/roleLabel'
 import { openAllSections } from '@/test/sidebar'
@@ -119,6 +120,14 @@ beforeEach(() => {
 })
 
 describe('AppSidebar — estructura', () => {
+  it('la cabecera muestra a Berto en su versión pequeña, como imagen decorativa', () => {
+    const { container } = renderSidebar('Docente', '/mis-cursos')
+    const logo = container.querySelector('img')
+
+    expect(logo).toHaveAttribute('src', bertoSmall)
+    expect(logo).toHaveAttribute('alt', '')
+  })
+
   it('docente: dibuja las 5 secciones, solo con su etiqueta', () => {
     renderSidebar('Docente', '/mis-cursos')
 

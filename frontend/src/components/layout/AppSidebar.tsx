@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, type UIEvent } from 'react'
 import { LogIn, LogOut, PanelLeft } from 'lucide-react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import bertoSmall from '@/assets/logos/berto-pequeno-oscuro-animado.svg'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { AREA_LABELS, LOGIN_PATH, useAuth, useCurrentUser } from '@/features/auth'
 import { usePendingIncidentsCount } from '@/features/incidents'
@@ -150,13 +151,7 @@ export function AppSidebar({
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       {/* Misma altura que la barra superior del contenido (`h-topbar`): una sola línea continua. */}
       <div className="flex h-topbar shrink-0 items-center gap-2 border-b border-sidebar-border px-3">
-        {/* Espacio reservado para el logotipo definitivo del sistema. */}
-        <span
-          aria-hidden="true"
-          className="flex size-6 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-xs font-bold text-sidebar-primary-foreground"
-        >
-          S
-        </span>
+        <img src={bertoSmall} alt="" className="size-7.5 shrink-0" />
         <p className="sciem-wordmark min-w-0 flex-1 truncate" title="SCIEM — Control de Ingreso a Exámenes">
           SCIEM<span className="sr-only"> — Control de Ingreso a Exámenes</span>
         </p>
