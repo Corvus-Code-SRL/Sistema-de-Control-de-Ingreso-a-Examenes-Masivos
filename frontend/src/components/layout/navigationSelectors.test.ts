@@ -11,7 +11,7 @@ function activeItemId(role: RoleName, pathname: string): string | null {
 }
 
 describe('menú del Auxiliar temporal (HU-067)', () => {
-  it('ve solo sus exámenes, el control de ingreso, En curso y el registro con retraso', () => {
+  it('ve sus exámenes, seguimiento y las operaciones de puerta autorizadas', () => {
     const items = visibleSections(capabilitiesOf('Auxiliar temporal')).flatMap((section) =>
       section.items.map((item) => item.label)
     )
@@ -19,6 +19,7 @@ describe('menú del Auxiliar temporal (HU-067)', () => {
     expect(items).toEqual([
       'Mis exámenes',
       'Control de ingreso',
+      'Seguimiento de ingreso',
       'En curso',
       'Registrar estudiante con retraso'
     ])

@@ -26,6 +26,8 @@ import {
 import {
   CreateExamPage,
   EditExamPage,
+  ExamAttendanceCatalogPage,
+  ExamAttendancePage,
   ExamDetailPage,
   ExamInProgressPage,
   ExamTimerPage,
@@ -34,6 +36,8 @@ import {
   ExamsPage,
   FinalReportPage,
   InProgressExamsPage,
+  EXAM_ATTENDANCE_CATALOG_PATH,
+  EXAM_ATTENDANCE_DETAIL_PATH,
   ExamHistoryPage,
   ExamReportsPage,
   ExamHistorySummaryPage,
@@ -83,6 +87,19 @@ import { INVITATIONS_PATH, InvitationsPage } from '@/features/invitations'
 function guarded(capability: Capability, element: ReactElement) {
   return <ProtectedRoute capability={capability}>{element}</ProtectedRoute>
 }
+
+const examAttendanceRoutes = (
+  <>
+    <Route
+      path={EXAM_ATTENDANCE_CATALOG_PATH}
+      element={guarded('examenes.consultar-seguimiento-ingreso', <ExamAttendanceCatalogPage />)}
+    />
+    <Route
+      path={EXAM_ATTENDANCE_DETAIL_PATH}
+      element={guarded('examenes.consultar-seguimiento-ingreso', <ExamAttendancePage />)}
+    />
+  </>
+)
 
 function TeacherLayout() {
   const { estado, usuario } = useAuth()
@@ -215,6 +232,7 @@ function DocenteRoutes() {
         <Route path="/situacion-excepcional" element={guarded('situaciones.registrar', <ExamSituationsPage />)} />
         <Route path="/reportar-incidencia" element={guarded('incidencias.registrar', <ReportIncidentPage />)} />
         <Route path="/control-ingreso" element={guarded('ingreso.operar', <OpenEntryControlsPage />)} />
+        {examAttendanceRoutes}
 
         <Route
           path="/examenes/:examId/control-ingreso"
@@ -285,6 +303,7 @@ function AuxiliarRoutes() {
         <Route path="/situacion-excepcional" element={guarded('situaciones.registrar', <ExamSituationsPage />)} />
         <Route path="/reportar-incidencia" element={guarded('incidencias.registrar', <ReportIncidentPage />)} />
         <Route path="/control-ingreso" element={guarded('ingreso.operar', <OpenEntryControlsPage />)} />
+        {examAttendanceRoutes}
         <Route
           path="/examenes/:examId/control-ingreso"
           element={guarded('ingreso.operar', <EntryControlPage />)}

@@ -72,6 +72,14 @@ export interface NavSection {
   items: NavItem[]
 }
 
+const examAttendanceItem = {
+  label: 'Seguimiento de ingreso',
+  icon: ClipboardList,
+  capability: 'examenes.consultar-seguimiento-ingreso',
+  to: '/examenes/seguimiento-ingreso',
+  matches: ['/examenes/:examId/seguimiento-ingreso']
+} satisfies Omit<NavItem, 'id'>
+
 /**
  * Navegación lateral de todos los roles, como datos.
  *
@@ -332,6 +340,7 @@ export const NAVIGATION: readonly NavSection[] = [
         to: '/control-ingreso',
         matches: ['/examenes/:examId/control-ingreso']
       },
+      { id: 'teacher-exam-attendance', ...examAttendanceItem },
       {
         id: 'teacher-exam-timer',
         label: 'Controlar tiempo del examen',
@@ -469,6 +478,7 @@ export const NAVIGATION: readonly NavSection[] = [
         to: '/control-ingreso',
         matches: ['/examenes/:examId/control-ingreso']
       },
+      { id: 'assistant-exam-attendance', ...examAttendanceItem },
       {
         id: 'assistant-exam-situations',
         label: 'Registrar situación excepcional',
