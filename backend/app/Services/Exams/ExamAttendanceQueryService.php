@@ -52,14 +52,7 @@ class ExamAttendanceQueryService
 
     public function roster(User $actor, int $examId): QueryBuilder
     {
-        $exam = $this->access->forExam($actor, $examId);
-        $groups = $this->access->groupsFor($exam)
-            ->select(['grupo_examen.id_examen', 'grupo.id_grupo', 'grupo.num_grupo', 'grupo.id_carrera'])
-            ->toBase();
-        $exams = new ExamCollection([$exam]);
-        $resolved = $this->resolveAttendance($this->memberships($groups), $exams);
-
-        $roster = DB::query()->fromSub($resolved, 'nomina')
+        return $this->authorizedRoster($actor, $examId)
             ->join('estudiante as e', 'e.id_estudiante', '=', 'nomina.id_estudiante')
             ->leftJoin('carrera as c', 'c.id_carrera', '=', 'nomina.id_carrera')
             ->leftJoin('ambiente as a', 'a.id_ambiente', '=', 'nomina.id_ambiente')
@@ -83,6 +76,32 @@ class ExamAttendanceQueryService
                 'nomina.hora_ingreso',
                 'nomina.expulsado_en',
             ]);
+    }
+
+    /** @return array{total:int, habilitados:int, no_habilitados:int, a_tiempo:int, con_retraso:int, pendientes:int} */
+    public function statistics(User $actor, int $examId): array
+    {
+        $counts = $this->authorizedRoster($actor, $examId)->selectRaw(<<<'SQL'
+            COUNT(*) AS total,
+            COUNT(*) FILTER (WHERE nomina.habilitado) AS habilitados,
+            COUNT(*) FILTER (WHERE NOT nomina.habilitado) AS no_habilitados,
+            COUNT(*) FILTER (WHERE nomina.estado_ingreso = ?) AS a_tiempo,
+            COUNT(*) FILTER (WHERE nomina.estado_ingreso = ?) AS con_retraso,
+            COUNT(*) FILTER (WHERE nomina.estado_ingreso = ?) AS pendientes
+            SQL, ['A_TIEMPO', 'CON_RETRASO', 'PENDIENTE'])->first();
+
+        return array_map('intval', (array) $counts);
+    }
+
+    private function authorizedRoster(User $actor, int $examId): QueryBuilder
+    {
+        $exam = $this->access->forExam($actor, $examId);
+        $groups = $this->access->groupsFor($exam)
+            ->select(['grupo_examen.id_examen', 'grupo.id_grupo', 'grupo.num_grupo', 'grupo.id_carrera'])
+            ->toBase();
+        $exams = new ExamCollection([$exam]);
+        $resolved = $this->resolveAttendance($this->memberships($groups), $exams);
+        $roster = DB::query()->fromSub($resolved, 'nomina');
 
         if ($exam->attendance_room_id !== null) {
             $roster->where('nomina.id_ambiente', $exam->attendance_room_id);

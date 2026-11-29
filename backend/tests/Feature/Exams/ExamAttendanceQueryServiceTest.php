@@ -17,7 +17,7 @@ use Tests\Concerns\SeedsCollaboratorInvitations;
 use Tests\Concerns\SeedsExamAssistants;
 use Tests\TestCase;
 
-/** Comprueba la nómina interna, los ambientes y los estados de HU-066. */
+/** Comprueba la nómina, los ambientes, los estados y las estadísticas de HU-066. */
 class ExamAttendanceQueryServiceTest extends TestCase
 {
     use AssignsIncidentRole;
@@ -358,6 +358,96 @@ class ExamAttendanceQueryServiceTest extends TestCase
         $this->query->roster(User::findOrFail($this->otroDocenteId), $exam->id_examen)->get();
     }
 
+    public function test_statistics_use_the_full_roster_and_keep_eligibility_separate_from_entry(): void
+    {
+        $exam = $this->sharedExam();
+        $this->enrollStudents($this->grupoPropioId, 4);
+        [, $special, $disabled, $withoutTime, $expelledLate, $ordinary] = $this->studentIds($this->grupoPropioId);
+        $teacher = User::findOrFail($this->docenteId);
+
+        // El CHECK se restaura al revertir la transacción del caso con datos históricos incompletos.
+        DB::statement('ALTER TABLE examen_estudiante DROP CONSTRAINT chk_examen_estudiante_hora_ingreso');
+        $entries = [
+            [$special, StudentExam::CASO_ESPECIAL, StudentExam::NO_INGRESO, null, null],
+            [$disabled, 'NO_HABILITADO', StudentExam::NO_INGRESO, null, null],
+            [$withoutTime, 'NO_HABILITADO', StudentExam::INGRESO, null, null],
+            [$expelledLate, StudentExam::CASO_ESPECIAL, StudentExam::CON_RETRASO, '08:30', now()],
+            [$ordinary, StudentExam::HABILITADO, StudentExam::INGRESO, '08:05', null],
+        ];
+        foreach ($entries as [$studentId, $eligibility, $entry, $entryTime, $expulsion]) {
+            DB::table('examen_estudiante')->insert([
+                'id_examen' => $exam->id_examen,
+                'id_estudiante' => $studentId,
+                'id_grupo' => $this->grupoPropioId,
+                'estado_habilitacion' => $eligibility,
+                'estado_ingreso' => $entry,
+                'hora_ingreso' => $entryTime,
+                'expulsado_en' => $expulsion,
+            ]);
+        }
+
+        $partialRoster = $this->query->roster($teacher, $exam->id_examen)
+            ->where('nomina.estado_ingreso', 'A_TIEMPO')->limit(1)->get();
+        $this->assertCount(1, $partialRoster);
+
+        DB::enableQueryLog();
+        try {
+            $statistics = $this->query->statistics($teacher, $exam->id_examen);
+            $queries = array_column(DB::getQueryLog(), 'query');
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $this->assertSame([
+            'total' => 6,
+            'habilitados' => 4,
+            'no_habilitados' => 2,
+            'a_tiempo' => 2,
+            'con_retraso' => 1,
+            'pendientes' => 2,
+        ], $statistics);
+        $aggregateQueries = array_filter($queries, fn (string $sql) => str_contains($sql, 'COUNT(*) FILTER'));
+        $this->assertCount(1, $aggregateQueries);
+    }
+
+    public function test_statistics_use_the_teachers_groups_and_the_assistants_assigned_room(): void
+    {
+        $exam = $this->sharedExam();
+        $exam->classrooms()->attach($this->otraAulaId);
+        $this->enrollStudents($this->grupoPropioId, 1);
+        $this->enrollStudents($this->grupoAjenoId, 1);
+        [$inRoom, $otherRoom] = $this->studentIds($this->grupoPropioId);
+        [$outsideGroup] = $this->studentIds($this->grupoAjenoId);
+        $this->registerEntry($exam, $inRoom, $this->grupoPropioId, $this->aulaId);
+        $this->registerEntry($exam, $otherRoom, $this->grupoPropioId, $this->otraAulaId);
+        $this->registerEntry($exam, $outsideGroup, $this->grupoAjenoId, $this->aulaId, StudentExam::INGRESO);
+        $assistant = $this->assistantInRoom($exam, $this->docenteId, $this->aulaId);
+
+        $this->assertSame([
+            'total' => 3, 'habilitados' => 3, 'no_habilitados' => 0,
+            'a_tiempo' => 0, 'con_retraso' => 2, 'pendientes' => 1,
+        ], $this->query->statistics(User::findOrFail($this->docenteId), $exam->id_examen));
+        $this->assertSame([
+            'total' => 1, 'habilitados' => 1, 'no_habilitados' => 0,
+            'a_tiempo' => 1, 'con_retraso' => 0, 'pendientes' => 0,
+        ], $this->query->statistics(User::findOrFail($this->otroDocenteId), $exam->id_examen));
+        $this->assertSame([
+            'total' => 1, 'habilitados' => 1, 'no_habilitados' => 0,
+            'a_tiempo' => 0, 'con_retraso' => 1, 'pendientes' => 0,
+        ], $this->query->statistics($assistant, $exam->id_examen));
+    }
+
+    public function test_statistics_return_six_zero_counts_for_an_empty_authorized_roster(): void
+    {
+        $exam = $this->sharedExam();
+
+        $this->assertSame([
+            'total' => 0, 'habilitados' => 0, 'no_habilitados' => 0,
+            'a_tiempo' => 0, 'con_retraso' => 0, 'pendientes' => 0,
+        ], $this->query->statistics(User::findOrFail($this->otroDocenteId), $exam->id_examen));
+    }
+
     private function sharedExam(): Exam
     {
         $exam = $this->createExam(['estado' => Exam::EN_CURSO], [$this->aulaId]);
@@ -392,14 +482,19 @@ class ExamAttendanceQueryServiceTest extends TestCase
         ]);
     }
 
-    private function registerEntry(Exam $exam, int $studentId, int $groupId, int $roomId): void
-    {
+    private function registerEntry(
+        Exam $exam,
+        int $studentId,
+        int $groupId,
+        int $roomId,
+        string $entry = StudentExam::CON_RETRASO
+    ): void {
         StudentExam::create([
             'id_examen' => $exam->id_examen,
             'id_estudiante' => $studentId,
             'id_grupo' => $groupId,
             'estado_habilitacion' => StudentExam::HABILITADO,
-            'estado_ingreso' => StudentExam::CON_RETRASO,
+            'estado_ingreso' => $entry,
             'hora_ingreso' => '08:15',
             'id_ambiente' => $roomId,
         ]);
