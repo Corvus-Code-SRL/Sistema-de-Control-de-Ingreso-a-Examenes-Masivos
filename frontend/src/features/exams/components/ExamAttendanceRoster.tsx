@@ -13,9 +13,11 @@ import { Label } from '@/components/ui/label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import {
   ATTENDANCE_UNASSIGNED_ROOM,
+  ATTENDANCE_STUDENT_TYPES,
   type AttendanceEligibility,
   type AttendanceRoomOrigin,
   type AttendanceStatus,
+  type AttendanceStudentType,
   type ExamAttendanceDetailResponse,
   type ExamAttendanceMeta,
   type ExamAttendanceStudent,
@@ -40,6 +42,11 @@ const ROOM_ORIGIN: Record<AttendanceRoomOrigin, string> = {
   excepcional: 'Asignado al excepcional',
   planificado: 'Planificado',
   disponible: 'Disponible',
+}
+
+const STUDENT_TYPE_LABELS: Record<AttendanceStudentType, string> = {
+  regular: 'Regulares',
+  excepcional: 'Excepcionales',
 }
 
 const STATISTICS = {
@@ -123,7 +130,7 @@ export function ExamAttendanceRoster({ detail, isUpdating }: {
 
       <Card>
         <CardContent className="min-w-0 space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
             <div className="min-w-0 space-y-2 sm:col-span-full">
               <Label htmlFor="attendance-search">Buscar por nombres, apellidos o código SIS</Label>
               <Input id="attendance-search" type="search" value={params.get('q') ?? ''}
@@ -143,6 +150,9 @@ export function ExamAttendanceRoster({ detail, isUpdating }: {
             <AttendanceFilterSelect filter="estado_ingreso" label="Estado de ingreso" allLabel="Todos los estados"
               value={params.get('estado_ingreso')} onChange={updateFilter}
               options={filtros.estados_ingreso.map((value) => ({ value, label: ENTRY_STATUS[value].label }))} />
+            <AttendanceFilterSelect filter="tipo_estudiante" label="Tipo de estudiante" allLabel="Todos los estudiantes"
+              value={params.get('tipo_estudiante')} onChange={updateFilter}
+              options={ATTENDANCE_STUDENT_TYPES.map((value) => ({ value, label: STUDENT_TYPE_LABELS[value] }))} />
           </div>
           {hasFilters && <Button type="button" variant="outline" onClick={clearFilters}>Limpiar filtros</Button>}
 

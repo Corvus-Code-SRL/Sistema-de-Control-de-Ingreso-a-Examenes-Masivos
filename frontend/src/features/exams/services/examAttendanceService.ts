@@ -13,11 +13,11 @@ export const examAttendanceService = {
 
   getAttendance(
     examId: number,
-    { q, carrera, ambiente, habilitacion, estado_ingreso, page }: ExamAttendanceFilters = {},
+    { q, carrera, ambiente, habilitacion, estado_ingreso, tipo_estudiante, page }: ExamAttendanceFilters = {},
     signal?: AbortSignal,
   ): Promise<ExamAttendanceDetailResponse> {
     return apiClient<ExamAttendanceDetailResponse>(`/examenes/${examId}/seguimiento-ingreso`, {
-      query: { q: q?.trim() || undefined, carrera, ambiente, habilitacion, estado_ingreso, page },
+      query: { q: q?.trim() || undefined, carrera, ambiente, habilitacion, estado_ingreso, tipo_estudiante, page },
       signal,
     })
   },

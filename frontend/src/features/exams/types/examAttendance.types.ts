@@ -3,10 +3,12 @@ import type { Classroom, Exam, ExamStatus, Group } from './exams.types'
 
 export const ATTENDANCE_STATUSES = ['PENDIENTE', 'A_TIEMPO', 'CON_RETRASO', 'NO_APLICA'] as const
 export const ATTENDANCE_ELIGIBILITIES = ['HABILITADO', 'NO_HABILITADO', 'CASO_ESPECIAL'] as const
+export const ATTENDANCE_STUDENT_TYPES = ['regular', 'excepcional'] as const
 export const ATTENDANCE_UNASSIGNED_ROOM = 'sin_asignar'
 
 export type AttendanceStatus = typeof ATTENDANCE_STATUSES[number]
 export type AttendanceEligibility = typeof ATTENDANCE_ELIGIBILITIES[number]
+export type AttendanceStudentType = typeof ATTENDANCE_STUDENT_TYPES[number]
 export type AttendanceRoomOrigin = 'real' | 'excepcional' | 'planificado' | 'disponible'
 export type AttendanceCareer = { id_carrera: number; nombre: string }
 export type AttendanceGroup = Pick<Group, 'id_grupo' | 'num_grupo'>
@@ -74,5 +76,6 @@ export interface ExamAttendanceFilters {
   ambiente?: number | typeof ATTENDANCE_UNASSIGNED_ROOM
   habilitacion?: AttendanceEligibility
   estado_ingreso?: AttendanceStatus
+  tipo_estudiante?: AttendanceStudentType
   page?: number
 }

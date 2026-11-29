@@ -80,6 +80,7 @@ describe('examAttendanceService', () => {
       ambiente: ATTENDANCE_UNASSIGNED_ROOM,
       habilitacion: 'CASO_ESPECIAL',
       estado_ingreso: 'PENDIENTE',
+      tipo_estudiante: 'regular',
       page: 2,
     } as const
 

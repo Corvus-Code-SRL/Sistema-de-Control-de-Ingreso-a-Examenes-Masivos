@@ -144,7 +144,8 @@ describe('HU-066: vistas de seguimiento de ingreso', () => {
     expect(screen.getByRole('searchbox')).toHaveValue('Pérez')
     expect(screen.getByRole('combobox', { name: 'Ambiente' })).toHaveTextContent('691A')
     expect(show).toHaveBeenCalledWith(8, {
-      q: 'Pérez', carrera: 3, ambiente: 4, habilitacion: 'CASO_ESPECIAL', estado_ingreso: 'CON_RETRASO', page: 2,
+      q: 'Pérez', carrera: 3, ambiente: 4, habilitacion: 'CASO_ESPECIAL', estado_ingreso: 'CON_RETRASO',
+      tipo_estudiante: undefined, page: 2,
     }, expect.any(AbortSignal))
   })
 
@@ -171,6 +172,30 @@ describe('HU-066: vistas de seguimiento de ingreso', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
     expect(await screen.findByRole('table')).toBeInTheDocument()
     expect(screen.getByLabelText('Consulta en la URL')).toBeEmptyDOMElement()
+  })
+
+  it('selecciona el tipo de estudiante desde la página 2 y lo quita al limpiar los filtros', async () => {
+    show.mockResolvedValueOnce(atPage(2)).mockResolvedValue(detail)
+    renderPages(`${detailPath}?q=Ana&carrera=3&page=2`)
+
+    const select = await screen.findByRole('combobox', { name: 'Tipo de estudiante' })
+    expect(select).toHaveTextContent('Todos los estudiantes')
+    await userEvent.click(select)
+    expect(await screen.findByRole('option', { name: 'Regulares' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('option', { name: 'Excepcionales' }))
+
+    expect(await screen.findByText('Página 1 de 3')).toBeInTheDocument()
+    expect(select).toHaveTextContent('Excepcionales')
+    expect(screen.getByLabelText('Consulta en la URL')).toHaveTextContent('?q=Ana&carrera=3&tipo_estudiante=excepcional')
+    expect(show).toHaveBeenLastCalledWith(8, expect.objectContaining({
+      q: 'Ana', carrera: 3, tipo_estudiante: 'excepcional', page: 1,
+    }), expect.any(AbortSignal))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+    expect(await screen.findByRole('table')).toBeInTheDocument()
+    expect(select).toHaveTextContent('Todos los estudiantes')
+    expect(screen.getByLabelText('Consulta en la URL')).toBeEmptyDOMElement()
+    expect(show).toHaveBeenLastCalledWith(8, expect.objectContaining({ tipo_estudiante: undefined, page: 1 }), expect.any(AbortSignal))
   })
 
   it('cancela una búsqueda sustituida y descarta su respuesta tardía', async () => {
@@ -228,13 +253,14 @@ describe('HU-066: actualización automática de las vistas', () => {
 
   it('actualiza cada cinco segundos con la misma consulta, sin ocultar la tabla ni superponer peticiones', async () => {
     show.mockResolvedValueOnce(atPage(2)).mockImplementation(() => new Promise(() => {}))
-    const url = '?q=Ana&carrera=3&ambiente=4&habilitacion=CASO_ESPECIAL&estado_ingreso=CON_RETRASO&page=2'
+    const url = '?q=Ana&carrera=3&ambiente=4&habilitacion=CASO_ESPECIAL&estado_ingreso=CON_RETRASO&tipo_estudiante=excepcional&page=2'
     const view = renderPages(`${detailPath}${url}`)
     await advance(4_999)
     expect(show).toHaveBeenCalledTimes(1)
 
     await advance(1)
     expect(show).toHaveBeenCalledTimes(2)
+    expect(show).toHaveBeenLastCalledWith(8, expect.objectContaining({ tipo_estudiante: 'excepcional', page: 2 }), expect.any(AbortSignal))
     expect(show.mock.calls[1]?.slice(0, 2)).toEqual(show.mock.calls[0]?.slice(0, 2))
     expect(screen.getByLabelText('Consulta en la URL')).toHaveTextContent(url)
     expect(screen.getByRole('table')).toBeInTheDocument()
