@@ -17,6 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { TemporaryAssistantsSection } from '../components/TemporaryAssistantsSection'
 import { assistantsService } from '../services/assistantsService'
 import type {
   Assistant,
@@ -401,6 +402,8 @@ export function ExamAssistantsPage() {
               ))
             )}
           </section>
+
+          <TemporaryAssistantsSection examId={id} />
         </div>
       )}
 
