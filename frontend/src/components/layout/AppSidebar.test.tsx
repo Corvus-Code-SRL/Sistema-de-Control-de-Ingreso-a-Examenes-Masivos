@@ -510,6 +510,8 @@ describe('AppSidebar — entradas y estado activo', () => {
       ['Mis auxiliares', '/mis-auxiliares'],
       ['Programados', '/examenes/programados'],
       ['Registrar examen', '/examenes/nuevo'],
+      ['Editar examen', '/examenes/editar'],
+      ['Habilitar auxiliar para el examen', '/examenes/auxiliares'],
       ['Invitar docentes colaboradores', '/colaboradores/invitar'],
       ['Invitaciones recibidas', '/invitaciones'],
       ['Cargar lista de habilitados', '/examenes/habilitados'],
@@ -683,11 +685,12 @@ describe('AppSidebar — entradas y estado activo', () => {
 
   it('una entrada sin destino no es un enlace: es un botón deshabilitado con aviso', async () => {
     const user = userEvent.setup()
-    renderSidebar('Docente', '/examenes/programados')
+    renderSidebar('Administrador', '/cuentas')
+    await openAllSections(user)
 
-    expect(screen.queryByRole('link', { name: 'Editar examen' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Registrar facultad' })).not.toBeInTheDocument()
 
-    const pending = screen.getByRole('button', { name: 'Editar examen' })
+    const pending = screen.getByRole('button', { name: 'Registrar facultad' })
 
     expect(pending).toHaveAttribute('aria-disabled', 'true')
     expect(pending).not.toHaveAttribute('href')
@@ -698,9 +701,10 @@ describe('AppSidebar — entradas y estado activo', () => {
 
   it('el aviso también llega por teclado', async () => {
     const user = userEvent.setup()
-    renderSidebar('Docente', '/examenes/programados')
+    renderSidebar('Administrador', '/cuentas')
+    await openAllSections(user)
 
-    screen.getByRole('button', { name: 'Editar examen' }).focus()
+    screen.getByRole('button', { name: 'Registrar facultad' }).focus()
 
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Disponible próximamente')
     await user.keyboard('{Escape}')
@@ -719,9 +723,10 @@ describe('AppSidebar — entradas y estado activo', () => {
   it('una entrada deshabilitada no cierra el panel ni navega', async () => {
     const user = userEvent.setup()
     const onNavigate = vi.fn()
-    renderSidebar('Docente', '/examenes/programados', { onNavigate })
+    renderSidebar('Administrador', '/cuentas', { onNavigate })
+    await openAllSections(user)
 
-    await user.click(screen.getByRole('button', { name: 'Editar examen' }))
+    await user.click(screen.getByRole('button', { name: 'Registrar facultad' }))
 
     expect(onNavigate).not.toHaveBeenCalled()
   })

@@ -39,6 +39,9 @@ import {
   ExamHistorySummaryPage,
   ExamEligibleListPage,
   RoomDistributionPage,
+  ExamPickerPage,
+  ASSISTANTS_EXAM_PICKER,
+  EDIT_EXAM_PICKER,
 } from '@/features/exams'
 
 import {
@@ -165,6 +168,16 @@ function DocenteRoutes() {
         <Route
           path={COLLABORATOR_INVITATIONS_PATH}
           element={guarded('docentes.invitar', <CollaboratorInvitationsPage />)}
+        />
+
+        <Route
+          path="/examenes/auxiliares"
+          element={guarded('auxiliares.examen', <ExamPickerPage config={ASSISTANTS_EXAM_PICKER} />)}
+        />
+
+        <Route
+          path="/examenes/editar"
+          element={guarded('examenes.gestionar', <ExamPickerPage config={EDIT_EXAM_PICKER} />)}
         />
 
         <Route
