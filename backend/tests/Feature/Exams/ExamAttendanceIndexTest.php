@@ -109,10 +109,12 @@ class ExamAttendanceIndexTest extends TestCase
         $this->createInvitation($exam, $this->otroDocenteId, ExamInvitation::ACEPTADA);
         $this->enrollStudents($this->grupoAjenoId, 1);
 
-        foreach ([
+        $groupRooms = [
             $this->grupoPropioId => $this->aulaId,
             $this->grupoAjenoId => $this->otraAulaId,
-        ] as $groupId => $room) {
+        ];
+
+        foreach ($groupRooms as $groupId => $room) {
             $studentId = DB::table('grupo_estudiante')->where('id_grupo', $groupId)->value('id_estudiante');
             DB::table('distribucion_ambiente')->insert([
                 'id_examen' => $exam->id_examen,
