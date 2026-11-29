@@ -52,6 +52,31 @@ otra sección. La fuente única es `config/sciem.php` (`access`, `capacidades`),
 `CREAR_AUXILIAR_TEMPORAL`, `REGENERAR_CLAVE_AUXILIAR_TEMPORAL`, `DESACTIVAR_AUXILIAR_TEMPORAL` y
 `VENCER_AUXILIAR_TEMPORAL`. Los valores registrados son una lista blanca: sin contraseña, CI ni teléfono.
 
+## Antes de desplegar
+
+1. **Prefijo reservado.** Los códigos de estas cuentas empiezan con `TMP`. Confirme, con una consulta de solo lectura,
+   que ninguna cuenta existente lo usa:
+
+   ```sql
+   SELECT cod_sis FROM usuario WHERE upper(cod_sis) LIKE 'TMP%';
+   ```
+
+   Debe devolver cero filas. Si devuelve alguna, resuélvalo antes de desplegar.
+2. **Vencimiento automático.** La tarea `expire-temporary-assistants` registra su actividad en la bitácora con la cuenta
+   de sistema (`sciem.usuario_prueba`, sembrada por `UserSeeder`), así que esa cuenta debe existir. Además, el
+   planificador (`php artisan schedule:run` cada minuto, o `schedule:work`) debe estar corriendo; sin él las cuentas
+   no se cierran por tarea (aunque el middleware sigue rechazándolas pasada la hora de vencimiento).
+3. **Orden tras el merge**, a cargo de una sola persona:
+   1. `php artisan migrate`
+   2. `php artisan db:seed --class=ActionSeeder`
+   3. `php artisan db:seed --class=RoleSeeder`
+   4. `php artisan db:seed --class=RolePermissionSeeder`
+
+## Respuestas con credenciales
+
+`POST /api/examenes/{examen}/auxiliares-temporales` y `.../{user}/regenerar-contrasenia` devuelven la contraseña
+generada una sola vez, con `Cache-Control: private, no-store` y `Pragma: no-cache`.
+
 ## Datos de QA
 
 `php artisan db:seed --class="Database\Seeders\TestData\Sprint6QaSeeder"` (solo base local) crea al docente
