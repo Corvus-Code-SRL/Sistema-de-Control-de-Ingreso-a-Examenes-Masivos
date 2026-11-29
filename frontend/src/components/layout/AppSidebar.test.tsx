@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import bertoSmall from '@/assets/logos/berto-pequeno-oscuro-animado.svg'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { roleLabel } from '@/lib/roleLabel'
 import { openAllSections } from '@/test/sidebar'
@@ -119,6 +120,14 @@ beforeEach(() => {
 })
 
 describe('AppSidebar — estructura', () => {
+  it('la cabecera muestra a Berto en su versión pequeña, como imagen decorativa', () => {
+    const { container } = renderSidebar('Docente', '/mis-cursos')
+    const logo = container.querySelector('img')
+
+    expect(logo).toHaveAttribute('src', bertoSmall)
+    expect(logo).toHaveAttribute('alt', '')
+  })
+
   it('docente: dibuja las 5 secciones, solo con su etiqueta', () => {
     renderSidebar('Docente', '/mis-cursos')
 
@@ -549,6 +558,17 @@ describe('AppSidebar — entradas y estado activo', () => {
       }
     }
   )
+
+  it('administrador: «Desvincular materia de carrera» lleva a su ruta y se resalta en ella', async () => {
+    const user = userEvent.setup()
+    renderSidebar('Administrador', '/catalogo/desvincular-materia')
+    await openAllSections(user)
+
+    const link = screen.getByRole('link', { name: 'Desvincular materia de carrera' })
+
+    expect(link).toHaveAttribute('href', '/catalogo/desvincular-materia')
+    expect(link).toHaveAttribute('aria-current', 'page')
+  })
 
   it('el Administrador no ve «Registrar situación excepcional»', async () => {
     const user = userEvent.setup()

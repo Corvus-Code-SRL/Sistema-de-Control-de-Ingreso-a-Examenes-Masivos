@@ -143,10 +143,11 @@ export const NAVIGATION: readonly NavSection[] = [
         to: '/materias/asignaciones'
       },
       {
-        id: 'admin-disable-subject',
-        label: 'Deshabilitar materia de carrera',
+        id: 'admin-unassign-subject',
+        label: 'Desvincular materia de carrera',
         icon: Unlink,
-        capability: 'administracion.gestionar'
+        capability: 'administracion.gestionar',
+        to: '/catalogo/desvincular-materia'
       },
       {
         id: 'admin-register-classroom',
@@ -197,7 +198,8 @@ export const NAVIGATION: readonly NavSection[] = [
         id: 'admin-audit-report',
         label: 'Generar reporte de bitácora',
         icon: FileText,
-        capability: 'administracion.gestionar'
+        capability: 'bitacora.consultar',
+        to: '/reportes/bitacora'
       },
       {
         id: 'admin-alien-attempts-report',
@@ -427,7 +429,6 @@ export const NAVIGATION: readonly NavSection[] = [
         capability: 'examenes.gestionar',
         to: '/examenes/reportes',
         matches: ['/examenes/:examId/reporte-final']
-
       }
     ]
   },

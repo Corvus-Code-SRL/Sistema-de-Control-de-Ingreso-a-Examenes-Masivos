@@ -84,7 +84,7 @@ export function AppFrame({ mode, header, mainRef, children }: AppFrameProps) {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-topbar shrink-0 items-center gap-2 border-b border-border bg-background/95 px-4 backdrop-blur print:hidden">
+        <header className="sticky top-0 z-20 flex h-topbar shrink-0 items-center gap-2 border-b border-border bg-background px-4 print:hidden">
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             {/*
               Sin `asChild`: las primitivas de shadcn no usan forwardRef y en React 18

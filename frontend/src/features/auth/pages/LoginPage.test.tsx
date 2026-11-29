@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import bertoWavingDark from '@/assets/logos/berto-cuerpo-saludo-oscuro-animado.svg'
+import bertoWavingLight from '@/assets/logos/berto-cuerpo-saludo-claro-animado.svg'
 import { mockApiWith } from '@/test/http'
 import {
   TOKEN_STORAGE_KEY,
@@ -73,6 +75,19 @@ function stubServer(login: { status?: number; body: unknown; headers?: Record<st
 afterEach(() => {
   window.localStorage.clear()
   vi.useRealTimers()
+})
+
+describe('LoginPage — Berto en el celular', () => {
+  it('saluda entre los campos y el botón, solo en el celular y en el color del tema', () => {
+    const { container } = renderLogin()
+    const picture = container.querySelector('form picture')
+
+    expect(picture).not.toBeNull()
+    expect(picture?.querySelector('img')).toHaveAttribute('src', bertoWavingLight)
+    expect(picture?.querySelector('source')).toHaveAttribute('srcset', bertoWavingDark)
+    expect(picture?.querySelector('source')).toHaveAttribute('media', '(prefers-color-scheme: dark)')
+    expect(picture?.closest('.md\\:hidden')).not.toBeNull()
+  })
 })
 
 describe('LoginPage — campos y accesibilidad', () => {

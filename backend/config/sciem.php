@@ -435,6 +435,8 @@ return [
             'REGENERAR_CLAVE_AUXILIAR_TEMPORAL' => 'Regenerar contraseña de auxiliar temporal',
             'DESACTIVAR_AUXILIAR_TEMPORAL' => 'Desactivar auxiliar temporal',
             'VENCER_AUXILIAR_TEMPORAL' => 'Vencer auxiliar temporal',
+            'DESVINCULAR_MATERIA_CARRERA' => 'Desvincular materia de carrera',
+            'REACTIVAR_MATERIA_CARRERA' => 'Reactivar materia de carrera',
         ],
 
         'etiquetas_campo' => [
