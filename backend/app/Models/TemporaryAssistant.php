@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property string $id_usuario
  * @property int $id_examen
- * @property string $ci
+ * @property string $ci_hmac huella del CI (CiFingerprint); nunca se serializa ni se muestra
  * @property string|null $telefono
  * @property \Carbon\Carbon|null $fecha_fin
  * @property string|null $motivo_fin
@@ -38,10 +38,12 @@ class TemporaryAssistant extends Model
         'fecha_fin' => 'datetime',
     ];
 
+    protected $hidden = ['ci_hmac'];
+
     protected $fillable = [
         'id_usuario',
         'id_examen',
-        'ci',
+        'ci_hmac',
         'telefono',
         'fecha_fin',
         'motivo_fin',

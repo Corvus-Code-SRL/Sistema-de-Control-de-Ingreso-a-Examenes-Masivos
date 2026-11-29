@@ -22,7 +22,7 @@ class StudentRosterStudentMapperTest extends TestCase
 
         $this->assertSame([
             'cod_sis' => '20200240',
-            'ci' => null,
+            'ci_hmac' => null,
             'nombre' => 'JOSE DIEGO',
             'apellido_paterno' => 'ACUÑA QUISPE',
             'apellido_materno' => null,
@@ -38,7 +38,7 @@ class StudentRosterStudentMapperTest extends TestCase
 
         $attributes = (new StudentRosterStudentMapper())->map($row);
 
-        $this->assertNull($attributes['ci']);
+        $this->assertNull($attributes['ci_hmac']);
     }
 
     public function testItPreservesSisCodeLeadingZeros(): void

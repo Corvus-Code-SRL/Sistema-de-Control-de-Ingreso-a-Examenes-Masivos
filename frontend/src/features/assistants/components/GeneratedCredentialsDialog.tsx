@@ -40,7 +40,7 @@ export function GeneratedCredentialsDialog({ credentials, title, onClose }: Gene
             <DialogHeader>
               <DialogTitle>{title}</DialogTitle>
               <DialogDescription>
-                {credentials.nombre_completo} · CI {credentials.ci}
+                {credentials.nombre_completo}
               </DialogDescription>
             </DialogHeader>
 

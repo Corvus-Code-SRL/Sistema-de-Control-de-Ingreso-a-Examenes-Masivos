@@ -105,7 +105,6 @@ class ExamInProgressQueryService
             ->select(
                 'nomina.id_estudiante',
                 'nomina.cod_sis',
-                'nomina.ci',
                 'nomina.nombre',
                 'nomina.apellido_paterno',
                 'nomina.apellido_materno',
@@ -149,7 +148,6 @@ class ExamInProgressQueryService
                 'es_excepcional' => (bool) $student->es_excepcional,
                 'motivo_excepcional' => $student->motivo_excepcional,
                 'cod_sis' => $student->cod_sis,
-                'ci' => $student->ci,
                 'nombre_completo' => trim(implode(' ', array_filter([
                     $student->nombre,
                     $student->apellido_paterno,

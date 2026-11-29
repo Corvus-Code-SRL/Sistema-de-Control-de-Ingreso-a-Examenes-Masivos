@@ -114,6 +114,8 @@ return [
         'guest' => (int) env('SCIEM_RATE_GUEST', 60),
         'login_account' => (int) env('SCIEM_RATE_LOGIN_ACCOUNT', 10),
         'login_ip' => (int) env('SCIEM_RATE_LOGIN_IP', 300),
+        // Comparaciones de CI por cuenta operadora y examen, por minuto (CiComparisonLimiter).
+        'ci_comparacion' => (int) env('SCIEM_RATE_CI_COMPARACION', 120),
     ],
 
     /*
@@ -255,7 +257,6 @@ return [
     |   confunden al leerlos (0/O, 1/l/I).
     | - dominio_correo: usuario.correo es obligatorio y único; la cuenta recibe uno sintético en un dominio
     |   reservado que no existe (.invalid), así que nunca se envía nada a esa dirección.
-    | - patron_ci: formato del carnet de identidad (5 a 10 dígitos y un complemento opcional).
     | - patron_telefono: formato del teléfono opcional (dígitos, espacios y + ( ) -).
     | - hora_fin: hora local del campus en que vence la cuenta, el día del examen.
     | - etiquetas_motivo_fin: cómo se nombra el cierre de la cuenta en pantalla.
@@ -269,7 +270,6 @@ return [
         'longitud_contrasenia' => 10,
         'alfabeto_contrasenia' => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789',
         'dominio_correo' => env('SCIEM_AUXILIAR_TEMPORAL_DOMINIO_CORREO', 'temporal.sciem.invalid'),
-        'patron_ci' => '/^[0-9]{5,10}(-?[A-Za-z0-9]{1,2})?$/',
         'patron_telefono' => '/^[0-9+() -]{6,20}$/',
         'patron_nombre' => "/^[\p{L}][\p{L} .'-]*$/u",
         'maximo_nombre' => 50,
@@ -481,8 +481,33 @@ return [
             'fragmentos' => [
                 'contrasenia', 'contrasena', 'password', 'passwd', 'token', 'secret', 'apikey', 'remember',
             ],
-            'exactos' => ['evidencia_url', 'evidencia_public_id'],
+            'exactos' => ['evidencia_url', 'evidencia_public_id', 'ci_cifrado', 'ci_hmac'],
             'excepciones' => ['debe_cambiar_contrasenia', 'contrasenia_cambiada'],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | CI cifrado (RNF de CI cifrado, usado por HU-069 y el control de ingreso)
+    |--------------------------------------------------------------------------
+    |
+    | El CI nunca se guarda en claro: se guarda cifrado (reversible, para mostrarlo después de una
+    | comparación que coincide) y con una huella HMAC (para la igualdad exacta). Cada operación tiene su
+    | clave, de 32 bytes, distinta de la otra y de APP_KEY, solo en el .env del servidor. Se generan con
+    | php artisan sciem:claves-ci. Cambiarlas invalida los CI guardados (docs/security/ci-cifrado.md).
+    |
+    | Fuera de pruebas la aplicación revisa las claves al arrancar. comandos_sin_claves son los comandos de
+    | artisan que pueden correr sin ellas (generarlas, instalar dependencias, respaldar o restaurar).
+    |
+    */
+
+    'identidad' => [
+        'ci_hmac_clave' => (string) env('SCIEM_CI_HMAC_CLAVE', ''),
+        'ci_cifrado_clave' => (string) env('SCIEM_CI_CIFRADO_CLAVE', ''),
+        'comandos_sin_claves' => [
+            '', 'sciem:claves-ci', 'sciem:verificar-claves-ci', 'sciem:respaldar', 'sciem:restaurar',
+            'key:generate', 'package:discover', 'config:cache', 'config:clear', 'cache:clear', 'view:clear',
+            'route:clear', 'optimize:clear', 'storage:link', 'vendor:publish', 'list', 'help', '--version',
         ],
     ],
 

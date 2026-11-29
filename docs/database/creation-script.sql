@@ -2299,3 +2299,50 @@ FROM (VALUES
     ('VENCER_AUXILIAR_TEMPORAL', 'UPDATE', 'Vencimiento de un auxiliar temporal al terminar el día del examen')
 ) AS v(operacion, tipo_operacion, descripcion)
 WHERE NOT EXISTS (SELECT 1 FROM public.accion a WHERE a.operacion = v.operacion);
+
+-- Versión 25: CI solo como huella (RNF de CI cifrado)
+--             (2026_11_29_000001_add_ci_hmac_columns y 2026_11_29_000002_drop_plain_ci_columns)
+--   * El CI de un estudiante se usa como contraseña en otras plataformas de la universidad: no se guarda en claro.
+--     Se guarda solo su huella HMAC-SHA-256 (App\Support\Identity\CiFingerprint), en hexadecimal.
+--   * estudiante.ci_hmac (nullable: la nómina no trae CI). Índice NO único: si dos estudiantes registran el mismo CI
+--     se revisa, no se rechaza (decisión 1.9 del líder). Reemplaza a estudiante.ci y su restricción UNIQUE.
+--   * postulante.ci_hmac (obligatoria y única, como lo era ci).
+--   * auxiliar_temporal.ci_hmac (obligatoria). Un CI no se repite entre los auxiliares vigentes de un examen.
+--   * intento_ingreso: ci_hmac_presentado (huella del CI que se escribió) y ci_coincide (resultado de la
+--     comparación; NULL si no se escribió CI o el estudiante no tenía uno). Nunca el texto.
+--   Las migraciones convierten los CI existentes por lotes antes de quitar las columnas en claro; este script,
+--   sobre una base nueva, solo deja el esquema final.
+
+ALTER TABLE public.estudiante
+    ADD COLUMN ci_hmac char(64),
+    ADD CONSTRAINT chk_estudiante_ci_hmac CHECK (ci_hmac ~ '^[0-9a-f]{64}$');
+
+CREATE INDEX idx_estudiante_ci_hmac ON public.estudiante (ci_hmac) WHERE ci_hmac IS NOT NULL;
+
+ALTER TABLE public.estudiante DROP COLUMN ci;
+
+ALTER TABLE public.postulante
+    ADD COLUMN ci_hmac char(64) NOT NULL,
+    ADD CONSTRAINT chk_postulante_ci_hmac CHECK (ci_hmac ~ '^[0-9a-f]{64}$'),
+    ADD CONSTRAINT unq_postulante_ci_hmac UNIQUE (ci_hmac);
+
+ALTER TABLE public.postulante DROP COLUMN ci;
+
+ALTER TABLE public.auxiliar_temporal
+    ADD COLUMN ci_hmac char(64) NOT NULL,
+    ADD CONSTRAINT chk_auxiliar_temporal_ci_hmac CHECK (ci_hmac ~ '^[0-9a-f]{64}$');
+
+CREATE UNIQUE INDEX unq_auxiliar_temporal_examen_ci_hmac_vigente
+    ON public.auxiliar_temporal (id_examen, ci_hmac)
+    WHERE fecha_fin IS NULL;
+
+DROP INDEX public.unq_auxiliar_temporal_examen_ci_vigente;
+
+ALTER TABLE public.auxiliar_temporal DROP COLUMN ci;
+
+ALTER TABLE public.intento_ingreso
+    ADD COLUMN ci_hmac_presentado char(64),
+    ADD COLUMN ci_coincide boolean,
+    ADD CONSTRAINT chk_intento_ingreso_ci_hmac CHECK (ci_hmac_presentado ~ '^[0-9a-f]{64}$');
+
+ALTER TABLE public.intento_ingreso DROP COLUMN ci_presentado;

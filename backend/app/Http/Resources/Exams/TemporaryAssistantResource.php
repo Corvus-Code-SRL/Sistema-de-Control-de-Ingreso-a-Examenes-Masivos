@@ -20,7 +20,6 @@ class TemporaryAssistantResource extends JsonResource
         return [
             'id_usuario' => $profile->id_usuario,
             'nombre_completo' => $user->nombre_completo,
-            'ci' => $profile->ci,
             'cod_sis' => $user->cod_sis,
             'ambiente' => $this->resource['ambiente'] === null
                 ? null

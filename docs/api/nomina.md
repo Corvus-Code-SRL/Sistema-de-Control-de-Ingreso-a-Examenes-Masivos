@@ -34,7 +34,7 @@ Convenciones: prefijo `/api`, cabecera `Accept: application/json`. Las respuesta
 
 Hay una plantilla descargable en `/plantillas/nomina-plantilla.csv`.
 
-El **CI no se pide ni se genera**: los estudiantes nacen con `ci = NULL` y el control de ingreso lo captura en la primera verificación.
+El **CI no se pide ni se genera**: los estudiantes nacen con `ci_hmac = NULL` (el CI nunca se guarda en claro, ver `docs/security/ci-cifrado.md`).
 
 ## POST …/nomina/preview
 

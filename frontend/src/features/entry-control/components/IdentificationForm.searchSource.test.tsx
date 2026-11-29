@@ -4,10 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { StudentSearchSource } from '../types/entry-control.types'
 import { IdentificationForm } from './IdentificationForm'
 
-const lucia = { id_estudiante: 501, cod_sis: '202301903', nombre_completo: 'Lucía Fernández Rojas', ci: '9342145' }
+const lucia = { id_estudiante: 501, cod_sis: '202301903', nombre_completo: 'Lucía Fernández Rojas' }
 
 function source(): StudentSearchSource {
-  return { byName: vi.fn().mockResolvedValue([lucia]), byIdentifier: vi.fn().mockResolvedValue([lucia]) }
+  return { byName: vi.fn().mockResolvedValue([lucia]), bySis: vi.fn().mockResolvedValue([lucia]) }
 }
 
 function renderForm(searchSource: StudentSearchSource, sis = '', onSelect = vi.fn()) {
@@ -41,7 +41,7 @@ describe('IdentificationForm con otra fuente de sugerencias', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Lucía Fernández Rojas/ }))
 
     expect(custom.byName).toHaveBeenCalledWith(7, 'lucia', expect.any(AbortSignal))
-    expect(onSelect).toHaveBeenCalledWith(lucia, 'sis')
+    expect(onSelect).toHaveBeenCalledWith(lucia)
   })
 
   it('las sugerencias del SIS usan la fuente recibida', async () => {
@@ -51,6 +51,6 @@ describe('IdentificationForm con otra fuente de sugerencias', () => {
 
     await act(async () => { await vi.advanceTimersByTimeAsync(300) })
 
-    expect(custom.byIdentifier).toHaveBeenCalledWith(7, 'sis', '2023', expect.any(AbortSignal))
+    expect(custom.bySis).toHaveBeenCalledWith(7, '2023', expect.any(AbortSignal))
   })
 })

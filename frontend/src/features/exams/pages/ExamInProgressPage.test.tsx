@@ -48,7 +48,6 @@ const exam: ExamInProgress = {
     {
       id_estudiante: 10,
       cod_sis: '202300100',
-      ci: '1234567',
       nombre_completo: 'María Pérez',
       estado_ingreso: 'INGRESO',
       hora_ingreso: '09:30',
@@ -58,7 +57,6 @@ const exam: ExamInProgress = {
     {
       id_estudiante: 11,
       cod_sis: '202300200',
-      ci: '7654321',
       nombre_completo: 'Juan López',
       estado_ingreso: 'NO_INGRESO',
       hora_ingreso: null,
@@ -89,7 +87,6 @@ describe('HU-023: estudiante excepcional en En curso', () => {
         {
           id_estudiante: 12,
           cod_sis: '202300300',
-          ci: '1111111',
           nombre_completo: 'Ana Quispe',
           estado_ingreso: 'INGRESO',
           hora_ingreso: '09:40',
@@ -178,7 +175,7 @@ describe('HU-038-A: consulta y filtros de En curso', () => {
     expect(screen.queryByText('Juan López')).not.toBeInTheDocument();
   });
 
-  it('filtra retrasados y ausentes y busca nombre sin tildes, SIS y CI', async () => {
+  it('filtra retrasados y ausentes y busca nombre sin tildes y SIS; el CI ya no se busca aquí', async () => {
     const user = userEvent.setup();
     vi.mocked(examInProgressService.get).mockResolvedValue({
       ...exam,
@@ -193,7 +190,6 @@ describe('HU-038-A: consulta y filtros de En curso', () => {
         {
           id_estudiante: 12,
           cod_sis: '202300300',
-          ci: '9876543',
           nombre_completo: 'Álvaro Núñez',
           estado_ingreso: 'CON_RETRASO',
           hora_ingreso: '10:12',
@@ -220,7 +216,7 @@ describe('HU-038-A: consulta y filtros de En curso', () => {
     expect(screen.getByText('Álvaro Núñez')).toBeInTheDocument();
     await user.clear(search);
     await user.type(search, '9876543');
-    expect(screen.getByText('Álvaro Núñez')).toBeInTheDocument();
+    expect(screen.queryByText('Álvaro Núñez')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Ausentes (1)' }));
     await user.clear(search);
@@ -238,7 +234,6 @@ describe('HU-038-A: consulta y filtros de En curso', () => {
         {
           id_estudiante: 12,
           cod_sis: '202300300',
-          ci: '9876543',
           nombre_completo: 'Rosa Quispe',
           estado_ingreso: 'NO_INGRESO',
           estado_habilitacion: 'NO_HABILITADO',
@@ -281,7 +276,6 @@ describe('HU-038-A: consulta y filtros de En curso', () => {
         {
           id_estudiante: 12,
           cod_sis: '202300300',
-          ci: '9876543',
           nombre_completo: 'Álvaro Núñez',
           estado_ingreso: 'CON_RETRASO',
           hora_ingreso: '10:12',

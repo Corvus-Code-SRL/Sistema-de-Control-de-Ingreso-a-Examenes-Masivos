@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { ApiError } from '@/lib/api-client'
 import { entryControlService } from '../services/entryControlService'
 import type { CurrentRejectedAttempt, EntryActionInput, RejectionReason, StudentMatch, Verification, VerificationInput } from '../types/entry-control.types'
-import { CI_MAX_LENGTH, digitsOnly, isValidCi, isValidSis, SIS_LENGTH } from '../utils/identificationValidation'
+import { normalizeCiInput } from '@/lib/ci'
+import { digitsOnly, isValidCi, isValidSis, SIS_LENGTH } from '../utils/identificationValidation'
 import { useEntryRoomWarning } from './useEntryRoomWarning'
 import { toManualRejection, toRejectedAttempt, withManualRejection, withReported } from '../utils/rejectedAttempt'
 
@@ -34,18 +35,14 @@ export function useStudentVerification(examId: number, roomId: number | null, on
   }
 
   function changeCi(value: string) {
-    setCi(digitsOnly(value, CI_MAX_LENGTH))
+    setCi(normalizeCiInput(value))
     setResult(null)
     setRejectedAttempt(null)
     setError(null)
   }
 
-  function choose(student: StudentMatch, field: 'sis' | 'ci') {
-    if (field === 'ci') {
-      setCi(digitsOnly(student.ci ?? '', CI_MAX_LENGTH))
-    } else {
-      setSis(digitsOnly(student.cod_sis, SIS_LENGTH))
-    }
+  function choose(student: StudentMatch) {
+    setSis(digitsOnly(student.cod_sis, SIS_LENGTH))
     setResult(null)
     setRejectedAttempt(null)
     setError(null)
@@ -65,7 +62,7 @@ export function useStudentVerification(examId: number, roomId: number | null, on
       return null
     }
     if (!isValidCi(ci)) {
-      setError('El CI solo puede contener hasta 10 dígitos.')
+      setError('El CI no tiene un formato válido. Ejemplos: 7894561 o 7894561-1B.')
       return null
     }
     return { id_ambiente: roomId, ...(sis ? { cod_sis: sis } : {}), ...(ci ? { ci } : {}) }

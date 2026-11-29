@@ -30,7 +30,7 @@ export function RectifyStudentMatches({ students, limit, hasMore, onSelect }: Re
                   {student.nombre_completo}
                 </span>
                 <span className="block text-xs text-muted-foreground">
-                  Código SIS {student.cod_sis} · Carnet {student.ci ?? 'sin dato'}
+                  Código SIS {student.cod_sis}
                 </span>
               </span>
               <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />

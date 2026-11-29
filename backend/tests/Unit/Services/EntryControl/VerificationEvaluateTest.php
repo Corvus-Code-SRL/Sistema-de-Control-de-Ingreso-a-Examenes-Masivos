@@ -5,6 +5,7 @@ namespace Tests\Unit\Services\EntryControl;
 use App\Services\EntryControl\EntryControlSnapshotService;
 use App\Services\EntryControl\EntryRoomPolicy;
 use App\Services\EntryControl\IdentificationService;
+use App\Services\EntryControl\StudentCiMatcher;
 use App\Services\EntryControl\VerificationService;
 use App\Services\RiskCenter\Academic\RiskCenterQueryService;
 use PHPUnit\Framework\TestCase;
@@ -35,7 +36,8 @@ class VerificationEvaluateTest extends TestCase
             $snapshots,
             $identification,
             $riskCenter,
-            $this->createMock(EntryRoomPolicy::class)
+            $this->createMock(EntryRoomPolicy::class),
+            $this->createMock(StudentCiMatcher::class)
         );
     }
 
@@ -46,7 +48,7 @@ class VerificationEvaluateTest extends TestCase
             'estudiante' => [
                 'id_estudiante' => 7,
                 'cod_sis' => '202400001',
-                'ci' => '1234567',
+                'ci_estado' => 'COINCIDE',
                 'ci_pendiente' => false,
                 'nombre_completo' => 'Ana Pérez Rojas',
                 'carrera' => 'Sistemas',
@@ -95,9 +97,14 @@ class VerificationEvaluateTest extends TestCase
         $this->assertSame(VerificationService::NOT_ENABLED, $result['veredicto']);
     }
 
+    private function withCiState(string $state): array
+    {
+        return $this->record(['estudiante' => array_replace($this->record()['estudiante'], ['ci_estado' => $state])]);
+    }
+
     public function test_ci_distinto_no_coincide(): void
     {
-        $result = $this->service->evaluate($this->record(), ['ci' => '7654321']);
+        $result = $this->service->evaluate($this->withCiState('NO_COINCIDE'), ['ci' => '7654321']);
 
         $this->assertSame(VerificationService::CI_MISMATCH, $result['veredicto']);
         $this->assertSame('El CI no coincide con el registrado', $result['motivo']);
@@ -105,10 +112,8 @@ class VerificationEvaluateTest extends TestCase
 
     public function test_sin_ci_presentado_o_registrado_no_compara(): void
     {
-        $withoutPresented = $this->service->evaluate($this->record(), ['ci' => null]);
-        $withoutRegistered = $this->service->evaluate(
-            $this->record(['estudiante' => array_replace($this->record()['estudiante'], ['ci' => null])]),
-            ['ci' => '7654321']);
+        $withoutPresented = $this->service->evaluate($this->withCiState('NO_PRESENTADO'), ['ci' => null]);
+        $withoutRegistered = $this->service->evaluate($this->withCiState('NO_REGISTRADO'), ['ci' => '7654321']);
 
         $this->assertTrue($withoutPresented['autorizado']);
         $this->assertTrue($withoutRegistered['autorizado']);
@@ -145,10 +150,12 @@ class VerificationEvaluateTest extends TestCase
         );
 
         $everythingWrong['estado_habilitacion'] = null;
+        $everythingWrong['estudiante']['ci_estado'] = 'NO_COINCIDE';
         $this->assertSame(
             VerificationService::CI_MISMATCH,
             $this->service->evaluate($everythingWrong, ['ci' => '7654321'])['veredicto']
         );
+        $everythingWrong['estudiante']['ci_estado'] = 'COINCIDE';
         $this->assertSame(
             VerificationService::DUPLICATE,
             $this->service->evaluate($everythingWrong, [])['veredicto']
@@ -176,7 +183,7 @@ class VerificationEvaluateTest extends TestCase
             'estudiante' => [
                 'id_estudiante' => 1,
                 'cod_sis' => '202210443',
-                'ci' => '12345678',
+                'ci_estado' => 'COINCIDE',
                 'ci_pendiente' => false,
                 'nombre_completo' => 'Álvarez Rojas, Camila',
                 'carrera' => 'Sistemas',
@@ -195,6 +202,7 @@ class VerificationEvaluateTest extends TestCase
             $this->createMock(IdentificationService::class),
             $this->createMock(RiskCenterQueryService::class),
             $this->createMock(EntryRoomPolicy::class),
+            $this->createMock(StudentCiMatcher::class)
         ))->evaluate($record, []);
 
         $this->assertSame(VerificationService::AUTHORIZED, $result['veredicto']);
@@ -207,7 +215,7 @@ class VerificationEvaluateTest extends TestCase
             'estudiante' => [
                 'id_estudiante' => 1,
                 'cod_sis' => '202210443',
-                'ci' => '12345678',
+                'ci_estado' => 'COINCIDE',
                 'ci_pendiente' => false,
                 'nombre_completo' => 'Álvarez Rojas, Camila',
                 'carrera' => 'Sistemas',
@@ -226,6 +234,7 @@ class VerificationEvaluateTest extends TestCase
             $this->createMock(IdentificationService::class),
             $this->createMock(RiskCenterQueryService::class),
             $this->createMock(EntryRoomPolicy::class),
+            $this->createMock(StudentCiMatcher::class)
         ))->evaluate($record, []);
 
         $this->assertSame(VerificationService::NOT_ENABLED, $result['veredicto']);
@@ -239,7 +248,7 @@ class VerificationEvaluateTest extends TestCase
             'estudiante' => [
                 'id_estudiante' => 1,
                 'cod_sis' => '202210443',
-                'ci' => '12345678',
+                'ci_estado' => 'COINCIDE',
                 'ci_pendiente' => false,
                 'nombre_completo' => 'Álvarez Rojas, Camila',
                 'carrera' => 'Sistemas',
@@ -258,6 +267,7 @@ class VerificationEvaluateTest extends TestCase
             $this->createMock(IdentificationService::class),
             $this->createMock(RiskCenterQueryService::class),
             $this->createMock(EntryRoomPolicy::class),
+            $this->createMock(StudentCiMatcher::class)
         ))->evaluate($record, []);
 
         $this->assertSame(VerificationService::NOT_ENABLED, $result['veredicto']);
@@ -270,7 +280,7 @@ class VerificationEvaluateTest extends TestCase
             'estudiante' => [
                 'id_estudiante' => 1,
                 'cod_sis' => '202210443',
-                'ci' => '12345678',
+                'ci_estado' => 'COINCIDE',
                 'ci_pendiente' => false,
                 'nombre_completo' => 'Álvarez Rojas, Camila',
                 'carrera' => 'Sistemas',
@@ -289,6 +299,7 @@ class VerificationEvaluateTest extends TestCase
             $this->createMock(IdentificationService::class),
             $this->createMock(RiskCenterQueryService::class),
             $this->createMock(EntryRoomPolicy::class),
+            $this->createMock(StudentCiMatcher::class)
         ))->evaluate($record, []);
 
         $this->assertSame(VerificationService::NOT_ENABLED, $result['veredicto']);

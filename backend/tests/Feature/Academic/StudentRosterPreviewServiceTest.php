@@ -266,7 +266,7 @@ class StudentRosterPreviewServiceTest extends TestCase
     ): Student {
         return Student::create([
             'cod_sis' => $sisCode,
-            'ci' => $ci,
+            'ci_hmac' => $this->ciHash($ci),
             'nombre' => 'NOMBRE REGISTRADO',
             'apellido_paterno' => 'APELLIDO',
             'apellido_materno' => null,
