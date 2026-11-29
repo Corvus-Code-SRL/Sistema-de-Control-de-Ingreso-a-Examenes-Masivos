@@ -3,6 +3,7 @@
 use App\Http\Controllers\Exams\ExamInProgressController;
 use App\Http\Controllers\Exams\AssistantClassroomController;
 use App\Http\Controllers\Exams\CollaboratorInvitationController;
+use App\Http\Controllers\Exams\ExamAttendanceController;
 use App\Http\Controllers\Exams\ExamController;
 use App\Http\Controllers\Exams\ExamTimerController;
 use App\Http\Controllers\Exams\ExamHistoryController;
@@ -46,6 +47,9 @@ Route::prefix('examenes')->name('examenes.')->group(function () {
 
     Route::get('/distribucion', [RoomDistributionController::class, 'exams'])
         ->name('distribucion.selector');
+
+    Route::get('/seguimiento-ingreso', [ExamAttendanceController::class, 'index'])
+        ->name('seguimiento-ingreso.index');
 
     Route::prefix('{exam}/distribucion')->where(['exam' => '[0-9]{1,9}'])->name('distribucion.')
         ->group(function (): void {
