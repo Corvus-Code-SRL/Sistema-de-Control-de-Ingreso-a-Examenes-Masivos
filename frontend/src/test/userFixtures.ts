@@ -84,6 +84,26 @@ export const guestTeacher = makeAccount({
   rol: { id_rol: 4, nombre_rol: 'Invitado' },
 })
 
+/** Auxiliar temporal (HU-067): su código TMP lo generó el sistema y sirve para un solo examen. */
+export const temporaryAssistant = makeAccount({
+  id_usuario: 'e5f6a7b8-c9d0-4e1f-9a2b-3c4d5e6f7081',
+  cod_sis: 'TMP4821',
+  nombre: 'Marta',
+  apellido_paterno: 'Quispe',
+  apellido_materno: null,
+  nombre_completo: 'Marta Quispe',
+  correo: 'tmp4821@temporal.sciem.invalid',
+  es_temporal: true,
+  rol: { id_rol: 5, nombre_rol: 'Auxiliar temporal' },
+  temporal: {
+    id_examen: 9,
+    nombre_examen: 'Parcial de Cálculo I',
+    vence_en: '2026-12-01T23:59:59-04:00',
+    estado: 'ACTIVO',
+    motivo_fin_etiqueta: null,
+  },
+})
+
 interface PageOptions {
   currentUserId?: string | null
   page?: number

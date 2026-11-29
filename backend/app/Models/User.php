@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
@@ -97,6 +98,12 @@ class User extends Authenticatable
         return $this->belongsToMany(Role::class, 'usuario_rol', 'id_usuario', 'id_rol')
                     ->using(UserRole::class)
                     ->withPivot('fecha_inicio', 'fecha_fin');
+    }
+
+    /** Perfil de la cuenta si es de un auxiliar temporal (HU-067). */
+    public function temporaryAssistant(): HasOne
+    {
+        return $this->hasOne(TemporaryAssistant::class, 'id_usuario', 'id_usuario');
     }
 
     /**

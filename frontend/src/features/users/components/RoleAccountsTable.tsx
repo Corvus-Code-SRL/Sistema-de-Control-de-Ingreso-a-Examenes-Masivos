@@ -10,9 +10,10 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { GUEST_ROLE_LOCKED_MESSAGE, isGuestAccount } from '../lib/accountRoles'
+import { roleLockedMessage } from '../lib/accountRoles'
 import { accountFullName, type UserAccount } from '../types/users.types'
 import { RoleBadge } from './RoleBadge'
+import { TemporaryAccountSummary } from './TemporaryAccountSummary'
 
 interface RoleAccountsTableProps {
   accounts: UserAccount[]
@@ -23,7 +24,7 @@ interface RoleAccountsTableProps {
  * Cuentas con su rol vigente, en tabla para escritorio y en tarjetas para móvil.
  *
  * Cada fila tiene una sola acción: «Modificar rol» o, si la cuenta no tiene ninguno, «Asignar rol».
- * En una cuenta de docente invitado el botón está deshabilitado: su rol no se cambia.
+ * En una cuenta de docente invitado o de auxiliar temporal el botón está deshabilitado: su rol no se cambia.
  */
 export function RoleAccountsTable({ accounts, currentUserId }: RoleAccountsTableProps) {
   return (
@@ -47,6 +48,11 @@ export function RoleAccountsTable({ accounts, currentUserId }: RoleAccountsTable
               <TableRow key={account.id_usuario}>
                 <TableCell>
                   <AccountName account={account} isOwn={account.id_usuario === currentUserId} />
+                  {account.temporal && (
+                    <div className="mt-1">
+                      <TemporaryAccountSummary info={account.temporal} />
+                    </div>
+                  )}
                 </TableCell>
                 <TableCell className="font-mono">{account.cod_sis}</TableCell>
                 <TableCell className="max-w-64 truncate" title={account.correo}>
@@ -73,6 +79,7 @@ export function RoleAccountsTable({ accounts, currentUserId }: RoleAccountsTable
             </div>
             <p className="font-mono text-sm text-muted-foreground">{account.cod_sis}</p>
             <p className="break-all text-sm text-muted-foreground">{account.correo}</p>
+            {account.temporal && <TemporaryAccountSummary info={account.temporal} />}
             <AccountAction account={account} scope="lista" />
           </li>
         ))}
@@ -95,7 +102,9 @@ function AccountAction({ account, scope }: { account: UserAccount; scope: 'tabla
   const name = accountFullName(account)
   const label = account.rol ? 'Modificar rol' : 'Asignar rol'
 
-  if (isGuestAccount(account)) {
+  const lockedMessage = roleLockedMessage(account)
+
+  if (lockedMessage !== null) {
     const noticeId = `rol-bloqueado-${scope}-${account.id_usuario}`
 
     // Un botón deshabilitado no recibe el foco: el aviso se ancla a un contenedor que sí lo recibe.
@@ -115,10 +124,10 @@ function AccountAction({ account, scope }: { account: UserAccount; scope: 'tabla
               </Button>
             </span>
           </TooltipTrigger>
-          <TooltipContent>{GUEST_ROLE_LOCKED_MESSAGE}</TooltipContent>
+          <TooltipContent>{lockedMessage}</TooltipContent>
         </Tooltip>
         <span id={noticeId} className="sr-only">
-          {GUEST_ROLE_LOCKED_MESSAGE}
+          {lockedMessage}
         </span>
       </div>
     )
