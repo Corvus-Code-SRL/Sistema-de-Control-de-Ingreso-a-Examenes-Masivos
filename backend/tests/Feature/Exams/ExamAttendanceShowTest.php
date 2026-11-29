@@ -6,6 +6,7 @@ use App\Models\Exam;
 use App\Models\ExamAssistant;
 use App\Models\ExamInvitation;
 use App\Models\StudentExam;
+use App\Services\EntryControl\RoomAssignmentService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -63,23 +64,32 @@ class ExamAttendanceShowTest extends TestCase
             ->assertJsonPath('meta.current_page', 3)->assertJsonCount(20, 'data.estudiantes');
     }
 
-    public function test_search_matches_names_sis_and_literals_without_returning_or_searching_ci(): void
+    public function test_catalog_and_detail_hide_ci_and_search_matches_only_names_and_sis(): void
     {
         $exam = $this->examForGroups([$this->grupoPropioId]);
         [$first, $second] = $this->studentIds($this->grupoPropioId);
+        $ci = '90773345';
         DB::table('estudiante')->where('id_estudiante', $first)->update([
             'nombre' => 'José', 'apellido_paterno' => 'Muñoz', 'apellido_materno' => 'Ávila',
-            'cod_sis' => '202677111', 'ci' => '90773345',
+            'cod_sis' => '202677111', 'ci' => $ci,
         ]);
         DB::table('estudiante')->where('id_estudiante', $second)->update(['nombre' => 'Literal % _ \\']);
 
+        $responses = [
+            $this->getJson('/api/examenes/seguimiento-ingreso')->assertOk()
+                ->assertJsonPath('data.0.id_examen', $exam->id_examen),
+            $this->getJson($this->url($exam))->assertOk()->assertJsonCount(2, 'data.estudiantes'),
+        ];
+
         foreach (['AVILA jose munoz', '202677111'] as $term) {
-            $response = $this->getJson($this->url($exam, ['q' => $term]))->assertOk()
+            $responses[] = $this->getJson($this->url($exam, ['q' => $term]))->assertOk()
                 ->assertJsonPath('meta.total', 1)
                 ->assertJsonPath('data.estudiantes.0.nombre_completo', 'Muñoz Ávila José')
-                ->assertJsonPath('data.estudiantes.0.cod_sis', '202677111')
-                ->assertDontSee('90773345');
-            $this->assertArrayNotHasKey('ci', $response->json('data.estudiantes.0'));
+                ->assertJsonPath('data.estudiantes.0.cod_sis', '202677111');
+        }
+        foreach ($responses as $response) {
+            $response->assertDontSee($ci);
+            $this->assertDoesNotMatchRegularExpression('/"ci"\s*:/i', $response->getContent());
         }
 
         foreach (['%', '_', '\\'] as $term) {
@@ -87,7 +97,7 @@ class ExamAttendanceShowTest extends TestCase
                 ->assertJsonPath('meta.total', 1)->assertJsonPath('data.estudiantes.0.id_estudiante', $second);
         }
 
-        $this->getJson($this->url($exam, ['q' => '90773345']))->assertOk()
+        $this->getJson($this->url($exam, ['q' => $ci]))->assertOk()
             ->assertJsonPath('meta.total', 0)->assertJsonPath('meta.estadisticas.total', 2);
     }
 
@@ -179,15 +189,65 @@ class ExamAttendanceShowTest extends TestCase
             ->assertJsonPath('meta.estadisticas', $response->json('meta.estadisticas'));
     }
 
+    public function test_confirmed_entry_in_another_room_changes_the_assistants_rosters(): void
+    {
+        $exam = $this->examForGroups([$this->grupoPropioId], ['estado' => Exam::PROGRAMADO]);
+        [$studentId] = $this->studentIds($this->grupoPropioId);
+        $this->planRooms($exam, [$studentId]);
+        $this->actAsAssistant($exam);
+        $this->assignAuxiliarRole($this->jorgeId);
+        ExamAssistant::create([
+            'id_examen' => $exam->id_examen,
+            'id_usuario' => $this->jorgeId,
+            'id_usuario_docente_habilita' => $this->docenteId,
+            'id_ambiente' => $this->otraAulaId,
+            'tipo' => ExamAssistant::TYPE_GROUP,
+        ]);
+        app(RoomAssignmentService::class)->prepare($exam->id_examen);
+
+        $this->getJson($this->url($exam))->assertOk()->assertJsonCount(1, 'data.estudiantes')
+            ->assertJsonPath('data.estudiantes.0.id_estudiante', $studentId)
+            ->assertJsonPath('data.estudiantes.0.id_ambiente', $this->aulaId)
+            ->assertJsonPath('data.estudiantes.0.origen_ambiente', 'planificado');
+
+        $this->actAsUserId($this->jorgeId);
+        $this->getJson($this->url($exam))->assertOk()->assertJsonCount(0, 'data.estudiantes');
+
+        $this->postJson("/api/control-ingreso/examenes/{$exam->id_examen}/confirmar-ingreso", [
+            'id_estudiante' => $studentId,
+            'id_ambiente' => $this->otraAulaId,
+            'confirmar_aviso_ambiente' => true,
+        ])->assertCreated()
+            ->assertJsonPath('data.id_ambiente', $this->otraAulaId)
+            ->assertJsonPath('data.id_ambiente_planificado', $this->aulaId);
+
+        $this->getJson($this->url($exam))->assertOk()->assertJsonCount(1, 'data.estudiantes')
+            ->assertJsonPath('data.estudiantes.0.id_estudiante', $studentId)
+            ->assertJsonPath('data.estudiantes.0.id_ambiente', $this->otraAulaId)
+            ->assertJsonPath('data.estudiantes.0.origen_ambiente', 'real')
+            ->assertJsonPath('meta.estadisticas.a_tiempo', 1);
+
+        $this->actAsUserId($this->mariaId);
+        $this->getJson($this->url($exam))->assertOk()->assertJsonCount(0, 'data.estudiantes')
+            ->assertJsonPath('meta.estadisticas.total', 0);
+        $this->assertDatabaseHas('distribucion_ambiente', [
+            'id_examen' => $exam->id_examen, 'id_estudiante' => $studentId, 'id_ambiente' => $this->aulaId,
+        ]);
+    }
+
     public function test_detail_rechecks_assignment_revocation_between_requests(): void
     {
         $exam = $this->examForGroups([$this->grupoPropioId]);
+        [$studentId] = $this->studentIds($this->grupoPropioId);
+        $this->planRooms($exam, [$studentId]);
         $this->actAsAssistant($exam);
 
-        $this->getJson($this->url($exam))->assertOk();
+        $this->getJson($this->url($exam))->assertOk()->assertJsonCount(1, 'data.estudiantes')
+            ->assertJsonPath('data.estudiantes.0.id_estudiante', $studentId);
         ExamAssistant::forExamAndAssistant($exam->id_examen, $this->mariaId)->delete();
 
         $response = $this->getJson($this->url($exam))->assertForbidden();
+        $this->assertArrayNotHasKey('data', $response->json());
         $this->assertArrayNotHasKey('meta', $response->json());
     }
 

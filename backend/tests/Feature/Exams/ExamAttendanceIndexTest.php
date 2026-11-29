@@ -155,7 +155,7 @@ class ExamAttendanceIndexTest extends TestCase
             ->assertJsonPath('data.1.ambientes', [['id_ambiente' => $this->otraAulaId, 'nro_aula' => '692B']]);
     }
 
-    public function test_assistant_without_an_assigned_room_has_no_card_even_for_a_single_room(): void
+    public function test_assistant_without_an_assigned_room_cannot_access_an_exam_with_one_room(): void
     {
         $exam = $this->examForGroups([$this->grupoPropioId], [$this->aulaId]);
         $this->assignAuxiliarRole($this->mariaId);
@@ -163,6 +163,7 @@ class ExamAttendanceIndexTest extends TestCase
         $this->actAsUserId($this->mariaId);
 
         $this->getJson(self::URL)->assertOk()->assertExactJson(['data' => []]);
+        $this->getJson("/api/examenes/{$exam->id_examen}/seguimiento-ingreso")->assertForbidden();
     }
 
     public function test_temporary_assistant_can_list_only_the_assigned_exam_and_room(): void
