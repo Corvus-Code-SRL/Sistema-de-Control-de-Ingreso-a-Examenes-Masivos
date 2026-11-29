@@ -51,5 +51,25 @@ class AppServiceProvider extends ServiceProvider
     public function boot()
     {
         Sanctum::usePersonalAccessTokenModel(AccessToken::class);
+
+        // Sin claves del CI el control de ingreso no puede comparar nada: se falla al arrancar, con un mensaje claro.
+        if ($this->mustCheckCiKeys()) {
+            $this->app->make(CiKeyring::class)->assertUsable();
+        }
+    }
+
+    private function mustCheckCiKeys(): bool
+    {
+        if ($this->app->environment('testing')) {
+            return false;
+        }
+
+        if (! $this->app->runningInConsole()) {
+            return true;
+        }
+
+        $command = (string) ($_SERVER['argv'][1] ?? '');
+
+        return ! in_array($command, (array) config('sciem.identidad.comandos_sin_claves'), true);
     }
 }
