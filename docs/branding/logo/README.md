@@ -24,7 +24,7 @@ frontend (`npm run dev`): está en la pestaña, el login y el menú lateral.
 | Solo Berto, un color | `simbolo/berto-plano-negro.svg`, `-teal.svg` o `-blanco.svg` |
 | Estados | `estados/` (esperando, verificando y autorizado) |
 | Ilustraciones | `cuerpo/` (saludo y autorizado; no es el logo) |
-| Animaciones para la aplicación | `animado/` (SVG que miran y parpadean; detallado y pequeño) |
+| Animaciones para la aplicación | `animado/` (SVG que miran y parpadean: detallado, pequeño y cuerpo entero saludando) |
 | Animaciones para documentos o redes | `gif/` (símbolo, logo con «SCIEM» y cuerpo, en claro y oscuro) |
 | Documentos y diapositivas | `png/` (fondo transparente) |
 | Pestaña, web y celular | `web/` |
@@ -91,6 +91,10 @@ navegador puede frenar los temporizadores.
 | Pestaña y celular | `index.html`, `public/`, `src/lib/tabIcon.ts` | Iconos de `web/` y cuadros de `web/pestana/` |
 | Login, panel de marca | `src/features/auth/components/LoginLayout.tsx` | `berto-color-oscuro-animado.svg` a 60 px |
 | Menú lateral, cabecera | `src/components/layout/AppSidebar.tsx` | `berto-pequeno-oscuro-animado.svg` a 30 px |
+| Login, bajo el título | `src/features/auth/components/LoginLayout.tsx` | `berto-cuerpo-saludo-oscuro-animado.svg`, 192 px de alto (240 px desde 1280 px de ancho) |
+
+Berto de cuerpo entero aparece solo desde 768 px de ancho y 680 px de alto: en el celular el panel del login es
+una barra superior, y en pantallas bajas empujaría el pie del panel. Ahí se mantiene solo la cabeza.
 
 Los SVG de `animado/` se mueven con CSS propio, sin JavaScript. El detallado flota, mira, parpadea y gira el anillo
 del ojo. El pequeño solo mira y parpadea, porque a 28 px la flotación se vería como un temblor. Ambos se quedan
