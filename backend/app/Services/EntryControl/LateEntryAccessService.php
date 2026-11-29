@@ -52,7 +52,7 @@ class LateEntryAccessService
             return ['rol' => self::TEACHER, 'id_ambiente' => null];
         }
 
-        if (! $this->roles->hasAnyActiveRole($actor->id_usuario, [Role::AUXILIAR])) {
+        if (! $this->roles->hasAnyActiveRole($actor->id_usuario, Role::ENTRY_ASSISTANTS)) {
             throw new AuthorizationException(EntryControlSnapshotService::CONTROL_DENIED_MESSAGE);
         }
 
