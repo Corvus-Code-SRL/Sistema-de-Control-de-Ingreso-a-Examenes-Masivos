@@ -15,7 +15,7 @@ interface AuditLogReportTableProps {
   entries: AuditLogEntry[]
 }
 
-/** HU-068: read-only report table for desktop. */
+/** HU-068: tabla de solo lectura del reporte para escritorio. */
 export function AuditLogReportTable({
   entries,
 }: AuditLogReportTableProps) {

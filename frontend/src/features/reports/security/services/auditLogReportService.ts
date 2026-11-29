@@ -7,7 +7,7 @@ import type {
   AuditLogReportResponse
 } from '../types/auditLogReport.types'
 
-/** Build the shared query for report and export requests. */
+/** Arma la consulta compartida por el reporte y las exportaciones. */
 function reportQuery({ desde, hasta, q, accion, modulo }: AuditLogReportExportFilters) {
   return {
     desde,
@@ -18,7 +18,7 @@ function reportQuery({ desde, hasta, q, accion, modulo }: AuditLogReportExportFi
   }
 }
 
-/** HU-068: get the paginated report and global totals. */
+/** HU-068: obtiene el reporte paginado y los totales globales. */
 export async function getAuditLogReport(
   filters: AuditLogReportFilters,
   signal?: AbortSignal
@@ -43,7 +43,7 @@ export async function getAuditLogReport(
   }
 }
 
-/** Download all filtered rows as PDF. */
+/** Descarga todas las filas filtradas en PDF. */
 export function getAuditLogReportPdf(
   filters: AuditLogReportExportFilters,
   signal?: AbortSignal
@@ -55,7 +55,7 @@ export function getAuditLogReportPdf(
   })
 }
 
-/** Download all filtered rows as Excel. */
+/** Descarga todas las filas filtradas en Excel. */
 export function getAuditLogReportExcel(
   filters: AuditLogReportExportFilters,
   signal?: AbortSignal

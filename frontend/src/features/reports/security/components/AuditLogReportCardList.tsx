@@ -6,7 +6,7 @@ interface AuditLogReportCardListProps {
   entries: AuditLogEntry[]
 }
 
-/** HU-068: read-only report cards for mobile devices. */
+/** HU-068: tarjetas de solo lectura del reporte para dispositivos móviles. */
 export function AuditLogReportCardList({
   entries,
 }: AuditLogReportCardListProps) {

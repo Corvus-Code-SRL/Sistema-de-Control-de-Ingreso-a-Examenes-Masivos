@@ -20,7 +20,7 @@ interface AuditLogReportFiltersProps {
   onClear: () => void
 }
 
-/** HU-068: draft filters applied explicitly by the administrator. */
+/** HU-068: filtros en borrador que el administrador aplica de forma explícita. */
 export function AuditLogReportFilters({
   draft,
   options,

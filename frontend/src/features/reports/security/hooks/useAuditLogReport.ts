@@ -11,7 +11,7 @@ interface ReportState {
   error: ApiError | null
 }
 
-/** HU-068: report requests with explicit loading and cancellation. */
+/** HU-068: consultas del reporte con carga y cancelación explícitas. */
 export function useAuditLogReport(filters: AuditLogReportFilters) {
   const { desde, hasta, q, accion, modulo, page } = filters
 

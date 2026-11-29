@@ -7,7 +7,7 @@ interface AuditLogReportStatsProps {
   totals: AuditLogReportTotals | null
 }
 
-/** HU-068: global totals for all filtered operations. */
+/** HU-068: totales globales de todas las operaciones filtradas. */
 export function AuditLogReportStats({
   totals,
 }: AuditLogReportStatsProps) {

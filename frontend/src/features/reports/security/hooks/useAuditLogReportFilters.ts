@@ -27,7 +27,7 @@ const MODULES = new Set([
   'otros'
 ])
 
-/** Calendar date in Bolivia. */
+/** Fecha calendario en Bolivia. */
 export function todayIso(): string {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/La_Paz',
@@ -157,7 +157,7 @@ function withFilters(current: URLSearchParams, filters: AuditLogReportFilters): 
   return result
 }
 
-/** Applied report filters, persisted in the URL. */
+/** Filtros aplicados del reporte, persistidos en la URL. */
 export function useAuditLogReportFilters() {
   const [searchParams, setSearchParams] = useSearchParams()
 

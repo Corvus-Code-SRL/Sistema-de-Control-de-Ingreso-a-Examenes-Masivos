@@ -37,7 +37,7 @@ import type {
 
 type ExportFormat = 'pdf' | 'excel'
 
-/** HU-068: administrative audit log report. */
+/** HU-068: reporte administrativo de la bitácora de auditoría. */
 export function AuditLogReportPage() {
   const {
     filters,
