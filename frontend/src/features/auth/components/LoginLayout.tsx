@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import berto from '@/assets/logos/berto-color-oscuro-animado.svg'
-import bertoWaving from '@/assets/logos/berto-cuerpo-saludo-oscuro-animado.svg'
 import { cn } from '@/lib/utils'
+import { BertoGreeting } from './BertoGreeting'
+import { BertoWatcher } from './BertoWatcher'
 
 /**
  * Marco de la pantalla de acceso (docs/design/rnf-02/17-login.html, L.1 y L.13).
@@ -42,7 +42,7 @@ function BrandPane() {
       )}
     >
       <div className="flex items-center gap-3.5">
-        <img src={berto} alt="" className="size-15 flex-none" />
+        <BertoWatcher className="size-15 flex-none" />
         <div>
           <p className="font-brand text-[22px] leading-[1.1] font-bold tracking-[.02em] text-on-solid">SCIEM</p>
           <p className="mt-[3px] text-[13px] leading-[1.3] text-sb-sub">Control de Ingreso a Exámenes</p>
@@ -57,14 +57,13 @@ function BrandPane() {
           Universidad Mayor de San Simón · Facultad de Ciencias y Tecnología
         </p>
         {/*
-          Berto de cuerpo entero, decorativo. En pantallas bajas se oculta para no empujar el pie del
-          panel; en el celular todo este bloque se oculta porque el panel es una barra superior.
+          Berto de cuerpo entero. En pantallas bajas se oculta para no empujar el pie del panel; en el
+          celular todo este bloque se oculta porque el panel es una barra superior (ahí saluda junto al
+          formulario, ver LoginForm).
         */}
-        <img
-          src={bertoWaving}
-          alt=""
-          className="mt-4 hidden h-48 w-auto self-start [@media(min-height:680px)]:block xl:mt-6 xl:h-60"
-        />
+        <div className="mt-4 hidden self-start [@media(min-height:680px)]:block xl:mt-6">
+          <BertoGreeting />
+        </div>
       </div>
 
       <p className="hidden text-xs text-sb-group md:block">Corvus Code S.R.L. · 2026</p>

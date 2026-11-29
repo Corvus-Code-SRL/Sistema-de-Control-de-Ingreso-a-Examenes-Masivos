@@ -1,17 +1,25 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import berto from '@/assets/logos/berto-color-oscuro-animado.svg'
+import bertoEye from '@/assets/logos/berto-capas/berto-ojo.svg'
 import bertoWaving from '@/assets/logos/berto-cuerpo-saludo-oscuro-animado.svg'
 import { LoginLayout } from './LoginLayout'
 
 describe('LoginLayout', () => {
-  it('muestra a Berto junto al nombre, como imagen decorativa', () => {
+  it('muestra a Berto junto al nombre, con el ojo como pieza aparte para seguir al mouse', () => {
     const { container } = render(<LoginLayout>formulario</LoginLayout>)
-    const logo = container.querySelector('aside img')
+    const eye = container.querySelector(`aside img[src="${bertoEye}"]`)
 
-    expect(logo).toHaveAttribute('src', berto)
-    expect(logo).toHaveAttribute('alt', '')
+    expect(eye).toHaveAttribute('alt', '')
     expect(screen.getByText('SCIEM')).toBeInTheDocument()
+  })
+
+  it('el nombre de la universidad va solo, sin el logo de la UMSS al lado', () => {
+    const { container } = render(<LoginLayout>formulario</LoginLayout>)
+    const university = screen.getByText(/Universidad Mayor de San Simón/)
+
+    // Va directo debajo del título, sin una fila con logo.
+    expect(university.previousElementSibling).toHaveTextContent('Control de ingreso a exámenes masivos')
+    expect(container.querySelectorAll('aside img[src*="umss"]')).toHaveLength(0)
   })
 
   it('muestra a Berto de cuerpo entero saludando, decorativo y solo en pantallas grandes', () => {
