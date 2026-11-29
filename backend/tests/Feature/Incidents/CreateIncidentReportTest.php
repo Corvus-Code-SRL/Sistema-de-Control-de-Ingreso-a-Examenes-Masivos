@@ -124,7 +124,7 @@ class CreateIncidentReportTest extends TestCase
         ]);
         $outside = Student::create([
             'cod_sis' => '199912543',
-            'ci' => '0012345',
+            'ci_hmac' => $this->ciHash('0012345'),
             'nombre' => 'María',
             'apellido_paterno' => 'Fuera',
             'estado' => 'ACTIVO',
@@ -133,7 +133,7 @@ class CreateIncidentReportTest extends TestCase
 
         $verification = $this->postJson(
             "/api/control-ingreso/examenes/{$this->exam->id_examen}/verificar",
-            [$identifier => $outside->{$identifier}, 'id_ambiente' => $this->aulaId]
+            [$identifier => $identifier === 'ci' ? '0012345' : $outside->cod_sis, 'id_ambiente' => $this->aulaId]
         )->assertOk()
             ->assertJsonPath('data.veredicto', 'NO_PERTENECE')
             ->assertJsonPath('data.autorizado', false)

@@ -123,7 +123,7 @@ class SubjectGroupsTest extends TestCase
 
         $studentId = DB::table('estudiante')->insertGetId([
             'cod_sis' => '202499999',
-            'ci' => null,
+            'ci_hmac' => null,
             'nombre' => 'ANA',
             'apellido_paterno' => 'PEREZ',
             'estado' => RecordStatus::ACTIVE,

@@ -102,7 +102,7 @@ class EntryControlStatusTest extends TestCase
 
         $this->postJson("/api/control-ingreso/examenes/{$exam->id_examen}/verificar", [
             'cod_sis' => '202300001',
-            'ci' => '1234567',
+            'ci_hmac' => $this->ciHash('1234567'),
             'id_ambiente' => $this->aulaId,
         ])->assertStatus(409);
 

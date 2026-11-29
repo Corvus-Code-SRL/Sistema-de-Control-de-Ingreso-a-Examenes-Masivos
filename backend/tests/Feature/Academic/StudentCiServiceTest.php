@@ -6,6 +6,7 @@ use App\Models\Student;
 use App\Services\Academic\StudentCiService;
 use App\Support\RecordStatus;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -20,7 +21,7 @@ class StudentCiServiceTest extends TestCase
     {
         return Student::create([
             'cod_sis' => $sisCode,
-            'ci' => $ci,
+            'ci_hmac' => $ci === null ? null : $this->ciHash($ci),
             'nombre' => 'ANA',
             'apellido_paterno' => 'PEREZ ROJAS',
             'estado' => RecordStatus::ACTIVE,
@@ -29,7 +30,7 @@ class StudentCiServiceTest extends TestCase
 
     private function service(): StudentCiService
     {
-        return new StudentCiService();
+        return $this->app->make(StudentCiService::class);
     }
 
     public function test_guarda_el_ci_de_un_estudiante_que_no_lo_tenia(): void
@@ -38,18 +39,19 @@ class StudentCiServiceTest extends TestCase
 
         $result = $this->service()->captureCi($student, ' 1234567 ');
 
-        $this->assertSame('1234567', $result->ci);
+        $this->assertSame($this->ciHash('1234567'), $result->ci_hmac);
         $this->assertDatabaseHas('estudiante', [
             'id_estudiante' => $student->id_estudiante,
-            'ci' => '1234567',
+            'ci_hmac' => $this->ciHash('1234567'),
         ]);
+        $this->assertDatabaseMissing('estudiante', ['id_estudiante' => $student->id_estudiante, 'ci_hmac' => '1234567']);
     }
 
     public function test_repetir_el_mismo_ci_no_cambia_nada(): void
     {
         $student = $this->student('202400001', '1234567');
 
-        $this->assertSame('1234567', $this->service()->captureCi($student, '1234567')->ci);
+        $this->assertSame($this->ciHash('1234567'), $this->service()->captureCi($student, '1234567')->ci_hmac);
     }
 
     public function test_no_sobrescribe_un_ci_distinto(): void
@@ -65,23 +67,28 @@ class StudentCiServiceTest extends TestCase
 
         $this->assertDatabaseHas('estudiante', [
             'id_estudiante' => $student->id_estudiante,
-            'ci' => '1234567',
+            'ci_hmac' => $this->ciHash('1234567'),
         ]);
     }
 
-    public function test_rechaza_un_ci_que_ya_pertenece_a_otro_estudiante(): void
+    public function test_dos_estudiantes_pueden_registrar_el_mismo_ci_y_se_revisa(): void
     {
         $this->student('202400001', '1234567');
         $other = $this->student('202400002');
 
-        try {
-            $this->service()->captureCi($other, '1234567');
-            $this->fail('Debía rechazar un CI repetido.');
-        } catch (ValidationException $exception) {
-            $this->assertSame(['Ese CI ya pertenece a otro estudiante.'], $exception->errors()['ci']);
-        }
+        $this->service()->captureCi($other, '1234567');
 
-        $this->assertNull($other->ci);
+        $this->assertSame(2, DB::table('estudiante')->where('ci_hmac', $this->ciHash('1234567'))->count());
+    }
+
+    public function test_un_ci_con_complemento_se_guarda_en_su_forma_canonica(): void
+    {
+        $student = $this->student('202400001');
+
+        $this->service()->captureCi($student, '7894561b');
+
+        $this->assertSame($this->ciHash('7894561-B'), $student->ci_hmac);
+        $this->assertSame($this->ciHash('7894561B'), $student->ci_hmac);
     }
 
     /**
@@ -104,7 +111,8 @@ class StudentCiServiceTest extends TestCase
         return [
             'vacío' => [''],
             'solo espacios' => ['   '],
-            'once caracteres' => ['12345678901'],
+            'trece caracteres' => ['1234567890123'],
+            'letras al inicio' => ['AB123'],
         ];
     }
 }

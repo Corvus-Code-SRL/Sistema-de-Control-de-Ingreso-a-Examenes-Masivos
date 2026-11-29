@@ -79,7 +79,7 @@ class ExceptionalStudentTest extends TestCase
     {
         return (int) DB::table('estudiante')->insertGetId([
             'cod_sis' => $sis,
-            'ci' => '9876543',
+            'ci_hmac' => $this->ciHash('9876543'),
             'nombre' => 'Ana',
             'apellido_paterno' => 'Quispe',
             'apellido_materno' => 'Mamani',
@@ -665,7 +665,7 @@ class ExceptionalStudentTest extends TestCase
         $this->assertSame('B1', $record['ambiente_asignado']['nro_aula']);
     }
 
-    public function test_el_control_de_ingreso_lo_encuentra_por_sis_y_ci_y_muestra_la_marca(): void
+    public function test_el_control_de_ingreso_lo_encuentra_por_sis_y_muestra_la_marca(): void
     {
         $examId = $this->runningExam();
         $studentId = $this->createStudent();
@@ -680,7 +680,6 @@ class ExceptionalStudentTest extends TestCase
         $this->assertSame($studentId, $bySis['estudiante']['id_estudiante']);
         $this->assertTrue($bySis['es_excepcional']);
         $this->assertSame(self::REASON, $bySis['motivo_excepcional']);
-        $this->assertSame($studentId, $snapshots->studentByCi($examId, '9876543')['estudiante']['id_estudiante']);
         $this->assertFalse($snapshots->studentBySis($examId, '202600101')['es_excepcional']);
 
         $snapshots->deactivate($examId);

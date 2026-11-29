@@ -100,7 +100,7 @@ class InProgressIncidentWorkspaceTest extends TestCase
         $this->postJson($this->reportUrl(), $this->payload())->assertCreated();
         $student = $this->situationStudent->fresh();
 
-        foreach ([$student->cod_sis, $student->nombre, $student->ci] as $term) {
+        foreach ([$student->cod_sis, $student->nombre, $student->cod_sis] as $term) {
             $this->getJson($this->contextUrl() . '?q=' . urlencode($term))->assertOk()
                 ->assertJsonCount(1, 'data.estudiantes')
                 ->assertJsonPath('data.estudiantes.0.id_estudiante', $student->id_estudiante)

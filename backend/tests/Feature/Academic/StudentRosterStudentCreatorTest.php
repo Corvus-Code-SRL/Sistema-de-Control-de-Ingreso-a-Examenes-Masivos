@@ -33,7 +33,7 @@ class StudentRosterStudentCreatorTest extends TestCase
         $this->assertSame(1, $created);
         $this->assertDatabaseHas('estudiante', [
             'cod_sis' => '20200240',
-            'ci' => null,
+            'ci_hmac' => null,
             'nombre' => 'JOSE DIEGO',
             'apellido_paterno' => 'ACUÑA QUISPE',
             'apellido_materno' => null,
@@ -75,7 +75,7 @@ class StudentRosterStudentCreatorTest extends TestCase
 
         $this->assertSame(
             2,
-            DB::table('estudiante')->whereIn('cod_sis', ['202400001', '202400002'])->whereNull('ci')->count()
+            DB::table('estudiante')->whereIn('cod_sis', ['202400001', '202400002'])->whereNull('ci_hmac')->count()
         );
     }
 
@@ -83,7 +83,7 @@ class StudentRosterStudentCreatorTest extends TestCase
     {
         DB::table('estudiante')->insert([
             'cod_sis' => '202400001',
-            'ci' => '1234567',
+            'ci_hmac' => $this->ciHash('1234567'),
             'nombre' => 'PREVIO',
             'apellido_paterno' => 'EXISTENTE',
             'estado' => RecordStatus::ACTIVE,
@@ -97,7 +97,10 @@ class StudentRosterStudentCreatorTest extends TestCase
         $this->assertSame(1, $created);
         $this->assertSame(1, DB::table('estudiante')->where('cod_sis', '202400001')->count());
         $this->assertSame('PREVIO', DB::table('estudiante')->where('cod_sis', '202400001')->value('nombre'));
-        $this->assertSame('1234567', DB::table('estudiante')->where('cod_sis', '202400001')->value('ci'));
+        $this->assertSame(
+            $this->ciHash('1234567'),
+            DB::table('estudiante')->where('cod_sis', '202400001')->value('ci_hmac')
+        );
     }
 
     public function test_sin_filas_no_ejecuta_ninguna_consulta(): void

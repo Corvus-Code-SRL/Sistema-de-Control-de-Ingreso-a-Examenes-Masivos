@@ -122,7 +122,7 @@ class StudentRosterConfirmerTest extends TestCase
             ->first();
 
         $this->assertNotNull($newStudent);
-        $this->assertNull($newStudent->ci);
+        $this->assertNull($newStudent->ci_hmac);
 
         $this->assertDatabaseHas('grupo_estudiante', [
             'id_grupo' => $groupId,
@@ -201,7 +201,7 @@ class StudentRosterConfirmerTest extends TestCase
         $this->assertSame(
             3,
             Student::query()->whereIn('cod_sis', ['202400001', '202400002', '202400003'])
-                ->whereNull('ci')
+                ->whereNull('ci_hmac')
                 ->count()
         );
         $this->assertSame(
@@ -350,7 +350,7 @@ class StudentRosterConfirmerTest extends TestCase
     ): Student {
         return Student::create([
             'cod_sis' => $sisCode,
-            'ci' => $ci,
+            'ci_hmac' => $this->ciHash($ci),
             'nombre' => $name,
             'apellido_paterno' => 'APELLIDO',
             'apellido_materno' => null,

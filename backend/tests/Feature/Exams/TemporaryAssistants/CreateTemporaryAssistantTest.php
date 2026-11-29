@@ -55,7 +55,7 @@ class CreateTemporaryAssistantTest extends TestCase
         $response = $this->postJson($this->url($exam), $this->payload())->assertCreated();
 
         $response->assertJsonPath('data.nombre_completo', 'Rosa María Aguilar Peña')
-            ->assertJsonPath('data.ci', '8456123')
+            ->assertJsonMissingPath('data.ci')
             ->assertJsonPath('data.id_ambiente', $this->aulaId);
         $this->assertMatchesRegularExpression('/^TMP[0-9]{4}$/', $response->json('data.cod_sis'));
         $this->assertSame(10, strlen($response->json('data.contrasenia')));
@@ -207,7 +207,8 @@ class CreateTemporaryAssistantTest extends TestCase
         );
         $this->assertStringNotContainsString($password, json_encode(AuditLog::all()->toArray()));
         $this->assertSame(0, DB::table('usuario')->where('contrasenia', $password)->count());
-        $this->assertSame(0, DB::table('auxiliar_temporal')->where('ci', $password)->count());
+        $this->assertSame(0, DB::table('auxiliar_temporal')->where('ci_hmac', $password)->count());
+        $this->assertDatabaseHas('auxiliar_temporal', ['ci_hmac' => $this->ciHash('8456123')]);
     }
 
     public function test_solo_el_docente_dueno_crea_y_un_colaborador_recibe_403(): void

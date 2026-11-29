@@ -3,9 +3,11 @@
 namespace Tests;
 
 use App\Models\User;
+use App\Support\Identity\CiFingerprint;
 use Illuminate\Contracts\Auth\Authenticatable as UserContract;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use RuntimeException;
 
@@ -34,6 +36,19 @@ abstract class TestCase extends BaseTestCase
         }
 
         parent::setUp();
+
+        // Laravel 8 no trae esta aserción: se usa para comprobar que el CI nunca vuelve en una respuesta.
+        if (! TestResponse::hasMacro('assertJsonMissingPath')) {
+            TestResponse::macro('assertJsonMissingPath', function (string $path) {
+                /** @var TestResponse $this */
+                \PHPUnit\Framework\Assert::assertFalse(
+                    \Illuminate\Support\Arr::has($this->json(), $path),
+                    "La respuesta no debe incluir {$path}."
+                );
+
+                return $this;
+            });
+        }
     }
 
     /**
@@ -58,6 +73,12 @@ abstract class TestCase extends BaseTestCase
         $this->actingAs($user);
 
         return $user;
+    }
+
+    /** Huella del CI como la guarda la base (ci_hmac); null si no hay CI. */
+    protected function ciHash(?string $ci): ?string
+    {
+        return $ci === null ? null : $this->app->make(CiFingerprint::class)->ofText($ci);
     }
 
     /** Descarta la sesión: la siguiente petición llega sin token. */

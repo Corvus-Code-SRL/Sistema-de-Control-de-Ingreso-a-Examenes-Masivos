@@ -235,7 +235,7 @@ trait SeedsAcademicCatalog
 
             $studentId = DB::table('estudiante')->insertGetId([
                 'cod_sis' => $code,
-                'ci' => $code,
+                'ci_hmac' => $this->ciHash($code),
                 'nombre' => "Estudiante {$i}",
                 'apellido_paterno' => 'Prueba',
                 'estado' => RecordStatus::ACTIVE,

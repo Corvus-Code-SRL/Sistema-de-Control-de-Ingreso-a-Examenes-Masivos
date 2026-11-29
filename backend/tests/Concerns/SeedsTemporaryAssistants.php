@@ -69,7 +69,7 @@ trait SeedsTemporaryAssistants
         DB::table('auxiliar_temporal')->insert(array_merge([
             'id_usuario' => $user->id_usuario,
             'id_examen' => $examId,
-            'ci' => (string) (7000000 + $this->temporaryCounter),
+            'ci_hmac' => $this->ciHash((string) (7000000 + $this->temporaryCounter)),
         ], $profile));
 
         return $user;

@@ -199,13 +199,14 @@ class ShowRectifiableRecordsTest extends TestCase
             'fecha_reporte' => '2026-10-01 09:00:00+00',
         ], '2026-10-02 12:00:00+00');
         $student = DB::table('estudiante')->where('id_estudiante', $this->context['id_estudiante'])->first();
-        DB::table('estudiante')->where('id_estudiante', $student->id_estudiante)->update(['ci' => '7654321']);
+        DB::table('estudiante')->where('id_estudiante', $student->id_estudiante)->update(['ci_hmac' => $this->ciHash('7654321')]);
 
         $data = $this->getJson($this->detailUrl($record['id_cr_estudiante']))->assertOk()->json('data');
 
         $this->assertSame($record['id_cr_estudiante'], $data['id_cr_estudiante']);
         $this->assertSame($student->cod_sis, $data['estudiante']['cod_sis']);
-        $this->assertSame('7654321', $data['estudiante']['ci']);
+        $this->assertArrayNotHasKey('ci', $data['estudiante']);
+        $this->assertStringNotContainsString('7654321', json_encode($data));
         $this->assertSame('Nombre Apellido', $data['estudiante']['nombre_completo']);
         $this->assertSame('Examen de prueba', $data['examen']['nombre']);
         $this->assertSame('2026-10-01', $data['examen']['fecha']);
