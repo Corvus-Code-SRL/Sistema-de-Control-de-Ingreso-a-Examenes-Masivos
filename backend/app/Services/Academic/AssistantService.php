@@ -3,6 +3,7 @@
 namespace App\Services\Academic;
 
 use App\Models\Exam;
+use App\Models\ExamAssistant;
 use App\Models\Group;
 use App\Models\Role;
 use App\Models\User;
@@ -662,6 +663,7 @@ class AssistantService
             $enabled = DB::table('examen_auxiliar')
                 ->where('id_examen', $examId)
                 ->where('id_usuario', $assistantId)
+                ->where('tipo', ExamAssistant::TYPE_GROUP)
                 ->exists();
 
             if (!$enabled) {
@@ -683,6 +685,7 @@ class AssistantService
         DB::table('examen_auxiliar')
             ->where('id_examen', $examId)
             ->where('id_usuario', $assistantId)
+            ->where('tipo', ExamAssistant::TYPE_GROUP)
             ->delete();
 
         $this->auditLog->registrar(

@@ -5,7 +5,9 @@ namespace App\Services\Security;
 use App\Exceptions\Security\InactiveAccountException;
 use App\Exceptions\Security\InvalidCredentialsException;
 use App\Exceptions\Security\NoCurrentRoleException;
+use App\Exceptions\Security\TemporaryAccountEndedException;
 use App\Models\Role;
+use App\Models\TemporaryAssistant;
 use App\Models\User;
 use App\Support\RecordStatus;
 use App\Support\SisCode;
@@ -30,10 +32,12 @@ class AuthService
     private const DUMMY_HASH = '$2y$10$P58tp9.8/TaCQEV2DsgZ5OqXr76VkWWafQ79u7mAZ7brbjKUhw5M.';
 
     private AuditLogService $auditLog;
+    private TemporaryAssistantLifetime $temporaryLifetime;
 
-    public function __construct(AuditLogService $auditLog)
+    public function __construct(AuditLogService $auditLog, TemporaryAssistantLifetime $temporaryLifetime)
     {
         $this->auditLog = $auditLog;
+        $this->temporaryLifetime = $temporaryLifetime;
     }
 
     /**
@@ -66,6 +70,13 @@ class AuthService
         }
 
         // El estado y el rol solo se revelan con la contraseña correcta.
+        if ($this->temporaryLifetime->hasEnded($user)) {
+            $this->temporaryLifetime->close($user->id_usuario, TemporaryAssistant::END_EXPIRED, $user->id_usuario);
+            $this->registrarIntentoFallido($codSis, $ip, 'cuenta_temporal_vencida', $user);
+
+            throw new TemporaryAccountEndedException();
+        }
+
         if ($user->estado !== RecordStatus::ACTIVE) {
             $this->registrarIntentoFallido($codSis, $ip, 'cuenta_inactiva', $user);
 

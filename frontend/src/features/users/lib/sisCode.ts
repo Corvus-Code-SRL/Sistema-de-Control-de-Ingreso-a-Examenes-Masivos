@@ -12,6 +12,9 @@ const FIRST_SIS_YEAR = 1990
 
 export const GUEST_PREFIX = 'INV'
 
+/** Prefijo de los códigos de auxiliares temporales (HU-067): los genera el sistema. */
+export const TEMPORARY_PREFIX = 'TMP'
+
 /** Mayúsculas y sin espacios en los extremos ni repetidos, como lo guarda el servidor. */
 export function normalizeSisCode(value: string): string {
   return value.trim().replace(/\s+/g, ' ').toUpperCase()
@@ -19,6 +22,10 @@ export function normalizeSisCode(value: string): string {
 
 export function isGuestCode(code: string): boolean {
   return code.startsWith(GUEST_PREFIX)
+}
+
+export function isTemporaryCode(code: string): boolean {
+  return code.startsWith(TEMPORARY_PREFIX)
 }
 
 function isAssistantCode(code: string, currentYear: number): boolean {
@@ -75,6 +82,10 @@ export function sisCodeError(
   if (code.length > MAX_LENGTH) return `El código SIS no puede tener más de ${MAX_LENGTH} caracteres.`
   if (isGuestCode(code) || roleName === GUEST_ROLE) {
     return 'Los códigos que empiezan con INV los genera el sistema. Use la opción de docente invitado.'
+  }
+
+  if (isTemporaryCode(code)) {
+    return `Los códigos que empiezan con ${TEMPORARY_PREFIX} son de auxiliares temporales y los genera el sistema.`
   }
 
   switch (roleName) {

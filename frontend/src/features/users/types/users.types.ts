@@ -1,4 +1,5 @@
 import { GUEST_ROLE_NAME } from '@/lib/roleLabel'
+import type { TemporaryAccountState } from '@/lib/temporaryAccount'
 
 /**
  * Tipos del feature users, tal como los devuelve el módulo Security.
@@ -20,6 +21,17 @@ export interface AccountRole {
   nombre_rol: string
 }
 
+/** Examen y vencimiento de una cuenta de auxiliar temporal (HU-067); solo lectura. */
+export interface TemporaryAccountInfo {
+  id_examen: number
+  nombre_examen: string
+  /** Instante ISO en que vence la cuenta: las 23:59:59 del día del examen, hora de La Paz. */
+  vence_en: string
+  estado: TemporaryAccountState
+  /** «Desactivado por el docente», «Examen cancelado»…; nulo mientras la cuenta siga vigente. */
+  motivo_fin_etiqueta: string | null
+}
+
 export interface UserAccount {
   id_usuario: string
   cod_sis: string
@@ -31,6 +43,10 @@ export interface UserAccount {
   estado: AccountStatus
   /** Docente invitado: su código lo generó el sistema (INV + 4 dígitos) y no es un código SIS. */
   es_invitado: boolean
+  /** Auxiliar temporal: su código TMP lo generó el sistema y la cuenta sirve para un solo examen. */
+  es_temporal?: boolean
+  /** Examen y vencimiento de una cuenta temporal; `null` en las demás y ausente donde el servidor no lo carga. */
+  temporal?: TemporaryAccountInfo | null
   /** `null` mientras la cuenta no tenga rol asignado. */
   rol: AccountRole | null
 }

@@ -7,6 +7,7 @@ import {
   administrator,
   detailResponse,
   guestTeacher,
+  temporaryAssistant,
   makeAccount,
   makeDetail,
   teacher,
@@ -123,6 +124,25 @@ describe('CuentaDetallePage', () => {
     expect(screen.queryByText('Invitado')).not.toBeInTheDocument()
     expect(screen.getByText('Vigente')).toBeInTheDocument()
     expect(screen.getAllByRole('row')).toHaveLength(2)
+  })
+
+  it('una cuenta de auxiliar temporal se ve en solo lectura, sin cambiar el rol', async () => {
+    const history = [
+      { id_rol: 5, nombre_rol: 'Auxiliar temporal', fecha_inicio: '2026-11-28T12:00:00Z', fecha_fin: null },
+    ]
+    mockApiOnce({ body: detailResponse(makeDetail(temporaryAssistant, history)) })
+
+    await renderPage(temporaryAssistant.id_usuario)
+
+    expect(
+      screen.getByText(
+        'Las cuentas de auxiliar temporal las administra el docente del examen: su rol no se cambia ni se reactivan.'
+      )
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /modificar rol|asignar rol|cambiar rol/i })).not.toBeInTheDocument()
+    expect(screen.getByText('Parcial de Cálculo I')).toBeInTheDocument()
+    expect(screen.getByText('01/12/2026, 23:59')).toBeInTheDocument()
+    expect(screen.getByText('Activo')).toBeInTheDocument()
   })
 
   it('explica que la cuenta no existe', async () => {

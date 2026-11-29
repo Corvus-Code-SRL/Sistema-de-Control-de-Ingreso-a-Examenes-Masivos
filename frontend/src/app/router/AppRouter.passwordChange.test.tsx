@@ -28,6 +28,7 @@ const SIS_BY_ACCOUNT: Record<AccountKey, string> = {
   administrador: 'ADM0001',
   docente: '10452',
   auxiliar: '201800451',
+  temporal: 'TMP4821',
 }
 
 function ProbeButton() {

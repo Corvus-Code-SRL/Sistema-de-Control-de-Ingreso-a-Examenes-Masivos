@@ -48,6 +48,17 @@ afterEach(() => {
 })
 
 describe('AppLayout — marco persistente', () => {
+  // Con zoom, el desenfoque de fondo dejaba en la barra copias viejas del borde del menú.
+  it('la barra superior es opaca, sin desenfoque de fondo', async () => {
+    stubBackend('docente')
+    renderApp('/historial')
+
+    const banner = await screen.findByRole('banner')
+
+    expect(banner).toHaveClass('bg-background')
+    expect(banner.className).not.toMatch(/backdrop-|bg-background\//)
+  })
+
   it('no vuelve a montar el menú al navegar y conserva su desplazamiento y sus secciones', async () => {
     stubBackend('docente')
     const user = userEvent.setup()

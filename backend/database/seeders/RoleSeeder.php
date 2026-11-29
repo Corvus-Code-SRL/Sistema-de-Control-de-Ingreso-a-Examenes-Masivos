@@ -14,6 +14,10 @@ class RoleSeeder extends Seeder
             ['nombre_rol' => 'Docente',       'descripcion' => 'Gestión de exámenes, grupos y supervisión académica.'],
             ['nombre_rol' => 'Auxiliar',      'descripcion' => 'Apoyo en el control de ingreso y supervisión durante exámenes.'],
             ['nombre_rol' => 'Invitado',      'descripcion' => 'Docente invitado sin código SIS: enseña y toma exámenes, sin acceso a la Central de Riesgo.'],
+            [
+                'nombre_rol' => 'Auxiliar temporal',
+                'descripcion' => 'Ayuda en la puerta de un solo examen, hasta el final del día del examen.',
+            ],
         ];
 
         foreach ($roles as $rol) {

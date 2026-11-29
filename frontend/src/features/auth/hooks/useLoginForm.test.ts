@@ -28,6 +28,14 @@ describe('toLoginFailure', () => {
     expect(failure.kind).toBe('sin-rol')
   })
 
+  it('403 con cuenta_temporal_vencida → cuenta-temporal-vencida, con el mensaje del servidor', () => {
+    const failure = toLoginFailure(
+      new ApiError(403, 'Esta cuenta temporal ya no está vigente.', {}, 'cuenta_temporal_vencida')
+    )
+
+    expect(failure).toEqual({ kind: 'cuenta-temporal-vencida', message: 'Esta cuenta temporal ya no está vigente.' })
+  })
+
   it('un 403 sin código conocido no se adivina por el texto: queda desconocido', () => {
     const failure = toLoginFailure(new ApiError(403, 'Su cuenta está deshabilitada.'))
 
@@ -78,6 +86,7 @@ describe('destino después de iniciar sesión', () => {
     expect(homeForRole('Docente')).toBe('/materias')
     expect(homeForRole('Auxiliar')).toBe('/')
     expect(homeForRole('Invitado')).toBe('/materias')
+    expect(homeForRole('Auxiliar temporal')).toBe('/')
     expect(homeForRole(undefined)).toBe('/')
   })
 

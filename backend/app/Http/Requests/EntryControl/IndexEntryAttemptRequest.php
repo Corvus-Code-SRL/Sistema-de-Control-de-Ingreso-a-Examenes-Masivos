@@ -12,7 +12,7 @@ class IndexEntryAttemptRequest extends FormRequest
     {
         return $roles->hasAnyActiveRole(
             $this->user()->id_usuario,
-            array_merge($roles->rolesFor('teaching'), [Role::AUXILIAR])
+            array_merge($roles->rolesFor('teaching'), Role::ENTRY_ASSISTANTS)
         );
     }
 

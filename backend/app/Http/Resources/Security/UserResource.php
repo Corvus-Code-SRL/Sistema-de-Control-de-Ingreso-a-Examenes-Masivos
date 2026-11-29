@@ -15,6 +15,7 @@ class UserResource extends JsonResource
             'id_usuario'       => $this->id_usuario,
             'cod_sis'          => $this->cod_sis,
             'es_invitado'      => SisCode::isGuest($this->cod_sis),
+            'es_temporal'      => SisCode::isTemporary(SisCode::normalize($this->cod_sis)),
             'nombre'           => $this->nombre,
             'apellido_paterno' => $this->apellido_paterno,
             'apellido_materno' => $this->apellido_materno,
@@ -28,6 +29,14 @@ class UserResource extends JsonResource
                 'id_rol'     => $rol->id_rol,
                 'nombre_rol' => $rol->nombre_rol,
             ] : null,
+
+            // HU-067: examen y vencimiento de una cuenta de auxiliar temporal; null en las demás.
+            'temporal' => $this->whenLoaded(
+                'temporaryAssistant',
+                fn () => $this->temporaryAssistant === null
+                    ? null
+                    : new TemporaryAccountResource($this->temporaryAssistant)
+            ),
         ];
     }
 }

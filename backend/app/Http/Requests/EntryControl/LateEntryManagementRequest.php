@@ -26,7 +26,7 @@ abstract class LateEntryManagementRequest extends FormRequest
         // El Invitado ejerce la docencia (sciem.access.teaching): no se compara el rol por nombre.
         return $roles->hasAnyActiveRole(
             $currentUser->id(),
-            array_merge($roles->rolesFor('teaching'), [Role::AUXILIAR])
+            array_merge($roles->rolesFor('teaching'), Role::ENTRY_ASSISTANTS)
         );
     }
 
