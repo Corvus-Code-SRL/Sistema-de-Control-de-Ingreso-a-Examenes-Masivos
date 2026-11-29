@@ -7,6 +7,7 @@ use App\Models\StudentExam;
 use App\Models\User;
 use App\Services\Exams\Distribution\DistributionRosterQuery;
 use App\Services\Exams\Distribution\RoomDistributionReader;
+use App\Support\Database\AccentInsensitiveSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as ExamCollection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -17,6 +18,10 @@ use Illuminate\Support\Facades\DB;
 /** Consulta las tarjetas y la nómina de seguimiento dentro del alcance autorizado. */
 class ExamAttendanceQueryService
 {
+    public const UNASSIGNED_ROOM_FILTER = 'sin_asignar';
+
+    private const PER_PAGE = 50;
+
     public function __construct(
         private ExamAttendanceAccess $access,
         private RoomDistributionReader $distribution,
@@ -52,7 +57,45 @@ class ExamAttendanceQueryService
 
     public function roster(User $actor, int $examId): QueryBuilder
     {
-        return $this->authorizedRoster($actor, $examId)
+        return $this->withStudentDetails($this->authorizedRoster($this->access->forExam($actor, $examId)));
+    }
+
+    public function detail(User $actor, int $examId, array $filters): array
+    {
+        return DB::transaction(function () use ($actor, $examId, $filters): array {
+            // La página y sus metadatos deben leer los mismos registros durante la petición.
+            if (DB::transactionLevel() === 1) {
+                DB::statement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY');
+            }
+
+            $exam = $this->access->forExam($actor, $examId);
+            $authorized = $this->authorizedRoster($exam);
+            $matching = $this->applyFilters($this->withStudentDetails(clone $authorized), $filters);
+            $total = $matching->count();
+            $lastPage = max(1, (int) ceil($total / self::PER_PAGE));
+            $page = min((int) ($filters['page'] ?? 1), $lastPage);
+
+            return [
+                'exam' => $exam,
+                'groups' => $this->access->groupsFor($exam)->orderBy('grupo.num_grupo')->orderBy('grupo.id_grupo')
+                    ->get(['grupo.id_grupo', 'grupo.num_grupo']),
+                'students' => $matching->orderBy('e.apellido_paterno')->orderBy('e.apellido_materno')
+                    ->orderBy('e.nombre')->orderBy('e.id_estudiante')->forPage($page, self::PER_PAGE)->get(),
+                'statistics' => $this->totals(clone $authorized),
+                'filters' => $this->filterOptions($authorized),
+                'pagination' => [
+                    'current_page' => $page,
+                    'last_page' => $lastPage,
+                    'per_page' => self::PER_PAGE,
+                    'total' => $total,
+                ],
+            ];
+        });
+    }
+
+    private function withStudentDetails(QueryBuilder $roster): QueryBuilder
+    {
+        return $roster
             ->join('estudiante as e', 'e.id_estudiante', '=', 'nomina.id_estudiante')
             ->leftJoin('carrera as c', 'c.id_carrera', '=', 'nomina.id_carrera')
             ->leftJoin('ambiente as a', 'a.id_ambiente', '=', 'nomina.id_ambiente')
@@ -81,7 +124,12 @@ class ExamAttendanceQueryService
     /** @return array{total:int, habilitados:int, no_habilitados:int, a_tiempo:int, con_retraso:int, pendientes:int} */
     public function statistics(User $actor, int $examId): array
     {
-        $counts = $this->authorizedRoster($actor, $examId)->selectRaw(<<<'SQL'
+        return $this->totals($this->authorizedRoster($this->access->forExam($actor, $examId)));
+    }
+
+    private function totals(QueryBuilder $roster): array
+    {
+        $counts = $roster->selectRaw(<<<'SQL'
             COUNT(*) AS total,
             COUNT(*) FILTER (WHERE nomina.habilitado) AS habilitados,
             COUNT(*) FILTER (WHERE NOT nomina.habilitado) AS no_habilitados,
@@ -93,9 +141,51 @@ class ExamAttendanceQueryService
         return array_map('intval', (array) $counts);
     }
 
-    private function authorizedRoster(User $actor, int $examId): QueryBuilder
+    private function applyFilters(QueryBuilder $roster, array $filters): QueryBuilder
     {
-        $exam = $this->access->forExam($actor, $examId);
+        $columns = [
+            'carrera' => 'nomina.id_carrera',
+            'ambiente' => 'nomina.id_ambiente',
+            'habilitacion' => 'nomina.estado_habilitacion',
+            'estado_ingreso' => 'nomina.estado_ingreso',
+        ];
+        foreach ($columns as $filter => $column) {
+            $value = $filters[$filter] ?? null;
+            if ($filter === 'ambiente' && $value === self::UNASSIGNED_ROOM_FILTER) {
+                $roster->whereNull($column);
+            } elseif ($value !== null) {
+                $roster->where($column, $value);
+            }
+        }
+
+        $identity = "concat_ws(' ', e.nombre, e.apellido_paterno, e.apellido_materno, e.cod_sis)";
+        $terms = preg_split('/\s+/u', AccentInsensitiveSearch::normalize($filters['q'] ?? ''), -1, PREG_SPLIT_NO_EMPTY);
+        foreach ($terms ?: [] as $term) {
+            $roster->whereRaw(AccentInsensitiveSearch::condition($identity), [AccentInsensitiveSearch::pattern($term)]);
+        }
+
+        return $roster;
+    }
+
+    private function filterOptions(QueryBuilder $roster): array
+    {
+        $careers = (clone $roster)->join('carrera as c', 'c.id_carrera', '=', 'nomina.id_carrera')
+            ->distinct()->orderBy('c.nombre')->orderBy('c.id_carrera')->get(['c.id_carrera', 'c.nombre']);
+        $rooms = (clone $roster)->leftJoin('ambiente as a', 'a.id_ambiente', '=', 'nomina.id_ambiente')
+            ->distinct()->orderBy('a.nro_aula')->orderBy('nomina.id_ambiente')
+            ->get(['nomina.id_ambiente', 'a.nro_aula']);
+        $states = (clone $roster)->distinct()->get(['nomina.estado_habilitacion', 'nomina.estado_ingreso']);
+
+        return [
+            'carreras' => $careers,
+            'ambientes' => $rooms,
+            'habilitaciones' => $states->pluck('estado_habilitacion')->unique()->sort()->values(),
+            'estados_ingreso' => $states->pluck('estado_ingreso')->unique()->sort()->values(),
+        ];
+    }
+
+    private function authorizedRoster(Exam $exam): QueryBuilder
+    {
         $groups = $this->access->groupsFor($exam)
             ->select(['grupo_examen.id_examen', 'grupo.id_grupo', 'grupo.num_grupo', 'grupo.id_carrera'])
             ->toBase();
