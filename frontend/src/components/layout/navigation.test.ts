@@ -65,7 +65,7 @@ describe('menú por capacidades', () => {
           ['Registrar carrera', undefined],
           ['Registrar materia', undefined],
           ['Asignar materia a carrera', '/materias/asignaciones'],
-          ['Deshabilitar/Reactivar materia de carrera', '/catalogo/deshabilitar-materia'],
+          ['Desvincular materia de carrera', '/catalogo/desvincular-materia'],
           ['Registrar ambiente', '/ambientes']
         ]
       },

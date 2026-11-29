@@ -372,7 +372,7 @@ function AdministradorRoutes() {
           element={guarded('administracion.gestionar', <AdminSubjectCatalogPage />)}
         />
         <Route
-          path="/catalogo/deshabilitar-materia"
+          path="/catalogo/desvincular-materia"
           element={guarded('administracion.gestionar', <UnassignSubjectCareerPage />)}
         />
         <Route

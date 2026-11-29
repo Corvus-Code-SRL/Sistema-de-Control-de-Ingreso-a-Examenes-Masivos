@@ -258,7 +258,7 @@ export function UnassignSubjectCareerPage() {
 
   const header = (
     <PageHeader
-      title="Desvincular/Reactivar materia de carrera"
+      title="Desvincular materia de carrera"
       subtitle="Quite una materia de la oferta de una carrera en el período vigente, o vuelva a ofertarla. Nada se borra."    />
   )
 
@@ -445,7 +445,7 @@ export function UnassignSubjectCareerPage() {
 
   return (
     <AppShell
-      mobileTitle="Desvincular/Reactivar materia"
+      mobileTitle="Desvincular materia"
       breadcrumbs={[
         { label: 'Catálogo académico' },
         { label: 'Desvincular materia de carrera' },

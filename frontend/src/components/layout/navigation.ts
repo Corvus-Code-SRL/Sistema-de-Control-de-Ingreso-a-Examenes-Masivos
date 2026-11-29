@@ -143,11 +143,11 @@ export const NAVIGATION: readonly NavSection[] = [
         to: '/materias/asignaciones'
       },
       {
-        id: 'admin-disable-subject',
-        label: 'Deshabilitar/Reactivar materia de carrera',
+        id: 'admin-unassign-subject',
+        label: 'Desvincular materia de carrera',
         icon: Unlink,
         capability: 'administracion.gestionar',
-        to: '/catalogo/deshabilitar-materia'
+        to: '/catalogo/desvincular-materia'
       },
       {
         id: 'admin-register-classroom',

@@ -20,7 +20,7 @@ const initialSubjects = (): Subject[] => [
   { id_materia: 12, codigo: '2010010', nombre: 'Inglés I', estado: 'INACTIVO', grupos_count: 0 },
 ]
 
-const PATH = '/catalogo/deshabilitar-materia'
+const PATH = '/catalogo/desvincular-materia'
 
 function backend(options: { subjects?: Subject[]; postStatus?: number; postBody?: unknown } = {}) {
   window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok')
