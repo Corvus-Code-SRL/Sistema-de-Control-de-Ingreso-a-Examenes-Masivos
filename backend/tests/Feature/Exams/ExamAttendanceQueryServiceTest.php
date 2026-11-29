@@ -42,7 +42,7 @@ class ExamAttendanceQueryServiceTest extends TestCase
         $studentIds = $this->studentIds($this->grupoPropioId);
         DB::table('estudiante')->where('id_estudiante', $studentIds[0])->update([
             'cod_sis' => '202600777',
-            'ci' => '79900333',
+            'ci_hmac' => $this->ciHash('79900333'),
             'nombre' => 'María',
             'apellido_paterno' => 'Pérez',
             'apellido_materno' => 'Rojas',
@@ -81,7 +81,7 @@ class ExamAttendanceQueryServiceTest extends TestCase
         $exam = $this->sharedExam();
         $studentId = DB::table('estudiante')->insertGetId([
             'cod_sis' => '202600778',
-            'ci' => '79900334',
+            'ci_hmac' => $this->ciHash('79900334'),
             'nombre' => 'Luis',
             'apellido_paterno' => 'López',
             'estado' => RecordStatus::ACTIVE,
@@ -246,7 +246,7 @@ class ExamAttendanceQueryServiceTest extends TestCase
         $this->assertCount(10, $rows);
         $rosterQueries = array_values(array_filter($queries, fn (string $sql) => str_contains($sql, '"estudiante"')));
         $this->assertCount(1, $rosterQueries);
-        $this->assertDoesNotMatchRegularExpression('/"ci"|"e"\.\*/', $rosterQueries[0]);
+        $this->assertDoesNotMatchRegularExpression('/"ci(?:_hmac|_cifrado)?"|"e"\.\*/i', $rosterQueries[0]);
     }
 
     public function test_special_case_remains_eligible_and_only_disabled_without_entry_is_not_applicable(): void

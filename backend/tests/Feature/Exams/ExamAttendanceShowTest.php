@@ -70,9 +70,10 @@ class ExamAttendanceShowTest extends TestCase
         $exam = $this->examForGroups([$this->grupoPropioId]);
         [$first, $second] = $this->studentIds($this->grupoPropioId);
         $ci = '90773345';
+        $ciHash = $this->ciHash($ci);
         DB::table('estudiante')->where('id_estudiante', $first)->update([
             'nombre' => 'José', 'apellido_paterno' => 'Muñoz', 'apellido_materno' => 'Ávila',
-            'cod_sis' => '202677111', 'ci' => $ci,
+            'cod_sis' => '202677111', 'ci_hmac' => $ciHash,
         ]);
         DB::table('estudiante')->where('id_estudiante', $second)->update(['nombre' => 'Literal % _ \\']);
 
@@ -89,8 +90,8 @@ class ExamAttendanceShowTest extends TestCase
                 ->assertJsonPath('data.estudiantes.0.cod_sis', '202677111');
         }
         foreach ($responses as $response) {
-            $response->assertDontSee($ci);
-            $this->assertDoesNotMatchRegularExpression('/"ci"\s*:/i', $response->getContent());
+            $response->assertDontSee($ci)->assertDontSee($ciHash);
+            $this->assertDoesNotMatchRegularExpression('/"ci(?:_hmac|_cifrado)?"\s*:/i', $response->getContent());
         }
 
         foreach (['%', '_', '\\'] as $term) {
@@ -98,8 +99,10 @@ class ExamAttendanceShowTest extends TestCase
                 ->assertJsonPath('meta.total', 1)->assertJsonPath('data.estudiantes.0.id_estudiante', $second);
         }
 
-        $this->getJson($this->url($exam, ['q' => $ci]))->assertOk()
-            ->assertJsonPath('meta.total', 0)->assertJsonPath('meta.estadisticas.total', 2);
+        foreach ([$ci, $ciHash] as $identity) {
+            $this->getJson($this->url($exam, ['q' => $identity]))->assertOk()
+                ->assertJsonPath('meta.total', 0)->assertJsonPath('meta.estadisticas.total', 2);
+        }
     }
 
     public function test_order_is_by_both_surnames_then_name_and_then_student_id(): void
