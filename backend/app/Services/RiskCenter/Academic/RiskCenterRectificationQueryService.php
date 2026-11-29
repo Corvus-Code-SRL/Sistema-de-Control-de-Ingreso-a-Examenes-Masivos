@@ -5,6 +5,7 @@ namespace App\Services\RiskCenter\Academic;
 use App\Models\RiskCenter;
 use App\Models\Student;
 use App\Support\Database\AccentInsensitiveSearch;
+use App\Support\Identity\CiFingerprint;
 use App\Support\SisCode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -30,9 +31,12 @@ class RiskCenterRectificationQueryService
 
     private RectificationRequestQueryService $requests;
 
-    public function __construct(RectificationRequestQueryService $requests)
+    private CiFingerprint $fingerprint;
+
+    public function __construct(RectificationRequestQueryService $requests, CiFingerprint $fingerprint)
     {
         $this->requests = $requests;
+        $this->fingerprint = $fingerprint;
     }
 
     /**
@@ -46,8 +50,14 @@ class RiskCenterRectificationQueryService
         $exact = SisCode::normalize($term);
 
         $students = $this->limited(
-            Student::query()->where(function (Builder $query) use ($exact) {
-                $query->where('cod_sis', $exact)->orWhereRaw('upper(btrim(ci)) = ?', [$exact]);
+            Student::query()->where(function (Builder $query) use ($exact, $term) {
+                $query->where('cod_sis', $exact);
+
+                // El carnet solo coincide exacto, por huella: no se guarda en claro.
+                $fingerprint = $this->fingerprint->ofText($term);
+                if ($fingerprint !== null) {
+                    $query->orWhere('ci_hmac', $fingerprint);
+                }
             })
         );
 

@@ -43,6 +43,15 @@ export const accounts = {
   administrador: account('ADM0001', '00000000-0000-4000-8000-000000000001', 'Valeria', 'Montaño', 'Ríos', 1, 'Administrador'),
   docente: account('10452', '00000000-0000-4000-8000-000000000011', 'Marcelo', 'Quiroga', 'Andrade', 2, 'Docente'),
   auxiliar: account('201800451', '00000000-0000-4000-8000-000000000021', 'Daniela', 'Ferrufino', 'Soliz', 3, 'Auxiliar'),
+  temporal: account(
+    'TMP4821',
+    '00000000-0000-4000-8000-000000000031',
+    'Rosa',
+    'Aguilar',
+    'Peña',
+    5,
+    'Auxiliar temporal'
+  ),
 }
 
 export type AccountKey = keyof typeof accounts

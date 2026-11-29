@@ -2,6 +2,7 @@ import { createContext, useCallback, useEffect, useMemo, useRef, useState, type 
 import {
   ApiError,
   INACTIVE_ACCOUNT_MOTIVO,
+  TEMPORARY_ACCOUNT_ENDED_MOTIVO,
   configureSessionHandlers,
   type SessionEndReason,
 } from '@/lib/api-client'
@@ -138,7 +139,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         // Una cuenta deshabilitada ya dejó la sesión como expirada (el cliente HTTP lo avisó): se
         // conserva para que el login muestre por qué, en vez de volver a anónimo sin mensaje.
-        if (error instanceof ApiError && error.isForbidden && error.motivo === INACTIVE_ACCOUNT_MOTIVO) return
+        const endedByAccount =
+          error instanceof ApiError &&
+          error.isForbidden &&
+          (error.motivo === INACTIVE_ACCOUNT_MOTIVO || error.motivo === TEMPORARY_ACCOUNT_ENDED_MOTIVO)
+
+        if (endedByAccount) return
 
         // Un token vencido o una cuenta que ya no puede entrar no son culpa del usuario: se
         // descarta sin mensaje. Un fallo de red o un 500 no prueba nada: el token se conserva.

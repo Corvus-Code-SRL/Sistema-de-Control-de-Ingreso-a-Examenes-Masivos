@@ -118,6 +118,19 @@ describe('api-client — sesión', () => {
     expect(onSessionExpired).toHaveBeenCalledWith('cuenta_inactiva')
   })
 
+  it('un 403 cuenta_temporal_vencida con token da la sesión por terminada y avisa el motivo', async () => {
+    mockApiWith(() => ({
+      status: 403,
+      body: { message: 'Esta cuenta temporal ya no está vigente.', motivo: 'cuenta_temporal_vencida' },
+    }))
+
+    const error = await apiClient('/auxiliar/examenes').catch((cause: unknown) => cause)
+
+    expect((error as ApiError).motivo).toBe('cuenta_temporal_vencida')
+    expect(onSessionExpired).toHaveBeenCalledTimes(1)
+    expect(onSessionExpired).toHaveBeenCalledWith('cuenta_temporal_vencida')
+  })
+
   it('un 403 con otro motivo sigue siendo un permiso negado y no toca la sesión', async () => {
     mockApiWith(() => ({ status: 403, body: { message: 'Sin rol.', motivo: 'sin_rol_vigente' } }))
 

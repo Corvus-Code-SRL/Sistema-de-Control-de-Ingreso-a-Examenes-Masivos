@@ -2,6 +2,7 @@
 
 namespace Database\Seeders\TestData;
 
+use App\Support\Identity\CiFingerprint;
 use App\Support\ReportStatus;
 use App\Support\SisCode;
 use Database\Seeders\Support\LocalDatabaseGuard;
@@ -413,7 +414,7 @@ class Sprint5QaSeeder extends Seeder
         return [
             'id_estudiante' => $id,
             'cod_sis' => SisCode::normalize($sis),
-            'ci' => $ci,
+            'ci_hmac' => app(CiFingerprint::class)->ofText($ci),
             'nombre' => $name,
             'apellido_paterno' => $paternal,
             'apellido_materno' => $maternal,

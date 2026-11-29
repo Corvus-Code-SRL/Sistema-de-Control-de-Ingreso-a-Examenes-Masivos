@@ -19,31 +19,35 @@ export const mariaPerez: RectifiableStudent = {
   id_estudiante: 9700,
   nombre_completo: 'María Pérez Gómez',
   cod_sis: '202170101',
-  ci: '7400101',
 }
 
 export const luisPerez: RectifiableStudent = {
   id_estudiante: 9701,
   nombre_completo: 'Luis Perez Soliz',
   cod_sis: '202170102',
-  ci: '7400102',
 }
 
 export const carlaCondori: RectifiableStudent = {
   id_estudiante: 9702,
   nombre_completo: 'Carla Condori Vega',
   cod_sis: '202170103',
-  ci: '7400103',
 }
 
 export const danielRojas: RectifiableStudent = {
   id_estudiante: 9703,
   nombre_completo: 'Daniel Rojas Mendoza',
   cod_sis: '202170104',
-  ci: '7400104',
 }
 
 export const allStudents = [mariaPerez, luisPerez, carlaCondori, danielRojas]
+
+/** Carnets que solo conoce el servidor simulado: la API real compara por huella y no los devuelve. */
+export const REGISTERED_CI: Record<number, string> = {
+  [mariaPerez.id_estudiante]: '7400101',
+  [luisPerez.id_estudiante]: '7400102',
+  [carlaCondori.id_estudiante]: '7400103',
+  [danielRojas.id_estudiante]: '7400104',
+}
 
 export const ADMIN_NAME = 'Administrador del Sistema'
 export const RECTIFIED_AT = '2026-11-14T15:30:00+00:00'
@@ -204,7 +208,7 @@ export function stubRectificationApi(options: StubOptions = {}): RectificationAp
       if (options.searchFail) return { status: 500, body: { message: 'No se pudo buscar estudiantes.' } }
 
       const term = (url.searchParams.get('q') ?? '').trim()
-      const exact = students.filter((student) => student.cod_sis === term || student.ci === term)
+      const exact = students.filter((student) => student.cod_sis === term || REGISTERED_CI[student.id_estudiante] === term)
       const words = plain(term).split(/\s+/).filter(Boolean)
       const found =
         exact.length > 0

@@ -109,7 +109,7 @@ El foco de los controles combina un borde sólido `border-ring` (marca como text
 
 ### 3.10. Sidebar
 
-El sidebar es oscuro en ambos temas. En el tema oscuro pertenece a la misma familia neutra que el fondo de la aplicación (mismo tono y saturación, más oscuro), su texto usa los mismos tokens que el contenido y su único acento fuerte es el ítem activo, con relleno de marca y texto blanco. El logotipo provisional usa `bg-sidebar-primary text-sidebar-primary-foreground`, que equivale a marca con texto blanco, igual que en la pantalla de ingreso.
+El sidebar es oscuro en ambos temas. En el tema oscuro pertenece a la misma familia neutra que el fondo de la aplicación (mismo tono y saturación, más oscuro), su texto usa los mismos tokens que el contenido y su único acento fuerte es el ítem activo, con relleno de marca y texto blanco. El logotipo (Berto, ver `docs/branding/logo/README.md`) se coloca sin recuadro, en su versión para fondo oscuro, igual que en la pantalla de ingreso.
 
 ### 3.11. Barras de desplazamiento
 
@@ -307,8 +307,8 @@ Los valores se muestran tal como están escritos en `index.css`; un valor `var(-
 | `--radius` | `var(--sciem-radius-md)` | Radio base de shadcn. |
 | `--sidebar` | `var(--sciem-sb-bg)` | Fondo del sidebar. |
 | `--sidebar-foreground` | `var(--sciem-sb-text)` | Texto del sidebar. |
-| `--sidebar-primary` | `var(--sciem-brand)` | Logotipo del sidebar. |
-| `--sidebar-primary-foreground` | `var(--sciem-on-solid)` | Texto del logotipo. |
+| `--sidebar-primary` | `var(--sciem-brand)` | Relleno primario del sidebar; sin uso actual. |
+| `--sidebar-primary-foreground` | `var(--sciem-on-solid)` | Texto sobre el relleno primario del sidebar. |
 | `--sidebar-accent` | `var(--sciem-sb-active)` | Avatar de la cuenta. |
 | `--sidebar-accent-foreground` | `var(--sciem-on-solid)` | Texto sobre el avatar y nombre de la cuenta. |
 | `--sidebar-border` | `var(--sciem-sb-border)` | Bordes del sidebar. |

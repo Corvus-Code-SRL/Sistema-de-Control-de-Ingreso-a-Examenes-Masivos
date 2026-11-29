@@ -28,8 +28,9 @@ import { roleLabel } from '@/lib/roleLabel'
 import { AsignarRolModal } from '../components/AsignarRolModal'
 import { RoleBadge } from '../components/RoleBadge'
 import { SuccessToast, type ToastMessage } from '../components/SuccessToast'
+import { TemporaryAccountSummary } from '../components/TemporaryAccountSummary'
 import { useUserAccount } from '../hooks/useUserAccount'
-import { GUEST_ROLE_LOCKED_MESSAGE, isGuestAccount } from '../lib/accountRoles'
+import { roleLockedMessage } from '../lib/accountRoles'
 import {
   accountFullName,
   accountInitials,
@@ -69,7 +70,7 @@ export function CuentaDetallePage() {
   const account = detail?.account ?? null
   const isOwnAccount = account !== null && account.id_usuario === detail?.currentUserId
   const fullName = account ? accountFullName(account) : ''
-  const isGuest = account !== null && isGuestAccount(account)
+  const lockedMessage = account === null ? null : roleLockedMessage(account)
 
   const handleAssigned = (role: Role) => {
     setIsAssigning(false)
@@ -162,7 +163,7 @@ export function CuentaDetallePage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-3">
               <CardTitle className="sciem-h3">Rol</CardTitle>
-              {!isGuest && (
+              {lockedMessage === null && (
                 <ChangeRoleButton
                   hasRole={account.rol !== null}
                   isOwnAccount={isOwnAccount}
@@ -171,12 +172,13 @@ export function CuentaDetallePage() {
               )}
             </CardHeader>
             <CardContent className="flex flex-col gap-3">
-              {isGuest && (
+              {lockedMessage !== null && (
                 <Alert variant="info">
                   <Info aria-hidden="true" />
-                  <AlertDescription>{GUEST_ROLE_LOCKED_MESSAGE}</AlertDescription>
+                  <AlertDescription>{lockedMessage}</AlertDescription>
                 </Alert>
               )}
+              {account.temporal && <TemporaryAccountSummary info={account.temporal} />}
               {account.rol ? (
                 <div className="flex flex-wrap items-center gap-3">
                   <RoleBadge role={account.rol} />

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Ban, DoorOpen, FileText, Pencil, Users } from 'lucide-react'
+import { Ban, DoorOpen, FileText, Pencil } from 'lucide-react'
 import { groupExamsPath, groupIdFrom } from '@/features/groups'
 import { ApiError } from '@/lib/api-client'
 import { AppShell } from '@/components/layout/AppShell'
@@ -23,7 +23,6 @@ import { ExamStatusBadge } from '../components/ExamStatusBadge'
 import { examLockedMessage } from '../utils/examLockedMessage'
 import { examFinalReportPath } from '../utils/paths'
 import type { Exam } from '../types/exams.types'
-import { AssistantClassroomManager } from '@/features/assistants/components/AssistantClassroomManager'
 
 function formatExamDate(date: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)
@@ -376,40 +375,6 @@ export function ExamDetailPage() {
               )}
             </dl>
           </section>
-
-          {exam.es_creador && (
-          <section
-            aria-label="Personal del control de ingreso"
-            className="space-y-4 rounded-xl border border-border-soft bg-surface p-6"
-          >
-            <div className="space-y-1">
-              <h2 className="sciem-h3">
-                Personal del control de ingreso
-              </h2>
-
-              <p className="text-sm text-muted-foreground">
-                Gestión de auxiliares del examen
-              </p>
-            </div>
-
-            {exam && (
-              <AssistantClassroomManager
-                examId={id}
-                isProgramado={isProgramado}
-                actions={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => navigate(`/examenes/${id}/auxiliares${groupId === null ? '' : `?grupo=${groupId}`}`)}
-                  >
-                    <Users className="size-4" aria-hidden="true" />
-                    {isProgramado ? 'Habilitar auxiliares' : 'Ver auxiliares'}
-                  </Button>
-                }
-              />
-            )}
-          </section>
-          )}
         </div>
       )}
 

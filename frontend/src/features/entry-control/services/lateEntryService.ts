@@ -24,14 +24,9 @@ export const lateEntryService = {
     return response.data
   },
 
-  async searchByIdentifier(
-    examId: number,
-    field: 'sis' | 'ci',
-    prefix: string,
-    signal?: AbortSignal
-  ): Promise<StudentMatch[]> {
+  async searchBySis(examId: number, prefix: string, signal?: AbortSignal): Promise<StudentMatch[]> {
     const response = await apiClient<DataResponse<StudentMatch[]>>(`${base(examId)}/buscar`, {
-      query: { [field]: prefix }, signal,
+      query: { sis: prefix }, signal,
     })
     return response.data
   },
@@ -95,6 +90,5 @@ function withThrottleNotice(cause: unknown): never {
 /** Sugerencias de la identificación durante EN_CURSO, cuando la búsqueda de HU-032 ya no está disponible. */
 export const LATE_ENTRY_SEARCH: StudentSearchSource = {
   byName: (examId, name, signal) => lateEntryService.search(examId, name, signal).catch(withThrottleNotice),
-  byIdentifier: (examId, field, prefix, signal) =>
-    lateEntryService.searchByIdentifier(examId, field, prefix, signal).catch(withThrottleNotice),
+  bySis: (examId, prefix, signal) => lateEntryService.searchBySis(examId, prefix, signal).catch(withThrottleNotice),
 }

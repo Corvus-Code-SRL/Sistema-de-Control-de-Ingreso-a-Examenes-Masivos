@@ -3,59 +3,49 @@
 namespace App\Services\Academic;
 
 use App\Models\Student;
-use Illuminate\Database\QueryException;
+use App\Rules\ValidCi;
+use App\Support\Identity\CiFingerprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Captura el CI de un estudiante creado desde una nómina.
  *
- * Los estudiantes de nómina nacen con ci = NULL. Este es el punto de extensión para
- * EX04 (registro de ingreso): en la primera verificación, cuando el estudiante
- * presenta su documento, el control de ingreso llama a captureCi() y el CI queda
- * guardado. estudiante.ci es UNIQUE, y PostgreSQL admite varios NULL.
+ * Los estudiantes de nómina nacen sin CI (ci_hmac = NULL). Este es el punto de extensión para el registro del CI:
+ * guarda solo su huella, nunca el texto. La huella no es única: si dos estudiantes registran el mismo CI se
+ * revisa, no se rechaza (decisión 1.9 del líder).
  */
 class StudentCiService
 {
-    private const MAX_CI_LENGTH = 10;
+    private CiFingerprint $fingerprint;
+
+    public function __construct(CiFingerprint $fingerprint)
+    {
+        $this->fingerprint = $fingerprint;
+    }
 
     public function captureCi(Student $student, string $ci): Student
     {
-        $ci = trim($ci);
+        $fingerprint = $this->fingerprint->ofText($ci);
 
-        if ($ci === '' || mb_strlen($ci) > self::MAX_CI_LENGTH) {
-            throw ValidationException::withMessages([
-                'ci' => ['El CI debe tener entre 1 y ' . self::MAX_CI_LENGTH . ' caracteres.'],
-            ]);
+        if ($fingerprint === null) {
+            throw ValidationException::withMessages(['ci' => [ValidCi::MESSAGE]]);
         }
 
-        if ($student->ci === $ci) {
+        if ($student->ci_hmac === $fingerprint) {
             return $student;
         }
 
-        if ($student->ci !== null) {
+        if ($student->ci_hmac !== null) {
             throw ValidationException::withMessages([
                 'ci' => ['El estudiante ya tiene un CI registrado distinto.'],
             ]);
         }
 
-        try {
-            DB::transaction(function () use ($student, $ci): void {
-                $student->ci = $ci;
-                $student->save();
-            });
-        } catch (QueryException $exception) {
-            $student->ci = null;
-
-            // 23505 es el SQLSTATE de "unique_violation" en PostgreSQL.
-            if ($exception->getCode() === '23505') {
-                throw ValidationException::withMessages([
-                    'ci' => ['Ese CI ya pertenece a otro estudiante.'],
-                ]);
-            }
-
-            throw $exception;
-        }
+        DB::transaction(function () use ($student, $fingerprint): void {
+            $student->ci_hmac = $fingerprint;
+            $student->save();
+        });
 
         return $student;
     }

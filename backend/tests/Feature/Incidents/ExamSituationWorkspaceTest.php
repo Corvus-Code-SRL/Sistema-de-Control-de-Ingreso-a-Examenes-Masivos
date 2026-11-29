@@ -68,7 +68,7 @@ class ExamSituationWorkspaceTest extends TestCase
     public function testContextWorksDuringEntryOpenSearchingByNameSisAndCi(): void
     {
         $this->situationExam->forceFill($this->examStateAttributes('INGRESO_ABIERTO'))->save();
-        $this->situationStudent->update(['nombre' => 'José', 'apellido_paterno' => 'Ávila', 'ci' => '7654321']);
+        $this->situationStudent->update(['nombre' => 'José', 'apellido_paterno' => 'Ávila', 'ci_hmac' => $this->ciHash('7654321')]);
 
         $this->getJson($this->contextUrl())->assertOk()->assertJsonPath('data.examen.estado', Exam::PROGRAMADO)
             ->assertJsonCount(1, 'data.estudiantes');
@@ -142,7 +142,7 @@ class ExamSituationWorkspaceTest extends TestCase
 
     public function testSearchFindsThePresentStudentByCiWithoutExposingIt(): void
     {
-        $this->situationStudent->update(['ci' => '7654321']);
+        $this->situationStudent->update(['ci_hmac' => $this->ciHash('7654321')]);
 
         $response = $this->getJson($this->contextUrl() . '?q=7654321')->assertOk()
             ->assertJsonCount(1, 'data.estudiantes')

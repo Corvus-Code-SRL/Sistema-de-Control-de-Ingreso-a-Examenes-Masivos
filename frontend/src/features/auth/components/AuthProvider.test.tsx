@@ -104,6 +104,25 @@ describe('AuthProvider — rehidratación', () => {
     expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
   })
 
+  it('una cuenta temporal vencida (403 en /yo) deja la sesión expirada con su motivo', async () => {
+    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok-de-cuenta-temporal')
+    mockApiWith(() => ({
+      status: 403,
+      body: { message: 'Esta cuenta temporal ya no está vigente.', motivo: 'cuenta_temporal_vencida' },
+    }))
+
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>
+    )
+
+    await waitFor(() => expect(estado()).toBe('expirada'))
+
+    expect(screen.getByTestId('motivo')).toHaveTextContent('cuenta_temporal_vencida')
+    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
+  })
+
   it('un fallo de red al verificar no borra el token guardado', async () => {
     window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok-guardado')
     mockApiWith(() => ({ status: 500, body: {} }))

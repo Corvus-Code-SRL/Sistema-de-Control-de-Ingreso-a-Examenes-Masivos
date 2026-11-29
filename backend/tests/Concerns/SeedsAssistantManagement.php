@@ -155,7 +155,7 @@ trait SeedsAssistantManagement
     {
         $studentId = DB::table('estudiante')->insertGetId([
             'cod_sis' => $sis,
-            'ci' => substr($sis, 0, 10),
+            'ci_hmac' => $this->ciHash(substr($sis, 0, 10)),
             'nombre' => 'Estudiante',
             'apellido_paterno' => $sis,
             'estado' => RecordStatus::ACTIVE,

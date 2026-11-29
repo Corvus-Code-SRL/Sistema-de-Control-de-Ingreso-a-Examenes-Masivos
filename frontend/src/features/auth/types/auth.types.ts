@@ -16,7 +16,7 @@ export const AREA_LABELS: Record<Area, string> = {
 }
 
 /** Nombres de rol tal como los devuelve el backend (`rol.nombre_rol`). */
-export type RoleName = 'Administrador' | 'Docente' | 'Auxiliar' | 'Invitado'
+export type RoleName = 'Administrador' | 'Docente' | 'Auxiliar' | 'Invitado' | 'Auxiliar temporal'
 
 /** Usuario que la aplicación muestra como conectado (avatar y nombre del sidebar). */
 export interface CurrentUser {
@@ -135,6 +135,7 @@ export interface AuthState {
  * - `credenciales` (401): SIS o contraseña incorrectos; no revela si la cuenta existe.
  * - `cuenta-inactiva` (403): la cuenta está dada de baja; reintentar no sirve.
  * - `sin-rol` (403): la cuenta no tiene rol vigente; hay que pedirlo al Administrador.
+ * - `cuenta-temporal-vencida` (403): la cuenta de un auxiliar temporal ya no está vigente; no se reactiva.
  * - `limitado` (429): demasiados intentos; trae `retryAfter` en segundos.
  * - `indisponible`: la petición no se completó (sin conexión, 15 s sin respuesta) o el servidor falló
  *   (5xx). No dice nada de la cuenta: se conserva lo escrito y se ofrece reintentar.
@@ -144,6 +145,7 @@ export type LoginFailureKind =
   | 'credenciales'
   | 'cuenta-inactiva'
   | 'sin-rol'
+  | 'cuenta-temporal-vencida'
   | 'limitado'
   | 'indisponible'
   | 'desconocido'

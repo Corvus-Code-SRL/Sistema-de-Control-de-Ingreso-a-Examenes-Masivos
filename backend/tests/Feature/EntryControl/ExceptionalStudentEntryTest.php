@@ -49,7 +49,7 @@ class ExceptionalStudentEntryTest extends TestCase
 
         $this->studentId = (int) DB::table('estudiante')->insertGetId([
             'cod_sis' => self::SIS,
-            'ci' => '7654321',
+            'ci_hmac' => $this->ciHash('7654321'),
             'nombre' => 'Luis',
             'apellido_paterno' => 'Rojas',
             'apellido_materno' => 'Vega',

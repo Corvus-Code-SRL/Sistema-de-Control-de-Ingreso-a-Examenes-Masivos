@@ -4,6 +4,7 @@ namespace App\Services\EntryControl;
 
 use App\Models\User;
 use App\Services\RiskCenter\Academic\RiskCenterQueryService;
+use App\Support\Identity\CiFingerprint;
 use App\Support\MotivoNoHabilitacion;
 use Carbon\Carbon;
 
@@ -38,23 +39,26 @@ class VerificationService
     private IdentificationService $identification;
     private RiskCenterQueryService $riskCenter;
     private EntryRoomPolicy $rooms;
+    private StudentCiMatcher $ciMatcher;
 
     public function __construct(
         EntryControlSnapshotService $snapshots,
         IdentificationService $identification,
         RiskCenterQueryService $riskCenter,
-        EntryRoomPolicy $rooms
+        EntryRoomPolicy $rooms,
+        StudentCiMatcher $ciMatcher
     ) {
         $this->snapshots = $snapshots;
         $this->identification = $identification;
         $this->riskCenter = $riskCenter;
         $this->rooms = $rooms;
+        $this->ciMatcher = $ciMatcher;
     }
 
     public function verify(int $examId, array $input, User $actor): array
     {
         $roomId = $this->snapshots->roomFor($examId, $actor, (int) $input['id_ambiente']);
-        $identified = $this->identification->identify($examId, $input);
+        $identified = $this->identification->identify($examId, $input, $actor);
 
         if ($identified['veredicto'] !== IdentificationService::IDENTIFIED) {
             $result = $this->emptyResult($identified['veredicto']);
@@ -74,7 +78,10 @@ class VerificationService
 
         $result = $this->rooms->decorate(
             $examId,
-            $this->evaluate($this->withBackground($identified['registro']), $input),
+            $this->evaluate(
+                $this->withCiState($examId, $actor, $this->withBackground($identified['registro']), $input),
+                $input
+            ),
             $roomId
         );
         $result['reporte_pendiente'] = $this->snapshots->hasPendingReport(
@@ -90,7 +97,7 @@ class VerificationService
      * aquí para mostrarle la alerta al controlador.
      *
      * @param array{
-     *     estudiante: array{id_estudiante: int, cod_sis: string, ci: string|null, ci_pendiente: bool,
+     *     estudiante: array{id_estudiante: int, cod_sis: string, ci_pendiente: bool, ci_estado?: string,
      *         nombre_completo: string, carrera: string|null, foto_url: string|null},
      *     nombre?: string, apellido_paterno?: string|null, apellido_materno?: string|null,
      *     grupo: array{id_grupo: int, num_grupo: string}|null,
@@ -101,7 +108,7 @@ class VerificationService
      *         id_ambiente: int|null, nro_aula: string|null, controlador: string}|null
      * } $record
      * @return array{
-     *     estudiante: array{id_estudiante: int, cod_sis: string, ci: string|null, ci_pendiente: bool,
+     *     estudiante: array{id_estudiante: int, cod_sis: string, ci_pendiente: bool, ci_estado?: string,
      *         nombre_completo: string, carrera: string|null, foto_url: string|null},
      *     nombre?: string, apellido_paterno?: string|null, apellido_materno?: string|null,
      *     grupo: array{id_grupo: int, num_grupo: string}|null,
@@ -132,13 +139,26 @@ class VerificationService
     }
 
     /**
+     * Compara en el servidor el CI escrito con el registrado y deja el resultado en estudiante.ci_estado
+     * (COINCIDE, NO_COINCIDE, NO_REGISTRADO o NO_PRESENTADO). El CI nunca vuelve en la respuesta.
+     *
+     * @param array{estudiante: array<string, mixed>} $record
+     * @param array{ci?: string|null} $input
+     * @return array<string, mixed>
+     */
+    public function withCiState(int $examId, User $actor, array $record, array $input): array
+    {
+        return $this->ciMatcher->annotate($examId, $actor, $record, isset($input['ci']) ? (string) $input['ci'] : null);
+    }
+
+    /**
      * Aplica las reglas de ingreso a un registro ya identificado, sin consultar nada.
      *
      * Con $controlRoomId se exige que el estudiante corresponda a ese ambiente; sin él
      * (el docente que elige el ambiente en el ingreso con retraso) no se compara.
      *
      * @param array{
-     *     estudiante: array{id_estudiante: int, cod_sis: string, ci: string|null, ci_pendiente: bool,
+     *     estudiante: array{id_estudiante: int, cod_sis: string, ci_pendiente: bool, ci_estado?: string,
      *         nombre_completo: string, carrera: string|null, foto_url: string|null},
      *     grupo: array{id_grupo: int, num_grupo: string}|null,
      *     estado_habilitacion: string|null,
@@ -151,7 +171,7 @@ class VerificationService
      * @param array{ci?: string|null} $input
      * @return array{
      *     veredicto: string, motivo: string, autorizado: bool,
-     *     estudiante: array{id_estudiante: int, cod_sis: string, ci: string|null, ci_pendiente: bool,
+     *     estudiante: array{id_estudiante: int, cod_sis: string, ci_pendiente: bool, ci_estado?: string,
      *         nombre_completo: string, carrera: string|null, foto_url: string|null},
      *     auxiliar: null,
      *     grupo: array{id_grupo: int, num_grupo: string}|null,
@@ -191,9 +211,7 @@ class VerificationService
             );
         }
 
-        $presentedCi = trim((string) ($input['ci'] ?? ''));
-        $registeredCi = trim((string) ($record['estudiante']['ci'] ?? ''));
-        if ($presentedCi !== '' && $registeredCi !== '' && $presentedCi !== $registeredCi) {
+        if (($record['estudiante']['ci_estado'] ?? null) === CiFingerprint::NO_COINCIDE) {
             return $this->deny($result, self::CI_MISMATCH, self::CI_MISMATCH_MESSAGE);
         }
 

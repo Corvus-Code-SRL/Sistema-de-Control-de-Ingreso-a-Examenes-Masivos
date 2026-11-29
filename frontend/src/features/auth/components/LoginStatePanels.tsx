@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { StatePanel } from '@/components/common/StatePanel'
 import { inactiveAccountMailto, roleRequestMailto } from '../lib/support'
+import { TEMPORARY_ACCOUNT_ENDED_DETAIL, TEMPORARY_ACCOUNT_ENDED_MESSAGE } from '../lib/temporaryAccount'
 import { SupportFooter } from './SupportFooter'
 
 const ACTION_CLASSNAME = 'h-12 w-full text-base font-semibold md:h-10 md:text-sm'
@@ -44,6 +45,30 @@ export function InactiveAccountPanel({ sis, onReset }: AccountPanelProps) {
       </div>
 
       <SupportFooter sis={sis} />
+    </>
+  )
+}
+
+/**
+ * 403 · `cuenta_temporal_vencida`. La cuenta de un auxiliar temporal sirvió para un solo examen y ya terminó: no
+ * hay nada que corregir ni a quién pedirle que la reactive, solo crear otra desde el examen.
+ */
+export function TemporaryAccountEndedPanel({ sis, onReset }: AccountPanelProps) {
+  return (
+    <>
+      <h1 className="text-2xl leading-8 font-semibold tracking-tight md:text-[28px] md:leading-9">
+        No puede ingresar
+      </h1>
+
+      <StatePanel tone="neutral" icon={Lock} title={TEMPORARY_ACCOUNT_ENDED_MESSAGE}>
+        <p>
+          La cuenta de <b className="font-semibold tabular-nums">{sis}</b> {TEMPORARY_ACCOUNT_ENDED_DETAIL}
+        </p>
+      </StatePanel>
+
+      <Button type="button" variant="ghost" onClick={onReset} className={`${ACTION_CLASSNAME} text-brand-fg`}>
+        Usar otra cuenta
+      </Button>
     </>
   )
 }

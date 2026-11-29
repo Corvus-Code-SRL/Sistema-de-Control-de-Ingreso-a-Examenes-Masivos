@@ -39,7 +39,7 @@ class ExamInProgressQueryService
             }
         } elseif (!$this->roles->hasAnyActiveRole(
             $actor->id_usuario,
-            [Role::AUXILIAR]
+            Role::ENTRY_ASSISTANTS
         )) {
             throw new AuthorizationException();
         }
@@ -105,7 +105,6 @@ class ExamInProgressQueryService
             ->select(
                 'nomina.id_estudiante',
                 'nomina.cod_sis',
-                'nomina.ci',
                 'nomina.nombre',
                 'nomina.apellido_paterno',
                 'nomina.apellido_materno',
@@ -149,7 +148,6 @@ class ExamInProgressQueryService
                 'es_excepcional' => (bool) $student->es_excepcional,
                 'motivo_excepcional' => $student->motivo_excepcional,
                 'cod_sis' => $student->cod_sis,
-                'ci' => $student->ci,
                 'nombre_completo' => trim(implode(' ', array_filter([
                     $student->nombre,
                     $student->apellido_paterno,
@@ -253,7 +251,8 @@ class ExamInProgressQueryService
             // HU-027: el docente que invitó pidió ver la lista separada por grupo (con su docente).
             'lista_por_grupo' => $this->collaborators->listsByGroup($examId),
             'grupos' => $this->collaborators->examGroups($examId),
-            'incidencias_habilitadas' => $exam->id_carrera !== null,
+            'incidencias_habilitadas' => $exam->id_carrera !== null
+                && !$this->roles->hasAnyActiveRole($actor->id_usuario, [Role::AUXILIAR_TEMPORAL]),
             'situaciones_habilitadas' => $situationData['enabled'],
             'total_situaciones' => $situationData['revision'],
         ];

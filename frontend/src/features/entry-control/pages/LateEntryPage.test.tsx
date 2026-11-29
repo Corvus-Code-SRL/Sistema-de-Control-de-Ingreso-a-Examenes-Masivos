@@ -41,7 +41,7 @@ beforeEach(() => {
   Object.defineProperty(document, 'hidden', { configurable: true, value: false })
   vi.spyOn(lateEntryService, 'list').mockResolvedValue([])
   vi.spyOn(lateEntryService, 'search').mockResolvedValue([])
-  vi.spyOn(lateEntryService, 'searchByIdentifier').mockResolvedValue([])
+  vi.spyOn(lateEntryService, 'searchBySis').mockResolvedValue([])
 })
 
 afterEach(() => {

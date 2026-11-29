@@ -5,7 +5,6 @@ export interface RectifiableStudent {
   id_estudiante: number
   nombre_completo: string
   cod_sis: string
-  ci: string | null
 }
 
 export interface StudentSearchResult {
