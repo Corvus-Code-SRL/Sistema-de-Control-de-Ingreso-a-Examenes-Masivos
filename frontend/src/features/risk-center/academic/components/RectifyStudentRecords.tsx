@@ -38,7 +38,7 @@ export function RectifyStudentRecords({ studentId, onRectify, onNewSearch }: Rec
             <div className="border-b border-border px-5 py-4">
               <h2 className="sciem-h3">{records.estudiante.nombre_completo}</h2>
               <p className="text-sm text-muted-foreground">
-                Código SIS {records.estudiante.cod_sis} · Carnet {records.estudiante.ci ?? 'sin dato'}
+                Código SIS {records.estudiante.cod_sis}
               </p>
             </div>
 

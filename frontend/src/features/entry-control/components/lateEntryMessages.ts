@@ -37,7 +37,7 @@ export const LATE_ENTRY_MESSAGES = {
   cancel: 'Cancelar',
   noRoom: 'No tiene un ambiente de control asignado. Solicite al docente que asigne uno.',
   sisRequired: 'Ingrese el código SIS de 9 dígitos.',
-  ciInvalid: 'El CI solo puede contener hasta 10 dígitos.',
+  ciInvalid: 'El CI no tiene un formato válido. Ejemplos: 7894561 o 7894561-1B.',
   verifyFailed: 'No se pudo verificar al estudiante.',
   actionFailed: 'No se pudo completar la operación. Intente de nuevo.',
   /** 429 en una acción del usuario: nada se reintenta solo. */

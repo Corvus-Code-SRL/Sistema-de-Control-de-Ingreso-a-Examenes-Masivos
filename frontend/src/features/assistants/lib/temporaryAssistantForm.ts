@@ -1,3 +1,4 @@
+import { isValidCi } from '@/lib/ci'
 import { MAX_FIRST_NAMES, MAX_LAST_NAMES } from './temporaryAssistantTexts'
 import type { NewTemporaryAssistant, TemporaryAssistantErrors } from '../types/temporaryAssistant.types'
 
@@ -5,11 +6,10 @@ import type { NewTemporaryAssistant, TemporaryAssistantErrors } from '../types/t
  * Validación del formulario de creación: espejo de StoreTemporaryAssistantRequest del backend.
  *
  * El servidor es quien decide; esta copia solo adelanta el aviso. Si cambia una regla, cámbiela en los dos lugares
- * (config/sciem.php, bloque auxiliar_temporal).
+ * (App\Rules\ValidCi para el CI; config/sciem.php, bloque auxiliar_temporal, para lo demás).
  */
 
 const NAME_PATTERN = /^[\p{L}][\p{L} .'-]*$/u
-const ID_CARD_PATTERN = /^[0-9]{5,10}(-?[A-Za-z0-9]{1,2})?$/
 const PHONE_PATTERN = /^[0-9+() -]{6,20}$/
 
 export interface TemporaryAssistantDraft {
@@ -66,7 +66,7 @@ export function validateDraft(draft: TemporaryAssistantDraft, needsClassroom: bo
   if (names) errors.nombre = names
   if (lastNames) errors.apellidos = lastNames
   if (idCard === '') errors.ci = 'Ingrese el CI.'
-  else if (!ID_CARD_PATTERN.test(idCard)) errors.ci = 'El CI no tiene un formato válido.'
+  else if (!isValidCi(idCard)) errors.ci = 'El CI no tiene un formato válido.'
   if (phone !== '' && !PHONE_PATTERN.test(phone)) errors.telefono = 'El teléfono no tiene un formato válido.'
   if (needsClassroom && draft.ambiente === '') errors.id_ambiente = 'Debe elegir el ambiente del auxiliar temporal.'
 

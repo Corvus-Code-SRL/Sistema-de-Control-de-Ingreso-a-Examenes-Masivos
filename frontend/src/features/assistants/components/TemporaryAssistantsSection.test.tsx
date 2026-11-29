@@ -34,7 +34,6 @@ function assistant(overrides: Partial<TemporaryAssistant> = {}): TemporaryAssist
   return {
     id_usuario: '00000000-0000-4000-8000-000000000101',
     nombre_completo: 'Marta Quispe',
-    ci: '8456123',
     cod_sis: 'TMP4821',
     ambiente: roomA,
     vence_en: '2026-12-01T23:59:59-04:00',
@@ -52,7 +51,6 @@ function data(overrides: Partial<TemporaryAssistantsData> = {}): TemporaryAssist
 const credentials: GeneratedCredentials = {
   id_usuario: '00000000-0000-4000-8000-000000000102',
   nombre_completo: 'Rosa María Aguilar Peña',
-  ci: '8456123',
   cod_sis: 'TMP4999',
   id_ambiente: 1,
   contrasenia: 'Xk3pQ7mNd2',
@@ -93,13 +91,14 @@ describe('TemporaryAssistantsSection — lista', () => {
     expect(screen.getByText('Todavía no hay auxiliares temporales en este examen.')).toBeInTheDocument()
   })
 
-  it('criterio 11: lista nombre, CI, código, ambiente, vencimiento y estado de cada cuenta', async () => {
+  it('criterio 11: lista nombre, código, ambiente, vencimiento y estado de cada cuenta, sin el CI', async () => {
     await renderSection(data({ auxiliares: [assistant()] }))
 
     const row = within(screen.getByRole('listitem'))
 
     expect(row.getByText('Marta Quispe')).toBeInTheDocument()
-    expect(row.getByText('8456123')).toBeInTheDocument()
+    expect(row.queryByText('CI')).not.toBeInTheDocument()
+    expect(row.queryByText('8456123')).not.toBeInTheDocument()
     expect(row.getByText('TMP4821')).toBeInTheDocument()
     expect(row.getByText('691A')).toBeInTheDocument()
     expect(row.getByText('01/12/2026, 23:59')).toBeInTheDocument()

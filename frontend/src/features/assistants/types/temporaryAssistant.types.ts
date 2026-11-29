@@ -5,7 +5,6 @@ import type { ExamClassroom } from './assistant.types'
 export interface TemporaryAssistant {
   id_usuario: string
   nombre_completo: string
-  ci: string
   /** Código de acceso TMP más 4 dígitos. */
   cod_sis: string
   ambiente: ExamClassroom | null
@@ -41,7 +40,6 @@ export interface NewTemporaryAssistant {
 export interface GeneratedCredentials {
   id_usuario: string
   nombre_completo: string
-  ci: string
   cod_sis: string
   id_ambiente: number | null
   contrasenia: string

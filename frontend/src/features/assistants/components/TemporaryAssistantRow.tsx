@@ -30,7 +30,6 @@ export function TemporaryAssistantRow({ assistant, editable, busy, onAction }: T
         </div>
 
         <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          <Detail label="CI" value={assistant.ci} />
           <Detail label="Código" value={assistant.cod_sis} mono />
           <Detail label="Ambiente" value={assistant.ambiente?.nro_aula ?? 'Sin ambiente'} />
           <Detail label="Vence" value={formatTemporaryExpiry(assistant.vence_en)} />

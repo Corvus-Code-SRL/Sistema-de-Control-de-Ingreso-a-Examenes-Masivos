@@ -7,7 +7,8 @@ import type { CurrentRejectedAttempt, StudentMatch } from '../types/entry-contro
 import type {
   LateEntryActionInput, LateEntryRequest, LateEntryVerification, LateEntryVerificationInput,
 } from '../types/late-entry.types'
-import { CI_MAX_LENGTH, digitsOnly, isValidCi, isValidSis, SIS_LENGTH } from '../utils/identificationValidation'
+import { normalizeCiInput } from '@/lib/ci'
+import { digitsOnly, isValidCi, isValidSis, SIS_LENGTH } from '../utils/identificationValidation'
 import { useEntryRoomWarning } from './useEntryRoomWarning'
 import { toManualRejection, toRejectedAttempt, withManualRejection, withReported } from '../utils/rejectedAttempt'
 
@@ -71,17 +72,13 @@ export function useLateEntryVerification(
   }
 
   function changeCi(value: string) {
-    setCi(digitsOnly(value, CI_MAX_LENGTH))
+    setCi(normalizeCiInput(value))
     clearResult()
   }
 
   /** Una sugerencia completa el campo desde el que se eligió, como en el control de ingreso. */
-  function choose(student: StudentMatch, field: 'sis' | 'ci') {
-    if (field === 'ci') {
-      setCi(digitsOnly(student.ci ?? '', CI_MAX_LENGTH))
-    } else {
-      setSis(digitsOnly(student.cod_sis, SIS_LENGTH))
-    }
+  function choose(student: StudentMatch) {
+    setSis(digitsOnly(student.cod_sis, SIS_LENGTH))
     clearResult()
   }
 
