@@ -128,9 +128,11 @@ return [
     | frontend/src/features/auth/capabilities.ts: el menú y las rutas del cliente salen de ese
     | espejo, y capabilities.access.test.ts falla si los dos mapas difieren.
     |
-    | El Auxiliar no figura: su acceso (control de ingreso, reportes de falta) es del rol, no de
-    | estas funciones. El Invitado (docente sin código SIS) ejerce la docencia, habilita auxiliares
-    | por examen, toma incidencias y opera el ingreso; no consulta la Central de Riesgo, no gestiona
+    | El control de ingreso y los reportes de falta del Auxiliar son accesos propios del rol.
+    | El seguimiento de ingreso (HU-066) tiene su propio permiso.
+    |
+    | El Invitado (docente sin código SIS) ejerce la docencia, habilita auxiliares por examen,
+    | toma incidencias y opera el ingreso; no consulta la Central de Riesgo, no gestiona
     | auxiliares de grupo, no reporta auxiliares, no acepta casos especiales y, mientras no haya una
     | decisión de producto, no invita a otros docentes. La bitácora (audit_log) la consulta solo el
     | Administrador. Rectificar un registro de la Central de Riesgo (risk_rectify, HU-062) también es solo
@@ -156,6 +158,7 @@ return [
         'eligible_list'    => [Role::DOCENTE, Role::INVITADO],
         'room_distribution' => [Role::DOCENTE, Role::INVITADO],
         'temporary_assistants' => [Role::DOCENTE, Role::INVITADO],
+        'exam_attendance' => [Role::DOCENTE, Role::AUXILIAR, Role::AUXILIAR_TEMPORAL],
     ],
 
     /*
@@ -197,6 +200,7 @@ return [
         'eligible_list' => ['examenes.cargar-habilitados'],
         'room_distribution' => ['examenes.distribuir-habilitados'],
         'temporary_assistants' => ['auxiliares.temporales'],
+        'exam_attendance' => ['examenes.consultar-seguimiento-ingreso'],
     ],
 
     'permisos_propios' => [

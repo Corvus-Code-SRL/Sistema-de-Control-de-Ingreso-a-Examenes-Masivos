@@ -14,9 +14,9 @@ import type { Area, RoleName } from './types/auth.types'
  * las comparten los roles que ejercen la docencia. Las propias de la auxiliatura
  * (`asignaciones.consultar`) quedan fuera de esa herencia.
  *
- * El Auxiliar temporal (HU-067) es una cuenta que crea el docente de un examen: solo opera la puerta de
- * ese examen (`ingreso.operar`, `ingreso.puerta`). No tiene incidencias, situaciones excepcionales, grupos
- * ni Central de Riesgo. Crearlo es una función del Docente y del Invitado (`temporary_assistants`).
+ * El Auxiliar temporal (HU-067) opera la puerta de su examen (`ingreso.operar`, `ingreso.puerta`).
+ * Puede consultar el seguimiento de ingreso mediante el permiso independiente de HU-066.
+ * Crearlo es una función del Docente y del Invitado (`temporary_assistants`).
  *
  * Esto NO decide si un docente puede actuar sobre UN examen concreto (ser su dueño, estar
  * habilitado como auxiliar o haber aceptado una invitación): esa es una política del backend.
@@ -39,6 +39,7 @@ export type AccessFeature =
   | 'eligible_list'
   | 'room_distribution'
   | 'temporary_assistants'
+  | 'exam_attendance'
 
 /**
  * Qué roles ejercen cada función. El Invitado (docente sin código SIS) ejerce la docencia, habilita
@@ -65,6 +66,7 @@ export const ACCESS_BY_FEATURE: Record<AccessFeature, readonly RoleName[]> = {
   eligible_list: ['Docente', 'Invitado'],
   room_distribution: ['Docente', 'Invitado'],
   temporary_assistants: ['Docente', 'Invitado'],
+  exam_attendance: ['Docente', 'Auxiliar', 'Auxiliar temporal'],
 }
 
 export const CAPABILITIES_BY_FEATURE = {
@@ -89,6 +91,7 @@ export const CAPABILITIES_BY_FEATURE = {
   eligible_list: ['examenes.cargar-habilitados'],
   room_distribution: ['examenes.distribuir-habilitados'],
   temporary_assistants: ['auxiliares.temporales'],
+  exam_attendance: ['examenes.consultar-seguimiento-ingreso'],
 } as const
 
 export const ROLE_OWN_CAPABILITIES = {
