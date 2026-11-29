@@ -557,6 +557,17 @@ describe('AppSidebar — entradas y estado activo', () => {
     }
   )
 
+  it('administrador: «Desvincular materia de carrera» lleva a su ruta y se resalta en ella', async () => {
+    const user = userEvent.setup()
+    renderSidebar('Administrador', '/catalogo/desvincular-materia')
+    await openAllSections(user)
+
+    const link = screen.getByRole('link', { name: 'Desvincular materia de carrera' })
+
+    expect(link).toHaveAttribute('href', '/catalogo/desvincular-materia')
+    expect(link).toHaveAttribute('aria-current', 'page')
+  })
+
   it('el Administrador no ve «Registrar situación excepcional»', async () => {
     const user = userEvent.setup()
     renderSidebar('Administrador', '/cuentas/roles')
