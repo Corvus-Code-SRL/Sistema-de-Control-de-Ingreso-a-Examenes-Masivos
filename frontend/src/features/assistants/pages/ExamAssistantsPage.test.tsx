@@ -5,6 +5,7 @@ import { ApiError } from '@/lib/api-client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithRouter } from '@/test/render'
 import { assistantsService } from '../services/assistantsService'
+import { temporaryAssistantService } from '../services/temporaryAssistantService'
 import type {
   Assistant,
   ExamAssistant,
@@ -24,9 +25,20 @@ vi.mock('../services/assistantsService', () => ({
   },
 }))
 
+// La sección de auxiliares temporales (HU-067) pide su lista al montarse: sin este mock haría una llamada real.
+vi.mock('../services/temporaryAssistantService', () => ({
+  temporaryAssistantService: {
+    list: vi.fn(),
+    create: vi.fn(),
+    regeneratePassword: vi.fn(),
+    deactivate: vi.fn(),
+  },
+}))
+
 const listExamAssistants = vi.mocked(assistantsService.listExamAssistants)
 const suggestedForExam = vi.mocked(assistantsService.suggestedForExam)
 const search = vi.mocked(assistantsService.search)
+const listTemporary = vi.mocked(temporaryAssistantService.list)
 const enableForExam = vi.mocked(assistantsService.enableForExam)
 const removeFromExam = vi.mocked(assistantsService.removeFromExam)
 const assignClassroom = vi.mocked(assistantsService.assignClassroom)
@@ -91,6 +103,12 @@ describe('ExamAssistantsPage', () => {
     search.mockResolvedValue([])
     enableForExam.mockResolvedValue(undefined)
     removeFromExam.mockResolvedValue(undefined)
+    listTemporary.mockResolvedValue({
+      estado: 'PROGRAMADO',
+      editable: true,
+      ambientes: [],
+      auxiliares: [],
+    })
   })
 
   it('sin auxiliares sugeridos (un Invitado no tiene grupos con auxiliares) muestra el aviso y sigue permitiendo buscar', async () => {
@@ -251,10 +269,10 @@ describe('ExamAssistantsPage', () => {
     )
 
     expect(
-      await screen.findByRole('alert')
-    ).toHaveTextContent(
-      'El auxiliar ya está asignado a otro examen en un ambiente diferente durante un horario que se superpone.'
-    )
+      await screen.findByText(
+        'El auxiliar ya está asignado a otro examen en un ambiente diferente durante un horario que se superpone.'
+      )
+    ).toHaveAttribute('role', 'alert')
 
     expect(
       screen.getByText('Todavía no hay auxiliares habilitados.')
