@@ -1,6 +1,7 @@
 // API pública del feature auth
 export { AuthProvider } from './components/AuthProvider'
 export { ProtectedRoute } from './components/ProtectedRoute'
+export { LogoutConfirmDialog } from './components/LogoutConfirmDialog'
 export { LoginPage } from './pages/LoginPage'
 export { useAuth } from './hooks/useAuth'
 export { useCurrentUser } from './hooks/useCurrentUser'

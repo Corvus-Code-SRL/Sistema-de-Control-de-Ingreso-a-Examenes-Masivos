@@ -57,9 +57,7 @@ export interface LoginResponse {
   data: {
     usuario: SessionUser
     rol: SessionRole
-    token: string
-    tipo_token: 'Bearer'
-    /** ISO 8601; `null` si el backend no configura vencimiento. */
+    /** El token no viene aquí: el servidor lo deja en una cookie httpOnly. ISO 8601; `null` sin vencimiento. */
     expira_en: string | null
   }
   mensaje?: string
@@ -113,17 +111,16 @@ export interface ChangePasswordInput {
  */
 
 /**
- * - `verificando`: hay un token guardado y se está comprobando con GET /auth/yo.
+ * - `verificando`: hubo una sesión en este navegador y se está comprobando con GET /auth/yo.
  * - `anonimo`: sin sesión; toda ruta protegida redirige al login.
  * - `autenticado`: sesión vigente.
- * - `expirada`: una petición con token recibió 401; se redirige al login con el aviso «Su sesión expiró».
+ * - `expirada`: una petición de la sesión recibió 401; se redirige al login con el aviso «Su sesión expiró».
  */
 export type AuthStatus = 'verificando' | 'anonimo' | 'autenticado' | 'expirada'
 
 export interface AuthState {
   usuario: SessionUser | null
   rol: SessionRole | null
-  token: string | null
   estado: AuthStatus
   /** Solo con `estado: 'expirada'`: por qué terminó la sesión si no fue un simple 401. */
   motivoSesion?: SessionEndReason

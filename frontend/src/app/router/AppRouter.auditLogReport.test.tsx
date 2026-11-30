@@ -10,7 +10,7 @@ import {
 import { mockApiWith } from '@/test/http'
 
 import {
-  TOKEN_STORAGE_KEY,
+  SESSION_HINT_KEY,
   meBody,
   type AccountKey,
 } from '@/test/authFixtures'
@@ -27,7 +27,7 @@ const REPORT_URL =
 function stubReport(session: AccountKey | null) {
   if (session) {
     window.localStorage.setItem(
-      TOKEN_STORAGE_KEY,
+      SESSION_HINT_KEY,
       'tok'
     )
   }

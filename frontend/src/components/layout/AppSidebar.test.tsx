@@ -830,9 +830,29 @@ describe('AppSidebar — cuenta', () => {
     expect(within(account).getByText('Docente')).toBeInTheDocument()
 
     await user.click(within(account).getByRole('button', { name: 'Cerrar sesión' }))
+    // Segundo paso: confirmar en el diálogo.
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cerrar sesión' }))
 
     expect(session.logout).toHaveBeenCalledTimes(1)
     expect(onNavigate).toHaveBeenCalledTimes(1)
+  })
+
+  it('un toque en «Cerrar sesión» solo pregunta; Cancelar mantiene la sesión', async () => {
+    const user = userEvent.setup()
+    const onNavigate = vi.fn()
+    renderSidebar('Auxiliar', '/mis-examenes', { onNavigate })
+
+    const account = screen.getByRole('region', { name: 'Cuenta' })
+    await user.click(within(account).getByRole('button', { name: 'Cerrar sesión' }))
+
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Cerrar sesión?' })
+    expect(session.logout).not.toHaveBeenCalled()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(session.logout).not.toHaveBeenCalled()
+    expect(onNavigate).not.toHaveBeenCalled()
   })
 
   it('el rol del bloque de cuenta sale del área del usuario', () => {

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { BertoGreeting } from './BertoGreeting'
+import { BertoWavingPicture } from './BertoWavingPicture'
 import { BertoWatcher } from './BertoWatcher'
 
 /**
@@ -8,7 +9,8 @@ import { BertoWatcher } from './BertoWatcher'
  *
  * - Desde 768 px: panel de marca de ancho fijo a la izquierda sobre el color profundo, y la tarjeta
  *   del formulario centrada a la derecha. La tarjeta usa `max-width`, nunca un ancho fijo.
- * - Por debajo de 768 px el panel pasa a ser una barra superior y el formulario ocupa todo el ancho.
+ * - Por debajo de 768 px el panel pasa a ser una barra superior y el formulario va en una tarjeta a todo
+ *   el ancho, con Berto saludando en el espacio que queda debajo (solo si la pantalla es alta).
  *
  * Un solo juego de puntos de corte sirve al tamaño de ventana y al zoom: con el zoom al 200 % una
  * pantalla de 1440 px tiene un viewport efectivo de 720 px y cae, correctamente, en la versión móvil.
@@ -18,15 +20,24 @@ export function LoginLayout({ children }: { children: ReactNode }) {
     <div className="flex min-h-dvh flex-col bg-background md:flex-row">
       <BrandPane />
 
-      <main className="flex flex-1 flex-col md:items-center md:justify-center md:p-10">
+      <main
+        className={cn(
+          'flex flex-1 flex-col px-4 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]',
+          'md:items-center md:justify-center md:p-10'
+        )}
+      >
         <div
           className={cn(
-            'flex w-full flex-1 flex-col gap-5 px-4 pt-6 pb-0',
-            'md:max-w-[400px] md:flex-none md:gap-6 md:rounded-xl md:border md:border-border-soft',
-            'md:bg-surface md:p-9 md:shadow-sm xl:max-w-[440px]'
+            'flex w-full flex-col gap-5 rounded-xl border border-border-soft bg-surface p-5 shadow-sm',
+            'md:max-w-[400px] md:gap-6 md:p-9 xl:max-w-[440px]'
           )}
         >
           {children}
+        </div>
+
+        {/* Solo en el celular y con altura de sobra; en escritorio Berto está en el panel de marca. */}
+        <div className="flex flex-1 items-center justify-center pt-6 md:hidden [@media(max-height:699px)]:hidden">
+          <BertoWavingPicture />
         </div>
       </main>
     </div>

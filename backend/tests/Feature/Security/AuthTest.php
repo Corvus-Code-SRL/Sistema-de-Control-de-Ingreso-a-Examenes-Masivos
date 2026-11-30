@@ -45,11 +45,11 @@ class AuthTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.usuario.cod_sis', $codSis)
             ->assertJsonPath('data.rol.nombre_rol', $role)
-            ->assertJsonPath('data.tipo_token', 'Bearer');
+            ->assertJsonMissingPath('data.token');
 
         $this->assertArrayNotHasKey('contrasenia', $response->json('data.usuario'));
         $this->assertArrayNotHasKey('password', $response->json('data.usuario'));
-        $this->assertNotEmpty($response->json('data.token'));
+        $this->assertNotEmpty($response->sessionToken());
         $this->assertNotNull($response->json('data.expira_en'));
     }
 
@@ -156,7 +156,7 @@ class AuthTest extends TestCase
 
     public function test_logout_revoca_el_token_y_el_token_revocado_responde_401(): void
     {
-        $token = $this->login('10452')->json('data.token');
+        $token = $this->login('10452')->sessionToken();
 
         $this->asToken($token)->getJson('/api/auth/yo')->assertOk();
 
@@ -171,8 +171,8 @@ class AuthTest extends TestCase
 
     public function test_logout_revoca_solo_el_token_en_uso(): void
     {
-        $first = $this->login('10452')->json('data.token');
-        $second = $this->login('10452')->json('data.token');
+        $first = $this->login('10452')->sessionToken();
+        $second = $this->login('10452')->sessionToken();
 
         $this->asToken($first)->postJson('/api/auth/logout')->assertOk();
 
@@ -188,7 +188,7 @@ class AuthTest extends TestCase
     public function test_yo_devuelve_cuenta_rol_y_navegacion_del_rol_vigente(): void
     {
         $this->seedNavigation();
-        $token = $this->login('10452')->json('data.token');
+        $token = $this->login('10452')->sessionToken();
 
         $response = $this->asToken($token)->getJson('/api/auth/yo')
             ->assertOk()
@@ -203,7 +203,7 @@ class AuthTest extends TestCase
     public function test_yo_no_concede_navegacion_de_otro_rol_ni_de_filas_inactivas(): void
     {
         $this->seedNavigation();
-        $token = $this->login('201800451')->json('data.token');
+        $token = $this->login('201800451')->sessionToken();
 
         $this->asToken($token)->getJson('/api/auth/yo')
             ->assertOk()
@@ -214,7 +214,7 @@ class AuthTest extends TestCase
 
     public function test_un_token_deja_de_servir_si_la_cuenta_pierde_su_rol(): void
     {
-        $token = $this->login('201800451')->json('data.token');
+        $token = $this->login('201800451')->sessionToken();
 
         DB::table('usuario_rol')->where('id_usuario', User::where('cod_sis', '201800451')->value('id_usuario'))
             ->update(['fecha_fin' => now()]);
@@ -228,7 +228,7 @@ class AuthTest extends TestCase
     {
         $this->assertSame(720, config('sanctum.expiration'));
 
-        $token = $this->login('10452')->json('data.token');
+        $token = $this->login('10452')->sessionToken();
 
         Carbon::setTestNow(now()->addMinutes(719));
         $this->asToken($token)->getJson('/api/auth/yo')->assertOk();
@@ -239,7 +239,7 @@ class AuthTest extends TestCase
 
     public function test_confirmar_password_renueva_el_momento_de_confirmacion_de_la_sesion(): void
     {
-        $token = $this->login('10452')->json('data.token');
+        $token = $this->login('10452')->sessionToken();
         $before = DB::table('personal_access_tokens')->value('password_confirmado_en');
 
         Carbon::setTestNow(now()->addMinutes(30));
@@ -254,7 +254,7 @@ class AuthTest extends TestCase
 
     public function test_confirmar_password_con_contrasenia_incorrecta_responde_422_sin_cerrar_la_sesion(): void
     {
-        $token = $this->login('10452')->json('data.token');
+        $token = $this->login('10452')->sessionToken();
 
         $this->asToken($token)->postJson('/api/auth/confirmar-password', ['password' => 'incorrecta'])
             ->assertStatus(422)
@@ -333,7 +333,7 @@ class AuthTest extends TestCase
         $this->getJson('/api/periodos')->assertStatus(401);
         $this->getJson('/api/materias')->assertStatus(401);
 
-        $token = $this->login('10452')->json('data.token');
+        $token = $this->login('10452')->sessionToken();
 
         $this->asToken($token)->getJson('/api/periodos')->assertOk();
         $this->asToken($token)->getJson('/api/materias')->assertOk();

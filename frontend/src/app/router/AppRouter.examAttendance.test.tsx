@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { EXAM_ATTENDANCE_CATALOG_PATH } from '@/features/exams'
-import { TOKEN_STORAGE_KEY, meBody, type AccountKey } from '@/test/authFixtures'
+import { SESSION_HINT_KEY, meBody, type AccountKey } from '@/test/authFixtures'
 import { mockApiWith } from '@/test/http'
 import { renderApp } from '@/test/renderApp'
 
@@ -22,7 +22,7 @@ const exam = {
 }
 
 function stubSession(account: AccountKey | 'invitado' | null) {
-  if (account) window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok')
+  if (account) window.localStorage.setItem(SESSION_HINT_KEY, '1')
 
   return mockApiWith(({ url }) => {
     const path = new URL(url).pathname
