@@ -9,8 +9,10 @@ use App\Support\Identity\IdentityToken;
 use Database\Seeders\ActionSeeder;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\SeedsAcademicCatalog;
@@ -295,6 +297,33 @@ class IdentityLinkRequestTest extends TestCase
 
         $this->assertSame(0, $result['enviados']);
         $this->assertSame(3, $result['errores']);
+        $this->assertSame(3, DB::table('enlace_registro_identidad')->where('estado', IdentityLink::SEND_ERROR)->count());
+    }
+
+    public function test_el_fallo_de_envio_no_registra_correos_ni_tokens_en_el_log(): void
+    {
+        $this->requestLinks()->assertCreated();
+        $leaked = 'TOKEN-FILTRADO-abc123';
+        Mail::shouldReceive('to')->andReturnUsing(function (string $recipient) use ($leaked): void {
+            throw new \RuntimeException("Rechazado {$recipient} con el enlace {$leaked}");
+        });
+        $entries = [];
+        Log::listen(function (MessageLogged $event) use (&$entries): void {
+            $entries[] = $event->message . ' ' . json_encode($event->context);
+        });
+
+        app(IdentityLinkDispatchService::class)->dispatchBatch();
+
+        $log = implode("
+", $entries);
+        $this->assertStringContainsString('RuntimeException', $log);
+        $this->assertStringNotContainsStringIgnoringCase('bruno.lara@umss.edu', $log);
+        $this->assertStringNotContainsStringIgnoringCase('@est.umss.edu', $log);
+        $this->assertStringNotContainsString($leaked, $log);
+        $this->assertStringNotContainsString('Rechazado', $log);
+        $linkId = (int) DB::table('enlace_registro_identidad')
+            ->where('id_estudiante', $this->students['pendiente'])->value('id_enlace');
+        $this->assertStringContainsString('"id_enlace":' . $linkId, $log);
         $this->assertSame(3, DB::table('enlace_registro_identidad')->where('estado', IdentityLink::SEND_ERROR)->count());
     }
 
