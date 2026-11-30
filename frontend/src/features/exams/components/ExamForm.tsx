@@ -141,7 +141,6 @@ export function ExamForm({ formData, subjects, errors, updateFormData }: Props) 
               options={[
                 { value: 'REGULAR', label: 'REGULAR' },
                 { value: 'MESA', label: 'MESA' },
-                { value: 'ADMISION', label: 'ADMISIÓN' },
               ]}
               onValueChange={(value) => updateFormData({ categoria: value as CreateExamFormData['categoria'] })} />
         </div>
