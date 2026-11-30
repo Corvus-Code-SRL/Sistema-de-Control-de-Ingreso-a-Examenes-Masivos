@@ -17,8 +17,18 @@ RUN test "$(node --version)" = v22.23.2 \
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend/ ./
+# Vite incorpora estos valores al JavaScript al compilar. Los intervalos tienen los mismos valores por
+# defecto que frontend/src/config/env.ts; el correo de soporte vacío oculta los enlaces de contacto.
 ARG VITE_API_URL
-ENV VITE_API_URL=${VITE_API_URL}
+ARG VITE_ATTENDANCE_POLL_INTERVAL_MS=10000
+ARG VITE_EXAM_SCHEDULE_POLL_ACTIVE_MS=3000
+ARG VITE_EXAM_SCHEDULE_POLL_INACTIVE_MS=15000
+ARG VITE_SUPPORT_EMAIL=
+ENV VITE_API_URL=${VITE_API_URL} \
+    VITE_ATTENDANCE_POLL_INTERVAL_MS=${VITE_ATTENDANCE_POLL_INTERVAL_MS} \
+    VITE_EXAM_SCHEDULE_POLL_ACTIVE_MS=${VITE_EXAM_SCHEDULE_POLL_ACTIVE_MS} \
+    VITE_EXAM_SCHEDULE_POLL_INACTIVE_MS=${VITE_EXAM_SCHEDULE_POLL_INACTIVE_MS} \
+    VITE_SUPPORT_EMAIL=${VITE_SUPPORT_EMAIL}
 RUN test -n "$VITE_API_URL" && npm run build
 
 FROM php:${PHP_TAG} AS app
