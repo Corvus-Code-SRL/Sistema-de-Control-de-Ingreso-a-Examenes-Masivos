@@ -17,7 +17,7 @@ con clave distinta. Nunca en claro.
   Nunca en reportes, listas ni respuestas de consulta.
 - Los campos `ci_cifrado` y `ci_hmac` nunca salen en la bitácora (`sciem.bitacora.campos_ocultos.exactos`).
 
-Este RNF no crea la tabla de identidad por estudiante y período: es de HU-069.
+Este RNF no crea la tabla de identidad por estudiante y período: es de HU-069 (`identidad_estudiante`).
 
 ## Qué se guarda hoy y qué ve la pantalla
 
@@ -79,8 +79,14 @@ $estado = $matcher->check($examId, $actor, $studentId, $texto);  // con tope y r
 `AppServiceProvider` y no leen la configuración. La huella guardada del estudiante se lee solo desde
 `StudentCiRegistry`.
 
-**Al integrar HU-069**, `StudentCiRegistry` debe cambiar a leer `identidad_estudiante` del período vigente; es el
-único punto que lee `estudiante.ci_hmac`.
+**Integración con HU-069.** `StudentCiRegistry` es el único punto que decide la huella registrada de un estudiante:
+lee primero `identidad_estudiante` del período vigente y, si el estudiante no se registró en él, usa
+`estudiante.ci_hmac`. Una huella de identidad del período reemplaza a la de `estudiante`; la de otros períodos no
+cuenta. Lo usan la comparación de la puerta, `ci_pendiente` del snapshot y de la identificación, y las búsquedas por
+CI exacto (HU-037, incidentes). Al registrarse un estudiante, el snapshot de sus exámenes abiertos se actualiza
+después de confirmar la transacción (`EntryControlSnapshotService::refreshIdentity`), solo con el indicador
+`ci_pendiente`; si Redis falla, el registro no se deshace y se avisa en el log sin datos personales.
+HU-069 **no devuelve el CI** en ninguna respuesta, tampoco al reabrir un enlace usado (CA-11).
 
 ## Las claves
 

@@ -4,6 +4,7 @@ namespace App\Console;
 
 use App\Jobs\FinalizeExpiredExamsJob;
 use App\Jobs\OpenEntryControlJob;
+use App\Services\Academic\IdentityLinkDispatchService;
 use App\Services\Exams\ExamLifecycleService;
 use App\Services\RiskCenter\Academic\RectificationExpiryService;
 use App\Services\Security\TemporaryAssistantExpiryService;
@@ -40,6 +41,11 @@ class Kernel extends ConsoleKernel
         $schedule->call(function (): void {
             app(RectificationExpiryService::class)->expireDue();
         })->name('expire-rectification-requests')->hourly()->withoutOverlapping(10);
+
+        // HU-070: envía por lotes los enlaces de registro de identidad en cola (tope por minuto y por día).
+        $schedule->call(function (): void {
+            app(IdentityLinkDispatchService::class)->dispatchBatch();
+        })->name('send-identity-links')->everyMinute()->withoutOverlapping(5);
 
         // HU-067: las cuentas de auxiliares temporales vencen al terminar el día del examen. El acceso ya se rechaza
         // por la fecha (login y middleware); la tarea solo las deja cerradas y con su constancia en la bitácora.
