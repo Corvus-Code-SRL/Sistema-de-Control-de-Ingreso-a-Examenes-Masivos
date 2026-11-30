@@ -2425,8 +2425,9 @@ CREATE TABLE public.identidad_estudiante (
 );
 
 CREATE INDEX idx_identidad_estudiante_hmac ON public.identidad_estudiante (id_gestion_periodo, ci_hmac);
--- Versión 24: registro de sesiones
---             (2026_11_26_000002_rebuild_sesion_registry)
+
+-- Versión 28: registro de sesiones (RNF-07)
+--             (2026_11_30_000001_rebuild_sesion_registry)
 --   * Una fila de sesion por cada inicio de sesión correcto (un token de Sanctum), con la IP y el
 --     navegador (User-Agent) del dispositivo. Se quitan pid y num_puerto: eran del proceso de PostgreSQL.
 --   * hora_salida y motivo_salida se llenan juntos al cerrar: CIERRE (la persona salió), EXPIRADA (venció el
@@ -2461,8 +2462,8 @@ CREATE INDEX idx_sesion_abierta
     ON public.sesion (id_usuario)
     WHERE hora_salida IS NULL;
 
--- Versión 24 (cont.): sesión en cada operación de la bitácora, forma 2
---             (2026_11_26_000003_add_id_sesion_to_log)
+-- Versión 28 (cont.): sesión en cada operación de la bitácora, forma 2 (RNF-07)
+--             (2026_11_30_000002_add_id_sesion_to_log)
 --   * log.id_sesion: la sesión (dispositivo) desde la que se hizo la operación. Nulo en tareas programadas,
 --     seeders y comandos. La FK compuesta exige que la sesión exista y sea de la misma cuenta (id_usuario).
 --   * Las filas anteriores quedan sin sesión.

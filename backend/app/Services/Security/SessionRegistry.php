@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Registro de sesiones: abre una fila de `sesion` por cada token de Sanctum y la cierra cuando el token
+ * RNF-07, registro de sesiones: abre una fila de `sesion` por cada token de Sanctum y la cierra cuando el token
  * deja de valer. Cada apertura y cada cierre queda en la bitácora (INICIO_SESION / CIERRE_SESION).
  *
  * La sesión es la del dispositivo que inició sesión: la IP y el navegador (User-Agent) son los de ese

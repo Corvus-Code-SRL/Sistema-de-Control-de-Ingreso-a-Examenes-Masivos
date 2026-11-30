@@ -221,7 +221,7 @@ class ActionSeeder extends Seeder
             ]
         );
 
-        // Registro de sesiones: al final para no mover los ids existentes.
+        // RNF-07, registro de sesiones: al final para no mover los ids existentes.
         $sessions = [
             [
                 'operacion' => 'INICIO_SESION',

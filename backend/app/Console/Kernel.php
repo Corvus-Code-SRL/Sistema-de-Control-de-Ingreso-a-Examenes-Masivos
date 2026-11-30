@@ -54,7 +54,7 @@ class Kernel extends ConsoleKernel
             app(TemporaryAssistantExpiryService::class)->expireDue();
         })->name('expire-temporary-assistants')->everyMinute()->withoutOverlapping(2);
 
-        // Registro de sesiones: cierra como EXPIRADA las sesiones con el token vencido y borra esos tokens.
+        // RNF-07: cierra como EXPIRADA las sesiones con el token vencido y borra esos tokens.
         $schedule->call(function (): void {
             app(SessionRegistry::class)->closeExpired();
         })->name('close-expired-sessions')->hourly()->withoutOverlapping(10);
