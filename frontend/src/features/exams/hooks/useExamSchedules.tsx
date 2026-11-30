@@ -1,12 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { env } from '@/config/env'
+import { useCurrentUser } from '@/features/auth'
 import { ApiError } from '@/lib/api-client'
 import { throttleWaitSeconds } from '@/lib/throttle'
 import { examsService } from '../services/examsService'
 import { EXAM_STATUS, type OfficialExamSchedule } from '../types/exams.types'
 import type { ExamClockSync } from '../utils/examClock'
 
-const ACTIVE_POLL_MS = 3_000
-const IDLE_POLL_MS = 15_000
 type ScheduleAudience = 'teacher' | 'assistant'
 type ScheduleAction = { examId: number; kind: 'finish' | 'extend'; trigger: HTMLElement | null }
 
@@ -47,6 +47,13 @@ export function ExamSchedulesProvider({ audience, sessionScope = audience, child
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
   const [action, setAction] = useState<ScheduleAction | null>(null)
+  const { capabilities } = useCurrentUser()
+  const canExtend = capabilities.includes('examenes.ampliar-horario')
+  // Quien no ejerce la ampliación no recibe opciones: así ninguna pantalla ofrece una acción que el servidor rechaza.
+  const exams = useMemo(
+    () => canExtend ? snapshot.exams : snapshot.exams.map((exam) => ({ ...exam, opciones_ampliacion: [] })),
+    [canExtend, snapshot.exams],
+  )
 
   const publish = useCallback((exams: OfficialExamSchedule[], sample: number) => {
     const mono = performance.now()
@@ -94,7 +101,7 @@ export function ExamSchedulesProvider({ audience, sessionScope = audience, child
       try {
         const rows = await (audience === 'assistant'
           ? examsService.listAssignedSchedules(controller.signal)
-          : examsService.listExams(controller.signal))
+          : examsService.listTeacherSchedules(controller.signal))
         if (controller.signal.aborted || requestedRevision !== revision.current) return
         const latestSample = rows.reduce((latest, exam) => {
           const stamp = Date.parse(exam.hora_servidor_en ?? '')
@@ -118,7 +125,7 @@ export function ExamSchedulesProvider({ audience, sessionScope = audience, child
       } finally {
         inFlight = false
         const running = current.current.exams.some(({ estado }) => estado === EXAM_STATUS.EN_CURSO)
-        nextPoll = performance.now() + (running ? ACTIVE_POLL_MS : IDLE_POLL_MS)
+        nextPoll = performance.now() + (running ? env.examSchedulePollActiveMs : env.examSchedulePollInactiveMs)
         schedule()
       }
     }
@@ -155,7 +162,7 @@ export function ExamSchedulesProvider({ audience, sessionScope = audience, child
   }, [snapshot.exams, now])
 
   return <ExamScheduleContext.Provider value={{
-    ...snapshot, audience, sessionScope, now, ready, error, reload, accept, action, setAction,
+    ...snapshot, exams, audience, sessionScope, now, ready, error, reload, accept, action, setAction,
   }}>
     {children}
   </ExamScheduleContext.Provider>

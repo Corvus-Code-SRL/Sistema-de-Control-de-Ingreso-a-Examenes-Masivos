@@ -24,6 +24,11 @@ export const examsService = {
     return response.data;
   },
 
+  async listTeacherSchedules(signal?: AbortSignal): Promise<OfficialExamSchedule[]> {
+    const response = await apiClient<DataResponse<OfficialExamSchedule[]>>('/examenes/horarios', { signal });
+    return response.data;
+  },
+
   async listAssignedSchedules(signal?: AbortSignal): Promise<OfficialExamSchedule[]> {
     const response = await apiClient<DataResponse<OfficialExamSchedule[]>>('/auxiliar/examenes/horario', { signal });
     return response.data;
