@@ -31,7 +31,9 @@ class SesionRegistryMigrationTest extends TestCase
         return new \RebuildSesionRegistry();
     }
 
-    /** @param array<string, mixed> $values */
+    /**
+     * @param array<string, int|string> $values columnas de `sesion` que la prueba fija
+     */
     private function insertSession(array $values): void
     {
         DB::table('sesion')->insert($values + [

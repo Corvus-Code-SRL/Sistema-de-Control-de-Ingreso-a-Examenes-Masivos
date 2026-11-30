@@ -398,7 +398,11 @@ class AuditLogQueryService
         ];
     }
 
-    /** @return array<string, mixed>|null el dispositivo desde el que se hizo la operación */
+    /**
+     * El dispositivo desde el que se hizo la operación.
+     *
+     * @return array<string, int|string|null>|null
+     */
     private function sessionDetail(?Session $session): ?array
     {
         if ($session === null) {

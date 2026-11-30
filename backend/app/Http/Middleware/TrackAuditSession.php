@@ -6,6 +6,7 @@ use App\Support\Audit\AuditContext;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Entrega a AuditContext el token de la petición, para que cada fila de la bitácora quede unida a la
@@ -23,12 +24,7 @@ class TrackAuditSession
         $this->context = $context;
     }
 
-    /**
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure  $next
-     * @return mixed
-     */
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
         $token = $user === null ? null : $user->currentAccessToken();
@@ -41,7 +37,7 @@ class TrackAuditSession
     }
 
     /** Al terminar la petición se olvida la sesión, para que no pase a la siguiente. */
-    public function terminate($request, $response): void
+    public function terminate(Request $request, Response $response): void
     {
         $this->context->reset();
     }
