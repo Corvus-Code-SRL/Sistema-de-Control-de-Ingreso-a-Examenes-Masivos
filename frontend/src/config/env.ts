@@ -5,5 +5,16 @@
  * `import.meta.env` por su cuenta.
  */
 export const env = {
-  apiUrl: import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000/api',
-} as const
+  /*
+   * Por defecto, el mismo origen que la página: en producción Apache sirve el frontend y la API juntos, y en
+   * desarrollo el proxy de Vite reenvía /api al backend. La cookie de sesión (SameSite=Strict) lo exige.
+   */
+  apiUrl: import.meta.env.VITE_API_URL || '/api',
+  /**
+   * Correo de soporte de la pantalla de acceso; `null` si no se configuró, y entonces no se ofrece
+   * contacto por correo. Se lee al usarse para que cada despliegue (y cada prueba) fije el suyo.
+   */
+  get supportEmail(): string | null {
+    return (import.meta.env.VITE_SUPPORT_EMAIL ?? '').trim() || null
+  },
+}

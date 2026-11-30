@@ -195,7 +195,7 @@ describe('RiskCenterDetailPanel — evidencia', () => {
 
   it('la pide con el token, no con la URL pública, y abre una imagen en otra pestaña', async () => {
     const user = userEvent.setup()
-    configureSessionHandlers({ getToken: () => 'tok-docente', onSessionExpired: vi.fn() })
+    configureSessionHandlers({ hasSession: () => true, onSessionExpired: vi.fn() })
     const api = stubRiskCenterApi({ evidence: new Blob(['png'], { type: 'image/png' }) })
     renderPanel()
     const dialog = await openedDialog()
@@ -207,7 +207,8 @@ describe('RiskCenterDetailPanel — evidencia', () => {
     const request = api.calls.find((call) => call.url.endsWith('/central-riesgo/9945/evidencia'))
 
     expect(request?.method).toBe('GET')
-    expect(request?.headers.Authorization).toBe('Bearer tok-docente')
+    expect(request?.headers['X-Requested-With']).toBe('XMLHttpRequest')
+    expect(request?.headers).not.toHaveProperty('Authorization')
     expect(opened[0]).toMatchObject({ href: 'blob:evidencia-1', target: '_blank' })
     expect(api.calls.some((call) => call.url.includes('/storage/'))).toBe(false)
   })

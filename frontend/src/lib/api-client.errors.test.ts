@@ -89,7 +89,7 @@ describe('api-client — el 403 del login llega como dato', () => {
   beforeEach(() => {
     onSessionExpired.mockClear()
     // Aun con una sesión abierta, el login no recibe tratamiento genérico.
-    configureSessionHandlers({ getToken: () => 'tok-vigente', onSessionExpired })
+    configureSessionHandlers({ hasSession: () => true, onSessionExpired })
   })
 
   afterEach(() => {

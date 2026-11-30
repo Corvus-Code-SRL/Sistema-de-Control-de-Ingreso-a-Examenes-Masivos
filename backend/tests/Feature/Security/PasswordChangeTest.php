@@ -121,7 +121,7 @@ class PasswordChangeTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.usuario.debe_cambiar_contrasenia', false);
 
-        $token = $login->json('data.token');
+        $token = $login->sessionToken();
 
         foreach ($this->protectedRoutes() as [$uri]) {
             $this->asToken($token)->getJson($uri)->assertOk();
@@ -186,8 +186,8 @@ class PasswordChangeTest extends TestCase
     public function test_el_cambio_revoca_las_demas_sesiones_y_conserva_la_actual(): void
     {
         $current = $this->loginAndRequireChange(self::TEACHER_SIS);
-        $other = $this->login(self::TEACHER_SIS)->json('data.token');
-        $someoneElse = $this->login(self::OTHER_SIS)->json('data.token');
+        $other = $this->login(self::TEACHER_SIS)->sessionToken();
+        $someoneElse = $this->login(self::OTHER_SIS)->sessionToken();
 
         $this->change($current, 'password', self::NEW_PASSWORD)->assertOk();
 
@@ -288,7 +288,7 @@ class PasswordChangeTest extends TestCase
     public function test_limita_a_cinco_intentos_por_minuto_y_por_cuenta(): void
     {
         $token = $this->loginAndRequireChange(self::TEACHER_SIS);
-        $other = $this->login(self::OTHER_SIS)->json('data.token');
+        $other = $this->login(self::OTHER_SIS)->sessionToken();
 
         for ($attempt = 0; $attempt < 5; $attempt++) {
             $this->change($token, 'incorrecta', self::NEW_PASSWORD)->assertStatus(422);
@@ -319,7 +319,7 @@ class PasswordChangeTest extends TestCase
     {
         $this->markChangePending($codSis);
 
-        return $this->login($codSis)->assertOk()->json('data.token');
+        return $this->login($codSis)->assertOk()->sessionToken();
     }
 
     private function change(string $token, string $current, string $new)

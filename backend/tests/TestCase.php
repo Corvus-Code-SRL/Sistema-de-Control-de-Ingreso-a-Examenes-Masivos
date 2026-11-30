@@ -49,6 +49,18 @@ abstract class TestCase extends BaseTestCase
                 return $this;
             });
         }
+
+        // El login entrega el token solo en la cookie httpOnly (RNF-02); las pruebas lo usan como Bearer.
+        if (! TestResponse::hasMacro('sessionToken')) {
+            TestResponse::macro('sessionToken', function (): string {
+                /** @var TestResponse $this */
+                $cookie = $this->getCookie(\App\Support\Http\SessionCookie::name());
+
+                \PHPUnit\Framework\Assert::assertNotNull($cookie, 'La respuesta no trae la cookie de sesión.');
+
+                return (string) $cookie->getValue();
+            });
+        }
     }
 
     /**

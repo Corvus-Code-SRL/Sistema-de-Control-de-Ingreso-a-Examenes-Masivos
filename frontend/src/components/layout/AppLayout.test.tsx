@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { AuthProvider } from '@/features/auth'
-import { TOKEN_STORAGE_KEY, accounts, meBody, type AccountKey } from '@/test/authFixtures'
+import { SESSION_HINT_KEY, accounts, meBody, type AccountKey } from '@/test/authFixtures'
 import { mockApiWith } from '@/test/http'
 import { renderApp } from '@/test/renderApp'
 import { openAllSections } from '@/test/sidebar'
@@ -14,7 +14,7 @@ const MAIN_NAV = 'Navegación principal'
 const LAYOUT_KEY_PREFIX = 'sciem.sidebar-layout.v1.'
 
 function stubBackend(session: AccountKey | null) {
-  if (session) window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok')
+  if (session) window.localStorage.setItem(SESSION_HINT_KEY, 'tok')
 
   return mockApiWith(({ url }) => {
     if (url.endsWith('/auth/yo')) {

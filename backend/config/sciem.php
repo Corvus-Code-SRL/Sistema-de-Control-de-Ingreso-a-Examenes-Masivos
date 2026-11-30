@@ -108,6 +108,15 @@ return [
     |
     */
 
+    /*
+    | Cookie de sesión (RNF-02). El token de Sanctum viaja en una cookie httpOnly, no en el JSON:
+    | JavaScript no puede leerla. `secure` debe ser true en el servidor con HTTPS.
+    */
+    'sesion_cookie' => [
+        'nombre' => env('SCIEM_SESION_COOKIE', 'sciem_token'),
+        'secure' => (bool) env('SESSION_SECURE_COOKIE', false),
+    ],
+
     'rate_limits' => [
         'api' => (int) env('SCIEM_RATE_API', 180),
         'polling' => (int) env('SCIEM_RATE_POLLING', 90),

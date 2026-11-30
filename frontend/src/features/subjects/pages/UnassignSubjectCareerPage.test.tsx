@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
-import { TOKEN_STORAGE_KEY, meBody } from '@/test/authFixtures'
+import { SESSION_HINT_KEY, meBody } from '@/test/authFixtures'
 import { mockApiWith, type RecordedRequest } from '@/test/http'
 import { renderApp } from '@/test/renderApp'
 
@@ -23,7 +23,7 @@ const initialSubjects = (): Subject[] => [
 const PATH = '/catalogo/desvincular-materia'
 
 function backend(options: { subjects?: Subject[]; postStatus?: number; postBody?: unknown } = {}) {
-  window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok')
+  window.localStorage.setItem(SESSION_HINT_KEY, 'tok')
   const subjects = options.subjects ?? initialSubjects()
 
   return mockApiWith(({ url, method, body }: RecordedRequest) => {

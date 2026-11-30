@@ -16,19 +16,20 @@ describe('api-client — sesión', () => {
     token = 'abc123'
     onSessionExpired.mockClear()
     onPasswordChangeRequired.mockClear()
-    configureSessionHandlers({ getToken: () => token, onSessionExpired, onPasswordChangeRequired })
+    configureSessionHandlers({ hasSession: () => token !== null, onSessionExpired, onPasswordChangeRequired })
   })
 
   afterEach(() => {
     configureSessionHandlers(null)
   })
 
-  it('adjunta el token como Bearer cuando hay sesión', async () => {
+  it('con sesión no adjunta el token (viaja en la cookie httpOnly) y sí X-Requested-With', async () => {
     const { calls } = mockApiWith(() => ({ body: { data: [] } }))
 
     await apiClient('/materias')
 
-    expect(calls[0].headers.Authorization).toBe('Bearer abc123')
+    expect(calls[0].headers).not.toHaveProperty('Authorization')
+    expect(calls[0].headers['X-Requested-With']).toBe('XMLHttpRequest')
   })
 
   it('no envía Authorization cuando no hay sesión', async () => {

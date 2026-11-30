@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { NAVIGATION } from '@/components/layout/navigation'
 import { isConnected, visibleSections } from '@/components/layout/navigationSelectors'
 import { capabilitiesOf } from '@/features/auth'
-import { TOKEN_STORAGE_KEY, meBody, type AccountKey } from '@/test/authFixtures'
+import { SESSION_HINT_KEY, meBody, type AccountKey } from '@/test/authFixtures'
 import { mockApiWith } from '@/test/http'
 import { renderApp } from '@/test/renderApp'
 import { openAllSections } from '@/test/sidebar'
@@ -28,7 +28,7 @@ const ROLE_BY_ACCOUNT: Record<AccountKey, 'Docente' | 'Auxiliar' | 'Administrado
 }
 
 function stubBackend(session: AccountKey) {
-  window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok')
+  window.localStorage.setItem(SESSION_HINT_KEY, 'tok')
 
   return mockApiWith(({ url }) => {
     if (url.endsWith('/auth/yo')) {
