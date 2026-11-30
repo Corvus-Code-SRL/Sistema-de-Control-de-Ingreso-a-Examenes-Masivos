@@ -222,6 +222,7 @@ class ExamLifecycleService
         $newValues = ['id_examen' => $exam->id_examen, 'estado' => Exam::FINALIZADO];
         if ($automatic) {
             $newValues['tipo_finalizacion'] = 'AUTOMATICA';
+            $newValues['fin_real_en'] = $finishedAt->toIso8601String();
         }
 
         $this->auditLog->registrar(

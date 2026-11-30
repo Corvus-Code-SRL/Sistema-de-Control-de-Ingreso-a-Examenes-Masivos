@@ -22,17 +22,21 @@ class AuditLogOptionsTest extends TestCase
         $this->prepareAuditLog();
     }
 
-    public function test_ofrece_las_43_acciones_del_catalogo_con_su_etiqueta(): void
+    public function test_ofrece_las_44_acciones_del_catalogo_con_su_etiqueta(): void
     {
         $actions = collect($this->getJson('/api/bitacora/opciones')->assertOk()->json('data.acciones'));
 
-        $this->assertCount(43, $actions);
+        $this->assertCount(44, $actions);
         $this->assertSame(
             'Vencer auxiliar temporal',
             $actions->firstWhere('codigo', 'VENCER_AUXILIAR_TEMPORAL')['etiqueta']
         );
         $this->assertSame('Iniciar cronómetro', $actions->firstWhere('codigo', 'INICIAR_CRONOMETRO')['etiqueta']);
         $this->assertSame('Ajustar cronómetro', $actions->firstWhere('codigo', 'AJUSTAR_CRONOMETRO')['etiqueta']);
+        $this->assertSame(
+            'Ampliar horario de examen',
+            $actions->firstWhere('codigo', 'AMPLIAR_HORARIO_EXAMEN')['etiqueta']
+        );
         $this->assertSame('Registrar estudiante excepcional', $actions->firstWhere('codigo', 'REGISTRAR_ESTUDIANTE_EXCEPCIONAL')['etiqueta']);
         $this->assertSame('Modificar', $actions->firstWhere('codigo', 'MODIFICAR')['etiqueta']);
         $this->assertSame('Retirar estudiante', $actions->firstWhere('codigo', 'EXPULSAR_ESTUDIANTE')['etiqueta']);
