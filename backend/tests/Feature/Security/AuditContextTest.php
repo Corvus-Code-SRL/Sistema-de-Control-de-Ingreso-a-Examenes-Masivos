@@ -45,10 +45,10 @@ class AuditContextTest extends TestCase
     {
         $this->app['auth']->forgetGuards();
 
-        return (string) $this->withHeaders(['User-Agent' => $agent])
+        return $this->withHeaders(['User-Agent' => $agent])
             ->postJson('/api/auth/login', ['cod_sis' => self::TEACHER_SIS, 'password' => 'password'])
             ->assertOk()
-            ->json('data.token');
+            ->sessionToken();
     }
 
     private function asToken(string $token): self
@@ -97,6 +97,25 @@ class AuditContextTest extends TestCase
         $this->asToken($token)->getJson('/api/auth/yo')->assertOk();
 
         $this->assertNull(app(AuditContext::class)->sessionId());
+    }
+
+    public function test_la_sesion_solo_se_entrega_a_la_cuenta_que_firma_la_operacion(): void
+    {
+        $this->login(self::DESKTOP);
+        $session = Session::where('agente', self::DESKTOP)->firstOrFail();
+        $other = '99999999-9999-4999-8999-999999999999';
+        $context = app(AuditContext::class);
+
+        $context->forToken((int) $session->id_token);
+        $this->assertSame((int) $session->id_sesion, $context->sessionIdFor($session->id_usuario));
+        $this->assertNull($context->sessionIdFor($other));
+
+        $context->forSession((int) $session->id_sesion);
+        $this->assertSame((int) $session->id_sesion, $context->sessionIdFor($session->id_usuario));
+        $this->assertNull($context->sessionIdFor($other));
+
+        $context->reset();
+        $this->assertNull($context->sessionIdFor($session->id_usuario));
     }
 
     public function test_una_sesion_fijada_a_mano_no_hace_consultas(): void

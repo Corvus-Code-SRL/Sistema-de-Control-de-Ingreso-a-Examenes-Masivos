@@ -55,10 +55,10 @@ class SessionRegistryTest extends TestCase
     {
         $this->app['auth']->forgetGuards();
 
-        return (string) $this->withHeaders(['User-Agent' => $agent])
+        return $this->withHeaders(['User-Agent' => $agent])
             ->postJson('/api/auth/login', ['cod_sis' => $codSis, 'password' => 'password'])
             ->assertOk()
-            ->json('data.token');
+            ->sessionToken();
     }
 
     private function asToken(string $token): self
@@ -73,7 +73,11 @@ class SessionRegistryTest extends TestCase
         return User::where('cod_sis', self::TEACHER_SIS)->firstOrFail();
     }
 
-    /** @return array<int, array<string, mixed>> filas de la bitácora de una acción sobre `sesion` */
+    /**
+     * Filas de la bitácora de una acción sobre `sesion`.
+     *
+     * @return array<int, array{id_usuario: string, antes: ?array, despues: ?array}>
+     */
     private function audit(string $operation): array
     {
         return DB::table('log')

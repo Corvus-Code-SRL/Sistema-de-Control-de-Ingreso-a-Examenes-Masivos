@@ -51,7 +51,7 @@ class TemporaryAssistantSessionTest extends TestCase
     {
         $user = $this->createTemporaryAssistant((int) $this->exam->id_examen);
         Carbon::setTestNow($loginAt);
-        $token = (string) $this->loginAs($user->cod_sis)->assertOk()->json('data.token');
+        $token = $this->loginAs($user->cod_sis)->assertOk()->sessionToken();
         $this->loginAs($user->cod_sis)->assertOk();
 
         return [$user, $token];

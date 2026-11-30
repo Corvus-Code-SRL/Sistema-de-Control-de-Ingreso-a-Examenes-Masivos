@@ -48,10 +48,10 @@ class AuditLogSessionTest extends TestCase
     {
         $this->app['auth']->forgetGuards();
 
-        return (string) $this->withHeaders(['User-Agent' => $agent])
+        return $this->withHeaders(['User-Agent' => $agent])
             ->postJson('/api/auth/login', ['cod_sis' => self::TEACHER_SIS, 'password' => 'password'])
             ->assertOk()
-            ->json('data.token');
+            ->sessionToken();
     }
 
     private function changePassword(string $token): void
@@ -201,6 +201,21 @@ class AuditLogSessionTest extends TestCase
             ->assertJsonPath('data.sesion.ip_direccion', '127.0.0.1');
         $this->assertNotContains('_sesion', collect($response->json('data.cambios'))->pluck('campo')->all());
         $this->assertNotContains('id_sesion', collect($response->json('data.cambios'))->pluck('campo')->all());
+    }
+
+    public function test_el_detalle_con_la_sesion_responde_403_sin_el_permiso_de_bitacora(): void
+    {
+        $desktop = $this->login(self::DESKTOP);
+        $this->changePassword($desktop);
+        $id = $this->lastLog('MODIFICAR', 'usuario');
+        $this->assertSame($this->sessionOf(self::DESKTOP), $this->storedSession($id));
+
+        $this->app['auth']->forgetGuards();
+        $response = $this->withToken($desktop)->getJson('/api/bitacora/' . $id)->assertForbidden();
+
+        $response->assertJsonMissingPath('data.sesion');
+        $this->assertStringNotContainsString(self::DESKTOP, (string) $response->getContent());
+        $this->assertStringNotContainsString('127.0.0.1', (string) $response->getContent());
     }
 
     public function test_una_baja_con_sesion_sigue_mostrando_los_campos_eliminados(): void
