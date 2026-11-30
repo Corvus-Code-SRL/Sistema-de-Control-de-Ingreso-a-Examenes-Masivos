@@ -30,15 +30,18 @@ class LateEntryQueryService
     private LateEntryAccessService $access;
     private LateEntryOtherExamService $otherExams;
     private CiFingerprint $fingerprint;
+    private StudentCiRegistry $registry;
 
     public function __construct(
         LateEntryAccessService $access,
         LateEntryOtherExamService $otherExams,
-        CiFingerprint $fingerprint
+        CiFingerprint $fingerprint,
+        StudentCiRegistry $registry
     ) {
         $this->access = $access;
         $this->otherExams = $otherExams;
         $this->fingerprint = $fingerprint;
+        $this->registry = $registry;
     }
 
     /**
@@ -123,7 +126,9 @@ class LateEntryQueryService
         } elseif (isset($input['sis'])) {
             $query->where('est.cod_sis', 'like', $input['sis'] . '%')->orderBy('est.cod_sis');
         } else {
-            $query->where('est.ci_hmac', $this->fingerprint->ofText($input['ci']))->orderBy('est.cod_sis');
+            $fingerprint = $this->fingerprint->ofText($input['ci']);
+            $studentIds = $fingerprint === null ? [] : $this->registry->studentIdsByFingerprint($fingerprint);
+            $query->whereIn('est.id_estudiante', $studentIds)->orderBy('est.cod_sis');
         }
 
         return $query->get()->map(fn (object $student): array => [

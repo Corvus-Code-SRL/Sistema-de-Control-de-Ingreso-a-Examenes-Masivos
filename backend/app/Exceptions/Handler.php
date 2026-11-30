@@ -3,6 +3,8 @@
 namespace App\Exceptions;
 
 use App\Exceptions\Academic\GroupNotEditableException;
+use App\Exceptions\Academic\IdentityLinkException;
+use App\Exceptions\Academic\IdentityLinkRequestException;
 use App\Exceptions\Academic\StudentRosterFileException;
 use App\Exceptions\Academic\StudentRosterGroupAccessException;
 use App\Exceptions\Academic\StudentRosterPreviewUnavailableException;
@@ -67,6 +69,8 @@ class Handler extends ExceptionHandler
      */
     protected $dontReport = [
         GroupNotEditableException::class,
+        IdentityLinkRequestException::class,
+        IdentityLinkException::class,
         StudentRosterFileException::class,
         StudentRosterGroupAccessException::class,
         StudentRosterPreviewUnavailableException::class,

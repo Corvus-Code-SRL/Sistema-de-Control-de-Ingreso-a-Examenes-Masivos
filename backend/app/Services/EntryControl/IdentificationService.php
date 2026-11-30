@@ -78,7 +78,7 @@ class IdentificationService
     public function outsideStudentBy(string $column, string $value): ?array
     {
         $student = Student::query()->where($column, $value)->first([
-            'id_estudiante', 'cod_sis', 'ci_hmac', 'foto_url',
+            'id_estudiante', 'cod_sis', 'foto_url',
             'nombre', 'apellido_paterno', 'apellido_materno',
         ]);
         if ($student === null) {
@@ -89,7 +89,7 @@ class IdentificationService
             'estudiante' => [
                 'id_estudiante' => (int) $student->id_estudiante,
                 'cod_sis' => $student->cod_sis,
-                'ci_pendiente' => $student->ci_hmac === null,
+                'ci_pendiente' => $this->registry->fingerprintOf((int) $student->id_estudiante) === null,
                 'nombre_completo' => $student->nombre_completo,
                 'carrera' => null,
                 'foto_url' => $student->foto_url,

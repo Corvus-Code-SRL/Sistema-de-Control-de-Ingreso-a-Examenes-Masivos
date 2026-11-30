@@ -4,6 +4,7 @@ use App\Http\Controllers\Academic\AssistantController;
 use App\Http\Controllers\Academic\MyGroupsController;
 use App\Http\Controllers\Academic\GroupController;
 use App\Http\Controllers\Academic\GroupStudentController;
+use App\Http\Controllers\Academic\IdentityLinkRequestController;
 use App\Http\Controllers\Academic\PeriodController;
 use App\Http\Controllers\Academic\StudentRosterController;
 use App\Http\Controllers\Academic\SubjectController;
@@ -78,6 +79,13 @@ Route::post(
     'grupos/{id_grupo}/nomina/confirm',
     [StudentRosterController::class, 'confirm']
 );
+
+// HU-070: solicitar registro previo. El POST solo deja los enlaces en cola; los envía el planificador.
+Route::get('registro-previo/grupos', [IdentityLinkRequestController::class, 'groups']);
+Route::get('grupos/{id_grupo}/registro-identidad', [IdentityLinkRequestController::class, 'show'])
+    ->where('id_grupo', '[0-9]{1,9}');
+Route::post('grupos/{id_grupo}/registro-identidad/enlaces', [IdentityLinkRequestController::class, 'store'])
+    ->where('id_grupo', '[0-9]{1,9}');
 
 // HU-029: auxiliares del docente. Hasta 9 dígitos para evitar desbordar int4; usuarios con UUID.
 Route::prefix('docente')->group(function () {

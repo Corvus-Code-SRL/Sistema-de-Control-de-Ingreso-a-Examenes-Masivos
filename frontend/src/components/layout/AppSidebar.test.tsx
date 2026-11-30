@@ -517,6 +517,7 @@ describe('AppSidebar — entradas y estado activo', () => {
       ['Mis grupos', '/mis-cursos'],
       ['Cargar nómina de estudiantes', '/cargar-nomina'],
       ['Mis auxiliares', '/mis-auxiliares'],
+      ['Solicitar registro previo', '/registro-previo'],
       ['Programados', '/examenes/programados'],
       ['Registrar examen', '/examenes/nuevo'],
       ['Editar examen', '/examenes/editar'],
