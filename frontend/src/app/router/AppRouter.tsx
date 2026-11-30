@@ -77,6 +77,7 @@ import { examInProgressExtensions } from './examInProgressExtensions'
 import { AlienAttemptsReportPage } from '@/features/reports/academic'
 import { AuditLogReportPage } from '@/features/reports/security'
 import { AuditLogPage } from '@/features/audit-log'
+import { IDENTITY_LINK_REQUESTS_PATH, IdentityLinkRequestsPage } from '@/features/identity-link-requests'
 import { INVITATIONS_PATH, InvitationsPage } from '@/features/invitations'
 
 /** Envuelve una pantalla con la capacidad que exige. Sin sesión redirige al login (ver ProtectedRoute). */
@@ -118,6 +119,10 @@ function DocenteRoutes() {
         <Route
           path="/mis-auxiliares"
           element={guarded('auxiliares.gestionar', <MyAssistantsPage />)}
+        />
+        <Route
+          path={IDENTITY_LINK_REQUESTS_PATH}
+          element={guarded('grupos.gestionar', <IdentityLinkRequestsPage />)}
         />
         <Route
           path="/grupos/:idGrupo"

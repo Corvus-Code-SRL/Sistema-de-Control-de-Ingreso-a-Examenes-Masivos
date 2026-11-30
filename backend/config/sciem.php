@@ -241,6 +241,28 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Registro de identidad estudiantil (HU-070 envía el enlace; HU-069 lo usa)
+    |--------------------------------------------------------------------------
+    |
+    | - enlace_dias: vigencia del enlace desde que sale el correo. Regla fija: el docente no la cambia.
+    | - frontend_url: dirección de la página del frontend que va en el correo (sin barra final).
+    | - dominio_correo: el destino es correo_institucional o, si no es válido, cod_sis@dominio.
+    | - correos_por_minuto / correos_por_dia: tope del planificador (Gmail limita los envíos por día).
+    | - revision_minutos: un envío cortado hace más de estos minutos pasa a REQUIERE_REVISION.
+    |
+    */
+
+    'registro_identidad' => [
+        'enlace_dias' => 7,
+        'frontend_url' => rtrim((string) env('SCIEM_FRONTEND_URL', 'http://localhost:5173'), '/'),
+        'dominio_correo' => (string) env('SCIEM_IDENTIDAD_DOMINIO_CORREO', 'est.umss.edu'),
+        'correos_por_minuto' => (int) env('SCIEM_IDENTIDAD_MAIL_POR_MINUTO', 3),
+        'correos_por_dia' => (int) env('SCIEM_IDENTIDAD_MAIL_POR_DIA', 200),
+        'revision_minutos' => (int) env('SCIEM_IDENTIDAD_MAIL_REVISION_MINUTOS', 10),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Auxiliares temporales de un examen (HU-067)
     |--------------------------------------------------------------------------
     |
@@ -387,6 +409,9 @@ return [
             'invitacion_examen' => [
                 'modulo' => 'examenes', 'etiqueta' => 'Invitación a examen', 'claves' => ['id_invitacion'],
             ],
+            'enlace_registro_identidad' => [
+                'modulo' => 'grupos', 'etiqueta' => 'Enlaces de registro de identidad', 'claves' => ['id_grupo'],
+            ],
             'solicitud_rectificacion' => [
                 'modulo' => 'central_riesgo', 'etiqueta' => 'Solicitud de rectificación',
                 'claves' => ['id_solicitud_rect'],
@@ -471,6 +496,10 @@ return [
             'fecha_respuesta' => 'Fecha de respuesta',
             'permite_agregar_grupos' => 'Puede agregar sus grupos',
             'fecha_sin_efecto' => 'Fecha en que quedó sin efecto',
+            'encolados' => 'Enlaces en cola',
+            'reintentos' => 'Reenvíos',
+            'omitidos_registrados' => 'Omitidos por estar registrados',
+            'omitidos_vigentes' => 'Omitidos por tener enlace vigente',
         ],
 
         'campos_ocultos' => [
