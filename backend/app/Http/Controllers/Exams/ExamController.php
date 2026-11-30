@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Exams;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Exams\CancelExamRequest;
 use App\Http\Requests\Exams\CreateExamRequest;
+use App\Http\Requests\Exams\ExtendExamScheduleRequest;
 use App\Http\Requests\Exams\FinishExamRequest;
 use App\Http\Requests\Exams\IndexExamRequest;
 use App\Http\Requests\Exams\UpdateExamRequest;
@@ -13,6 +14,7 @@ use App\Http\Resources\Exams\ExamResource;
 use App\Http\Resources\Exams\GroupResource;
 use App\Http\Resources\Exams\SubjectResource;
 use App\Models\Exam;
+use App\Services\Exams\ExamScheduleExtensionService;
 use App\Services\Exams\ExamService;
 use App\Services\Exams\ExamLifecycleService;
 use App\Support\ApiResponse;
@@ -101,5 +103,20 @@ class ExamController extends Controller
         $exam = $lifecycle->finishManually($exam, $this->currentUser->teacherId());
 
         return ApiResponse::success(new ExamResource($exam), 'Examen finalizado correctamente.');
+    }
+
+    public function extendSchedule(
+        ExtendExamScheduleRequest $request,
+        Exam $exam,
+        ExamScheduleExtensionService $extensions
+    ): JsonResponse {
+        $data = $request->validated();
+        $exam = $extensions->extend(
+            $exam,
+            $this->currentUser->teacherId(),
+            (int) $data['minutos_adicionales']
+        );
+
+        return ApiResponse::success(new ExamResource($exam), 'Horario ampliado correctamente.');
     }
 }

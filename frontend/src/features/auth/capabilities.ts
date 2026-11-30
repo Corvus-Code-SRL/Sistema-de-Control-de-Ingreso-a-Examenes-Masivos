@@ -40,6 +40,9 @@ export type AccessFeature =
   | 'room_distribution'
   | 'temporary_assistants'
   | 'exam_attendance'
+  | 'exam_extension'
+  | 'exam_schedule'
+  | 'assistant_schedule'
 
 /**
  * Qué roles ejercen cada función. El Invitado (docente sin código SIS) ejerce la docencia, habilita
@@ -68,6 +71,9 @@ export const ACCESS_BY_FEATURE: Record<AccessFeature, readonly RoleName[]> = {
   room_distribution: ['Docente', 'Invitado'],
   temporary_assistants: ['Docente', 'Invitado'],
   exam_attendance: ['Docente', 'Invitado', 'Auxiliar', 'Auxiliar temporal'],
+  exam_extension: ['Docente', 'Invitado'],
+  exam_schedule: ['Docente', 'Invitado'],
+  assistant_schedule: ['Auxiliar', 'Auxiliar temporal'],
 }
 
 export const CAPABILITIES_BY_FEATURE = {
@@ -93,6 +99,9 @@ export const CAPABILITIES_BY_FEATURE = {
   room_distribution: ['examenes.distribuir-habilitados'],
   temporary_assistants: ['auxiliares.temporales'],
   exam_attendance: ['examenes.consultar-seguimiento-ingreso'],
+  exam_extension: ['examenes.ampliar-horario'],
+  exam_schedule: ['examenes.consultar-horario'],
+  assistant_schedule: ['asignaciones.horario'],
 } as const
 
 export const ROLE_OWN_CAPABILITIES = {

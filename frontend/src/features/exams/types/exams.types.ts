@@ -49,25 +49,46 @@ export interface ExamType {
   categoria: ExamCategory;
 }
 
-export interface Exam {
+export interface OfficialExamSchedule {
   id_examen: number;
   nombre_examen: string;
+  fecha: string | null;
+  estado: ExamStatus;
+  inicio_programado?: string | null;
+  fin_programado_en?: string | null;
+  fin_efectivo_en?: string | null;
+  fin_vigente_en?: string | null;
+  horario_ampliado?: boolean;
+  minutos_ampliacion?: number | null;
+  ampliado_en?: string | null;
+  /** Minutos que el servidor permite ampliar; vacío cuando el examen ya no admite ampliación. */
+  opciones_ampliacion?: number[];
+  plazo_cierre_automatico_en?: string | null;
+  hora_servidor_en?: string;
+  fin_real_en?: string | null;
+  tipo_cierre?: 'MANUAL' | 'AUTOMATICO' | null;
+  fin_automatico?: boolean;
+  es_creador?: boolean;
+  materia?: { id_materia: number; nombre: string; codigo: string };
+  carrera?: { id_carrera: number; nombre: string };
+  grupos?: Group[];
+  hora_inicio?: string;
+  hora_fin?: string;
+  duracion?: number;
+}
+
+export interface Exam extends OfficialExamSchedule {
   fecha: string;
   hora_inicio: string;
   hora_fin: string;
   duracion: number;
   minutos_apertura?: number;
   normas: string | null;
-  estado: ExamStatus;
-  /** Fecha y hora programadas de inicio (fecha + hora_inicio), en ISO 8601. */
-  inicio_programado?: string | null;
   /** Cuándo se abrió el control de ingreso; null mientras no abre. */
   ingreso_abierto_en?: string | null;
   ingreso_ordinario_cerrado_en?: string | null;
   /** Control abierto: con apertura, sin cierre ordinario y el examen PROGRAMADO o EN_CURSO. */
   control_ingreso_abierto?: boolean;
-  fin_real_en?: string | null;
-  fin_automatico?: boolean;
   id_tipo_examen: number;
   id_carrera: number;
   id_materia: number;
@@ -75,10 +96,7 @@ export interface Exam {
   /** El docente que creó el examen lo administra; un colaborador (HU-027) solo lo ve y lo controla. */
   es_creador: boolean;
   tipo_examen?: ExamType;
-  materia?: { id_materia: number; nombre: string; codigo: string };
-  carrera?: { id_carrera: number; nombre: string };
   ambientes?: Classroom[];
-  grupos?: Group[];
 }
 
 export interface ExamFormOptions {

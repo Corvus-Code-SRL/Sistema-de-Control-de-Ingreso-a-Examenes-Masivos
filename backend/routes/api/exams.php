@@ -5,6 +5,7 @@ use App\Http\Controllers\Exams\AssistantClassroomController;
 use App\Http\Controllers\Exams\CollaboratorInvitationController;
 use App\Http\Controllers\Exams\ExamAttendanceController;
 use App\Http\Controllers\Exams\ExamController;
+use App\Http\Controllers\Exams\ExamScheduleController;
 use App\Http\Controllers\Exams\ExamTimerController;
 use App\Http\Controllers\Exams\ExamHistoryController;
 use App\Http\Controllers\Exams\ExamGroupController;
@@ -47,6 +48,12 @@ Route::prefix('examenes')->name('examenes.')->group(function () {
 
     Route::get('/distribucion', [RoomDistributionController::class, 'exams'])
         ->name('distribucion.selector');
+
+    // HU-047 — sondeo liviano de horarios; antes de GET /{exam}.
+    Route::get('/horarios', [ExamScheduleController::class, 'index'])
+        ->withoutMiddleware('throttle:api')
+        ->middleware('throttle:polling')
+        ->name('horarios');
 
     Route::get('/seguimiento-ingreso', [ExamAttendanceController::class, 'index'])
         ->name('seguimiento-ingreso.index');
@@ -98,6 +105,10 @@ Route::prefix('examenes')->name('examenes.')->group(function () {
     Route::post('/{exam}/finalizar', [ExamController::class, 'finish'])
         ->where('exam', '[0-9]{1,9}')
         ->name('finalizar');
+
+    Route::post('/{exam}/ampliar-horario', [ExamController::class, 'extendSchedule'])
+        ->where('exam', '[0-9]{1,9}')
+        ->name('ampliar-horario');
 
     Route::prefix('{exam}/habilitados')->name('habilitados.')->group(function () {
         Route::get('/', [ExamEligibleListController::class, 'current'])
@@ -173,6 +184,9 @@ Route::get('grupos/{id_grupo}/examenes', [GroupExamController::class, 'index'])
 // HU-09 — vista de solo lectura del auxiliar.
 Route::get('auxiliar/examenes', [AssistantClassroomController::class, 'myExams'])
      ->name('auxiliar.examenes');
+Route::get('auxiliar/examenes/horario', [AssistantClassroomController::class, 'mySchedule'])
+      ->withoutMiddleware('throttle:api')->middleware('throttle:polling')
+      ->name('auxiliar.examenes.horario');
 
 // HU-026 — invitar docentes colaboradores a un examen propio. La recepción y respuesta de las invitaciones
 // (HU-027) vive en otras rutas.

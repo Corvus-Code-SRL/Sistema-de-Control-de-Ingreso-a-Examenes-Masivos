@@ -2,8 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useLocation } from 'react-router-dom'
 import { usePolling, type PollStep } from '@/hooks/usePolling'
 import { ApiError } from '@/lib/api-client'
+import { useOfficialExamSchedules } from './useExamSchedules'
 import { examTimerService, type ExamTimer, type ExamTimerDetail } from '../services/examTimerService'
-import { EXAM_STATUS } from '../types/exams.types'
+import { EXAM_STATUS, type ExamStatus, type OfficialExamSchedule } from '../types/exams.types'
 import type { ExamClockSync } from '../utils/examClock'
 
 const POLL_MS = 15_000
@@ -35,7 +36,21 @@ function pollingDeadline(exams: ExamTimer[], clock: ExamClockSync): number {
     .filter(Number.isFinite))
 }
 
+function isTerminal(state: ExamStatus): boolean {
+  return state === EXAM_STATUS.FINALIZADO || state === EXAM_STATUS.CANCELADO
+}
+
+/**
+ * Solo el cierre oficial retira el cronómetro. La ampliación excepcional del horario no lo toca: su límite sigue
+ * siendo el fin programado y el docente decide si ajusta el tiempo concedido.
+ */
+function applyOfficialSchedule(exam: ExamTimer, schedule?: OfficialExamSchedule): ExamTimer {
+  return schedule && isTerminal(schedule.estado) ? { ...exam, estado: schedule.estado } : exam
+}
+
 export function ExamTimersProvider({ children }: { children: ReactNode }) {
+  const officialExams = useOfficialExamSchedules()
+  const officialById = useRef(new Map<number, OfficialExamSchedule>())
   const [snapshot, setSnapshot] = useState(EMPTY_SNAPSHOT)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -47,9 +62,15 @@ export function ExamTimersProvider({ children }: { children: ReactNode }) {
   const previousLocation = useRef(locationKey)
 
   const accept = useCallback(({ examen, hora_servidor_en }: ExamTimerDetail) => {
+    const updated = applyOfficialSchedule(examen, officialById.current.get(examen.id_examen))
+    if (updated.estado !== EXAM_STATUS.EN_CURSO
+      || !knownExams.current.some(({ id_examen }) => id_examen === updated.id_examen)) return
+
     revision.current += 1
     const clock = sampleClock(hora_servidor_en)
-    knownExams.current = knownExams.current.map((exam) => exam.id_examen === examen.id_examen ? examen : exam)
+    knownExams.current = knownExams.current.map((exam) => exam.id_examen === updated.id_examen
+      ? { ...exam, ...updated }
+      : exam)
     activeUntil.current = pollingDeadline(knownExams.current, clock)
     requestRefresh.current()
     setSnapshot((previous) => {
@@ -58,11 +79,34 @@ export function ExamTimersProvider({ children }: { children: ReactNode }) {
 
       return {
         ...previous,
-        exams: previous.exams.map((exam) => exam.id_examen === examen.id_examen ? { ...exam, ...examen } : exam),
+        exams: previous.exams.map((exam) => exam.id_examen === updated.id_examen ? { ...exam, ...updated } : exam),
         clock,
       }
     })
   }, [])
+
+  useEffect(() => {
+    if (!officialExams) return
+
+    for (const schedule of officialExams) {
+      const previous = officialById.current.get(schedule.id_examen)
+      // Una respuesta tardía sigue excluida aunque el examen deje de aparecer en el listado oficial.
+      if (previous && isTerminal(previous.estado)) continue
+      if (isTerminal(schedule.estado)) {
+        officialById.current.set(schedule.id_examen, schedule)
+      }
+    }
+
+    const previous = knownExams.current
+    const aligned = previous.map((exam) => applyOfficialSchedule(exam, officialById.current.get(exam.id_examen)))
+    if (aligned.every((exam, index) => exam === previous[index])) return
+
+    const exams = aligned.filter(({ estado }) => estado === EXAM_STATUS.EN_CURSO)
+    const closed = aligned.filter(({ estado }) => isTerminal(estado))
+    knownExams.current = exams
+    activeUntil.current = snapshot.clock ? pollingDeadline(exams, snapshot.clock) : 0
+    setSnapshot((current) => ({ ...current, exams, closed: [...current.closed, ...closed] }))
+  }, [officialExams, snapshot.clock])
 
   // Lo que sobrevive entre turnos del sondeo: la espera de un 429 y el retroceso tras un error.
   const blockedUntil = useRef(0)
@@ -84,7 +128,8 @@ export function ExamTimersProvider({ children }: { children: ReactNode }) {
       if (signal.aborted || requestedRevision !== revision.current) return undefined
 
       const clock = sampleClock(hora_servidor_en)
-      const exams = examenes.filter(({ estado }) => estado === EXAM_STATUS.EN_CURSO)
+      const exams = examenes.map((exam) => applyOfficialSchedule(exam, officialById.current.get(exam.id_examen)))
+        .filter(({ estado }) => estado === EXAM_STATUS.EN_CURSO)
       knownExams.current = exams
       activeUntil.current = pollingDeadline(exams, clock)
       const ids = new Set(exams.map(({ id_examen }) => id_examen))
