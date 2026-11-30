@@ -105,6 +105,7 @@ return [
     | - guest:     peticiones sin sesión que pasan por el limiter `api`, por IP.
     | - login_account: intentos de inicio de sesión sobre un mismo código SIS desde una misma IP.
     | - login_ip:  intentos de inicio de sesión desde una IP, sea cual sea el código.
+    | - identidad_ip / identidad_token: registro de identidad por enlace (HU-069), público. Por IP y por token.
     |
     */
 
@@ -123,6 +124,8 @@ return [
         'guest' => (int) env('SCIEM_RATE_GUEST', 60),
         'login_account' => (int) env('SCIEM_RATE_LOGIN_ACCOUNT', 10),
         'login_ip' => (int) env('SCIEM_RATE_LOGIN_IP', 300),
+        'identidad_ip' => (int) env('SCIEM_RATE_IDENTIDAD_IP', 120),
+        'identidad_token' => (int) env('SCIEM_RATE_IDENTIDAD_TOKEN', 10),
         // Comparaciones de CI por cuenta operadora y examen, por minuto (CiComparisonLimiter).
         'ci_comparacion' => (int) env('SCIEM_RATE_CI_COMPARACION', 120),
     ],
@@ -268,6 +271,14 @@ return [
         'correos_por_minuto' => (int) env('SCIEM_IDENTIDAD_MAIL_POR_MINUTO', 3),
         'correos_por_dia' => (int) env('SCIEM_IDENTIDAD_MAIL_POR_DIA', 200),
         'revision_minutos' => (int) env('SCIEM_IDENTIDAD_MAIL_REVISION_MINUTOS', 10),
+
+        // HU-069: límites de la foto, revisados en el servidor (FacePhoto). El peso (5 MB) lo valida
+        // StoreIdentityRegistrationRequest. max_pixeles evita agotar la memoria al abrir la imagen.
+        'foto' => [
+            'min_ancho' => (int) env('SCIEM_IDENTIDAD_FOTO_MIN_ANCHO', 240),
+            'min_alto' => (int) env('SCIEM_IDENTIDAD_FOTO_MIN_ALTO', 300),
+            'max_pixeles' => (int) env('SCIEM_IDENTIDAD_FOTO_MAX_PIXELES', 20000000),
+        ],
     ],
 
     /*
@@ -418,6 +429,9 @@ return [
             'invitacion_examen' => [
                 'modulo' => 'examenes', 'etiqueta' => 'Invitación a examen', 'claves' => ['id_invitacion'],
             ],
+            'identidad_estudiante' => [
+                'modulo' => 'grupos', 'etiqueta' => 'Identidad del estudiante', 'claves' => ['id_estudiante'],
+            ],
             'enlace_registro_identidad' => [
                 'modulo' => 'grupos', 'etiqueta' => 'Enlaces de registro de identidad', 'claves' => ['id_grupo'],
             ],
@@ -509,13 +523,19 @@ return [
             'reintentos' => 'Reenvíos',
             'omitidos_registrados' => 'Omitidos por estar registrados',
             'omitidos_vigentes' => 'Omitidos por tener enlace vigente',
+            'ci_registrado' => 'CI registrado',
+            'foto_registrada' => 'Foto registrada',
+            'id_enlace' => 'Enlace de registro',
+            'origen' => 'Origen',
         ],
 
         'campos_ocultos' => [
             'fragmentos' => [
                 'contrasenia', 'contrasena', 'password', 'passwd', 'token', 'secret', 'apikey', 'remember',
             ],
-            'exactos' => ['evidencia_url', 'evidencia_public_id', 'ci_cifrado', 'ci_hmac'],
+            'exactos' => [
+                'evidencia_url', 'evidencia_public_id', 'ci_cifrado', 'ci_hmac', 'foto_ruta', 'foto_miniatura_ruta',
+            ],
             'excepciones' => ['debe_cambiar_contrasenia', 'contrasenia_cambiada'],
         ],
     ],
