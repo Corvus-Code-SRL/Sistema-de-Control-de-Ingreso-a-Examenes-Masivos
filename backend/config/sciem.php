@@ -62,6 +62,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Seguimiento de ingreso (HU-066)
+    |--------------------------------------------------------------------------
+    |
+    | Estudiantes por página en la nómina del seguimiento. La interfaz lo lee de
+    | la respuesta (meta.per_page), no lo duplica.
+    |
+    */
+
+    'seguimiento_ingreso' => [
+        'por_pagina' => (int) env('SCIEM_SEGUIMIENTO_INGRESO_POR_PAGINA', 50),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Tope de filas de la nómina (carga CSV o XLSX)
     |--------------------------------------------------------------------------
     |
@@ -134,7 +148,8 @@ return [
     | espejo, y capabilities.access.test.ts falla si los dos mapas difieren.
     |
     | El control de ingreso y los reportes de falta del Auxiliar son accesos propios del rol.
-    | El seguimiento de ingreso (HU-066) tiene su propio permiso.
+    | El seguimiento de ingreso (HU-066) tiene su propio permiso; el Invitado lo consulta con el mismo alcance
+    | que el Docente (solo sus exámenes y sus grupos), porque también opera el ingreso.
     |
     | El Invitado (docente sin código SIS) ejerce la docencia, habilita auxiliares por examen,
     | toma incidencias y opera el ingreso; no consulta la Central de Riesgo, no gestiona

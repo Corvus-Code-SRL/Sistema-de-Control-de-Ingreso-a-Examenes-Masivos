@@ -20,8 +20,6 @@ class ExamAttendanceQueryService
 {
     public const UNASSIGNED_ROOM_FILTER = 'sin_asignar';
 
-    private const PER_PAGE = 50;
-
     public function __construct(
         private ExamAttendanceAccess $access,
         private RoomDistributionReader $distribution,
@@ -71,8 +69,9 @@ class ExamAttendanceQueryService
             $exam = $this->access->forExam($actor, $examId);
             $authorized = $this->authorizedRoster($exam);
             $matching = $this->applyFilters($this->withStudentDetails(clone $authorized), $filters);
+            $perPage = (int) config('sciem.seguimiento_ingreso.por_pagina');
             $total = $matching->count();
-            $lastPage = max(1, (int) ceil($total / self::PER_PAGE));
+            $lastPage = max(1, (int) ceil($total / $perPage));
             $page = min((int) ($filters['page'] ?? 1), $lastPage);
 
             return [
@@ -80,13 +79,13 @@ class ExamAttendanceQueryService
                 'groups' => $this->access->groupsFor($exam)->orderBy('grupo.num_grupo')->orderBy('grupo.id_grupo')
                     ->get(['grupo.id_grupo', 'grupo.num_grupo']),
                 'students' => $matching->orderBy('e.apellido_paterno')->orderBy('e.apellido_materno')
-                    ->orderBy('e.nombre')->orderBy('e.id_estudiante')->forPage($page, self::PER_PAGE)->get(),
+                    ->orderBy('e.nombre')->orderBy('e.id_estudiante')->forPage($page, $perPage)->get(),
                 'statistics' => $this->totals(clone $authorized),
                 'filters' => $this->filterOptions($authorized),
                 'pagination' => [
                     'current_page' => $page,
                     'last_page' => $lastPage,
-                    'per_page' => self::PER_PAGE,
+                    'per_page' => $perPage,
                     'total' => $total,
                 ],
             ];
