@@ -230,5 +230,23 @@ class ActionSeeder extends Seeder
                 'descripcion' => 'Ampliación excepcional del horario de un examen en curso',
             ]
         );
+
+        // RNF-07, registro de sesiones: al final para no mover los ids existentes.
+        $sessions = [
+            [
+                'operacion' => 'INICIO_SESION',
+                'tipo_operacion' => 'LOGIN',
+                'descripcion' => 'Inicio de sesión correcto desde un dispositivo',
+            ],
+            [
+                'operacion' => 'CIERRE_SESION',
+                'tipo_operacion' => 'LOGOUT',
+                'descripcion' => 'Cierre de una sesión: por la persona, por vencimiento o revocada',
+            ],
+        ];
+
+        foreach ($sessions as $action) {
+            DB::table('accion')->updateOrInsert(['operacion' => $action['operacion']], $action);
+        }
     }
 }
