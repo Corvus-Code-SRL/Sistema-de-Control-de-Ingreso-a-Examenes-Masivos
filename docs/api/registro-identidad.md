@@ -9,6 +9,20 @@ foto) → **Confirmar y enviar** (único paso que guarda) → «Registro recibid
 
 Son las únicas rutas públicas de la API además del login. El token es el permiso.
 
+## Antes de desplegar
+
+1. **Disco persistente para las fotos.** `storage/app/identidad` (disco privado `local`) debe estar en un volumen
+   persistente. Si el contenedor o la carpeta se recrean sin volumen, las fotos se pierden y `identidad_estudiante`
+   queda apuntando a archivos que ya no existen.
+2. **GD con soporte JPEG** en el servidor. La foto se recodifica a JPEG con GD; sin él el envío falla. Cómo
+   instalarlo y comprobarlo: sección «GD con JPEG» de `docs/security/ci-cifrado.md`.
+3. **Claves del CI** (`SCIEM_CI_HMAC_CLAVE` y `SCIEM_CI_CIFRADO_CLAVE`) puestas en el `.env` del servidor antes de
+   fusionar: `docs/security/ci-cifrado.md`. La aplicación no arranca sin ellas fuera de pruebas.
+4. **`down()` no borra las fotos.** Revertir `2026_11_28_000002_create_identidad_estudiante` elimina la tabla, pero
+   los archivos de `storage/app/identidad` quedan en el disco; hay que borrarlos a mano si corresponde.
+5. Límites de las rutas públicas (`SCIEM_RATE_IDENTIDAD_IP`, `SCIEM_RATE_IDENTIDAD_TOKEN`), revisados para el
+   campus, y el correo de HU-070 configurado (el enlace sale de ahí).
+
 ## Seguridad
 
 - Token de 32 bytes aleatorios (43 caracteres base64 URL-safe); la base guarda solo su SHA-256 (HU-070).
@@ -17,19 +31,27 @@ Son las únicas rutas públicas de la API además del login. El token es el perm
   `SCIEM_RATE_IDENTIDAD_TOKEN` (10/min por token).
 - Cabeceras: `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`.
 - El CI se guarda **cifrado y con huella HMAC** en `identidad_estudiante` (ver `docs/security/ci-cifrado.md`).
-  Nunca en claro; `estudiante.ci` no se toca.
+  Nunca en claro, y **ninguna respuesta de esta HU lo devuelve**, ni tampoco su huella ni el texto cifrado.
+  `estudiante.ci_hmac` no se toca: el control de ingreso lee la huella del período desde `identidad_estudiante`
+  (`StudentCiRegistry`).
 - La foto se revisa por su contenido real, se recodifica a JPEG sin metadatos (800 × 1000 y 320 × 400) y se
   guarda en el disco privado `local` (`storage/app/identidad/fotos/<año>/<aleatorio>.jpg`).
 - El estudiante y el período salen del enlace guardado; lo que mande el navegador no se usa.
+- El navegador quita el token de la barra de direcciones (`history.replaceState`) en cuanto lo lee; lo conserva en
+  memoria para sus peticiones. Si la página se recarga (o se abre `/registro-identidad` sin token), no redirige al
+  login: muestra en la misma página, sin datos, «Falta el enlace de registro. Abra de nuevo el enlace que recibió
+  en su correo institucional.». Un token mal formado o que el servidor no reconoce (404) sí lleva al login.
 
 ## CA-11: volver a abrir un enlace usado
 
-Pendiente del líder (punto 2.1). Se decide con `SCIEM_IDENTIDAD_MOSTRAR_REGISTRO` en el `.env`:
+Decisión: al reabrir un enlace ya usado **nunca se devuelve el CI**, ni su huella, ni la foto. Solo se informa que
+el registro ya se envió y cuándo (`fecha_envio`, la fecha de uso del enlace). La razón es la regla de RNF-08
+(`docs/security/ci-cifrado.md`): el CI de un estudiante se usa como contraseña en otras plataformas de la
+universidad, así que se guarda para **verificarlo**, no para mostrarlo; solo se compara por huella en la puerta.
 
-| Valor | Qué ve el estudiante |
-|---|---|
-| `false` (por defecto) | Solo «Registro ya completado», sin datos. |
-| `true` | Su SIS, su nombre, su CI y su foto en solo lectura, con la fecha de envío. |
+Reemplaza a la opción `SCIEM_IDENTIDAD_MOSTRAR_REGISTRO`, que se eliminó junto con el endpoint de la miniatura y
+el código que descifraba el CI para esta pantalla. La pantalla de «Registro recibido» sí muestra lo que el
+estudiante acaba de escribir, pero sale de la memoria de su navegador, no del servidor.
 
 En un período nuevo recibe un enlace nuevo (HU-070) y el formulario aparece vacío.
 
@@ -40,14 +62,9 @@ En un período nuevo recibe un enlace nuevo (HU-070) y el formulario aparece vac
 | Respuesta | Cuándo | Cuerpo |
 |---|---|---|
 | 200 | Vigente | `{"data":{"estado":"VIGENTE","estudiante":{"nombre_completo":"…","cod_sis":"202210443"},"periodo":"2/2026","vence_en":"…"}}` |
-| 200 | Ya usado | `{"data":{"estado":"USADO"}}`; con la opción encendida, además `estudiante`, `periodo` y `registro: {ci, fecha_envio}` |
+| 200 | Ya usado | `{"data":{"estado":"USADO","fecha_envio":"2026-11-28T18:05:00+00:00"}}`: nada más |
 | 200 | Vencido, revocado, con error o en revisión | `{"data":{"estado":"VENCIDO"}}` |
 | 404 | No existe, mal formado o todavía en cola | `{"message":"El enlace no es válido.","estado":"NO_ENCONTRADO"}` → el frontend lleva al login |
-
-## `POST /api/registro-identidad/foto`
-
-`{ "token": "…" }`. Devuelve la miniatura (JPEG) **solo** si el enlace está usado y la opción del CA-11 está
-encendida. En cualquier otro caso, 404.
 
 ## `POST /api/registro-identidad`
 
