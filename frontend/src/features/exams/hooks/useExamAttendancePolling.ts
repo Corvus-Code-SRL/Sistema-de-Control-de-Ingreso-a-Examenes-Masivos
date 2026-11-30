@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth, type SessionUser } from '@/features/auth'
+import { env } from '@/config/env'
 import { ApiError } from '@/lib/api-client'
 import { throttleNotice } from '@/lib/throttle'
 
-const POLL_INTERVAL_MS = 5_000
+const POLL_INTERVAL_MS = env.attendancePollIntervalMs
 const SEARCH_DELAY_MS = 300
 const MAX_TIMEOUT_MS = 2 ** 31 - 1
 
@@ -34,6 +35,12 @@ export function useExamAttendancePolling<T>(
   const localDeadline = useRef(0)
   const stopped = useRef<{ actor: SessionUser | null } | null>(null)
   const reload = useCallback(() => setAttempt((value) => value + 1), [])
+  const latestFetcher = useRef(fetcher)
+
+  // El fetcher cambia de identidad en cada render; el efecto de sondeo lo lee de aquí para no reiniciarse.
+  useEffect(() => {
+    latestFetcher.current = fetcher
+  })
 
   useEffect(() => {
     if (stopped.current?.actor === actor) return
@@ -41,11 +48,14 @@ export function useExamAttendancePolling<T>(
     const controller = new AbortController()
     const deadlines = retryDeadlines[scope]
     let timer: ReturnType<typeof setTimeout> | undefined
+    let inFlight = false
     const searchChanged = previousSearch.current !== search
     previousSearch.current = search
     setFeedback(null)
 
+    // Con la pestaña oculta no se programa nada: `resumeWhenVisible` retoma el ciclo.
     function schedule(delay: number) {
+      if (document.hidden) return
       timer = setTimeout(() => { void refresh() }, Math.min(delay, MAX_TIMEOUT_MS))
     }
 
@@ -58,8 +68,9 @@ export function useExamAttendancePolling<T>(
         return
       }
 
+      inFlight = true
       try {
-        const data = await fetcher(controller.signal)
+        const data = await latestFetcher.current(controller.signal)
         if (controller.signal.aborted) return
         setSnapshot({ actor, key, data })
         setFeedback(null)
@@ -85,18 +96,26 @@ export function useExamAttendancePolling<T>(
           return
         }
         schedule(POLL_INTERVAL_MS)
+      } finally {
+        inFlight = false
       }
     }
+
+    function resumeWhenVisible() {
+      clearTimeout(timer)
+      if (!document.hidden && !inFlight) void refresh()
+    }
+
+    document.addEventListener('visibilitychange', resumeWhenVisible)
 
     if (searchChanged) schedule(SEARCH_DELAY_MS)
     else void refresh()
 
     return () => {
+      document.removeEventListener('visibilitychange', resumeWhenVisible)
       clearTimeout(timer)
       controller.abort()
     }
-    // La clave identifica el examen y los parámetros usados por el fetcher.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [actor, attempt, key, scope, search])
 
   const current = snapshot?.actor === actor ? snapshot : null
