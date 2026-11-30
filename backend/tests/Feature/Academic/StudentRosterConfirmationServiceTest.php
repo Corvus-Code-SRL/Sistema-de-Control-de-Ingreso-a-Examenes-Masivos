@@ -319,7 +319,7 @@ class StudentRosterConfirmationServiceTest extends TestCase
             new StudentRosterRowValidator()
                 ),
             $confirmer,
-            new AuditLogService(),
+            app(AuditLogService::class),
             new GroupCareerService(),
             new StudentRosterCareerResolver()
             );
@@ -482,7 +482,7 @@ class StudentRosterConfirmationServiceTest extends TestCase
                     new StudentRosterStudentMapper()
                 )
             ),
-            new AuditLogService(),
+            app(AuditLogService::class),
             new GroupCareerService(),
             new StudentRosterCareerResolver()
     );

@@ -10,11 +10,13 @@ use App\Exceptions\Security\GuestCodesExhaustedException;
 use App\Models\Exam;
 use App\Models\ExamAssistant;
 use App\Models\Role;
+use App\Models\Session;
 use App\Models\TemporaryAssistant;
 use App\Models\User;
 use App\Rules\ValidCi;
 use App\Services\Security\AccessCodeGenerator;
 use App\Services\Security\AuditLogService;
+use App\Services\Security\SessionRegistry;
 use App\Services\Security\TemporaryAssistantLifetime;
 use App\Services\Security\UserRoleService;
 use App\Support\GeneratedPassword;
@@ -43,19 +45,22 @@ class TemporaryAssistantService
     private TemporaryAssistantLifetime $lifetime;
     private UserRoleService $roles;
     private CiFingerprint $fingerprint;
+    private SessionRegistry $sessions;
 
     public function __construct(
         AuditLogService $auditLog,
         AccessCodeGenerator $codes,
         TemporaryAssistantLifetime $lifetime,
         UserRoleService $roles,
-        CiFingerprint $fingerprint
+        CiFingerprint $fingerprint,
+        SessionRegistry $sessions
     ) {
         $this->auditLog = $auditLog;
         $this->codes = $codes;
         $this->lifetime = $lifetime;
         $this->roles = $roles;
         $this->fingerprint = $fingerprint;
+        $this->sessions = $sessions;
     }
 
     /**
@@ -119,7 +124,7 @@ class TemporaryAssistantService
     }
 
     /**
-     * Genera una contraseña nueva: la anterior y las sesiones abiertas dejan de servir.
+     * Genera una contraseña nueva: la anterior y las sesiones abiertas dejan de servir (REVOCADA).
      *
      * @return array{usuario: User, perfil: TemporaryAssistant, contrasenia: string}
      */
@@ -131,6 +136,7 @@ class TemporaryAssistantService
             $password = GeneratedPassword::make();
 
             $user->forceFill(['contrasenia' => Hash::make($password), 'debe_cambiar_contrasenia' => false])->save();
+            $this->sessions->closeAll($user, Session::REVOKED);
             $user->tokens()->delete();
 
             $this->auditLog->registrar(
