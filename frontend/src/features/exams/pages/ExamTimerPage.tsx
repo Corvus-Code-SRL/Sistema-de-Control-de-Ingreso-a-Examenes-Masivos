@@ -94,11 +94,11 @@ function ExamCountdown({ exam, onCancelStart }: { exam: ExamTimer; onCancelStart
         const finish = latest.fin_permitido_en
         const availableMs = Date.parse(finish ?? '') - Date.parse(detail.hora_servidor_en)
         if (!finish || !Number.isFinite(availableMs)) {
-          setError('No se pudo determinar la hora de fin oficial del examen.')
+          setError('No se pudo determinar la hora de fin programada del examen.')
           return
         }
         if (availableMs <= 0) {
-          setError('La hora de fin oficial ya pasó. No se puede iniciar el cronómetro.')
+          setError('La hora de fin programada ya pasó. No se puede iniciar el cronómetro.')
           return
         }
       }
@@ -167,7 +167,7 @@ function ExamCountdown({ exam, onCancelStart }: { exam: ExamTimer; onCancelStart
                 onChange={(event) => setMinutes(event.target.value)} />
               {adjusting && (
                 <p className="text-sm text-muted-foreground">
-                  Se cuentan desde el inicio del cronómetro. El límite oficial es {formatScheduleTime(exam.fin_permitido_en)}.
+                  Se cuentan desde el inicio del cronómetro. El límite programado es {formatScheduleTime(exam.fin_permitido_en)}.
                 </p>
               )}
               <div className="flex flex-wrap gap-2">

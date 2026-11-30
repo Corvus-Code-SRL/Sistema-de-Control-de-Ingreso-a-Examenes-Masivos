@@ -43,7 +43,7 @@ function mockBackend(exams = [notStarted]) {
     failDetail: false, failPolling: false, officialExams: [official] as OfficialExamSchedule[],
   }
   const { calls } = mockApiWith(({ url, method }) => {
-    if (url.endsWith('/api/examenes')) {
+    if (url.endsWith('/api/examenes/horarios')) {
       return { body: { data: state.officialExams.map((row) => ({ ...row, hora_servidor_en: state.now() })) } }
     }
     if (url.endsWith('/examenes/cronometros')) {
@@ -228,7 +228,7 @@ describe('HU-038 — Controlar tiempo del examen', () => {
     expect(calls.every(({ method }) => method === 'GET')).toBe(true)
   })
 
-  it('la ampliación actualiza el límite sin aumentar automáticamente una cuenta activa', async () => {
+  it('la ampliación del horario no mueve el límite ni cambia una cuenta activa', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] })
     vi.setSystemTime(new Date(initialTime))
     const { state, calls } = mockBackend([started])
@@ -240,12 +240,13 @@ describe('HU-038 — Controlar tiempo del examen', () => {
 
     expect(screen.getByRole('timer')).toHaveTextContent('00:19:57')
     fireEvent.click(screen.getByRole('button', { name: 'Ajustar tiempo' }))
-    expect(screen.getByText(/El límite oficial es.*16:15/)).toBeInTheDocument()
+    expect(screen.getByText(/El límite programado es.*16:00/)).toBeInTheDocument()
+    expect(screen.queryByText(/16:15/)).not.toBeInTheDocument()
     expect(calls.filter(({ url }) => url.endsWith('/cronometros'))).toHaveLength(1)
     expect(calls.every(({ method }) => method === 'GET')).toBe(true)
   })
 
-  it('una cuenta agotada reconoce el fin ampliado y espera el ajuste manual', async () => {
+  it('una cuenta agotada no recupera el ajuste porque el horario se amplíe', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] })
     vi.setSystemTime(new Date('2026-11-17T20:00:00Z'))
     const { state, calls } = mockBackend([started])
@@ -257,19 +258,10 @@ describe('HU-038 — Controlar tiempo del examen', () => {
     state.officialExams = [extended]
     await advance(3_000)
     expect(screen.getByRole('timer')).toHaveTextContent('00:00')
+    expect(screen.queryByRole('button', { name: 'Ajustar tiempo' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Iniciar cronómetro' })).not.toBeInTheDocument()
     expect(calls.filter(({ url }) => url.endsWith('/cronometros'))).toHaveLength(1)
     expect(calls.every(({ method }) => method === 'GET')).toBe(true)
-
-    state.mutation = { ...started, fin_permitido_en: extended.fin_efectivo_en,
-      cronometro_vence_en: '2026-11-17T20:15:00Z' }
-    fireEvent.click(screen.getByRole('button', { name: 'Ajustar tiempo' }))
-    expect(screen.getByText(/El límite oficial es.*16:15/)).toBeInTheDocument()
-    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '115' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar ajuste' }))
-    await advance(0)
-    expect(calls.filter(({ method }) => method === 'PUT').map(({ body }) => body)).toEqual([{ minutos: 115 }])
-    expect(screen.getByRole('timer')).toHaveTextContent('00:14:57')
   })
 
   it.each([

@@ -39,15 +39,12 @@ function isTerminal(state: ExamStatus): boolean {
   return state === EXAM_STATUS.FINALIZADO || state === EXAM_STATUS.CANCELADO
 }
 
+/**
+ * Solo el cierre oficial retira el cronómetro. La ampliación excepcional del horario no lo toca: su límite sigue
+ * siendo el fin programado y el docente decide si ajusta el tiempo concedido.
+ */
 function applyOfficialSchedule(exam: ExamTimer, schedule?: OfficialExamSchedule): ExamTimer {
-  if (!schedule) return exam
-  if (isTerminal(schedule.estado)) return { ...exam, estado: schedule.estado }
-  const end = schedule.fin_efectivo_en
-  // Una lectura oficial anterior a la ampliación no reduce el límite que ya devolvió el cronómetro.
-  if (schedule.horario_ampliado && end && Date.parse(end) > Date.parse(exam.fin_permitido_en ?? '')) {
-    return { ...exam, fin_permitido_en: end }
-  }
-  return exam
+  return schedule && isTerminal(schedule.estado) ? { ...exam, estado: schedule.estado } : exam
 }
 
 export function ExamTimersProvider({ children }: { children: ReactNode }) {
@@ -94,7 +91,7 @@ export function ExamTimersProvider({ children }: { children: ReactNode }) {
       const previous = officialById.current.get(schedule.id_examen)
       // Una respuesta tardía sigue excluida aunque el examen deje de aparecer en el listado oficial.
       if (previous && isTerminal(previous.estado)) continue
-      if (isTerminal(schedule.estado) || schedule.horario_ampliado) {
+      if (isTerminal(schedule.estado)) {
         officialById.current.set(schedule.id_examen, schedule)
       }
     }
