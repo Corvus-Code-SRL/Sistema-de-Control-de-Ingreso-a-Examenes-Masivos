@@ -43,7 +43,8 @@ pantalla conserva su lógica de datos; el hook se ocupa de la mecánica común:
 - cada turno puede pedir otra espera (Retry-After de un 429, retroceso tras un error) o pausarse.
 
 Lo usan: `useEntryStatus`, `useLateEntryRequests` y `OpenEntryControlsPage` (control de ingreso),
-`ExamInProgressPage`, `useExamTimers` y `useExamAttendancePolling` (exámenes), `useExamSituationWorkspace`
+`ExamInProgressPage`, `useExamTimers`, `useExamAttendancePolling` y `useExamSchedules` (exámenes; el horario
+oficial de HU-047, con intervalo activo e inactivo según `VITE_EXAM_SCHEDULE_POLL_*`), `useExamSituationWorkspace`
 (incidencias) e `IdentityLinkRequestsPage`. Los relojes locales (cuentas regresivas, la hora en pantalla) no
 consultan la API y no pasan por el hook.
 

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { env } from '@/config/env'
+import { usePolling, type PollStep } from '@/hooks/usePolling'
 import { useCurrentUser } from '@/features/auth'
 import { ApiError } from '@/lib/api-client'
 import { throttleWaitSeconds } from '@/lib/throttle'
@@ -78,31 +79,21 @@ export function ExamSchedulesProvider({ audience, sessionScope = audience, child
     reload()
   }, [publish, reload])
 
-  useEffect(() => {
-    const controller = new AbortController()
-    let timeout: number | undefined
-    let inFlight = false
-    let requested = false
-    let nextPoll = 0
-    let retryAt = 0
+  // Lo que sobrevive entre turnos: hasta cuándo esperar tras un 429.
+  const retryAt = useRef(0)
 
-    function schedule() {
-      window.clearTimeout(timeout)
-      if (controller.signal.aborted || document.hidden || inFlight) return
-      const due = Math.max(retryAt, requested ? 0 : nextPoll)
-      timeout = window.setTimeout(() => void refresh(), Math.max(0, Math.ceil(due - performance.now())))
-    }
+  const { refreshNow } = usePolling(async (signal): Promise<PollStep> => {
+    // Un turno pedido (foco, pestaña, escritura) durante la espera de un 429 se atiende al terminarla.
+    const wait = retryAt.current - performance.now()
+    if (wait > 0) return { delayMs: Math.ceil(wait) }
 
-    async function refresh() {
-      if (controller.signal.aborted || document.hidden || inFlight) return
-      requested = false
-      inFlight = true
-      const requestedRevision = revision.current
-      try {
-        const rows = await (audience === 'assistant'
-          ? examsService.listAssignedSchedules(controller.signal)
-          : examsService.listTeacherSchedules(controller.signal))
-        if (controller.signal.aborted || requestedRevision !== revision.current) return
+    const requestedRevision = revision.current
+    try {
+      const rows = await (audience === 'assistant'
+        ? examsService.listAssignedSchedules(signal)
+        : examsService.listTeacherSchedules(signal))
+      if (signal.aborted) return undefined
+      if (requestedRevision === revision.current) {
         const latestSample = rows.reduce((latest, exam) => {
           const stamp = Date.parse(exam.hora_servidor_en ?? '')
           return Number.isFinite(stamp) ? Math.max(latest, stamp) : latest
@@ -110,43 +101,37 @@ export function ExamSchedulesProvider({ audience, sessionScope = audience, child
         publish(rows, latestSample)
         setReady(true)
         setError(null)
-      } catch (cause) {
-        if (controller.signal.aborted || requestedRevision !== revision.current) return
+      }
+    } catch (cause) {
+      if (signal.aborted) return undefined
+      if (requestedRevision === revision.current) {
         if (cause instanceof ApiError && (cause.isUnauthorized || cause.isForbidden)) {
           current.current = EMPTY_SNAPSHOT
           setSnapshot(EMPTY_SNAPSHOT)
           setReady(false)
         }
         if (cause instanceof ApiError && cause.isTooManyRequests) {
-          const wait = Math.max(throttleWaitSeconds(cause), cause.retryAfter ?? 0)
-          retryAt = performance.now() + wait * 1_000
+          const seconds = Math.max(throttleWaitSeconds(cause), cause.retryAfter ?? 0)
+          retryAt.current = performance.now() + seconds * 1_000
         }
         setError(cause instanceof ApiError ? cause : new ApiError(0, 'No se pudo consultar el horario.'))
-      } finally {
-        inFlight = false
-        const running = current.current.exams.some(({ estado }) => estado === EXAM_STATUS.EN_CURSO)
-        nextPoll = performance.now() + (running ? env.examSchedulePollActiveMs : env.examSchedulePollInactiveMs)
-        schedule()
       }
     }
 
-    function request() {
-      requested = true
-      schedule()
-    }
+    // Con un examen en curso se consulta más seguido; el intervalo lo fija el despliegue (VITE_EXAM_SCHEDULE_POLL_*).
+    const running = current.current.exams.some(({ estado }) => estado === EXAM_STATUS.EN_CURSO)
+    const interval = running ? env.examSchedulePollActiveMs : env.examSchedulePollInactiveMs
+    return { delayMs: Math.max(interval, Math.ceil(retryAt.current - performance.now())) }
+  }, { intervalMs: env.examSchedulePollInactiveMs, resetKey: audience })
 
-    requestRefresh.current = request
-    void refresh()
-    document.addEventListener('visibilitychange', request)
-    window.addEventListener('focus', request)
+  useEffect(() => {
+    requestRefresh.current = refreshNow
+    window.addEventListener('focus', refreshNow)
     return () => {
-      controller.abort()
-      window.clearTimeout(timeout)
       requestRefresh.current = () => {}
-      document.removeEventListener('visibilitychange', request)
-      window.removeEventListener('focus', request)
+      window.removeEventListener('focus', refreshNow)
     }
-  }, [audience, publish])
+  }, [refreshNow])
 
   const now = serverNow(snapshot.clock, monoNow)
   useEffect(() => {
