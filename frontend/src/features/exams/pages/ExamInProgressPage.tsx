@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api-client';
 import { normalizeSearch } from '@/lib/text';
 import { throttleNotice, throttleWaitSeconds } from '@/lib/throttle';
+import { EXAM_IN_PROGRESS_POLL_MS } from '../constants';
 import { examInProgressService } from '../services/examInProgressService';
 import type { ExamInProgressExtensions } from '../components/ExamInProgressExtensions';
 import type {
@@ -114,7 +115,7 @@ export function ExamInProgressPage({ extensions }: ExamInProgressPageProps) {
         // La consulta sigue viva: el siguiente turno espera lo que pide el servidor.
         const seconds = throttleWaitSeconds(cause);
         setError(throttleNotice(seconds));
-        return { delayMs: Math.max(seconds * 1000, 2000) };
+        return { retryAfterMs: Math.max(seconds * 1000, EXAM_IN_PROGRESS_POLL_MS) };
       }
       if (!signal.aborted) {
         setError(
@@ -126,7 +127,7 @@ export function ExamInProgressPage({ extensions }: ExamInProgressPageProps) {
     } finally {
       if (!signal.aborted) setLoading(false);
     }
-  }, { intervalMs: 2000, enabled: validId, resetKey: `${id}:${retry}` });
+  }, { intervalMs: EXAM_IN_PROGRESS_POLL_MS, enabled: validId, resetKey: `${id}:${retry}` });
 
   const remaining =
     data?.estado === 'EN_CURSO' && clockSync
