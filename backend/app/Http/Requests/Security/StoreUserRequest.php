@@ -140,6 +140,11 @@ class StoreUserRequest extends FormRequest
             return 'Los códigos que empiezan con INV son de docentes invitados y los genera el sistema.';
         }
 
+        if (SisCode::isTemporary($code)) {
+            return 'Los códigos que empiezan con ' . SisCode::temporaryPrefix()
+                . ' son de auxiliares temporales y los genera el sistema.';
+        }
+
         switch ($roleName) {
             case Role::AUXILIAR:
                 return 'El código SIS de un Auxiliar tiene 9 dígitos y empieza con un año entre 1990 y el actual (por ejemplo 202312345).';

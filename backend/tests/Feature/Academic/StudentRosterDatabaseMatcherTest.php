@@ -325,7 +325,7 @@ class StudentRosterDatabaseMatcherTest extends TestCase
     ): Student {
         return Student::create([
             'cod_sis' => $sisCode,
-            'ci' => $ci,
+            'ci_hmac' => $this->ciHash($ci),
             'nombre' => 'Nombre',
             'apellido_paterno' => 'Apellido',
             'apellido_materno' => null,

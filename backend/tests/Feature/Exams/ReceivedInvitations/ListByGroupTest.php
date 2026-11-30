@@ -148,11 +148,11 @@ class ListByGroupTest extends TestCase
             ->join('estudiante as e', 'e.id_estudiante', '=', 'gs.id_estudiante')
             ->where('gs.id_grupo', $this->grupoAjenoId)
             ->orderBy('e.id_estudiante')
-            ->first(['e.id_estudiante', 'e.cod_sis', 'e.ci']);
+            ->first(['e.id_estudiante', 'e.cod_sis']);
 
         $this->postJson("{$url}/verificar", [
             'cod_sis' => $student->cod_sis,
-            'ci' => $student->ci,
+            'ci' => $student->cod_sis,
             'id_ambiente' => $this->aulaId,
         ])->assertOk()
             ->assertJsonPath('data.grupo.num_grupo', '3')

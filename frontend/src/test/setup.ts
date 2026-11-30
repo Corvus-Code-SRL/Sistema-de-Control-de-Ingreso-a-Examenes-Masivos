@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach, vi } from 'vitest'
 
 /*
@@ -39,6 +39,14 @@ if (typeof window !== 'undefined' && typeof window.PointerEvent === 'undefined')
 if (typeof window !== 'undefined') {
   window.scrollTo = () => undefined
 }
+
+/*
+ * findBy* y waitFor esperan 1 s por defecto. Con la app completa montada en 4 procesos a la vez, una
+ * pantalla puede tardar algo más en responder bajo carga y la prueba fallaba sin que hubiera error
+ * (EntryControlPage.roomWarning y RoomDistributionPage, a los 1,2–1,4 s). 3 s sigue muy por debajo
+ * del límite de 5 s de cada prueba.
+ */
+configure({ asyncUtilTimeout: 3000 })
 
 afterEach(() => {
   cleanup()

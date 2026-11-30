@@ -2244,12 +2244,114 @@ CREATE UNIQUE INDEX unq_permiso_rol_vigente
     ON public.permiso_rol (id_permiso, id_rol)
     WHERE fecha_fin IS NULL;
 
--- Versión 25: enlaces de registro de identidad (HU-070; HU-069 los usa)
+-- Versión 24: auxiliares temporales de un examen (HU-067)
+--             (2026_11_28_000000_create_auxiliar_temporal)
+--   * Rol «Auxiliar temporal».
+--   * examen_auxiliar.tipo: GRUPO (auxiliar de grupo habilitado por el docente, valor de las filas existentes)
+--     o TEMPORAL (cuenta creada por el docente dueño del examen).
+--   * auxiliar_temporal: un perfil por cuenta (CI, teléfono y cierre). El vencimiento no se guarda: es el
+--     final del día del examen (config sciem.auxiliar_temporal.hora_fin, America/La_Paz).
+--   * Acciones de bitácora CREAR_/REGENERAR_CLAVE_/DESACTIVAR_/VENCER_AUXILIAR_TEMPORAL (se insertan si faltan).
+
+INSERT INTO public.rol (nombre_rol, descripcion)
+SELECT 'Auxiliar temporal', 'Ayuda en la puerta de un solo examen, hasta el final del día del examen.'
+WHERE NOT EXISTS (SELECT 1 FROM public.rol WHERE nombre_rol = 'Auxiliar temporal');
+
+ALTER TABLE public.examen_auxiliar
+    ADD COLUMN IF NOT EXISTS tipo varchar(10) NOT NULL DEFAULT 'GRUPO';
+
+ALTER TABLE public.examen_auxiliar
+    ADD CONSTRAINT chk_examen_auxiliar_tipo CHECK (tipo IN ('GRUPO', 'TEMPORAL'));
+
+CREATE TABLE IF NOT EXISTS public.auxiliar_temporal (
+    id_usuario  uuid NOT NULL,
+    id_examen   integer NOT NULL,
+    ci          varchar(15) NOT NULL,
+    telefono    varchar(20),
+    fecha_fin   timestamptz,
+    motivo_fin  varchar(20),
+
+    CONSTRAINT pk_auxiliar_temporal PRIMARY KEY (id_usuario),
+    CONSTRAINT fk_auxiliar_temporal_usuario
+        FOREIGN KEY (id_usuario) REFERENCES public.usuario(id_usuario),
+    CONSTRAINT fk_auxiliar_temporal_examen_auxiliar
+        FOREIGN KEY (id_examen, id_usuario) REFERENCES public.examen_auxiliar(id_examen, id_usuario),
+    CONSTRAINT chk_auxiliar_temporal_motivo_fin
+        CHECK (motivo_fin IN ('DESACTIVADO', 'VENCIDO', 'EXAMEN_CANCELADO')),
+    CONSTRAINT chk_auxiliar_temporal_cierre
+        CHECK ((fecha_fin IS NULL) = (motivo_fin IS NULL))
+);
+
+-- Un CI no se repite entre los auxiliares temporales vigentes de un mismo examen.
+CREATE UNIQUE INDEX IF NOT EXISTS unq_auxiliar_temporal_examen_ci_vigente
+    ON public.auxiliar_temporal (id_examen, ci)
+    WHERE fecha_fin IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_auxiliar_temporal_examen
+    ON public.auxiliar_temporal (id_examen);
+
+INSERT INTO public.accion (operacion, tipo_operacion, descripcion)
+SELECT v.operacion, v.tipo_operacion, v.descripcion
+FROM (VALUES
+    ('CREAR_AUXILIAR_TEMPORAL', 'INSERT', 'Creación de un auxiliar temporal de examen'),
+    ('REGENERAR_CLAVE_AUXILIAR_TEMPORAL', 'UPDATE', 'Regeneración de la contraseña de un auxiliar temporal'),
+    ('DESACTIVAR_AUXILIAR_TEMPORAL', 'UPDATE', 'Desactivación de un auxiliar temporal antes de su vencimiento'),
+    ('VENCER_AUXILIAR_TEMPORAL', 'UPDATE', 'Vencimiento de un auxiliar temporal al terminar el día del examen')
+) AS v(operacion, tipo_operacion, descripcion)
+WHERE NOT EXISTS (SELECT 1 FROM public.accion a WHERE a.operacion = v.operacion);
+
+-- Versión 25: CI solo como huella (RNF de CI cifrado)
+--             (2026_11_29_000001_add_ci_hmac_columns y 2026_11_29_000002_drop_plain_ci_columns)
+--   * El CI de un estudiante se usa como contraseña en otras plataformas de la universidad: no se guarda en claro.
+--     Se guarda solo su huella HMAC-SHA-256 (App\Support\Identity\CiFingerprint), en hexadecimal.
+--   * estudiante.ci_hmac (nullable: la nómina no trae CI). Índice NO único: si dos estudiantes registran el mismo CI
+--     se revisa, no se rechaza (decisión 1.9 del líder). Reemplaza a estudiante.ci y su restricción UNIQUE.
+--   * postulante.ci_hmac (obligatoria y única, como lo era ci).
+--   * auxiliar_temporal.ci_hmac (obligatoria). Un CI no se repite entre los auxiliares vigentes de un examen.
+--   * intento_ingreso: ci_hmac_presentado (huella del CI que se escribió) y ci_coincide (resultado de la
+--     comparación; NULL si no se escribió CI o el estudiante no tenía uno). Nunca el texto.
+--   Las migraciones convierten los CI existentes por lotes antes de quitar las columnas en claro; este script,
+--   sobre una base nueva, solo deja el esquema final.
+
+ALTER TABLE public.estudiante
+    ADD COLUMN ci_hmac char(64),
+    ADD CONSTRAINT chk_estudiante_ci_hmac CHECK (ci_hmac ~ '^[0-9a-f]{64}$');
+
+CREATE INDEX idx_estudiante_ci_hmac ON public.estudiante (ci_hmac) WHERE ci_hmac IS NOT NULL;
+
+ALTER TABLE public.estudiante DROP COLUMN ci;
+
+ALTER TABLE public.postulante
+    ADD COLUMN ci_hmac char(64) NOT NULL,
+    ADD CONSTRAINT chk_postulante_ci_hmac CHECK (ci_hmac ~ '^[0-9a-f]{64}$'),
+    ADD CONSTRAINT unq_postulante_ci_hmac UNIQUE (ci_hmac);
+
+ALTER TABLE public.postulante DROP COLUMN ci;
+
+ALTER TABLE public.auxiliar_temporal
+    ADD COLUMN ci_hmac char(64) NOT NULL,
+    ADD CONSTRAINT chk_auxiliar_temporal_ci_hmac CHECK (ci_hmac ~ '^[0-9a-f]{64}$');
+
+CREATE UNIQUE INDEX unq_auxiliar_temporal_examen_ci_hmac_vigente
+    ON public.auxiliar_temporal (id_examen, ci_hmac)
+    WHERE fecha_fin IS NULL;
+
+DROP INDEX public.unq_auxiliar_temporal_examen_ci_vigente;
+
+ALTER TABLE public.auxiliar_temporal DROP COLUMN ci;
+
+ALTER TABLE public.intento_ingreso
+    ADD COLUMN ci_hmac_presentado char(64),
+    ADD COLUMN ci_coincide boolean,
+    ADD CONSTRAINT chk_intento_ingreso_ci_hmac CHECK (ci_hmac_presentado ~ '^[0-9a-f]{64}$');
+
+ALTER TABLE public.intento_ingreso DROP COLUMN ci_presentado;
+
+-- Versión 26: enlaces de registro de identidad (HU-070; HU-069 los usa)
 --             (2026_11_28_000001_create_enlace_registro_identidad)
 --   * Un enlace personal por estudiante y período del grupo. Solo el SHA-256 del token, generado al enviar.
 --   * A lo sumo un enlace abierto (en cola, enviado, con error o en revisión) por estudiante y período.
 --   * USADO en un período = el estudiante registró su identidad en ese período.
---   * La versión 24 es la del registro de sesiones (RNF-07), en otra rama.
 
 CREATE TABLE public.enlace_registro_identidad (
     id_enlace               integer GENERATED BY DEFAULT AS IDENTITY NOT NULL,

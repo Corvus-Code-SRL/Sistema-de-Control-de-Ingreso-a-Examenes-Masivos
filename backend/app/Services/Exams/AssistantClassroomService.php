@@ -48,6 +48,7 @@ class AssistantClassroomService
         $this->assertOwnedBy($exam, $teacherId);
 
         $assistants = $exam->assistants()
+            ->ofGroup()
             ->with(['assistant', 'classroom'])
             ->get()
             ->sortBy(fn (ExamAssistant $assistant) => $assistant->assistant->nombre_completo)
@@ -86,6 +87,7 @@ class AssistantClassroomService
             }
 
             $assistant = ExamAssistant::forExamAndAssistant($exam->id_examen, $userId)
+                ->ofGroup()
                 ->lockForUpdate()
                 ->first();
 

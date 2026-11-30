@@ -9,6 +9,7 @@ use App\Support\Identity\IdentityToken;
 use App\Support\Identity\StudentEmail;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
@@ -135,8 +136,12 @@ class IdentityLinkDispatchService
                 ));
                 $state = IdentityLink::SENT;
             } catch (Throwable $error) {
-                // El rechazo puede traer la dirección: se reporta sin el token, que nunca va al log.
-                report($error);
+                // El mensaje del transporte puede traer la dirección del estudiante o partes del enlace: no se
+                // registra. Solo el id del enlace y la clase del error.
+                Log::warning('HU-070: no se pudo enviar el enlace de registro de identidad', [
+                    'id_enlace' => $link->id_enlace,
+                    'error' => $error::class,
+                ]);
             }
         }
 

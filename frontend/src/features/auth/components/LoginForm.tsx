@@ -5,11 +5,13 @@ import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
-import { INACTIVE_ACCOUNT_MOTIVO } from '@/lib/api-client'
+import { INACTIVE_ACCOUNT_MOTIVO, TEMPORARY_ACCOUNT_ENDED_MOTIVO } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
 import { useAuth } from '../hooks/useAuth'
 import { LOGIN_FIELD_IDS, type UseLoginFormResult } from '../hooks/useLoginForm'
 import { supportMailto } from '../lib/support'
+import { TEMPORARY_ACCOUNT_ENDED_MESSAGE } from '../lib/temporaryAccount'
+import { BertoWavingPicture } from './BertoWavingPicture'
 import { LINK_CLASSNAME, SupportFooter } from './SupportFooter'
 import { ThrottleNotice } from './ThrottleNotice'
 
@@ -38,7 +40,8 @@ export function LoginForm({ form, keyboardOpen }: LoginFormProps) {
   const { failure, fieldErrors, isReadOnly, isSubmitting, throttleRemaining } = form
   const { estado, motivoSesion } = useAuth()
   const accountDeactivated = estado === 'expirada' && motivoSesion === INACTIVE_ACCOUNT_MOTIVO
-  const sessionExpired = estado === 'expirada' && !accountDeactivated
+  const temporaryEnded = estado === 'expirada' && motivoSesion === TEMPORARY_ACCOUNT_ENDED_MOTIVO
+  const sessionExpired = estado === 'expirada' && !accountDeactivated && !temporaryEnded
 
   const isThrottled = throttleRemaining > 0
   const credentialsFailed = failure?.kind === 'credenciales'
@@ -76,6 +79,17 @@ export function LoginForm({ form, keyboardOpen }: LoginFormProps) {
         >
           <TriangleAlert aria-hidden="true" />
           <AlertTitle>{INACTIVE_ACCOUNT_NOTICE}</AlertTitle>
+        </Alert>
+      )}
+
+      {temporaryEnded && (
+        <Alert
+          role="status"
+          className="border-warn-border bg-warn-soft text-sm text-warn-fg"
+          data-notice="cuenta-temporal-vencida"
+        >
+          <TriangleAlert aria-hidden="true" />
+          <AlertTitle>{TEMPORARY_ACCOUNT_ENDED_MESSAGE}</AlertTitle>
         </Alert>
       )}
 
@@ -250,6 +264,14 @@ export function LoginForm({ form, keyboardOpen }: LoginFormProps) {
       {isThrottled && <ThrottleNotice remaining={throttleRemaining} />}
 
       {/* En móvil la barra del botón se ancla al borde inferior: alcanzable con el teclado abierto. */}
+      {/*
+        Solo en el celular, en el hueco que queda sobre el botón fijo; los dos `mt-auto` reparten ese
+        espacio y Berto queda centrado. Con el teclado abierto o en pantallas bajas no hay lugar.
+      */}
+      {!keyboardOpen && (
+        <BertoWavingPicture className="mt-auto self-center md:hidden [@media(max-height:699px)]:hidden" />
+      )}
+
       <div
         className={cn(
           'sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col gap-2 border-t border-border-soft bg-surface px-4 pt-3',

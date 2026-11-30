@@ -93,7 +93,7 @@ class LateEntryService
      * @return array{
      *     verificacion: array{
      *         veredicto: string, motivo: string, autorizado: bool,
-     *         estudiante: array{id_estudiante: int, cod_sis: string, ci: string|null, ci_pendiente: bool,
+     *         estudiante: array{id_estudiante: int, cod_sis: string, ci_pendiente: bool, ci_estado?: string,
      *             nombre_completo: string, carrera: string|null, foto_url: string|null}|null,
      *         auxiliar: null,
      *         grupo: array{id_grupo: int, num_grupo: string}|null,
@@ -135,7 +135,15 @@ class LateEntryService
 
         $verdict = $this->rooms->decorate(
             (int) $exam->id_examen,
-            $this->verification->evaluate($this->verification->withBackground($record), $input),
+            $this->verification->evaluate(
+                $this->verification->withCiState(
+                    (int) $exam->id_examen,
+                    $actor,
+                    $this->verification->withBackground($record),
+                    $input
+                ),
+                $input
+            ),
             $attemptRoomId
         );
         $expelled = $this->expulsionMessage($exam, (int) $studentId);
@@ -175,7 +183,7 @@ class LateEntryService
             $roomId = $this->access->controlRoom($locked, $access, $requestedRoomId);
             $studentId = (int) $input['id_estudiante'];
             $this->assertNotExpelled($locked, $studentId);
-            $record = $this->allowedRecord($this->recordFor($locked, $studentId), $input, $roomId);
+            $record = $this->allowedRecord($locked, $actor, $this->recordFor($locked, $studentId), $input);
 
             return $this->attempts->recordManualRejection(
                 (int) $locked->id_examen,
@@ -210,7 +218,7 @@ class LateEntryService
                 $roomId = $this->access->controlRoom($locked, $access, (int) $input['id_ambiente']);
                 $studentId = (int) $input['id_estudiante'];
                 $this->assertNotExpelled($locked, $studentId);
-                $record = $this->allowedRecord($this->recordFor($locked, $studentId), $input);
+                $record = $this->allowedRecord($locked, $actor, $this->recordFor($locked, $studentId), $input);
                 $this->assertNoPendingRequest($locked, $studentId);
                 $this->rooms->resolve((int) $locked->id_examen, $record, $roomId, $this->confirmedRoom($input));
                 $otherExam = $this->otherExamConflict($locked, $studentId, $this->confirmed($input));
@@ -273,7 +281,7 @@ class LateEntryService
 
             $studentId = (int) $request->id_estudiante;
             $this->assertNotExpelled($locked, $studentId);
-            $record = $this->allowedRecord($this->recordFor($locked, $studentId), []);
+            $record = $this->allowedRecord($locked, $actor, $this->recordFor($locked, $studentId), []);
             $otherExam = $this->otherExamConflict($locked, $studentId, $confirmOtherExam);
             $roomId = (int) $request->id_ambiente;
             $rooms = $this->rooms->resolve((int) $locked->id_examen, $record, $roomId, $confirmRoomWarning);
@@ -354,7 +362,7 @@ class LateEntryService
             $this->access->assertRoomInExam($locked, $roomId);
             $studentId = (int) $input['id_estudiante'];
             $this->assertNotExpelled($locked, $studentId);
-            $record = $this->allowedRecord($this->recordFor($locked, $studentId), $input);
+            $record = $this->allowedRecord($locked, $actor, $this->recordFor($locked, $studentId), $input);
             $this->assertNoPendingRequest($locked, $studentId);
             $otherExam = $this->otherExamConflict($locked, $studentId, $this->confirmed($input));
             $rooms = $this->rooms->resolve((int) $locked->id_examen, $record, $roomId, $this->confirmedRoom($input));
@@ -576,7 +584,7 @@ class LateEntryService
      * verificación responda «No pertenece». Null si el estudiante no existe.
      *
      * @return array{
-     *     estudiante: array{id_estudiante: int, cod_sis: string, ci: string|null, ci_pendiente: bool,
+     *     estudiante: array{id_estudiante: int, cod_sis: string, ci_pendiente: bool, ci_estado?: string,
      *         nombre_completo: string, carrera: string|null, foto_url: string|null},
      *     nombre?: string, apellido_paterno?: string|null, apellido_materno?: string|null,
      *     grupo: array{id_grupo: int, num_grupo: string}|null,
@@ -598,7 +606,7 @@ class LateEntryService
      * ni se registra nada.
      *
      * @param array{
-     *     estudiante: array{id_estudiante: int, cod_sis: string, ci: string|null, ci_pendiente: bool,
+     *     estudiante: array{id_estudiante: int, cod_sis: string, ci_pendiente: bool, ci_estado?: string,
      *         nombre_completo: string, carrera: string|null, foto_url: string|null},
      *     nombre?: string, apellido_paterno?: string|null, apellido_materno?: string|null,
      *     grupo: array{id_grupo: int, num_grupo: string}|null,
@@ -610,7 +618,7 @@ class LateEntryService
      * }|null $record
      * @param array{ci?: string|null} $input
      * @return array{
-     *     estudiante: array{id_estudiante: int, cod_sis: string, ci: string|null, ci_pendiente: bool,
+     *     estudiante: array{id_estudiante: int, cod_sis: string, ci_pendiente: bool, ci_estado?: string,
      *         nombre_completo: string, carrera: string|null, foto_url: string|null},
      *     grupo: array{id_grupo: int, num_grupo: string},
      *     estado_habilitacion: string|null,
@@ -618,12 +626,13 @@ class LateEntryService
      *     ingreso_previo: null
      * }
      */
-    private function allowedRecord(?array $record, array $input): array
+    private function allowedRecord(Exam $exam, User $actor, ?array $record, array $input): array
     {
         if ($record === null) {
             throw LateEntryException::denied(VerificationService::NOT_FOUND, VerificationService::NOT_FOUND_MESSAGE);
         }
 
+        $record = $this->verification->withCiState((int) $exam->id_examen, $actor, $record, $input);
         $verdict = $this->verification->evaluate($record, $input);
 
         if (! $verdict['autorizado']) {

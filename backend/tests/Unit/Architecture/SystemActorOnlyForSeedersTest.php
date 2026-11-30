@@ -14,12 +14,20 @@ use RecursiveIteratorIterator;
  */
 class SystemActorOnlyForSeedersTest extends TestCase
 {
+    /**
+     * Excepciones explícitas: la tarea programada que vence a los auxiliares temporales (HU-067) no tiene sesión
+     * que firme su bitácora. Cada una es un archivo; no se admite ninguna carpeta.
+     */
+    private const SCHEDULED_TASKS = ['app/Services/Security/TemporaryAssistantExpiryService.php'];
+
     public function test_el_codigo_de_la_api_no_usa_la_cuenta_de_sistema(): void
     {
         $violations = [];
 
         foreach ($this->phpFiles('app') as $file) {
-            if (basename($file) === 'SystemActor.php') {
+            $isScheduledTask = in_array($this->relative($file), self::SCHEDULED_TASKS, true);
+
+            if (basename($file) === 'SystemActor.php' || $isScheduledTask) {
                 continue;
             }
 
@@ -37,6 +45,15 @@ class SystemActorOnlyForSeedersTest extends TestCase
             $violations,
             "Solo los seeders pueden actuar como la cuenta de sistema:\n" . implode("\n", $violations)
         );
+    }
+
+    public function test_las_tareas_programadas_autorizadas_son_un_solo_archivo_que_existe(): void
+    {
+        $this->assertSame(['app/Services/Security/TemporaryAssistantExpiryService.php'], self::SCHEDULED_TASKS);
+
+        foreach (self::SCHEDULED_TASKS as $task) {
+            $this->assertFileExists(dirname(__DIR__, 3) . '/' . $task);
+        }
     }
 
     public function test_los_seeders_no_resuelven_la_sesion(): void

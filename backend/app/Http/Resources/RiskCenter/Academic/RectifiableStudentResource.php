@@ -13,7 +13,6 @@ class RectifiableStudentResource extends JsonResource
             'id_estudiante' => (int) $this->id_estudiante,
             'nombre_completo' => $this->nombre_completo,
             'cod_sis' => $this->cod_sis,
-            'ci' => $this->ci,
         ];
     }
 }

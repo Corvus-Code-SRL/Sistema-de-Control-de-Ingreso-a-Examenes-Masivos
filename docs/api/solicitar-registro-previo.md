@@ -88,6 +88,22 @@ Tarea `send-identity-links`, cada minuto (`IdentityLinkDispatchService::dispatch
 El enlace del correo es `SCIEM_FRONTEND_URL/registro-identidad/<token>`: la página la agrega HU-069. El token no
 se escribe en ningún log.
 
+## Antes de desplegar
+
+Sin esto, los enlaces se encolan pero ninguno llega al estudiante:
+
+1. **`MAIL_*` reales.** `backend/.env.example` apunta a `mailhog` (`MAIL_HOST=mailhog`, `MAIL_PORT=1025`): con esa
+   configuración fuera de desarrollo, todo envío termina en `ERROR_ENVIO`. Configure el servidor de correo real
+   (vea la sección siguiente) y verifique con un grupo de prueba antes de abrir la función a los docentes.
+2. **`SCIEM_FRONTEND_URL`.** Debe ser la dirección pública del frontend, sin barra final. El valor por defecto
+   (`http://localhost:5173`) deja enlaces que el estudiante no puede abrir.
+3. **El planificador debe estar corriendo.** El envío lo hace la tarea `send-identity-links`; sin
+   `php artisan schedule:run` cada minuto (o `schedule:work`), los enlaces se quedan en `PENDIENTE_ENVIO`.
+4. **Límite conocido: correo de respaldo.** Si el estudiante no tiene un correo institucional válido, el enlace
+   se envía a `cod_sis@est.umss.edu` (`SCIEM_IDENTIDAD_DOMINIO_CORREO`). No se verifica que esa casilla exista ni
+   que el estudiante la use: puede no recibir el enlace. La pantalla muestra el correo de destino para que el
+   docente lo detecte.
+
 ## Correo con Gmail
 
 En el `.env` **del servidor** (nunca en git ni en el chat):

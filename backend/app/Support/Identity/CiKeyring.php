@@ -10,8 +10,8 @@ use RuntimeException;
  * Reglas: cada una de 32 bytes aleatorios, distinta de la otra y distinta de APP_KEY. Viven solo en el .env
  * del servidor (SCIEM_CI_HMAC_CLAVE y SCIEM_CI_CIFRADO_CLAVE) y se generan con php artisan sciem:claves-ci.
  *
- * Se revisan al usarlas, no al construir: así un entorno sin claves puede listar rutas o correr comandos que
- * no tocan el CI, y falla con un mensaje claro solo cuando hace falta.
+ * Se revisan al usarlas, no al construir. El arranque de la aplicación (fuera de pruebas) llama a assertUsable()
+ * para fallar pronto y con un mensaje claro; los comandos que no necesitan claves se exceptúan allí.
  */
 final class CiKeyring
 {
@@ -46,6 +46,12 @@ final class CiKeyring
     public function cipherKey(): string
     {
         return $this->keys()['cipher'];
+    }
+
+    /** Valida las dos claves sin esperar al primer uso (arranque y verificación previa al deploy). */
+    public function assertUsable(): void
+    {
+        $this->keys();
     }
 
     /** Nueva clave aleatoria, lista para el .env. */

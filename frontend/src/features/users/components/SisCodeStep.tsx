@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type { CodeCheck } from '../hooks/useSisCodeCheck'
 import type { RegistrationDraft } from '../lib/registrationDraft'
-import { FormField } from './FormField'
+import { FormField } from '@/components/common/FormField'
 
 export type GuestCodeStatus = 'loading' | 'ready' | 'error'
 

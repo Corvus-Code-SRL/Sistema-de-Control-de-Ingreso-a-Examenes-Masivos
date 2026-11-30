@@ -47,11 +47,12 @@ class LateEntrySearchTest extends TestCase
             ]]]);
     }
 
-    public function test_busca_por_prefijo_de_sis_y_de_ci_y_solo_devuelve_el_ci_al_buscar_por_ci(): void
+    public function test_busca_por_prefijo_de_sis_y_por_ci_exacto_sin_devolver_nunca_el_ci(): void
     {
         $sis = $this->studentColumn($this->firstStudentId, 'cod_sis');
         $ci = $this->studentColumn($this->firstStudentId, 'ci');
-        DB::table('estudiante')->where('id_estudiante', $this->secondStudentId)->update(['ci' => '7777777']);
+        DB::table('estudiante')->where('id_estudiante', $this->secondStudentId)
+            ->update(['ci_hmac' => $this->ciHash('7777777')]);
 
         $bySis = $this->search(['sis' => substr($sis, 0, 8)])->assertOk();
         $this->assertSame(
@@ -64,7 +65,12 @@ class LateEntrySearchTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id_estudiante', $this->firstStudentId)
-            ->assertJsonPath('data.0.ci', $ci);
+            ->assertJsonMissingPath('data.0.ci');
+
+        $this->search(['ci' => substr($ci, 0, 5)])->assertOk()->assertJsonCount(0, 'data');
+        $this->search(['ci' => '7777777'])
+            ->assertOk()
+            ->assertJsonPath('data.0.id_estudiante', $this->secondStudentId);
     }
 
     public function test_encuentra_al_estudiante_excepcional_de_este_examen_y_no_al_de_otro(): void
@@ -77,7 +83,7 @@ class LateEntrySearchTest extends TestCase
             'id_gestion_periodo' => $group->id_gestion_periodo,
         ]);
         $exceptionalId = (int) DB::table('estudiante')->insertGetId([
-            'cod_sis' => '202600999', 'ci' => '5550001', 'nombre' => 'Eva', 'apellido_paterno' => 'Mena',
+            'cod_sis' => '202600999', 'ci_hmac' => $this->ciHash('5550001'), 'nombre' => 'Eva', 'apellido_paterno' => 'Mena',
             'estado' => 'ACTIVO',
         ], 'id_estudiante');
         DB::table('examen_estudiante')->insert([

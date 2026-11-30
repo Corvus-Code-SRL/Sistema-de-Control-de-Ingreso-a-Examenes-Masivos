@@ -39,6 +39,9 @@ import {
   ExamHistorySummaryPage,
   ExamEligibleListPage,
   RoomDistributionPage,
+  ExamPickerPage,
+  ASSISTANTS_EXAM_PICKER,
+  EDIT_EXAM_PICKER,
 } from '@/features/exams'
 
 import {
@@ -62,6 +65,7 @@ import {
   AdminSubjectAssignmentsPage,
   AdminSubjectCatalogPage,
   SubjectsPage,
+  UnassignSubjectCareerPage,
 } from '@/features/subjects'
 import { CuentaDetallePage, ModificarRolPage, RegistrarCuentaPage } from '@/features/users'
 import {
@@ -71,6 +75,7 @@ import {
 } from '@/features/incidents'
 import { examInProgressExtensions } from './examInProgressExtensions'
 import { AlienAttemptsReportPage } from '@/features/reports/academic'
+import { AuditLogReportPage } from '@/features/reports/security'
 import { AuditLogPage } from '@/features/audit-log'
 import { IDENTITY_LINK_REQUESTS_PATH, IdentityLinkRequestsPage } from '@/features/identity-link-requests'
 import { IDENTITY_REGISTRATION_PATH, IdentityRegistrationPage } from '@/features/identity-registration'
@@ -174,6 +179,16 @@ function DocenteRoutes() {
         />
 
         <Route
+          path="/examenes/auxiliares"
+          element={guarded('auxiliares.examen', <ExamPickerPage config={ASSISTANTS_EXAM_PICKER} />)}
+        />
+
+        <Route
+          path="/examenes/editar"
+          element={guarded('examenes.gestionar', <ExamPickerPage config={EDIT_EXAM_PICKER} />)}
+        />
+
+        <Route
           path="/examenes/:examId/auxiliares"
           element={guarded('auxiliares.examen', <ExamAssistantsPage />)}
         />
@@ -251,6 +266,10 @@ function DocenteRoutes() {
           path="/reportes/intentos"
           element={guarded('administracion.gestionar', <AlienAttemptsReportPage />)}
         />
+        <Route
+          path="/reportes/bitacora"
+          element={guarded('bitacora.consultar', <AuditLogReportPage />)}
+        />
         <Route path="/bitacora" element={guarded('bitacora.consultar', <AuditLogPage />)} />
 
         <Route path="*" element={<Navigate to="/materias" replace />} />
@@ -289,6 +308,10 @@ function AuxiliarRoutes() {
         <Route
           path="/reportes/intentos"
           element={guarded('administracion.gestionar', <AlienAttemptsReportPage />)}
+        />
+        <Route
+          path="/reportes/bitacora"
+          element={guarded('bitacora.consultar', <AuditLogReportPage />)}
         />
         <Route path="/bitacora" element={guarded('bitacora.consultar', <AuditLogPage />)} />
         <Route path="*" element={<Navigate to="/mis-examenes" replace />} />
@@ -368,6 +391,10 @@ function AdministradorRoutes() {
           element={guarded('administracion.gestionar', <AdminSubjectCatalogPage />)}
         />
         <Route
+          path="/catalogo/desvincular-materia"
+          element={guarded('administracion.gestionar', <UnassignSubjectCareerPage />)}
+        />
+        <Route
           path="/central-riesgo/:id?"
           element={guarded('riesgo.consultar', <RiskCenterPage />)}
         />
@@ -378,6 +405,10 @@ function AdministradorRoutes() {
         <Route
           path="/reportes/intentos"
           element={guarded('administracion.gestionar', <AlienAttemptsReportPage />)}
+        />
+        <Route
+          path="/reportes/bitacora"
+          element={guarded('bitacora.consultar', <AuditLogReportPage />)}
         />
         <Route path="/bitacora" element={guarded('bitacora.consultar', <AuditLogPage />)} />
 

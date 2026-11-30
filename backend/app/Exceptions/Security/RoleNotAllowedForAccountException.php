@@ -9,7 +9,8 @@ use Illuminate\Http\Request;
 /**
  * El rol no corresponde al tipo de cuenta: una cuenta de docente invitado (código INV) solo puede
  * tener el rol Invitado (la interfaz lo llama «Docente invitado») y no se le puede cambiar; una
- * cuenta con código SIS nunca puede tenerlo.
+ * cuenta con código SIS nunca puede tenerlo. Lo mismo vale para el auxiliar temporal (HU-067), cuya cuenta
+ * crea el docente de un examen y no el Administrador.
  */
 class RoleNotAllowedForAccountException extends Exception
 {
@@ -26,6 +27,21 @@ class RoleNotAllowedForAccountException extends Exception
     public static function guestRoleLocked(): self
     {
         return new self('El rol de docente invitado no se puede cambiar.');
+    }
+
+    public static function temporaryAccount(): self
+    {
+        return new self('Una cuenta de auxiliar temporal solo puede tener el rol Auxiliar temporal.');
+    }
+
+    public static function notTemporaryAccount(): self
+    {
+        return new self('El rol Auxiliar temporal es solo para las cuentas que crea el docente de un examen.');
+    }
+
+    public static function temporaryRoleLocked(): self
+    {
+        return new self('El rol de un auxiliar temporal no se puede cambiar.');
     }
 
     public function render(Request $request): JsonResponse
