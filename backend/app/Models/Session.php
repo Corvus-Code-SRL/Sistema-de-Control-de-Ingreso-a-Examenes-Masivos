@@ -27,7 +27,7 @@ class Session extends Model
     /** El token venció sin que la persona cerrara. */
     public const EXPIRED = 'EXPIRADA';
 
-    /** El sistema la cerró: cambio de contraseña o cuenta deshabilitada. */
+    /** El sistema la cerró: cambio de contraseña, cuenta deshabilitada o cuenta temporal cerrada. */
     public const REVOKED = 'REVOCADA';
 
     protected $table = 'sesion';

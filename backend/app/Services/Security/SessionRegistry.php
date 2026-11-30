@@ -82,6 +82,15 @@ class SessionRegistry
     }
 
     /**
+     * Cierra todas las sesiones abiertas de la cuenta. Va antes de borrar sus tokens: así cada sesión queda
+     * cerrada con el motivo y la hora reales, y no la encuentra después la tarea de vencimiento.
+     */
+    public function closeAll(User $user, string $reason): void
+    {
+        $this->closeOthers($user, null, $reason);
+    }
+
+    /**
      * Cierra como EXPIRADA cada sesión abierta cuyo token ya venció (o ya no existe) y borra los tokens
      * vencidos. La hora de salida es la del vencimiento, no la de esta tarea.
      *
