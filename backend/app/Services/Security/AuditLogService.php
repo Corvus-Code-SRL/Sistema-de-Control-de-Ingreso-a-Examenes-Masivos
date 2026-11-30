@@ -21,6 +21,7 @@ class AuditLogService
 
     /**
      * @param  int|null  $idSesion  sesión de la operación (log.id_sesion); por defecto, la de la petición en curso
+     *                              si es de la misma cuenta que firma, y ninguna si es de otra
      */
     public function registrar(
         string $operacion,
@@ -36,7 +37,7 @@ class AuditLogService
             'nuevo_valor'    => $this->limpiar($despues),
             'tabla_afectada' => $tabla,
             'id_usuario'     => $idUsuario,
-            'id_sesion'      => $idSesion ?? $this->context->sessionId(),
+            'id_sesion'      => $idSesion ?? $this->context->sessionIdFor($idUsuario),
         ]);
   }
     private function resolverAccion(string $operacion): int
