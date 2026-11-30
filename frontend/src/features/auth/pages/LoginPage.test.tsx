@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import bertoWavingDark from '@/assets/logos/berto-cuerpo-saludo-oscuro-animado.svg'
 import bertoWavingLight from '@/assets/logos/berto-cuerpo-saludo-claro-animado.svg'
 import { mockApiWith } from '@/test/http'
 import {
-  TOKEN_STORAGE_KEY,
+  SESSION_HINT_KEY,
   loginBody,
   loginErrors,
   meBody,
@@ -21,6 +21,17 @@ import { LoginPage } from './LoginPage'
  * Pantalla de acceso (docs/design/rnf-02/17-login.html). Cada estado se elige por el código `motivo`
  * de la respuesta, nunca por el texto del mensaje: por eso los mensajes de estas pruebas son otros.
  */
+
+const SUPPORT = 'soporte@sciem.test'
+
+// El correo de soporte sale de VITE_SUPPORT_EMAIL; cada prueba parte con uno configurado.
+beforeEach(() => {
+  vi.stubEnv('VITE_SUPPORT_EMAIL', SUPPORT)
+})
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+})
 
 function StateProbe() {
   const { estado, rol } = useAuth()
@@ -78,11 +89,13 @@ afterEach(() => {
 })
 
 describe('LoginPage — Berto en el celular', () => {
-  it('saluda entre los campos y el botón, solo en el celular y en el color del tema', () => {
+  it('saluda debajo de la tarjeta del formulario, solo en el celular y en el color del tema', () => {
     const { container } = renderLogin()
-    const picture = container.querySelector('form picture')
+    const picture = container.querySelector('main picture')
 
     expect(picture).not.toBeNull()
+    // Fuera del formulario: la tarjeta queda compacta, con el botón justo bajo los campos.
+    expect(picture?.closest('form')).toBeNull()
     expect(picture?.querySelector('img')).toHaveAttribute('src', bertoWavingLight)
     expect(picture?.querySelector('source')).toHaveAttribute('srcset', bertoWavingDark)
     expect(picture?.querySelector('source')).toHaveAttribute('media', '(prefers-color-scheme: dark)')
@@ -109,12 +122,15 @@ describe('LoginPage — campos y accesibilidad', () => {
     expect(passwordField()).toHaveAttribute('autocomplete', 'current-password')
   })
 
-  it('la ayuda muestra un ejemplo de cada formato, sin explicar la regla', () => {
+  it('la ayuda orienta sin mostrar códigos de cuentas reales', () => {
     renderLogin()
 
     const help = document.getElementById('login-codigo-sis-help')
 
-    expect(help).toHaveTextContent('Ejemplos: 10452 · 201800451 · ADM0001')
+    expect(help).toHaveTextContent('El mismo código con el que ingresa a los sistemas de la UMSS.')
+    // Versión corta solo en el celular, para que quepa en una línea.
+    expect(help?.querySelector('.md\\:hidden')).toHaveTextContent('Su código de los sistemas UMSS.')
+    expect(help).not.toHaveTextContent(/10452|201800451|ADM0001/)
   })
 
   it('el botón está habilitado desde el inicio, aunque los campos estén vacíos', () => {
@@ -123,7 +139,7 @@ describe('LoginPage — campos y accesibilidad', () => {
     expect(submitButton()).toBeEnabled()
   })
 
-  it('el orden de tabulación es SIS → contraseña → ojo → Ingresar → ¿Olvidó su contraseña?', async () => {
+  it('el orden de tabulación es SIS → contraseña → ojo → Ingresar → correo de soporte', async () => {
     const user = userEvent.setup()
 
     renderLogin()
@@ -136,7 +152,7 @@ describe('LoginPage — campos y accesibilidad', () => {
     await user.tab()
     expect(submitButton()).toHaveFocus()
     await user.tab()
-    expect(screen.getByRole('link', { name: '¿Olvidó su contraseña?' })).toHaveFocus()
+    expect(screen.getByRole('link', { name: SUPPORT })).toHaveFocus()
   })
 
   it('el ojo es un botón con aria-pressed que muestra la contraseña sin quitar el foco del campo', async () => {
@@ -173,14 +189,49 @@ describe('LoginPage — campos y accesibilidad', () => {
     expect(passwordField()).toHaveAttribute('type', 'password')
   })
 
-  it('«¿Olvidó su contraseña?» abre la misma salida de soporte que el pie, no una ruta muerta', () => {
+  it('no ofrece «¿Olvidó su contraseña?», que no existe; la salida es el correo de soporte del pie', () => {
     renderLogin()
 
-    const forgot = screen.getByRole('link', { name: '¿Olvidó su contraseña?' })
-    const footer = screen.getByRole('link', { name: 'soporte.sciem@umss.edu' })
+    const footer = screen.getByRole('link', { name: SUPPORT })
 
-    expect(forgot.getAttribute('href')).toMatch(/^mailto:soporte\.sciem@umss\.edu/)
-    expect(footer.getAttribute('href')).toMatch(/^mailto:soporte\.sciem@umss\.edu/)
+    expect(screen.queryByText(/Olvidó su contraseña/)).not.toBeInTheDocument()
+    expect(footer.getAttribute('href')).toMatch(/^mailto:soporte@sciem\.test\?/)
+  })
+})
+
+describe('LoginPage — sin correo de soporte configurado', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_SUPPORT_EMAIL', '')
+  })
+
+  it('no ofrece enlaces de correo sin destino y remite al Administrador', () => {
+    renderLogin()
+
+    expect(screen.queryByRole('link', { name: /@/ })).not.toBeInTheDocument()
+    expect(screen.getByText(/Contacte al Administrador de su facultad\./)).toBeInTheDocument()
+  })
+
+  it('403 (cuenta_inactiva): sin el botón de escribir, queda «Usar otra cuenta»', async () => {
+    stubServer(loginErrors.inactive)
+
+    renderLogin()
+    await fillAndSubmit('201800451', 'password')
+
+    expect(await screen.findByText('Su cuenta está inactiva')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Escribir al Administrador' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Usar otra cuenta' })).toBeInTheDocument()
+  })
+
+  it('403 (sin_rol_vigente): «Volver» es la acción y pide acudir al Administrador', async () => {
+    stubServer(loginErrors.noRole)
+
+    renderLogin()
+    await fillAndSubmit('202000315', 'password')
+
+    expect(await screen.findByText('Su cuenta todavía no tiene un rol')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Solicitar la asignación de rol' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Volver' })).toBeInTheDocument()
+    expect(screen.getByText('Pida la asignación al Administrador de su facultad y vuelva a intentar.')).toBeInTheDocument()
   })
 })
 
@@ -349,7 +400,7 @@ describe('LoginPage — los resultados, elegidos por `motivo` y no por el mensaj
 
     const mail = screen.getByRole('link', { name: 'Escribir al Administrador' })
 
-    expect(mail.getAttribute('href')).toContain('mailto:soporte.sciem@umss.edu?subject=')
+    expect(mail.getAttribute('href')).toContain(`mailto:${SUPPORT}?subject=`)
     expect(decodeURIComponent(mail.getAttribute('href') ?? '')).toContain('201800451')
   })
 
@@ -534,7 +585,7 @@ describe('LoginPage — 401: el código sobrevive, la contraseña se vacía y re
   })
 
   it('un 401 del login no cierra una sesión que ya estuviera abierta', async () => {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok-vigente')
+    window.localStorage.setItem(SESSION_HINT_KEY, '1')
     stubServer(loginErrors.credentials, 'docente')
 
     renderLogin()
@@ -544,7 +595,7 @@ describe('LoginPage — 401: el código sobrevive, la contraseña se vacía y re
     await screen.findByText('Código SIS o contraseña incorrectos')
 
     expect(screen.getByTestId('estado')).toHaveTextContent('autenticado:Docente')
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('tok-vigente')
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBe('1')
   })
 })
 
@@ -570,7 +621,8 @@ describe('LoginPage — envío en curso (L.4)', () => {
     expect(button).toBeDisabled()
     expect(sisField()).toHaveAttribute('readonly')
     expect(passwordField()).toHaveAttribute('readonly')
-    expect(screen.queryByRole('link', { name: '¿Olvidó su contraseña?' })).not.toBeInTheDocument()
+    // Mientras se verifica tampoco se ofrece el correo de soporte.
+    expect(screen.queryByRole('link', { name: SUPPORT })).not.toBeInTheDocument()
     expect(screen.getByText('No cierre la aplicación')).toBeInTheDocument()
     expect(document.querySelector('form')).toHaveAttribute('aria-busy', 'true')
 
@@ -703,20 +755,20 @@ describe('LoginPage — ingreso correcto (L.10)', () => {
           return reply(200, meBody(me))
         }
 
-        return reply(200, loginBody('docente', '9|abc'))
+        return reply(200, loginBody('docente'))
       })
     )
 
     return release
   }
 
-  it('mientras /yo responde muestra el panel de éxito y no el formulario, con el token ya guardado', async () => {
+  it('mientras /yo responde muestra el panel de éxito y no el formulario, con la sesión ya marcada', async () => {
     let storedWhenYoWasAsked: string | null = null
-    let authorization: string | undefined
+    let requestedWith: string | undefined
 
     const release = stubSlowYo('docente', (headers) => {
-      storedWhenYoWasAsked = window.localStorage.getItem(TOKEN_STORAGE_KEY)
-      authorization = headers.Authorization
+      storedWhenYoWasAsked = window.localStorage.getItem(SESSION_HINT_KEY)
+      requestedWith = headers['X-Requested-With']
     })
 
     renderLogin()
@@ -730,8 +782,9 @@ describe('LoginPage — ingreso correcto (L.10)', () => {
     expect(screen.queryByRole('button', { name: 'Ingresar' })).not.toBeInTheDocument()
 
     // El token se guardó antes de pedir /yo, y /yo lo llevó.
-    expect(storedWhenYoWasAsked).toBe('9|abc')
-    expect(authorization).toBe('Bearer 9|abc')
+    // /yo va con la cookie que dejó el login: la sesión ya está marcada y la petición lleva X-Requested-With.
+    expect(storedWhenYoWasAsked).toBe('1')
+    expect(requestedWith).toBe('XMLHttpRequest')
     expect(screen.getByTestId('estado')).toHaveTextContent('anonimo')
 
     release()
@@ -741,7 +794,7 @@ describe('LoginPage — ingreso correcto (L.10)', () => {
 
   it('si /yo falla vuelve al formulario con el aviso de red, sin dejar token ni sesión', async () => {
     mockApiWith(({ url }) =>
-      url.endsWith('/auth/yo') ? { status: 503, body: {} } : { body: loginBody('docente', '9|abc') }
+      url.endsWith('/auth/yo') ? { status: 503, body: {} } : { body: loginBody('docente') }
     )
 
     renderLogin()
@@ -750,7 +803,7 @@ describe('LoginPage — ingreso correcto (L.10)', () => {
     expect(await screen.findByText('No se pudo conectar con el servidor')).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Bienvenido' })).not.toBeInTheDocument()
     expect(screen.getByTestId('estado')).toHaveTextContent('anonimo')
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBeNull()
     expect(sisField()).toHaveValue('10452')
     expect(passwordField()).toHaveValue('password')
   })

@@ -97,7 +97,7 @@ Las pantallas de control de ingreso, seguimiento del examen e incidencias se act
 
 Se evaluó WebSockets + Redis y **se descartó**: el servidor del laboratorio de la UMSS mantiene abiertos únicamente los puertos de PHP y PostgreSQL y unos pocos más, sin lugar para el puerto adicional ni para el proceso permanente que ese enfoque necesita. La justificación completa está en [`docs/architecture/decisions/0001-actualizacion-en-tiempo-real-por-consulta-periodica.md`](docs/architecture/decisions/0001-actualizacion-en-tiempo-real-por-consulta-periodica.md).
 
-**Regla de implementación:** el sondeo vive en exactamente dos lugares — `RedControlService` en el backend y el hook `useRedControl()` en el frontend. Ninguna otra feature llama al endpoint de estado ni monta su propio temporizador: todas consumen el hook. Si cada pantalla sondea por su cuenta, las peticiones se multiplican por pantalla abierta y el objetivo de rendimiento de RNF-14 se cae.
+**Regla de implementación:** el sondeo vive en exactamente dos lugares — `RedControlService` en el backend y el hook `useRedControl()` en el frontend (ese hook todavía no existe: ver «Pendiente» en el ADR 0001). Ninguna otra feature llama al endpoint de estado ni monta su propio temporizador: todas consumen el hook. Si cada pantalla sondea por su cuenta, las peticiones se multiplican por pantalla abierta y el objetivo de rendimiento de RNF-14 se cae.
 El directorio `deployment/` contiene la configuración relacionada con el despliegue del sistema.
 
 El endpoint de estado se cachea 2 segundos y responde «sin cambios» cuando la versión del cliente coincide con la actual. Esa mitigación no es opcional: sin ella cada sondeo reejecuta la consulta agregada. El intervalo es de 3 segundos con la pestaña visible, 10 con la pestaña oculta, y **nunca por debajo de 2 segundos**.
@@ -247,7 +247,7 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-Configurar la conexión a la **base de datos compartida**: los valores y la contraseña están en [`docs/Guia_Conexion_Supabase_SCIEM.md`](docs/Guia_Conexion_Supabase_SCIEM.md). Leer esa guía completa antes de conectarse — contiene las operaciones prohibidas sobre una base que usan siete personas a la vez.
+Configurar la conexión a la **base de datos compartida**: los valores y la contraseña están en `docs/Guia_Conexion_Supabase_SCIEM.md` (la entrega el líder en privado: lleva credenciales y no se versiona). Leer esa guía completa antes de conectarse — contiene las operaciones prohibidas sobre una base que usan siete personas a la vez.
 
 ```bash
 php artisan serve        # http://localhost:8000
@@ -267,7 +267,13 @@ npm ci
 npm run dev              # http://localhost:5173
 ```
 
-En desarrollo, Vite redirige las peticiones de `/api` al backend (`http://localhost:8000`) para simular el mismo origen del despliegue.
+En desarrollo, Vite redirige las peticiones de `/api` al backend (`VITE_API_PROXY_TARGET`, por defecto `http://localhost:8000`) para simular el mismo origen del despliegue. **Es obligatorio**: la sesión viaja en una cookie httpOnly (`SameSite=Strict`, `Path=/api`) que solo llega si la página y la API comparten origen. En `frontend/.env` deje `VITE_API_URL=/api` (o sin definir); una URL a otro origen, como `http://127.0.0.1:8000/api`, deja el login sin sesión.
+
+| Variable (`frontend/.env`) | Para qué |
+|---|---|
+| `VITE_API_URL` | Base de la API. Por defecto `/api` |
+| `VITE_API_PROXY_TARGET` | Backend al que el proxy de Vite reenvía `/api` en desarrollo |
+| `VITE_SUPPORT_EMAIL` | Correo de soporte de la pantalla de acceso. Vacío: se ocultan los enlaces de contacto por correo |
 
 > Usar `npm ci`, **nunca** `npm update`, para respetar las versiones de `package-lock.json`.
 
@@ -287,7 +293,7 @@ Desde el Sprint 2 y hasta el Sprint 5, el equipo desarrolla contra **una sola ba
 
 Todo lo que se escriba en estos sprints debe poder moverse a ese PostgreSQL sin reescribir nada, así que **no se usa ninguna función exclusiva de Supabase** (Auth, Storage, Realtime, Edge Functions). La autenticación es RNF-02 con Sanctum y el tiempo real es HU-10, ambos en nuestro propio backend.
 
-Lo esencial, con el detalle completo y las credenciales en [`docs/Guia_Conexion_Supabase_SCIEM.md`](docs/Guia_Conexion_Supabase_SCIEM.md):
+Lo esencial, con el detalle completo y las credenciales en `docs/Guia_Conexion_Supabase_SCIEM.md` (la entrega el líder en privado: lleva credenciales y no se versiona):
 
 - Se usa el **Session Pooler, puerto 5432**. Nunca el Transaction Pooler (6543): rompe Eloquent.
 - `DB_SSLMODE=require` y `DB_SCHEMA=public`.
@@ -518,8 +524,8 @@ Detalle completo (idioma, PSR-12, naming, capas) en [`.claude/rules/code-style-b
 
 | Tipo | Uso | Ejemplo |
 |---|---|---|
-| `feature/` | Historia de Usuario del Product Backlog (HU-01 a HU-35): entrega valor al cliente o al usuario | `feature/HU-11-verificar-informacion-estudiante` |
-| `tech/` | Requerimiento no funcional (RNF-01 a RNF-18): seguridad, rendimiento, despliegue, respaldos | `tech/RNF-02-autenticacion` |
+| `feature/` | Historia de Usuario del Product Backlog (`HU-…`): entrega valor al cliente o al usuario | `feature/HU-11-verificar-informacion-estudiante` |
+| `tech/` | Requerimiento no funcional (`RNF-…`): seguridad, rendimiento, despliegue, respaldos | `tech/RNF-02-autenticacion` |
 | `fix/` | Corrección sobre un ítem ya integrado | `fix/HU-05-modelo-nomina` |
 | `refactor/` | Reestructuración sin cambio de comportamiento, sin ID de backlog | `refactor/reorganizar-modulo-autenticacion` |
 | `release/` | Preparación de versión | `release/v1.3.0` |
@@ -540,7 +546,7 @@ Detalle completo (idioma, PSR-12, naming, capas) en [`.claude/rules/code-style-b
 | [`docs/architecture/overview.md`](docs/architecture/overview.md) | Descripción de la arquitectura y sus capas |
 | `docs/architecture/justificacion-arquitectura.md` | Justificación de la arquitectura y de la estructura del repositorio *(pendiente de redactar)* |
 | [`docs/architecture/stack.md`](docs/architecture/stack.md) | Stack tecnológico y versiones |
-| [`docs/Guia_Conexion_Supabase_SCIEM.md`](docs/Guia_Conexion_Supabase_SCIEM.md) | Conexión a la base compartida y buenas prácticas del equipo |
+| `docs/Guia_Conexion_Supabase_SCIEM.md` (la entrega el líder en privado: lleva credenciales y no se versiona) | Conexión a la base compartida y buenas prácticas del equipo |
 | [`deployment/docker/README.md`](deployment/docker/README.md) | Entorno de desarrollo con Docker (PHP, PostgreSQL y Redis) |
 | [`docs/architecture/decisions/`](docs/architecture/decisions/) | Registro de decisiones de arquitectura (ADR) |
 | [`docs/architecture/decisions/0001-actualizacion-en-tiempo-real-por-consulta-periodica.md`](docs/architecture/decisions/0001-actualizacion-en-tiempo-real-por-consulta-periodica.md) | ADR 0001 — por qué la actualización en tiempo real es por consulta periódica |

@@ -1,7 +1,7 @@
 import userEvent from '@testing-library/user-event'
 import { screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { TOKEN_STORAGE_KEY, meBody } from '@/test/authFixtures'
+import { SESSION_HINT_KEY, meBody } from '@/test/authFixtures'
 import { groupDetailResponse, makeGroup, makeSubject } from '@/test/fixtures'
 import { groupStudentsResponse, makeGroupStudent } from '@/test/groupStudentFixtures'
 import { mockApiWith } from '@/test/http'
@@ -12,7 +12,7 @@ const BOOT = { timeout: 4000 }
 
 /** Rutas del detalle del grupo (HU-020) y su carga de nómina, con la sesión de un Docente. */
 function stubBackend() {
-  window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok')
+  window.localStorage.setItem(SESSION_HINT_KEY, 'tok')
 
   return mockApiWith(({ url }) => {
     const { pathname, searchParams } = new URL(url, 'http://localhost')

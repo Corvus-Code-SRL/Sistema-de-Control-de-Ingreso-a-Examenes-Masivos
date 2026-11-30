@@ -8,7 +8,7 @@ import {
 } from '@/test/auditLogFixtures'
 import { mockApiWith } from '@/test/http'
 import { detailOf, faultTypes, records } from '@/test/riskCenterFixtures'
-import { TOKEN_STORAGE_KEY, meBody, type AccountKey } from '@/test/authFixtures'
+import { SESSION_HINT_KEY, meBody, type AccountKey } from '@/test/authFixtures'
 import { renderApp } from '@/test/renderApp'
 import { openAllSections } from '@/test/sidebar'
 
@@ -17,7 +17,7 @@ import { openAllSections } from '@/test/sidebar'
  */
 function stubBackend(session: AccountKey | 'invitado' | null, exams: unknown[] = []) {
   if (session) {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok')
+    window.localStorage.setItem(SESSION_HINT_KEY, 'tok')
   }
 
   return mockApiWith(({ url }) => {
@@ -270,6 +270,8 @@ describe('AppRouter — Controlar tiempo del examen (HU-038)', () => {
     await waitFor(() => expect(backend.calls.filter(({ url }) => url.endsWith('/examenes/cronometros'))).toHaveLength(2))
 
     await user.click(screen.getAllByRole('button', { name: 'Cerrar sesión' })[0])
+    // Segundo paso: confirmar en el diálogo.
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cerrar sesión' }))
     await waitFor(() => expect(app.pathname).toBe('/login'))
     expect(screen.queryByRole('complementary', { name: 'Cronómetro del examen' })).not.toBeInTheDocument()
   })
@@ -282,7 +284,7 @@ describe('AppRouter — Bitácora por área (HU-015)', () => {
 
   function stubAuditLog(session: AccountKey | null) {
     if (session) {
-      window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok')
+      window.localStorage.setItem(SESSION_HINT_KEY, 'tok')
     }
 
     return mockApiWith(({ url }) => {
@@ -380,7 +382,7 @@ describe('AppRouter — Central de Riesgo por área', () => {
   /** Sesión de la cuenta indicada y una Central de Riesgo vacía, salvo el detalle 9945. */
   function stubRiskCenter(session: AccountKey | null) {
     if (session) {
-      window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok')
+      window.localStorage.setItem(SESSION_HINT_KEY, 'tok')
     }
 
     return mockApiWith(({ url }) => {

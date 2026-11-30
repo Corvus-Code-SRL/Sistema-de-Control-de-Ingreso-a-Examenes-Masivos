@@ -31,15 +31,15 @@ Correr el linter (PHP CodeSniffer / StyleCI) antes de cada commit.
 | Clases | PascalCase, normalmente inglés | `Subject`, `SubjectController` |
 | Métodos y funciones | camelCase, inglés, verbo + sustantivo | `getSubjectsByTeacher()` |
 | Variables | camelCase, inglés | `$selectedSubject` |
-| Tablas de BD | snake_case, plural, español | `materias`, `docentes_materias` |
+| Tablas de BD | snake_case, español, tal como están en el esquema (singular) | `grupo`, `examen_estudiante` |
 | Columnas | snake_case, español | `fecha_creacion`, `esta_activa`, `anio` |
 | Rutas API | kebab-case; dominio puede ir en español | `/api/docente/materias` |
-| Migraciones | snake_case; referencia a la tabla en español | `create_materias_table` |
+| Migraciones | snake_case; referencia a la tabla en español | `create_auxiliar_temporal` |
 | Constantes / Enums | SCREAMING_SNAKE_CASE, normalmente inglés | `TEACHER_ROLE` |
 
 Ejemplo combinando ambos idiomas correctamente:
 ```php
-$selectedSubject = DB::table('materias')
+$selectedSubject = DB::table('materia')
     ->where('anio', $currentYear)
     ->where('esta_activa', true)
     ->first();
@@ -50,8 +50,8 @@ $selectedSubject = DB::table('materias')
 - Lógica de negocio en `app/Services/`, nunca en Controller ni Modelo.
 - Validación siempre vía Form Requests (`php artisan make:request`), nunca manual dispersa.
 - Relaciones Eloquent tipadas con return type, camelCase (`groups()`, `teachers()`).
-- Un Controller de API por recurso, en `app/Http/Controllers/Api`.
-- Rutas nuevas agrupadas por prefijo/rol en `routes/api.php`, con `auth:sanctum` donde corresponda.
+- Un Controller por recurso, en `app/Http/Controllers/<Modulo>/`.
+- Rutas de cada módulo en `routes/api/<modulo>.php`. `routes/api.php` las carga dentro de un solo grupo `auth:sanctum`; el login es la única ruta pública.
 
 ## Comentarios y documentación
 

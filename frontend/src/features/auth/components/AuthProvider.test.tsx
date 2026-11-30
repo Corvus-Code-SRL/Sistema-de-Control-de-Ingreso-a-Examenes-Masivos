@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { apiClient } from '@/lib/api-client'
 import { mockApiWith } from '@/test/http'
 import {
-  TOKEN_STORAGE_KEY,
+  SESSION_HINT_KEY,
   loginBody,
   loginErrors,
   meBody,
@@ -14,7 +14,7 @@ import { AuthProvider } from './AuthProvider'
 import { useAuth } from '../hooks/useAuth'
 
 function Probe() {
-  const { estado, motivoSesion, usuario, rol, token, iniciarSesion, cerrarSesion } = useAuth()
+  const { estado, motivoSesion, usuario, rol, iniciarSesion, cerrarSesion } = useAuth()
 
   return (
     <div>
@@ -22,7 +22,6 @@ function Probe() {
       <p data-testid="motivo">{motivoSesion ?? '—'}</p>
       <p data-testid="usuario">{usuario?.nombre_completo ?? '—'}</p>
       <p data-testid="rol">{rol?.nombre_rol ?? '—'}</p>
-      <p data-testid="token">{token ?? '—'}</p>
       <button onClick={() => iniciarSesion('10452', 'password').catch(() => undefined)}>entrar</button>
       <button onClick={() => cerrarSesion()}>salir</button>
     </div>
@@ -36,7 +35,7 @@ describe('AuthProvider — rehidratación', () => {
     window.localStorage.clear()
   })
 
-  it('sin token guardado arranca anónimo y no consulta nada', () => {
+  it('sin indicador de sesión arranca anónimo y no consulta nada', () => {
     const { calls } = mockApiWith(() => undefined)
 
     render(
@@ -49,8 +48,8 @@ describe('AuthProvider — rehidratación', () => {
     expect(calls).toHaveLength(0)
   })
 
-  it('con token guardado queda «verificando» hasta que GET /auth/yo responde', async () => {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok-guardado')
+  it('con indicador de sesión queda «verificando» hasta que GET /auth/yo responde', async () => {
+    window.localStorage.setItem(SESSION_HINT_KEY, '1')
     const { calls } = mockApiWith(() => ({ body: meBody('docente') }))
 
     render(
@@ -66,13 +65,13 @@ describe('AuthProvider — rehidratación', () => {
 
     expect(screen.getByTestId('usuario')).toHaveTextContent('Marcelo Quiroga Andrade')
     expect(screen.getByTestId('rol')).toHaveTextContent('Docente')
-    expect(screen.getByTestId('token')).toHaveTextContent('tok-guardado')
     expect(calls[0].url).toMatch(/\/auth\/yo$/)
-    expect(calls[0].headers.Authorization).toBe('Bearer tok-guardado')
+    expect(calls[0].headers['X-Requested-With']).toBe('XMLHttpRequest')
+    expect(calls[0].headers).not.toHaveProperty('Authorization')
   })
 
   it('un token vencido (401 en /yo) se descarta en silencio y la app sigue como anónima', async () => {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok-muerto')
+    window.localStorage.setItem(SESSION_HINT_KEY, '1')
     mockApiWith(() => ({ status: 401, body: { message: 'Unauthenticated.' } }))
 
     render(
@@ -83,12 +82,12 @@ describe('AuthProvider — rehidratación', () => {
 
     await waitFor(() => expect(estado()).toBe('anonimo'))
 
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBeNull()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('una cuenta deshabilitada (403 cuenta_inactiva en /yo) deja la sesión expirada con su motivo', async () => {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok-de-cuenta-inactiva')
+    window.localStorage.setItem(SESSION_HINT_KEY, '1')
     mockApiWith(() => loginErrors.inactive)
 
     render(
@@ -100,12 +99,11 @@ describe('AuthProvider — rehidratación', () => {
     await waitFor(() => expect(estado()).toBe('expirada'))
 
     expect(screen.getByTestId('motivo')).toHaveTextContent('cuenta_inactiva')
-    expect(screen.getByTestId('token')).toHaveTextContent('—')
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBeNull()
   })
 
   it('una cuenta temporal vencida (403 en /yo) deja la sesión expirada con su motivo', async () => {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok-de-cuenta-temporal')
+    window.localStorage.setItem(SESSION_HINT_KEY, '1')
     mockApiWith(() => ({
       status: 403,
       body: { message: 'Esta cuenta temporal ya no está vigente.', motivo: 'cuenta_temporal_vencida' },
@@ -120,11 +118,11 @@ describe('AuthProvider — rehidratación', () => {
     await waitFor(() => expect(estado()).toBe('expirada'))
 
     expect(screen.getByTestId('motivo')).toHaveTextContent('cuenta_temporal_vencida')
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBeNull()
   })
 
-  it('un fallo de red al verificar no borra el token guardado', async () => {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok-guardado')
+  it('un fallo de red al verificar no borra el indicador de sesión', async () => {
+    window.localStorage.setItem(SESSION_HINT_KEY, '1')
     mockApiWith(() => ({ status: 500, body: {} }))
 
     render(
@@ -135,7 +133,7 @@ describe('AuthProvider — rehidratación', () => {
 
     await waitFor(() => expect(estado()).toBe('anonimo'))
 
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('tok-guardado')
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBe('1')
   })
 })
 
@@ -144,9 +142,9 @@ describe('AuthProvider — iniciar y cerrar sesión', () => {
     window.localStorage.clear()
   })
 
-  it('iniciar sesión guarda el token y deja usuario y rol en el estado', async () => {
+  it('iniciar sesión marca la sesión y deja usuario y rol en el estado', async () => {
     const user = userEvent.setup()
-    mockApiWith(() => ({ body: loginBody('docente', '7|abc') }))
+    mockApiWith(() => ({ body: loginBody('docente') }))
 
     render(
       <AuthProvider>
@@ -158,7 +156,7 @@ describe('AuthProvider — iniciar y cerrar sesión', () => {
 
     await waitFor(() => expect(estado()).toBe('autenticado'))
 
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('7|abc')
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBe('1')
     expect(screen.getByTestId('rol')).toHaveTextContent('Docente')
   })
 
@@ -175,12 +173,12 @@ describe('AuthProvider — iniciar y cerrar sesión', () => {
     await user.click(screen.getByRole('button', { name: 'entrar' }))
 
     await waitFor(() => expect(estado()).toBe('anonimo'))
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBeNull()
   })
 
-  it('cerrar sesión llama a /auth/logout con el token y limpia la sesión guardada', async () => {
+  it('cerrar sesión llama a /auth/logout y limpia la sesión guardada', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok')
+    window.localStorage.setItem(SESSION_HINT_KEY, 'tok')
     const { calls } = mockApiWith(({ url }) =>
       url.endsWith('/auth/yo')
         ? { body: meBody('docente') }
@@ -201,13 +199,14 @@ describe('AuthProvider — iniciar y cerrar sesión', () => {
     const logout = calls.find((call) => call.url.endsWith('/auth/logout'))
 
     expect(logout?.method).toBe('POST')
-    expect(logout?.headers.Authorization).toBe('Bearer tok')
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
+    expect(logout?.headers['X-Requested-With']).toBe('XMLHttpRequest')
+    expect(logout?.headers).not.toHaveProperty('Authorization')
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBeNull()
   })
 
   it('si el servidor falla al cerrar, la sesión local se cierra igual', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok')
+    window.localStorage.setItem(SESSION_HINT_KEY, 'tok')
     mockApiWith(({ url }) =>
       url.endsWith('/auth/yo') ? { body: meBody('docente') } : { status: 500, body: {} }
     )
@@ -222,7 +221,7 @@ describe('AuthProvider — iniciar y cerrar sesión', () => {
     await user.click(screen.getByRole('button', { name: 'salir' }))
 
     await waitFor(() => expect(estado()).toBe('anonimo'))
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBeNull()
   })
 })
 
@@ -261,7 +260,7 @@ describe('AuthProvider — contraseña temporal (HU-001)', () => {
     const user = userEvent.setup()
     mockApiWith(({ url }) =>
       url.endsWith('/auth/login')
-        ? { body: loginBody('docente', 'tok-nuevo', true) }
+        ? { body: loginBody('docente', true) }
         : { body: meBody('docente', true) }
     )
 
@@ -275,12 +274,12 @@ describe('AuthProvider — contraseña temporal (HU-001)', () => {
 
     await waitFor(() => expect(estado()).toBe('autenticado'))
     expect(pending()).toBe('true')
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('tok-nuevo')
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBe('1')
   })
 
   it('un 403 cambio_de_clave_pendiente enciende el indicador sin cerrar la sesión', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok-guardado')
+    window.localStorage.setItem(SESSION_HINT_KEY, '1')
     mockApiWith(({ url }) => (url.endsWith('/auth/yo') ? { body: meBody('docente') } : passwordChangeRequired))
 
     render(
@@ -296,12 +295,12 @@ describe('AuthProvider — contraseña temporal (HU-001)', () => {
 
     await waitFor(() => expect(pending()).toBe('true'))
     expect(estado()).toBe('autenticado')
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('tok-guardado')
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBe('1')
   })
 
   it('cambiar la contraseña apaga el indicador y conserva el token', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok-guardado')
+    window.localStorage.setItem(SESSION_HINT_KEY, '1')
     const { calls } = mockApiWith(({ url }) =>
       url.endsWith('/auth/yo')
         ? { body: meBody('docente', true) }
@@ -321,12 +320,12 @@ describe('AuthProvider — contraseña temporal (HU-001)', () => {
     await waitFor(() => expect(pending()).toBe('false'))
     expect(estado()).toBe('autenticado')
     expect(calls.at(-1)?.url).toMatch(/\/auth\/cambiar-contrasenia$/)
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('tok-guardado')
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBe('1')
   })
 
   it('si el servidor rechaza el cambio, el indicador sigue encendido', async () => {
     const user = userEvent.setup()
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok-guardado')
+    window.localStorage.setItem(SESSION_HINT_KEY, '1')
     mockApiWith(({ url }) =>
       url.endsWith('/auth/yo')
         ? { body: meBody('docente', true) }

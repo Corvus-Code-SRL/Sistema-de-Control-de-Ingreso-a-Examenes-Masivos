@@ -116,6 +116,7 @@ describe('menú por capacidades', () => {
         label: 'Control de ingreso y examen en curso',
         items: [
           ['Control de ingreso', '/control-ingreso'],
+          ['Seguimiento de ingreso', '/examenes/seguimiento-ingreso'],
           ['Controlar tiempo del examen', '/examenes/controlar-tiempo'],
           ['En curso', '/examenes/en-curso'],
           ['Registrar estudiante con retraso', '/retrasos'],
@@ -155,6 +156,7 @@ describe('menú por capacidades', () => {
         label: 'Control de ingreso y reportes',
         items: [
           ['Control de ingreso', '/control-ingreso'],
+          ['Seguimiento de ingreso', '/examenes/seguimiento-ingreso'],
           ['Registrar situación excepcional', '/situacion-excepcional'],
           ['Reportar incidencia', '/reportar-incidencia'],
           ['En curso', '/examenes/en-curso'],
@@ -183,6 +185,7 @@ describe('menú por capacidades', () => {
         'Registrar examen',
         'Habilitar auxiliar para el examen',
         'Control de ingreso',
+        'Seguimiento de ingreso',
         'Controlar tiempo del examen',
         'En curso',
         'Registrar situación excepcional',

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { TOKEN_STORAGE_KEY, meBody } from '@/test/authFixtures'
+import { SESSION_HINT_KEY, meBody } from '@/test/authFixtures'
 import { mockApiWith } from '@/test/http'
 import { renderApp } from '@/test/renderApp'
 
@@ -65,7 +65,7 @@ function stubBackend(handler: {
   preview?: () => unknown
   confirm?: () => unknown
 }) {
-  window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok')
+  window.localStorage.setItem(SESSION_HINT_KEY, 'tok')
 
   return mockApiWith(({ url }) => {
     if (url.endsWith('/auth/yo')) return { body: meBody('docente') }
@@ -145,7 +145,7 @@ describe('ExamEligibleListPage', () => {
 })
 
 it('muestra el error cuando falla la carga de exámenes', async () => {
-  window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok')
+  window.localStorage.setItem(SESSION_HINT_KEY, 'tok')
   mockApiWith(({ url }) => {
     if (url.endsWith('/auth/yo')) return { body: meBody('docente') }
     if (url.endsWith('/examenes/habilitados')) {
