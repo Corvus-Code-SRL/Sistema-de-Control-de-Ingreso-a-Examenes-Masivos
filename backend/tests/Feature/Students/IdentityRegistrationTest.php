@@ -12,6 +12,7 @@ use App\Support\Storage\IdentityPhotoStorage;
 use Database\Seeders\ActionSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
@@ -164,7 +165,10 @@ class IdentityRegistrationTest extends TestCase
         $this->assertStringNotContainsString('7894561', $identity->ci_cifrado);
         $this->assertSame('7894561-1B', app(CiCipher::class)->decrypt($identity->ci_cifrado));
         $this->assertSame(app(CiFingerprint::class)->of(CiNumber::fromParts('7894561', '1B')), $identity->ci_hmac);
-        $this->assertNull(DB::table('estudiante')->where('id_estudiante', $this->studentId)->value('ci'), 'El CI no se guarda en claro.');
+        $this->assertNull(
+            DB::table('estudiante')->where('id_estudiante', $this->studentId)->value('ci_hmac'),
+            'El registro por enlace no toca estudiante.ci_hmac.'
+        );
 
         Storage::disk('local')->assertExists([$identity->foto_ruta, $identity->foto_miniatura_ruta]);
         $this->assertStringStartsWith('identidad/fotos/', $identity->foto_ruta);
@@ -211,15 +215,25 @@ class IdentityRegistrationTest extends TestCase
         }
     }
 
-    // CA-11 (versión sin datos, por defecto) · CA-12: reabrir o reenviar no duplica.
+    // CA-11 (solo la fecha, nunca el CI) · CA-12: reabrir o reenviar no duplica.
     public function test_reabrir_o_reenviar_un_enlace_usado_responde_ya_completado_sin_datos(): void
     {
         $link = $this->sentLink();
         $this->submit($link['token'])->assertCreated();
         $first = $this->identity();
 
-        $this->open($link['token'])->assertOk()->assertExactJson(['data' => ['estado' => 'USADO']]);
-        $this->postJson('/api/registro-identidad/foto', ['token' => $link['token']])->assertNotFound();
+        $reopened = $this->open($link['token'])->assertOk();
+        $reopened->assertJsonPath('data.estado', 'USADO');
+        $this->assertSame(
+            ['estado', 'fecha_envio'],
+            array_keys($reopened->json('data')),
+            'Un enlace usado solo informa que el registro se envió y cuándo.'
+        );
+        $this->assertSame(
+            Carbon::parse($first->fecha_envio)->toIso8601String(),
+            Carbon::parse($reopened->json('data.fecha_envio'))->toIso8601String()
+        );
+        $this->postJson('/api/registro-identidad/foto', ['token' => $link['token']])->assertStatus(404);
         $this->submit($link['token'], ['ci_numero' => '1111111'])->assertOk()
             ->assertExactJson(['data' => ['estado' => 'YA_COMPLETADO'], 'mensaje' => 'Registro ya completado.']);
 
@@ -228,21 +242,23 @@ class IdentityRegistrationTest extends TestCase
         $this->assertSame(1, DB::table('identidad_estudiante')->count());
     }
 
-    // CA-11 (versión del líder, con mostrar_registro_enviado encendido).
-    public function test_con_la_opcion_encendida_el_enlace_usado_muestra_ci_y_foto_en_solo_lectura(): void
+    // RNF-08: ninguna respuesta de la HU devuelve el CI, su huella ni lo cifrado, ni al registrar ni al reabrir.
+    public function test_ninguna_respuesta_devuelve_el_ci_su_huella_ni_el_cifrado(): void
     {
-        config(['sciem.registro_identidad.mostrar_registro_enviado' => true]);
         $link = $this->sentLink();
-        $this->submit($link['token'])->assertCreated();
+        $responses = [
+            $this->open($link['token']),
+            $this->submit($link['token']),
+            $this->open($link['token']),
+            $this->submit($link['token']),
+        ];
+        $identity = $this->identity();
 
-        $this->open($link['token'])->assertOk()
-            ->assertJsonPath('data.estado', 'USADO')
-            ->assertJsonPath('data.registro.ci', '7894561-1B')
-            ->assertJsonPath('data.estudiante.cod_sis', '202210443');
-
-        $photo = $this->postJson('/api/registro-identidad/foto', ['token' => $link['token']])->assertOk();
-        $this->assertSame('image/jpeg', $photo->headers->get('Content-Type'));
-        $this->assertStringContainsString('no-store', (string) $photo->headers->get('Cache-Control'));
+        foreach ($responses as $response) {
+            foreach (['7894561', '1B', (string) $identity->ci_hmac, (string) $identity->ci_cifrado, 'ci_'] as $secret) {
+                $this->assertStringNotContainsString($secret, $response->getContent());
+            }
+        }
     }
 
     // CA-11, segunda parte: período nuevo, formulario vacío y registro nuevo.
@@ -312,6 +328,19 @@ class IdentityRegistrationTest extends TestCase
             ->assertJsonPath('errors.ci_numero.0', 'El número de CI solo lleva dígitos.');
         $this->submit($token, ['ci_complemento' => '1#'])->assertStatus(422)
             ->assertJsonPath('errors.ci_complemento.0', 'El complemento solo lleva letras o números (hasta 2).');
+    }
+
+    // Una sola regla de formato (CiNumber::fromString): número y complemento se unen antes de validar.
+    public function test_el_numero_y_el_complemento_se_unen_con_la_misma_regla_del_servidor(): void
+    {
+        $token = $this->sentLink()['token'];
+
+        $this->submit($token, ['ci_numero' => ' 789 4561 ', 'ci_complemento' => ' 1b '])->assertCreated();
+
+        $this->assertSame(
+            app(CiFingerprint::class)->of(CiNumber::fromString('7894561-1B')),
+            $this->identity()->ci_hmac
+        );
     }
 
     // CA-6: el servidor mira el contenido real.

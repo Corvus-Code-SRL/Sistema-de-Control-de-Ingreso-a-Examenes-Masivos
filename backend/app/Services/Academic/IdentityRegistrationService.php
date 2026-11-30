@@ -7,6 +7,7 @@ use App\Models\IdentityLink;
 use App\Models\Period;
 use App\Models\Student;
 use App\Models\StudentIdentity;
+use App\Services\EntryControl\EntryControlSnapshotService;
 use App\Services\Security\AuditLogService;
 use App\Support\Identity\CiCipher;
 use App\Support\Identity\CiFingerprint;
@@ -15,6 +16,7 @@ use App\Support\Identity\FacePhoto;
 use App\Support\Identity\IdentityToken;
 use App\Support\Storage\IdentityPhotoStorage;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -25,9 +27,11 @@ use Throwable;
  * una fila de identidad_estudiante y gasta el enlace en la misma transacción, con bloqueo de fila para que dos
  * envíos simultáneos no registren dos veces (CA-12).
  *
- * Volver a abrir un enlace usado (CA-11) muestra el CI y la foto en solo lectura solo si
- * sciem.registro_identidad.mostrar_registro_enviado está encendido; si no, solo «Registro ya completado».
- * Pendiente de decisión del líder (punto 2.1).
+ * Volver a abrir un enlace usado (CA-11) solo dice que el registro ya se envió y cuándo. El CI nunca se descifra ni
+ * se devuelve: se guarda para verificarlo, no para mostrarlo (RNF-08, docs/security/ci-cifrado.md).
+ *
+ * Al registrar, el snapshot del control de ingreso de los exámenes abiertos del estudiante se actualiza después de
+ * confirmar la transacción, para que la puerta vea el CI registrado sin esperar.
  *
  * Bitácora: el estudiante no tiene cuenta, así que la operación la firma el docente que pidió el enlace
  * (id_usuario_solicitante), con origen ENLACE_ESTUDIANTE.
@@ -53,32 +57,42 @@ class IdentityRegistrationService
 
     private AuditLogService $audit;
 
+    private EntryControlSnapshotService $snapshots;
+
     public function __construct(
         CiFingerprint $fingerprint,
         CiCipher $cipher,
         FacePhoto $photos,
         IdentityPhotoStorage $storage,
-        AuditLogService $audit
+        AuditLogService $audit,
+        EntryControlSnapshotService $snapshots
     ) {
         $this->fingerprint = $fingerprint;
         $this->cipher = $cipher;
         $this->photos = $photos;
         $this->storage = $storage;
         $this->audit = $audit;
+        $this->snapshots = $snapshots;
     }
 
     /**
-     * Lo que ve el estudiante al abrir el enlace. Vigente: su nombre, SIS y período. Usado: nada, salvo que
-     * esté encendido mostrar_registro_enviado (CA-11). Vencido: nada (CA-3).
+     * Lo que ve el estudiante al abrir el enlace. Vigente: su nombre, SIS y período. Usado: solo la fecha en que
+     * se envió el registro (CA-11). Vencido: nada (CA-3).
      *
-     * @return array<string, mixed>
+     * @return array{
+     *     estado: string,
+     *     estudiante?: array{nombre_completo: string, cod_sis: string},
+     *     periodo?: string|null,
+     *     vence_en?: string,
+     *     fecha_envio?: string
+     * }
      */
     public function show(string $token): array
     {
         $link = $this->findLink($token);
 
         if ($link->estado === IdentityLink::USED) {
-            return $this->usedView($link);
+            return ['estado' => self::LINK_USED, 'fecha_envio' => $link->fecha_uso->toIso8601String()];
         }
 
         if (! $this->isUsable($link)) {
@@ -128,26 +142,13 @@ class IdentityRegistrationService
 
         if ($result !== self::REGISTERED) {
             $this->storage->delete($paths);
+
+            return $result;
         }
+
+        $this->refreshOpenSnapshots($link->id_estudiante);
 
         return $result;
-    }
-
-    /**
-     * Ruta de la miniatura para el enlace usado, solo si mostrar_registro_enviado está encendido (CA-11).
-     */
-    public function thumbnailPath(string $token): string
-    {
-        $link = $this->findLink($token);
-        $identity = $link->estado === IdentityLink::USED && $this->showsSentRegistration()
-            ? $this->identityOf($link)
-            : null;
-
-        if ($identity === null) {
-            throw IdentityLinkException::notFound();
-        }
-
-        return $identity->foto_miniatura_ruta;
     }
 
     /**
@@ -210,6 +211,22 @@ class IdentityRegistrationService
         return $result;
     }
 
+    /**
+     * Un fallo de Redis no deshace un registro ya confirmado: se avisa en el log (sin datos personales) y el
+     * snapshot siguiente se arma desde PostgreSQL con el CI registrado.
+     */
+    private function refreshOpenSnapshots(int $studentId): void
+    {
+        try {
+            $this->snapshots->refreshIdentity($studentId);
+        } catch (Throwable $exception) {
+            Log::warning('No se actualizó el control de ingreso tras un registro de identidad.', [
+                'id_estudiante' => $studentId,
+                'error' => $exception->getMessage(),
+            ]);
+        }
+    }
+
     private function findLink(string $token): IdentityLink
     {
         if (! IdentityToken::isWellFormed($token)) {
@@ -234,37 +251,12 @@ class IdentityRegistrationService
             && $link->vence_en->isFuture();
     }
 
-    /** @return array<string, mixed> */
-    private function usedView(IdentityLink $link): array
-    {
-        $identity = $this->showsSentRegistration() ? $this->identityOf($link) : null;
-
-        if ($identity === null) {
-            return ['estado' => self::LINK_USED];
-        }
-
-        return [
-            'estado' => self::LINK_USED,
-            'estudiante' => $this->studentView($link->id_estudiante),
-            'periodo' => $this->periodLabel($link->id_gestion_periodo),
-            'registro' => [
-                'ci' => $this->cipher->decrypt($identity->ci_cifrado),
-                'fecha_envio' => $identity->fecha_envio->toIso8601String(),
-            ],
-        ];
-    }
-
     private function identityOf(IdentityLink $link): ?StudentIdentity
     {
         return StudentIdentity::query()
             ->where('id_estudiante', $link->id_estudiante)
             ->where('id_gestion_periodo', $link->id_gestion_periodo)
             ->first();
-    }
-
-    private function showsSentRegistration(): bool
-    {
-        return (bool) config('sciem.registro_identidad.mostrar_registro_enviado', false);
     }
 
     /** @return array{nombre_completo: string, cod_sis: string} */

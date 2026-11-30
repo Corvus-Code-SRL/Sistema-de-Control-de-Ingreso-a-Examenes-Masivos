@@ -8,17 +8,14 @@ use App\Http\Requests\Academic\StoreIdentityRegistrationRequest;
 use App\Services\Academic\IdentityRegistrationService;
 use App\Support\ApiResponse;
 use App\Support\Identity\InvalidFacePhotoException;
-use App\Support\Storage\IdentityPhotoStorage;
-use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Registro de identidad del estudiante desde su enlace personal (HU-069). Rutas públicas.
  *
- * Solo el propio enlace, ya usado y con mostrar_registro_enviado encendido, devuelve el CI y la miniatura
- * (CA-11). Ninguna otra respuesta los devuelve.
+ * Ninguna respuesta devuelve el CI, su huella ni la foto: el CI se guarda para verificarlo, no para mostrarlo
+ * (RNF-08). Un enlace usado solo informa que el registro ya se envió (CA-11).
  */
 class IdentityRegistrationController extends Controller
 {
@@ -45,15 +42,5 @@ class IdentityRegistrationController extends Controller
         return $result === IdentityRegistrationService::REGISTERED
             ? ApiResponse::created(['estado' => $result], 'Registro recibido.')
             : ApiResponse::success(['estado' => $result], 'Registro ya completado.');
-    }
-
-    /** Miniatura del registro enviado, solo si se muestra el registro enviado (CA-11). 404 en otro caso. */
-    public function photo(ShowIdentityRegistrationRequest $request): StreamedResponse
-    {
-        return Storage::disk(IdentityPhotoStorage::DISK)->response(
-            $this->registration->thumbnailPath($request->token()),
-            'foto.jpg',
-            ['Content-Type' => 'image/jpeg', 'Content-Disposition' => 'inline']
-        );
     }
 }

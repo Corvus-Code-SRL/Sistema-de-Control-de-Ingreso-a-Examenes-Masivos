@@ -270,10 +270,6 @@ return [
             'min_alto' => (int) env('SCIEM_IDENTIDAD_FOTO_MIN_ALTO', 300),
             'max_pixeles' => (int) env('SCIEM_IDENTIDAD_FOTO_MAX_PIXELES', 20000000),
         ],
-
-        // HU-069 CA-11 (pendiente del líder, 2.1): si al volver a abrir un enlace usado el estudiante ve su CI y
-        // su foto en solo lectura (true) o solo «Registro ya completado» (false).
-        'mostrar_registro_enviado' => (bool) env('SCIEM_IDENTIDAD_MOSTRAR_REGISTRO', false),
     ],
 
     /*

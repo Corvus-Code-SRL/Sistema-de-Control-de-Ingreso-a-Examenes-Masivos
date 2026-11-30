@@ -19,7 +19,6 @@ class RoutesRequireAuthenticationTest extends TestCase
     private const PUBLIC_ROUTES = [
         'POST api/auth/login',
         'POST api/registro-identidad/consultar',
-        'POST api/registro-identidad/foto',
         'POST api/registro-identidad',
     ];
 
@@ -176,7 +175,7 @@ class RoutesRequireAuthenticationTest extends TestCase
         $this->assertContains('throttle:login', $public['POST api/auth/login']->gatherMiddleware());
         $this->assertContains('throttle:api', $public['POST api/auth/login']->excludedMiddleware());
 
-        foreach (['POST api/registro-identidad/consultar', 'POST api/registro-identidad/foto', 'POST api/registro-identidad'] as $signature) {
+        foreach (['POST api/registro-identidad/consultar', 'POST api/registro-identidad'] as $signature) {
             $this->assertContains('throttle:identity', $public[$signature]->gatherMiddleware());
             $this->assertContains('identity.headers', $public[$signature]->gatherMiddleware());
             $this->assertContains('throttle:api', $public[$signature]->excludedMiddleware());

@@ -31,7 +31,6 @@ Route::middleware(['identity.headers', 'throttle:identity'])
     ->prefix('registro-identidad')
     ->group(function () {
         Route::post('consultar', [IdentityRegistrationController::class, 'show'])->name('identity-registration.show');
-        Route::post('foto', [IdentityRegistrationController::class, 'photo'])->name('identity-registration.photo');
         Route::post('/', [IdentityRegistrationController::class, 'store'])->name('identity-registration.store');
     });
 

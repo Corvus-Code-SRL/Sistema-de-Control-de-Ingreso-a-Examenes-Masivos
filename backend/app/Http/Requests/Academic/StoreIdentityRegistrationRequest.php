@@ -50,7 +50,10 @@ class StoreIdentityRegistrationRequest extends FormRequest
         ];
     }
 
-    /** El formato del CI lo decide CiNumber, el mismo que usará la puerta. */
+    /**
+     * El formulario manda el número y el complemento por separado; aquí se unen en «número-complemento» y el
+     * formato lo decide una sola regla: CiNumber::fromString, la misma que usa ValidCi y la puerta.
+     */
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator): void {
@@ -59,10 +62,7 @@ class StoreIdentityRegistrationRequest extends FormRequest
             }
 
             try {
-                $this->ci = CiNumber::fromParts(
-                    (string) $this->input('ci_numero'),
-                    $this->filled('ci_complemento') ? (string) $this->input('ci_complemento') : null
-                );
+                $this->ci = CiNumber::fromString($this->joinedCi());
             } catch (InvalidCiException $exception) {
                 [$field, $message] = $this->ciError($exception->reason());
                 $validator->errors()->add($field, $message);
@@ -77,15 +77,19 @@ class StoreIdentityRegistrationRequest extends FormRequest
 
     public function ci(): CiNumber
     {
-        return $this->ci ?? CiNumber::fromParts(
-            (string) $this->input('ci_numero'),
-            $this->filled('ci_complemento') ? (string) $this->input('ci_complemento') : null
-        );
+        return $this->ci ?? CiNumber::fromString($this->joinedCi());
     }
 
     public function photoPath(): string
     {
         return (string) $this->file('foto')->getRealPath();
+    }
+
+    private function joinedCi(): string
+    {
+        $complement = trim((string) $this->input('ci_complemento'));
+
+        return trim((string) $this->input('ci_numero')) . ($complement === '' ? '' : '-' . $complement);
     }
 
     /** @return array{0: string, 1: string} campo y mensaje */
