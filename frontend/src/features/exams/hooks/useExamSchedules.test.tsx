@@ -81,4 +81,42 @@ describe('HU-047 · Sondeo del horario oficial', () => {
     await advance(0)
     expect(calls).toHaveLength(2)
   })
+
+  it('al recuperar el foco consulta de inmediato sin esperar el intervalo', async () => {
+    const calls = mount([scheduled])
+    await advance(0)
+
+    window.dispatchEvent(new Event('focus'))
+    await advance(0)
+    expect(calls).toHaveLength(2)
+  })
+
+  it('tras un 429 espera el Retry-After aunque se pida consultar antes', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] })
+    let requests = 0
+    const { calls } = mockApiWith(() => (++requests === 1
+      ? { status: 429, body: { message: 'Demasiadas solicitudes' }, headers: { 'Retry-After': '10' } }
+      : { body: { data: [running] } }))
+    render(<ExamSchedulesProvider audience="teacher"><span /></ExamSchedulesProvider>)
+    await advance(0)
+    expect(calls).toHaveLength(1)
+
+    window.dispatchEvent(new Event('focus'))
+    await advance(9_900)
+    expect(calls).toHaveLength(1)
+
+    await advance(100)
+    expect(calls).toHaveLength(2)
+  })
+
+  it('nunca superpone dos consultas aunque lleguen varios pedidos a la vez', async () => {
+    const calls = mount([scheduled])
+    window.dispatchEvent(new Event('focus'))
+    setHidden(false)
+    window.dispatchEvent(new Event('focus'))
+    await advance(0)
+
+    // La consulta inicial más un único turno que agrupa los pedidos que llegaron mientras corría.
+    expect(calls).toHaveLength(2)
+  })
 })

@@ -37,7 +37,8 @@ const fixture: ExamInProgress = {
 let exam: ExamInProgress
 let postStatus: number
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  // El sondeo (usePolling) encadena setTimeout: se simula también, y el reloj avanza solo para userEvent y findBy.
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'], shouldAdvanceTime: true })
   exam = structuredClone(fixture)
   postStatus = 201
 })
@@ -67,7 +68,7 @@ function setup() {
   renderWithRouter(<ExamInProgressPage extensions={extensions} />, {
     route: '/examenes/7/en-curso', path: '/examenes/:examId/en-curso',
   })
-  return { ...requests, user: userEvent.setup({ applyAccept: false }) }
+  return { ...requests, user: userEvent.setup({ applyAccept: false, advanceTimers: vi.advanceTimersByTime }) }
 }
 async function poll() {
   await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
