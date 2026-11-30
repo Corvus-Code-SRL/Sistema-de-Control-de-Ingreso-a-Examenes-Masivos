@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { AlertOctagon, AlertTriangle, ArrowRight, Clock3, DoorOpen, MapPin, RefreshCw, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AppShell } from '@/components/layout/AppShell'
+import { usePolling } from '@/hooks/usePolling'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api-client'
 import { entryControlService } from '../services/entryControlService'
@@ -38,43 +39,36 @@ export function OpenEntryControlsPage() {
   const [retry, setRetry] = useState(0)
   const hasLoaded = useRef(false)
 
+  // El primer turno de cada ciclo (al entrar o al reintentar) es el que muestra la carga inicial.
+  const firstTurn = useRef(true)
+
   useEffect(() => {
-    const controller = new AbortController()
-    let inFlight = false
-
-    async function load(initial: boolean) {
-      if (inFlight) return
-      inFlight = true
-      try {
-        const next = await entryControlService.openExams(controller.signal)
-        if (!controller.signal.aborted) {
-          hasLoaded.current = true
-          setExams(next)
-          setUpdatedAt(Date.now())
-          setError(null)
-          setRefreshError(null)
-        }
-      } catch (cause) {
-        if (!controller.signal.aborted) {
-          const message = cause instanceof ApiError && cause.isServerError
-            ? 'El servidor no pudo responder. Intente nuevamente.'
-            : cause instanceof Error ? cause.message : 'No se pudieron actualizar los controles.'
-          if (hasLoaded.current) setRefreshError(message)
-          else setError(message)
-        }
-      } finally {
-        inFlight = false
-        if (initial && !controller.signal.aborted) setLoading(false)
-      }
-    }
-
+    firstTurn.current = true
     setLoading(true)
-    void load(true)
-    const timer = window.setInterval(() => {
-      if (!document.hidden) void load(false)
-    }, 15000)
-    return () => { controller.abort(); window.clearInterval(timer) }
   }, [retry])
+
+  usePolling(async (signal) => {
+    const initial = firstTurn.current
+    firstTurn.current = false
+    try {
+      const next = await entryControlService.openExams(signal)
+      if (signal.aborted) return
+      hasLoaded.current = true
+      setExams(next)
+      setUpdatedAt(Date.now())
+      setError(null)
+      setRefreshError(null)
+    } catch (cause) {
+      if (signal.aborted) return
+      const message = cause instanceof ApiError && cause.isServerError
+        ? 'El servidor no pudo responder. Intente nuevamente.'
+        : cause instanceof Error ? cause.message : 'No se pudieron actualizar los controles.'
+      if (hasLoaded.current) setRefreshError(message)
+      else setError(message)
+    } finally {
+      if (initial && !signal.aborted) setLoading(false)
+    }
+  }, { intervalMs: 15000, resetKey: retry })
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30000)

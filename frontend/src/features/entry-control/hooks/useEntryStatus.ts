@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { usePolling } from '@/hooks/usePolling'
 import { ApiError } from '@/lib/api-client'
 import { throttleNotice } from '@/lib/throttle'
 import { ENTRY_CONTROL_POLL_MS as NORMAL_POLL_MS } from '../constants'
@@ -127,25 +128,25 @@ export function useEntryStatus(examId: number) {
     void load()
   }, [load])
 
-  useEffect(() => {
-    if (!context || context.ingreso_ordinario_cerrado || ended) return
-
-    let active = true
-    const timer = window.setInterval(async () => {
-      if (document.hidden || inFlight.current) return
-      try {
-        const nextContext = await entryControlService.context(examId)
-        if (!active) return
-        setContext(nextContext)
-        if (!nextContext.ingreso_ordinario_cerrado) await refresh()
-      } catch (cause) {
-        if (!active) return
-        pauseForRateLimit(cause)
-      }
-    }, pollDelay)
-
-    return () => { active = false; window.clearInterval(timer) }
-  }, [context?.ingreso_ordinario_cerrado, context?.estado, ended, examId, pauseForRateLimit, pollDelay, refresh])
+  // `pollDelay` ya incluye el retroceso de red y la espera de un 429: al cambiar, el ciclo se reprograma con él.
+  usePolling(async (signal) => {
+    if (inFlight.current) return
+    try {
+      const nextContext = await entryControlService.context(examId)
+      if (signal.aborted) return
+      setContext(nextContext)
+      if (!nextContext.ingreso_ordinario_cerrado) await refresh()
+    } catch (cause) {
+      if (signal.aborted) return
+      pauseForRateLimit(cause)
+    }
+  }, {
+    intervalMs: pollDelay,
+    enabled: context !== null && !context.ingreso_ordinario_cerrado && !ended,
+    immediate: false,
+    initialDelayMs: pollDelay,
+    resetKey: `${examId}:${context?.estado ?? ''}`,
+  })
 
   return { context, status, openingFailure, loading, error, statusError, lastUpdatedAt, ended, refresh, reload: load }
 }
