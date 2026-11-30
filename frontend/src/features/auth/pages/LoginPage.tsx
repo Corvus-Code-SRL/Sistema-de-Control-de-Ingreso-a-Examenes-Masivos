@@ -4,6 +4,7 @@ import {
   InactiveAccountPanel,
   LoginSuccessPanel,
   RoleMissingPanel,
+  TemporaryAccountEndedPanel,
 } from '../components/LoginStatePanels'
 import { useLoginForm } from '../hooks/useLoginForm'
 import { useVirtualKeyboard } from '../hooks/useVirtualKeyboard'
@@ -26,6 +27,8 @@ export function LoginPage() {
       {form.view === 'inactive' && <InactiveAccountPanel sis={form.attemptedSis} onReset={form.reset} />}
 
       {form.view === 'no-role' && <RoleMissingPanel sis={form.attemptedSis} onReset={form.reset} />}
+
+      {form.view === 'temporary-ended' && <TemporaryAccountEndedPanel sis={form.attemptedSis} onReset={form.reset} />}
 
       {form.view === 'success' && <LoginSuccessPanel />}
     </LoginLayout>

@@ -11,7 +11,7 @@ describe('capacidades por rol', () => {
   })
 
   it('el Docente incluye lo operativo del Auxiliar, salvo lo propio de la auxiliatura', () => {
-    const own: string[] = ['asignaciones.consultar']
+    const own: string[] = ['asignaciones.consultar', 'ingreso.puerta']
 
     for (const capability of capabilitiesOf('Auxiliar')) {
       expect(hasCapability('Docente', capability)).toBe(!own.includes(capability))
@@ -59,5 +59,51 @@ describe('capacidades por rol', () => {
     expect(areaForRole('Auxiliar')).toBe('auxiliar')
     expect(areaForRole('Invitado')).toBe('docente')
     expect(areaForRole(null)).toBe('docente')
+  })
+})
+
+describe('seguimiento de ingreso (HU-066)', () => {
+  it.each(['Docente', 'Invitado', 'Auxiliar', 'Auxiliar temporal'])('concede la capacidad a %s', (role) => {
+    expect(hasCapability(role, 'examenes.consultar-seguimiento-ingreso')).toBe(true)
+  })
+
+  it.each(['Administrador', 'Estudiante', null])('deniega la capacidad a %s', (role) => {
+    expect(hasCapability(role, 'examenes.consultar-seguimiento-ingreso')).toBe(false)
+  })
+})
+
+describe('Auxiliar temporal (HU-067)', () => {
+  it('conserva sus capacidades de puerta y suma la consulta de seguimiento', () => {
+    expect([...capabilitiesOf('Auxiliar temporal')].sort()).toEqual([
+      'examenes.consultar-seguimiento-ingreso',
+      'ingreso.operar',
+      'ingreso.puerta',
+    ])
+  })
+
+  it('no tiene incidencias, situaciones excepcionales, grupos, asignaciones ni Central de Riesgo', () => {
+    for (const capability of [
+      'incidencias.registrar',
+      'situaciones.registrar',
+      'grupos.gestionar',
+      'asignaciones.consultar',
+      'riesgo.consultar',
+      'examenes.gestionar',
+      'administracion.gestionar',
+      'auxiliares.temporales',
+    ] as const) {
+      expect(hasCapability('Auxiliar temporal', capability)).toBe(false)
+    }
+  })
+
+  it('trabaja en el área del auxiliar', () => {
+    expect(areaForRole('Auxiliar temporal')).toBe('auxiliar')
+  })
+
+  it('crear auxiliares temporales es del Docente y del Invitado, no del Auxiliar ni del Administrador', () => {
+    expect(hasCapability('Docente', 'auxiliares.temporales')).toBe(true)
+    expect(hasCapability('Invitado', 'auxiliares.temporales')).toBe(true)
+    expect(hasCapability('Auxiliar', 'auxiliares.temporales')).toBe(false)
+    expect(hasCapability('Administrador', 'auxiliares.temporales')).toBe(false)
   })
 })

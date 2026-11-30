@@ -17,6 +17,7 @@ import {
   Landmark,
   Library,
   Link2,
+  MailCheck,
   MailOpen,
   PlaySquare,
   ScanFace,
@@ -72,6 +73,14 @@ export interface NavSection {
   capability: Capability
   items: NavItem[]
 }
+
+const examAttendanceItem = {
+  label: 'Seguimiento de ingreso',
+  icon: ClipboardList,
+  capability: 'examenes.consultar-seguimiento-ingreso',
+  to: '/examenes/seguimiento-ingreso',
+  matches: ['/examenes/:examId/seguimiento-ingreso']
+} satisfies Omit<NavItem, 'id'>
 
 /**
  * Navegación lateral de todos los roles, como datos.
@@ -144,10 +153,11 @@ export const NAVIGATION: readonly NavSection[] = [
         to: '/materias/asignaciones'
       },
       {
-        id: 'admin-disable-subject',
-        label: 'Deshabilitar materia de carrera',
+        id: 'admin-unassign-subject',
+        label: 'Desvincular materia de carrera',
         icon: Unlink,
-        capability: 'administracion.gestionar'
+        capability: 'administracion.gestionar',
+        to: '/catalogo/desvincular-materia'
       },
       {
         id: 'admin-register-classroom',
@@ -198,7 +208,8 @@ export const NAVIGATION: readonly NavSection[] = [
         id: 'admin-audit-report',
         label: 'Generar reporte de bitácora',
         icon: FileText,
-        capability: 'administracion.gestionar'
+        capability: 'bitacora.consultar',
+        to: '/reportes/bitacora'
       },
       {
         id: 'admin-alien-attempts-report',
@@ -246,6 +257,14 @@ export const NAVIGATION: readonly NavSection[] = [
         icon: UserCheck,
         capability: 'auxiliares.gestionar',
         to: '/mis-auxiliares'
+      },
+      {
+        // HU-070: pedir a la nómina que registre su identidad antes del examen.
+        id: 'teacher-identity-requests',
+        label: 'Solicitar registro previo',
+        icon: MailCheck,
+        capability: 'grupos.gestionar',
+        to: '/registro-previo'
       }
     ]
   },
@@ -274,13 +293,17 @@ export const NAVIGATION: readonly NavSection[] = [
         id: 'teacher-edit-exam',
         label: 'Editar examen',
         icon: FilePenLine,
-        capability: 'examenes.gestionar'
+        capability: 'examenes.gestionar',
+        to: '/examenes/editar',
+        matches: ['/examenes/:examId/editar']
       },
       {
         id: 'teacher-enable-assistant',
         label: 'Habilitar auxiliar para el examen',
         icon: UserPlus,
-        capability: 'auxiliares.examen'
+        capability: 'auxiliares.examen',
+        to: '/examenes/auxiliares',
+        matches: ['/examenes/:examId/auxiliares']
       },
       {
         id: 'teacher-invite-collaborators',
@@ -327,6 +350,7 @@ export const NAVIGATION: readonly NavSection[] = [
         to: '/control-ingreso',
         matches: ['/examenes/:examId/control-ingreso']
       },
+      { id: 'teacher-exam-attendance', ...examAttendanceItem },
       {
         id: 'teacher-exam-timer',
         label: 'Controlar tiempo del examen',
@@ -431,7 +455,6 @@ export const NAVIGATION: readonly NavSection[] = [
         capability: 'examenes.gestionar',
         to: '/examenes/reportes',
         matches: ['/examenes/:examId/reporte-final']
-
       }
     ]
   },
@@ -441,7 +464,7 @@ export const NAVIGATION: readonly NavSection[] = [
     id: 'assistant-exams',
     label: 'Exámenes y grupos',
     icon: GraduationCap,
-    capability: 'asignaciones.consultar',
+    capability: 'ingreso.puerta',
     items: [
       {
         id: 'assistant-my-groups',
@@ -462,7 +485,7 @@ export const NAVIGATION: readonly NavSection[] = [
     id: 'assistant-entry-and-reports',
     label: 'Control de ingreso y reportes',
     icon: DoorOpen,
-    capability: 'asignaciones.consultar',
+    capability: 'ingreso.puerta',
     items: [
       {
         id: 'assistant-entry-control',
@@ -472,6 +495,7 @@ export const NAVIGATION: readonly NavSection[] = [
         to: '/control-ingreso',
         matches: ['/examenes/:examId/control-ingreso']
       },
+      { id: 'assistant-exam-attendance', ...examAttendanceItem },
       {
         id: 'assistant-exam-situations',
         label: 'Registrar situación excepcional',

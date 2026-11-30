@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property int $id_estudiante
  * @property string $cod_sis
- * @property string|null $ci
+ * @property string|null $ci_hmac huella del CI (CiFingerprint); nunca se serializa
  * @property string|null $foto_url
  * @property string $nombre
  * @property string $apellido_paterno
@@ -27,9 +27,11 @@ class Student extends Model
     protected $primaryKey = 'id_estudiante';
     public $timestamps = false;
 
+    protected $hidden = ['ci_hmac'];
+
     protected $fillable = [
         'cod_sis',
-        'ci',
+        'ci_hmac',
         'foto_url',
         'nombre',
         'apellido_paterno',

@@ -8,7 +8,7 @@ import { useStudentVerification } from './useStudentVerification'
 
 const verdict: Verification = {
   veredicto: 'AUTORIZADO', motivo: 'Inscrito en un grupo del examen.', autorizado: true,
-  estudiante: { id_estudiante: 7, cod_sis: '202400001', ci: null, ci_pendiente: false, nombre_completo: 'Ana Rojas', carrera: null, foto_url: null },
+  estudiante: { id_estudiante: 7, cod_sis: '202400001', ci_pendiente: false, nombre_completo: 'Ana Rojas', carrera: null, foto_url: null },
   grupo: { id_grupo: 1, num_grupo: '1' }, ambiente_asignado: null, antecedentes: { total: 0, latest: null }, ingreso_previo: null,
 }
 

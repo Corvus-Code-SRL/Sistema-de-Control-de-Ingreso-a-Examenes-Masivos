@@ -117,7 +117,8 @@ class LateEntryServiceTest extends TestCase
 
     private function ciOf(int $studentId): string
     {
-        return (string) DB::table('estudiante')->where('id_estudiante', $studentId)->value('ci');
+        // El CI de estos estudiantes de prueba es su código SIS; la base solo guarda la huella.
+        return (string) DB::table('estudiante')->where('id_estudiante', $studentId)->value('cod_sis');
     }
 
     private function sisOf(int $studentId): string

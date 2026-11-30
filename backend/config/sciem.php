@@ -62,6 +62,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Seguimiento de ingreso (HU-066)
+    |--------------------------------------------------------------------------
+    |
+    | Estudiantes por página en la nómina del seguimiento. La interfaz lo lee de
+    | la respuesta (meta.per_page), no lo duplica.
+    |
+    */
+
+    'seguimiento_ingreso' => [
+        'por_pagina' => (int) env('SCIEM_SEGUIMIENTO_INGRESO_POR_PAGINA', 50),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Tope de filas de la nómina (carga CSV o XLSX)
     |--------------------------------------------------------------------------
     |
@@ -105,8 +119,18 @@ return [
     | - guest:     peticiones sin sesión que pasan por el limiter `api`, por IP.
     | - login_account: intentos de inicio de sesión sobre un mismo código SIS desde una misma IP.
     | - login_ip:  intentos de inicio de sesión desde una IP, sea cual sea el código.
+    | - identidad_ip / identidad_token: registro de identidad por enlace (HU-069), público. Por IP y por token.
     |
     */
+
+    /*
+    | Cookie de sesión (RNF-02). El token de Sanctum viaja en una cookie httpOnly, no en el JSON:
+    | JavaScript no puede leerla. `secure` debe ser true en el servidor con HTTPS.
+    */
+    'sesion_cookie' => [
+        'nombre' => env('SCIEM_SESION_COOKIE', 'sciem_token'),
+        'secure' => (bool) env('SESSION_SECURE_COOKIE', false),
+    ],
 
     'rate_limits' => [
         'api' => (int) env('SCIEM_RATE_API', 180),
@@ -114,6 +138,10 @@ return [
         'guest' => (int) env('SCIEM_RATE_GUEST', 60),
         'login_account' => (int) env('SCIEM_RATE_LOGIN_ACCOUNT', 10),
         'login_ip' => (int) env('SCIEM_RATE_LOGIN_IP', 300),
+        'identidad_ip' => (int) env('SCIEM_RATE_IDENTIDAD_IP', 120),
+        'identidad_token' => (int) env('SCIEM_RATE_IDENTIDAD_TOKEN', 10),
+        // Comparaciones de CI por cuenta operadora y examen, por minuto (CiComparisonLimiter).
+        'ci_comparacion' => (int) env('SCIEM_RATE_CI_COMPARACION', 120),
     ],
 
     /*
@@ -128,9 +156,12 @@ return [
     | frontend/src/features/auth/capabilities.ts: el menú y las rutas del cliente salen de ese
     | espejo, y capabilities.access.test.ts falla si los dos mapas difieren.
     |
-    | El Auxiliar no figura: su acceso (control de ingreso, reportes de falta) es del rol, no de
-    | estas funciones. El Invitado (docente sin código SIS) ejerce la docencia, habilita auxiliares
-    | por examen, toma incidencias y opera el ingreso; no consulta la Central de Riesgo, no gestiona
+    | El control de ingreso y los reportes de falta del Auxiliar son accesos propios del rol.
+    | El seguimiento de ingreso (HU-066) tiene su propio permiso; el Invitado lo consulta con el mismo alcance
+    | que el Docente (solo sus exámenes y sus grupos), porque también opera el ingreso.
+    |
+    | El Invitado (docente sin código SIS) ejerce la docencia, habilita auxiliares por examen,
+    | toma incidencias y opera el ingreso; no consulta la Central de Riesgo, no gestiona
     | auxiliares de grupo, no reporta auxiliares, no acepta casos especiales y, mientras no haya una
     | decisión de producto, no invita a otros docentes. La bitácora (audit_log) la consulta solo el
     | Administrador. Rectificar un registro de la Central de Riesgo (risk_rectify, HU-062) también es solo
@@ -155,6 +186,8 @@ return [
         'exam_timer'       => [Role::DOCENTE, Role::INVITADO],
         'eligible_list'    => [Role::DOCENTE, Role::INVITADO],
         'room_distribution' => [Role::DOCENTE, Role::INVITADO],
+        'temporary_assistants' => [Role::DOCENTE, Role::INVITADO],
+        'exam_attendance' => [Role::DOCENTE, Role::INVITADO, Role::AUXILIAR, Role::AUXILIAR_TEMPORAL],
     ],
 
     /*
@@ -195,6 +228,8 @@ return [
         'exam_timer' => ['examenes.controlar-tiempo'],
         'eligible_list' => ['examenes.cargar-habilitados'],
         'room_distribution' => ['examenes.distribuir-habilitados'],
+        'temporary_assistants' => ['auxiliares.temporales'],
+        'exam_attendance' => ['examenes.consultar-seguimiento-ingreso'],
     ],
 
     'permisos_propios' => [
@@ -205,7 +240,12 @@ return [
                 'incidencias.registrar',
                 'situaciones.registrar',
                 'asignaciones.consultar',
+                'ingreso.puerta',
             ],
+        ],
+        'own_auxiliar_temporal' => [
+            'rol' => Role::AUXILIAR_TEMPORAL,
+            'capacidades' => ['ingreso.operar', 'ingreso.puerta'],
         ],
         'own_administrador' => [
             'rol' => Role::ADMINISTRADOR,
@@ -228,6 +268,75 @@ return [
     'rectificacion' => [
         'dias_vencimiento' => (int) env('SCIEM_RECTIFICACION_DIAS_VENCIMIENTO', 7),
         'dias_docente_inactivo' => (int) env('SCIEM_RECTIFICACION_DIAS_DOCENTE_INACTIVO', 180),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Registro de identidad estudiantil (HU-070 envía el enlace; HU-069 lo usa)
+    |--------------------------------------------------------------------------
+    |
+    | - enlace_dias: vigencia del enlace desde que sale el correo. Regla fija: el docente no la cambia.
+    | - frontend_url: dirección de la página del frontend que va en el correo (sin barra final).
+    | - dominio_correo: el destino es correo_institucional o, si no es válido, cod_sis@dominio.
+    | - correos_por_minuto / correos_por_dia: tope del planificador (Gmail limita los envíos por día).
+    | - revision_minutos: un envío cortado hace más de estos minutos pasa a REQUIERE_REVISION.
+    |
+    */
+
+    'registro_identidad' => [
+        'enlace_dias' => 7,
+        'frontend_url' => rtrim((string) env('SCIEM_FRONTEND_URL', 'http://localhost:5173'), '/'),
+        'dominio_correo' => (string) env('SCIEM_IDENTIDAD_DOMINIO_CORREO', 'est.umss.edu'),
+        'correos_por_minuto' => (int) env('SCIEM_IDENTIDAD_MAIL_POR_MINUTO', 3),
+        'correos_por_dia' => (int) env('SCIEM_IDENTIDAD_MAIL_POR_DIA', 200),
+        'revision_minutos' => (int) env('SCIEM_IDENTIDAD_MAIL_REVISION_MINUTOS', 10),
+
+        // HU-069: límites de la foto, revisados en el servidor (FacePhoto). El peso (5 MB) lo valida
+        // StoreIdentityRegistrationRequest. max_pixeles evita agotar la memoria al abrir la imagen.
+        'foto' => [
+            'min_ancho' => (int) env('SCIEM_IDENTIDAD_FOTO_MIN_ANCHO', 240),
+            'min_alto' => (int) env('SCIEM_IDENTIDAD_FOTO_MIN_ALTO', 300),
+            'max_pixeles' => (int) env('SCIEM_IDENTIDAD_FOTO_MAX_PIXELES', 20000000),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Auxiliares temporales de un examen (HU-067)
+    |--------------------------------------------------------------------------
+    |
+    | El docente dueño de un examen crea una cuenta que solo sirve en ese examen y se vence al terminar el día
+    | del examen (hora_fin, en la zona horaria de zona_horaria). Nunca se borra ni se reactiva.
+    |
+    | - prefijo, numero_minimo y numero_maximo: el código de ingreso (TMP seguido de 4 dígitos). El prefijo queda
+    |   reservado: ninguna otra cuenta puede registrarse con él.
+    | - longitud_contrasenia y alfabeto_contrasenia: la contraseña se genera con estos símbolos, sin los que se
+    |   confunden al leerlos (0/O, 1/l/I).
+    | - dominio_correo: usuario.correo es obligatorio y único; la cuenta recibe uno sintético en un dominio
+    |   reservado que no existe (.invalid), así que nunca se envía nada a esa dirección.
+    | - patron_telefono: formato del teléfono opcional (dígitos, espacios y + ( ) -).
+    | - hora_fin: hora local del campus en que vence la cuenta, el día del examen.
+    | - etiquetas_motivo_fin: cómo se nombra el cierre de la cuenta en pantalla.
+    |
+    */
+
+    'auxiliar_temporal' => [
+        'prefijo' => env('SCIEM_AUXILIAR_TEMPORAL_PREFIJO', 'TMP'),
+        'numero_minimo' => 1000,
+        'numero_maximo' => 9999,
+        'longitud_contrasenia' => 10,
+        'alfabeto_contrasenia' => 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789',
+        'dominio_correo' => env('SCIEM_AUXILIAR_TEMPORAL_DOMINIO_CORREO', 'temporal.sciem.invalid'),
+        'patron_telefono' => '/^[0-9+() -]{6,20}$/',
+        'patron_nombre' => "/^[\p{L}][\p{L} .'-]*$/u",
+        'maximo_nombre' => 50,
+        'maximo_apellidos' => 60,
+        'hora_fin' => '23:59:59',
+        'etiquetas_motivo_fin' => [
+            'DESACTIVADO' => 'Desactivado por el docente',
+            'VENCIDO' => 'Venció al terminar el día del examen',
+            'EXAMEN_CANCELADO' => 'Examen cancelado',
+        ],
     ],
 
     /*
@@ -312,6 +421,9 @@ return [
             'examen_auxiliar' => [
                 'modulo' => 'auxiliares', 'etiqueta' => 'Auxiliar de examen', 'claves' => ['id_examen'],
             ],
+            'auxiliar_temporal' => [
+                'modulo' => 'auxiliares', 'etiqueta' => 'Auxiliar temporal', 'claves' => ['id_examen'],
+            ],
             'examen_estudiante' => [
                 'modulo' => 'ingreso',
                 'etiqueta' => 'Ingreso de estudiante',
@@ -335,6 +447,12 @@ return [
             ],
             'invitacion_examen' => [
                 'modulo' => 'examenes', 'etiqueta' => 'Invitación a examen', 'claves' => ['id_invitacion'],
+            ],
+            'identidad_estudiante' => [
+                'modulo' => 'grupos', 'etiqueta' => 'Identidad del estudiante', 'claves' => ['id_estudiante'],
+            ],
+            'enlace_registro_identidad' => [
+                'modulo' => 'grupos', 'etiqueta' => 'Enlaces de registro de identidad', 'claves' => ['id_grupo'],
             ],
             'solicitud_rectificacion' => [
                 'modulo' => 'central_riesgo', 'etiqueta' => 'Solicitud de rectificación',
@@ -380,6 +498,12 @@ return [
             'GUARDAR_DISTRIBUCION' => 'Guardar distribución',
             'DEJAR_USAR_DISTRIBUCION' => 'Dejar de usar distribución',
             'INGRESO_CON_AVISO_AMBIENTE' => 'Ingreso con aviso de ambiente',
+            'CREAR_AUXILIAR_TEMPORAL' => 'Crear auxiliar temporal',
+            'REGENERAR_CLAVE_AUXILIAR_TEMPORAL' => 'Regenerar contraseña de auxiliar temporal',
+            'DESACTIVAR_AUXILIAR_TEMPORAL' => 'Desactivar auxiliar temporal',
+            'VENCER_AUXILIAR_TEMPORAL' => 'Vencer auxiliar temporal',
+            'DESVINCULAR_MATERIA_CARRERA' => 'Desvincular materia de carrera',
+            'REACTIVAR_MATERIA_CARRERA' => 'Reactivar materia de carrera',
         ],
 
         'etiquetas_campo' => [
@@ -414,14 +538,49 @@ return [
             'fecha_respuesta' => 'Fecha de respuesta',
             'permite_agregar_grupos' => 'Puede agregar sus grupos',
             'fecha_sin_efecto' => 'Fecha en que quedó sin efecto',
+            'encolados' => 'Enlaces en cola',
+            'reintentos' => 'Reenvíos',
+            'omitidos_registrados' => 'Omitidos por estar registrados',
+            'omitidos_vigentes' => 'Omitidos por tener enlace vigente',
+            'ci_registrado' => 'CI registrado',
+            'foto_registrada' => 'Foto registrada',
+            'id_enlace' => 'Enlace de registro',
+            'origen' => 'Origen',
         ],
 
         'campos_ocultos' => [
             'fragmentos' => [
                 'contrasenia', 'contrasena', 'password', 'passwd', 'token', 'secret', 'apikey', 'remember',
             ],
-            'exactos' => ['evidencia_url', 'evidencia_public_id'],
+            'exactos' => [
+                'evidencia_url', 'evidencia_public_id', 'ci_cifrado', 'ci_hmac', 'foto_ruta', 'foto_miniatura_ruta',
+            ],
             'excepciones' => ['debe_cambiar_contrasenia', 'contrasenia_cambiada'],
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | CI cifrado (RNF de CI cifrado, usado por HU-069 y el control de ingreso)
+    |--------------------------------------------------------------------------
+    |
+    | El CI nunca se guarda en claro: se guarda cifrado (reversible, para mostrarlo después de una
+    | comparación que coincide) y con una huella HMAC (para la igualdad exacta). Cada operación tiene su
+    | clave, de 32 bytes, distinta de la otra y de APP_KEY, solo en el .env del servidor. Se generan con
+    | php artisan sciem:claves-ci. Cambiarlas invalida los CI guardados (docs/security/ci-cifrado.md).
+    |
+    | Fuera de pruebas la aplicación revisa las claves al arrancar. comandos_sin_claves son los comandos de
+    | artisan que pueden correr sin ellas (generarlas, instalar dependencias, respaldar o restaurar).
+    |
+    */
+
+    'identidad' => [
+        'ci_hmac_clave' => (string) env('SCIEM_CI_HMAC_CLAVE', ''),
+        'ci_cifrado_clave' => (string) env('SCIEM_CI_CIFRADO_CLAVE', ''),
+        'comandos_sin_claves' => [
+            '', 'sciem:claves-ci', 'sciem:verificar-claves-ci', 'sciem:respaldar', 'sciem:restaurar',
+            'key:generate', 'package:discover', 'config:cache', 'config:clear', 'cache:clear', 'view:clear',
+            'route:clear', 'optimize:clear', 'storage:link', 'vendor:publish', 'list', 'help', '--version',
         ],
     ],
 

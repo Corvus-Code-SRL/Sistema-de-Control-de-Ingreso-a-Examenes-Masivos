@@ -33,6 +33,7 @@ export function useExamAssistants(examId: number) {
     async (assistant: ExamAssistant, classroomId: number) => {
       setSavingUserId(assistant.id_usuario)
       setAssignError(null)
+      setLockedMessage(null)
 
       try {
         const updated = await assistantsService.assignClassroom(

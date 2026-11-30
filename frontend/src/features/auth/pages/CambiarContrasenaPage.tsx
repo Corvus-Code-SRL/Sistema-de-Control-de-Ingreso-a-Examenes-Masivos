@@ -9,6 +9,7 @@ import { Spinner } from '@/components/ui/spinner'
 import { ApiError } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
 import { LoginLayout } from '../components/LoginLayout'
+import { LogoutConfirmDialog } from '../components/LogoutConfirmDialog'
 import { useAuth } from '../hooks/useAuth'
 import { LOGIN_PATH, homeForRole } from '../lib/destination'
 
@@ -131,10 +132,7 @@ export function CambiarContrasenaPage() {
     }
   }
 
-  const logout = async () => {
-    await cerrarSesion()
-    navigate(LOGIN_PATH, { replace: true })
-  }
+  const [confirmingLogout, setConfirmingLogout] = useState(false)
 
   return (
     <LoginLayout>
@@ -142,7 +140,7 @@ export function CambiarContrasenaPage() {
         onSubmit={submit}
         noValidate
         aria-busy={isSubmitting}
-        className="flex flex-1 flex-col gap-5 md:flex-none md:gap-6"
+        className="flex flex-col gap-5 md:gap-6"
       >
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl leading-8 font-semibold tracking-tight md:text-[28px] md:leading-9">
@@ -207,7 +205,7 @@ export function CambiarContrasenaPage() {
           />
         </div>
 
-        <div className="mt-auto flex flex-col gap-2 md:mt-0">
+        <div className="flex flex-col gap-2">
           <Button
             type="submit"
             disabled={isSubmitting}
@@ -226,7 +224,8 @@ export function CambiarContrasenaPage() {
           <Button
             type="button"
             variant="outline"
-            onClick={logout}
+            onClick={() => setConfirmingLogout(true)}
+            aria-haspopup="dialog"
             disabled={isSubmitting}
             className="h-12 w-full text-base font-semibold md:h-10 md:text-sm"
           >
@@ -234,6 +233,13 @@ export function CambiarContrasenaPage() {
           </Button>
         </div>
       </form>
+
+      <LogoutConfirmDialog
+        open={confirmingLogout}
+        onOpenChange={setConfirmingLogout}
+        logout={cerrarSesion}
+        onLoggedOut={() => navigate(LOGIN_PATH, { replace: true })}
+      />
     </LoginLayout>
   )
 }

@@ -34,27 +34,42 @@ class DatabaseSchemaTest extends TestCase
         $this->assertTrue(Schema::hasTable('oferta_academica'));
     }
 
-    public function testStudentCiIsNullable(): void
+    public function testStudentCiIsStoredOnlyAsAnOptionalFingerprint(): void
     {
         $column = DB::selectOne(
             "select is_nullable from information_schema.columns
-             where table_schema = 'public' and table_name = 'estudiante' and column_name = 'ci'"
+             where table_schema = 'public' and table_name = 'estudiante' and column_name = 'ci_hmac'"
         );
 
         $this->assertSame('YES', $column->is_nullable);
+
+        foreach (['estudiante', 'postulante', 'auxiliar_temporal'] as $table) {
+            $this->assertFalse(Schema::hasColumn($table, 'ci'), "{$table}.ci no debe existir");
+        }
+        $this->assertFalse(Schema::hasColumn('intento_ingreso', 'ci_presentado'));
     }
 
-    public function testStudentCiUniquenessToleratesSeveralNullsButRejectsRepeatedValues(): void
+    public function testStudentCiFingerprintAllowsNullsAndRepeatedValuesForReview(): void
     {
         $this->insertStudent('202400001', null);
         $this->insertStudent('202400002', null);
 
-        $this->assertSame(2, DB::table('estudiante')->whereNull('ci')->count());
+        $this->assertSame(2, DB::table('estudiante')->whereNull('ci_hmac')->count());
 
         $this->insertStudent('202400003', '1234567');
-
-        $this->expectException(QueryException::class);
         $this->insertStudent('202400004', '1234567');
+
+        $this->assertSame(2, DB::table('estudiante')->where('ci_hmac', $this->ciHash('1234567'))->count());
+    }
+
+    public function testStudentCiFingerprintRejectsAnythingThatIsNotAHmac(): void
+    {
+        $this->expectException(QueryException::class);
+
+        DB::table('estudiante')->insert([
+            'cod_sis' => '202400005', 'ci_hmac' => '1234567', 'nombre' => 'N', 'apellido_paterno' => 'A',
+            'estado' => 'ACTIVO',
+        ]);
     }
 
     public function testExamStateEnumHasExactlyTheFiveLifecycleValues(): void
@@ -778,7 +793,7 @@ class DatabaseSchemaTest extends TestCase
     {
         DB::table('estudiante')->insert([
             'cod_sis' => $sisCode,
-            'ci' => $ci,
+            'ci_hmac' => $ci === null ? null : $this->ciHash($ci),
             'nombre' => 'Nombre',
             'apellido_paterno' => 'Apellido',
             'estado' => 'ACTIVO',

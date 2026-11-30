@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { NAVIGATION } from '@/components/layout/navigation'
 import { isConnected, visibleSections } from '@/components/layout/navigationSelectors'
 import { capabilitiesOf } from '@/features/auth'
-import { TOKEN_STORAGE_KEY, meBody, type AccountKey } from '@/test/authFixtures'
+import { SESSION_HINT_KEY, meBody, type AccountKey } from '@/test/authFixtures'
 import { mockApiWith } from '@/test/http'
 import { renderApp } from '@/test/renderApp'
 import { openAllSections } from '@/test/sidebar'
@@ -20,14 +20,15 @@ import { openAllSections } from '@/test/sidebar'
  * en el informe de la rama.
  */
 
-const ROLE_BY_ACCOUNT: Record<AccountKey, 'Docente' | 'Auxiliar' | 'Administrador'> = {
+const ROLE_BY_ACCOUNT: Record<AccountKey, 'Docente' | 'Auxiliar' | 'Administrador' | 'Auxiliar temporal'> = {
   docente: 'Docente',
   auxiliar: 'Auxiliar',
   administrador: 'Administrador',
+  temporal: 'Auxiliar temporal',
 }
 
 function stubBackend(session: AccountKey) {
-  window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok')
+  window.localStorage.setItem(SESSION_HINT_KEY, 'tok')
 
   return mockApiWith(({ url }) => {
     if (url.endsWith('/auth/yo')) {
@@ -96,27 +97,66 @@ describe('alcance por clics desde el menú lateral', () => {
       }
     )
 
-    it(`${accountKey}: las entradas sin destino se muestran deshabilitadas y no son enlaces`, async () => {
-      stubBackend(accountKey)
-      const user = userEvent.setup()
-      renderApp('/')
+    const pending = items.filter((item) => !isConnected(item))
 
-      const sidebar = await screen.findByRole('navigation', { name: MAIN_NAV })
-      await openAllSections(user, sidebar)
+    // El auxiliar temporal no tiene entradas pendientes: no ve «Mis grupos» (se prueba más abajo).
+    if (pending.length > 0) {
+      it(`${accountKey}: las entradas sin destino se muestran deshabilitadas y no son enlaces`, async () => {
+        stubBackend(accountKey)
+        const user = userEvent.setup()
+        renderApp('/')
 
-      const pending = items.filter((item) => !isConnected(item))
+        const sidebar = await screen.findByRole('navigation', { name: MAIN_NAV })
+        await openAllSections(user, sidebar)
 
-      expect(pending.length).toBeGreaterThan(0)
-
-      for (const item of pending) {
-        expect(within(sidebar).queryByRole('link', { name: item.label })).not.toBeInTheDocument()
-        expect(within(sidebar).getByRole('button', { name: item.label })).toHaveAttribute(
-          'aria-disabled',
-          'true'
-        )
-      }
-    })
+        for (const item of pending) {
+          expect(within(sidebar).queryByRole('link', { name: item.label })).not.toBeInTheDocument()
+          expect(within(sidebar).getByRole('button', { name: item.label })).toHaveAttribute(
+            'aria-disabled',
+            'true'
+          )
+        }
+      })
+    }
   }
+
+  it('el auxiliar temporal no ve «Mis grupos» ni ninguna entrada deshabilitada', async () => {
+    stubBackend('temporal')
+    const user = userEvent.setup()
+    renderApp('/')
+
+    const sidebar = await screen.findByRole('navigation', { name: MAIN_NAV })
+    await openAllSections(user, sidebar)
+
+    expect(within(sidebar).queryByText('Mis grupos')).not.toBeInTheDocument()
+    expect(within(sidebar).queryByText('Reportar incidencia')).not.toBeInTheDocument()
+    expect(within(sidebar).queryByText('Registrar situación excepcional')).not.toBeInTheDocument()
+    expect(within(sidebar).getByRole('link', { name: 'Mis exámenes' })).toBeInTheDocument()
+  })
+
+  it('el auxiliar temporal no ve los accesos de examen del docente en el menú', async () => {
+    stubBackend('temporal')
+    const user = userEvent.setup()
+    renderApp('/')
+
+    const sidebar = await screen.findByRole('navigation', { name: MAIN_NAV })
+    await openAllSections(user, sidebar)
+
+    expect(within(sidebar).queryByText('Habilitar auxiliar para el examen')).not.toBeInTheDocument()
+    expect(within(sidebar).queryByText('Editar examen')).not.toBeInTheDocument()
+  })
+
+  it.each(['/examenes/auxiliares', '/examenes/editar'])(
+    'el auxiliar temporal no entra por la URL %s',
+    async (path) => {
+      stubBackend('temporal')
+      const app = renderApp(path)
+
+      // Su juego de rutas no incluye estas pantallas: lo devuelve a «Mis exámenes».
+      await waitFor(() => expect(app.pathname).toBe('/mis-examenes'))
+      expect(screen.queryByRole('combobox', { name: 'Examen' })).not.toBeInTheDocument()
+    }
+  )
 
   it('toda entrada conectada del catálogo la ve al menos un rol y se prueba arriba', () => {
     const visible = new Set(

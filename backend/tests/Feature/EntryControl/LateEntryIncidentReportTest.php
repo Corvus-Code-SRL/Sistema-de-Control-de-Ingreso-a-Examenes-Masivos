@@ -104,7 +104,8 @@ class LateEntryIncidentReportTest extends TestCase
             'id_ambiente' => $this->aulaId,
             'id_usuario_controlador' => $this->docenteId,
             'motivo' => VerificationService::CI_MISMATCH,
-            'ci_presentado' => self::WRONG_CI,
+            'ci_hmac_presentado' => $this->ciHash(self::WRONG_CI),
+            'ci_coincide' => false,
         ]);
         $this->assertNotNull($response->json('data.registrado_en'));
         $this->assertSame(1, $this->auditCount('intento_ingreso'));

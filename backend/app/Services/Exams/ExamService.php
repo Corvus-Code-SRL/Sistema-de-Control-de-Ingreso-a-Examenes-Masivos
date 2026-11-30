@@ -7,9 +7,11 @@ use App\Exceptions\Exams\ExamStateException;
 use App\Exceptions\Exams\ExamWarningsException;
 use App\Models\Classroom;
 use App\Models\Exam;
+use App\Models\ExamAssistant;
 use App\Services\EntryControl\CloseOrdinaryEntryService;
 use App\Models\ExamType;
 use App\Models\Group;
+use App\Models\TemporaryAssistant;
 use App\Services\Academic\SubjectCatalogService;
 use App\Services\Security\AuditLogService;
 use App\Support\RecordStatus;
@@ -43,13 +45,16 @@ class ExamService
 
     private ExamCollaboratorService $collaborators;
 
+    private TemporaryAssistantService $temporaryAssistants;
+
     public function __construct(
         SubjectCatalogService $subjectCatalog,
         AuditLogService $auditLog,
         ExamGroupService $groupService,
         AssistantAvailabilityService $assistantAvailability,
         ExamParticipantService $participants,
-        ExamCollaboratorService $collaborators
+        ExamCollaboratorService $collaborators,
+        TemporaryAssistantService $temporaryAssistants
     ) {
         $this->subjectCatalog = $subjectCatalog;
         $this->auditLog = $auditLog;
@@ -57,6 +62,7 @@ class ExamService
         $this->assistantAvailability = $assistantAvailability;
         $this->participants = $participants;
         $this->collaborators = $collaborators;
+        $this->temporaryAssistants = $temporaryAssistants;
     }
 
     /**
@@ -368,6 +374,27 @@ class ExamService
      */
     private function releaseRemovedClassrooms(Exam $exam, array $classroomIds): void
     {
+        $removedTemporary = $exam->assistants()
+            ->where('tipo', ExamAssistant::TYPE_TEMPORARY)
+            ->whereNotNull('id_ambiente')
+            ->whereNotIn('id_ambiente', $classroomIds)
+            ->pluck('id_usuario');
+
+        // HU-067: un auxiliar temporal vigente no se queda sin ambiente; el docente lo desactiva antes de quitarlo.
+        $stillActive = TemporaryAssistant::query()
+            ->whereIn('id_usuario', $removedTemporary)
+            ->whereNull('fecha_fin')
+            ->exists();
+
+        if ($stillActive) {
+            throw ValidationException::withMessages([
+                'ambientes' => [
+                    'Hay auxiliares temporales vigentes en un ambiente que quiere quitar. '
+                    . 'Desactívelos antes de quitar el ambiente.',
+                ],
+            ]);
+        }
+
         $exam->assistants()
             ->whereNotNull('id_ambiente')
             ->whereNotIn('id_ambiente', $classroomIds)
@@ -393,6 +420,7 @@ class ExamService
 
             $exam->update(['estado' => Exam::CANCELADO]);
             app(ExamInvitationExpiryService::class)->voidPendingForExam((int) $exam->id_examen);
+            $this->temporaryAssistants->closeForExam($exam, $teacherId);
 
             $this->auditLog->registrar(
                 'CANCELAR',

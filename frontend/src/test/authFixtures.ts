@@ -5,7 +5,8 @@ import type { LoginResponse, MeResponse, RoleName, SessionUser } from '@/feature
  * de la API de autenticación (docs/api/autenticacion.md).
  */
 
-export const TOKEN_STORAGE_KEY = 'sciem.auth.token'
+/** Indicador de sesión en localStorage (no es el token: ese viaja en una cookie httpOnly). */
+export const SESSION_HINT_KEY = 'sciem.auth.sesion'
 
 interface Account {
   cod_sis: string
@@ -43,24 +44,27 @@ export const accounts = {
   administrador: account('ADM0001', '00000000-0000-4000-8000-000000000001', 'Valeria', 'Montaño', 'Ríos', 1, 'Administrador'),
   docente: account('10452', '00000000-0000-4000-8000-000000000011', 'Marcelo', 'Quiroga', 'Andrade', 2, 'Docente'),
   auxiliar: account('201800451', '00000000-0000-4000-8000-000000000021', 'Daniela', 'Ferrufino', 'Soliz', 3, 'Auxiliar'),
+  temporal: account(
+    'TMP4821',
+    '00000000-0000-4000-8000-000000000031',
+    'Rosa',
+    'Aguilar',
+    'Peña',
+    5,
+    'Auxiliar temporal'
+  ),
 }
 
 export type AccountKey = keyof typeof accounts
 
 /** `mustChangePassword`: la cuenta entró con la contraseña temporal que le entregó el Administrador. */
-export function loginBody(
-  key: AccountKey,
-  token = `1|token-${key}`,
-  mustChangePassword = false
-): LoginResponse {
+export function loginBody(key: AccountKey, mustChangePassword = false): LoginResponse {
   const { user, role } = accounts[key]
 
   return {
     data: {
       usuario: { ...user, debe_cambiar_contrasenia: mustChangePassword },
       rol: role,
-      token,
-      tipo_token: 'Bearer',
       expira_en: '2026-10-03T09:00:00+00:00',
     },
     mensaje: 'Sesión iniciada correctamente.',

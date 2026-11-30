@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import bertoSmall from '@/assets/logos/berto-pequeno-oscuro-animado.svg'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { roleLabel } from '@/lib/roleLabel'
 import { openAllSections } from '@/test/sidebar'
@@ -119,6 +120,14 @@ beforeEach(() => {
 })
 
 describe('AppSidebar — estructura', () => {
+  it('la cabecera muestra a Berto en su versión pequeña, como imagen decorativa', () => {
+    const { container } = renderSidebar('Docente', '/mis-cursos')
+    const logo = container.querySelector('img')
+
+    expect(logo).toHaveAttribute('src', bertoSmall)
+    expect(logo).toHaveAttribute('alt', '')
+  })
+
   it('docente: dibuja las 5 secciones, solo con su etiqueta', () => {
     renderSidebar('Docente', '/mis-cursos')
 
@@ -508,13 +517,17 @@ describe('AppSidebar — entradas y estado activo', () => {
       ['Mis grupos', '/mis-cursos'],
       ['Cargar nómina de estudiantes', '/cargar-nomina'],
       ['Mis auxiliares', '/mis-auxiliares'],
+      ['Solicitar registro previo', '/registro-previo'],
       ['Programados', '/examenes/programados'],
       ['Registrar examen', '/examenes/nuevo'],
+      ['Editar examen', '/examenes/editar'],
+      ['Habilitar auxiliar para el examen', '/examenes/auxiliares'],
       ['Invitar docentes colaboradores', '/colaboradores/invitar'],
       ['Invitaciones recibidas', '/invitaciones'],
       ['Cargar lista de habilitados', '/examenes/habilitados'],
       ['Distribuir habilitados', '/examenes/distribucion'],
       ['Control de ingreso', '/control-ingreso'],
+      ['Seguimiento de ingreso', '/examenes/seguimiento-ingreso'],
       ['Controlar tiempo del examen', '/examenes/controlar-tiempo'],
       ['En curso', '/examenes/en-curso'],
       ['Terminar examen', '/examenes/terminar'],
@@ -548,6 +561,17 @@ describe('AppSidebar — entradas y estado activo', () => {
       }
     }
   )
+
+  it('administrador: «Desvincular materia de carrera» lleva a su ruta y se resalta en ella', async () => {
+    const user = userEvent.setup()
+    renderSidebar('Administrador', '/catalogo/desvincular-materia')
+    await openAllSections(user)
+
+    const link = screen.getByRole('link', { name: 'Desvincular materia de carrera' })
+
+    expect(link).toHaveAttribute('href', '/catalogo/desvincular-materia')
+    expect(link).toHaveAttribute('aria-current', 'page')
+  })
 
   it('el Administrador no ve «Registrar situación excepcional»', async () => {
     const user = userEvent.setup()
@@ -699,11 +723,12 @@ describe('AppSidebar — entradas y estado activo', () => {
 
   it('una entrada sin destino no es un enlace: es un botón deshabilitado con aviso', async () => {
     const user = userEvent.setup()
-    renderSidebar('Docente', '/examenes/programados')
+    renderSidebar('Administrador', '/cuentas')
+    await openAllSections(user)
 
-    expect(screen.queryByRole('link', { name: 'Editar examen' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Registrar facultad' })).not.toBeInTheDocument()
 
-    const pending = screen.getByRole('button', { name: 'Editar examen' })
+    const pending = screen.getByRole('button', { name: 'Registrar facultad' })
 
     expect(pending).toHaveAttribute('aria-disabled', 'true')
     expect(pending).not.toHaveAttribute('href')
@@ -714,9 +739,10 @@ describe('AppSidebar — entradas y estado activo', () => {
 
   it('el aviso también llega por teclado', async () => {
     const user = userEvent.setup()
-    renderSidebar('Docente', '/examenes/programados')
+    renderSidebar('Administrador', '/cuentas')
+    await openAllSections(user)
 
-    screen.getByRole('button', { name: 'Editar examen' }).focus()
+    screen.getByRole('button', { name: 'Registrar facultad' }).focus()
 
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Disponible próximamente')
     await user.keyboard('{Escape}')
@@ -735,9 +761,10 @@ describe('AppSidebar — entradas y estado activo', () => {
   it('una entrada deshabilitada no cierra el panel ni navega', async () => {
     const user = userEvent.setup()
     const onNavigate = vi.fn()
-    renderSidebar('Docente', '/examenes/programados', { onNavigate })
+    renderSidebar('Administrador', '/cuentas', { onNavigate })
+    await openAllSections(user)
 
-    await user.click(screen.getByRole('button', { name: 'Editar examen' }))
+    await user.click(screen.getByRole('button', { name: 'Registrar facultad' }))
 
     expect(onNavigate).not.toHaveBeenCalled()
   })
@@ -819,9 +846,29 @@ describe('AppSidebar — cuenta', () => {
     expect(within(account).getByText('Docente')).toBeInTheDocument()
 
     await user.click(within(account).getByRole('button', { name: 'Cerrar sesión' }))
+    // Segundo paso: confirmar en el diálogo.
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cerrar sesión' }))
 
     expect(session.logout).toHaveBeenCalledTimes(1)
     expect(onNavigate).toHaveBeenCalledTimes(1)
+  })
+
+  it('un toque en «Cerrar sesión» solo pregunta; Cancelar mantiene la sesión', async () => {
+    const user = userEvent.setup()
+    const onNavigate = vi.fn()
+    renderSidebar('Auxiliar', '/mis-examenes', { onNavigate })
+
+    const account = screen.getByRole('region', { name: 'Cuenta' })
+    await user.click(within(account).getByRole('button', { name: 'Cerrar sesión' }))
+
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Cerrar sesión?' })
+    expect(session.logout).not.toHaveBeenCalled()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(session.logout).not.toHaveBeenCalled()
+    expect(onNavigate).not.toHaveBeenCalled()
   })
 
   it('el rol del bloque de cuenta sale del área del usuario', () => {

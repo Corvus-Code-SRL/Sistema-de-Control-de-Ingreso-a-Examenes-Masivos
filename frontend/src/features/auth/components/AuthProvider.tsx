@@ -2,25 +2,27 @@ import { createContext, useCallback, useEffect, useMemo, useRef, useState, type 
 import {
   ApiError,
   INACTIVE_ACCOUNT_MOTIVO,
+  TEMPORARY_ACCOUNT_ENDED_MOTIVO,
   configureSessionHandlers,
   type SessionEndReason,
 } from '@/lib/api-client'
 import { changePassword, confirmPassword, getSession, login, logout } from '../services/authService'
-import { clearStoredToken, readStoredToken, storeToken } from '../services/tokenStorage'
+import { clearSessionHint, hasSessionHint, markSession } from '../services/sessionHint'
 import type { AuthState, ChangePasswordInput, SessionRole } from '../types/auth.types'
 
 /**
  * Sesión de la aplicación (RNF-02).
  *
- * Todas las rutas del backend (salvo el login) exigen token: sin sesión, ProtectedRoute manda al
- * login y recuerda la ruta para volver a ella al entrar.
+ * Todas las rutas del backend (salvo el login) exigen sesión: sin ella, ProtectedRoute manda al
+ * login y recuerda la ruta para volver a ella al entrar. El token vive en una cookie httpOnly que
+ * pone el servidor: este proveedor nunca lo ve, solo sabe si hay sesión.
  *
  * Estados (`estado`):
- * - `verificando`: hay un token guardado y se comprueba con GET /auth/yo antes de pintar las
+ * - `verificando`: hubo una sesión en este navegador y se comprueba con GET /auth/yo antes de pintar las
  *   rutas, para no mostrar un instante la pantalla equivocada en cada recarga.
  * - `anonimo`: sin sesión.
  * - `autenticado`: sesión vigente.
- * - `expirada`: una petición con token recibió 401. El token ya no sirve: ProtectedRoute redirige
+ * - `expirada`: una petición de la sesión recibió 401. La sesión ya no sirve: ProtectedRoute redirige
  *   al login, que muestra «Su sesión expiró», y tras entrar se vuelve a la ruta en la que estaba.
  *   Si la respuesta fue un 403 `cuenta_inactiva` (la cuenta se deshabilitó con la sesión abierta), el
  *   flujo es el mismo y `motivoSesion` hace que el login muestre «Su cuenta está inactiva…».
@@ -57,7 +59,7 @@ export interface AuthContextValue extends AuthState {
   cambiarContrasenia: (input: ChangePasswordInput) => Promise<void>
 }
 
-const ANONYMOUS: AuthState = { usuario: null, rol: null, token: null, estado: 'anonimo' }
+const ANONYMOUS: AuthState = { usuario: null, rol: null, estado: 'anonimo' }
 
 /**
  * El valor por defecto deja montar pantallas fuera del proveedor, que es lo que hacen las
@@ -72,28 +74,31 @@ export const AuthContext = createContext<AuthContextValue>({
 })
 
 function initialState(): AuthState {
-  const token = readStoredToken()
+  return hasSessionHint() ? { ...ANONYMOUS, estado: 'verificando' } : ANONYMOUS
+}
 
-  return token ? { ...ANONYMOUS, token, estado: 'verificando' } : ANONYMOUS
+/** Estados en los que las peticiones van con la sesión: la cookie se envía sola, esto decide cómo leer un 401. */
+function holdsSession(state: AuthState): boolean {
+  return state.estado === 'verificando' || state.estado === 'autenticado'
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>(initialState)
 
-  // El cliente HTTP lee el token de aquí, no del estado, para no depender de un render.
-  const tokenRef = useRef<string | null>(state.token)
+  // El cliente HTTP lee de aquí si hay sesión, no del estado, para no depender de un render.
+  const sessionRef = useRef<boolean>(holdsSession(state))
 
   const apply = useCallback((next: AuthState) => {
-    tokenRef.current = next.token
+    sessionRef.current = holdsSession(next)
     setState(next)
   }, [])
 
   const expire = useCallback((reason?: SessionEndReason) => {
-    if (tokenRef.current === null) return
+    if (!sessionRef.current) return
 
-    clearStoredToken()
-    tokenRef.current = null
-    setState((previous) => ({ ...previous, token: null, estado: 'expirada', motivoSesion: reason }))
+    clearSessionHint()
+    sessionRef.current = false
+    setState((previous) => ({ ...previous, estado: 'expirada', motivoSesion: reason }))
   }, [])
 
   const requirePasswordChange = useCallback(() => {
@@ -105,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const handlers = useRef({
-    getToken: () => tokenRef.current,
+    hasSession: () => sessionRef.current,
     onSessionExpired: expire,
     onPasswordChangeRequired: requirePasswordChange,
   })
@@ -123,27 +128,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    const token = readStoredToken()
-
-    if (!token) return
+    if (!hasSessionHint()) return
 
     const controller = new AbortController()
 
     getSession(controller.signal)
       .then(({ data }) => {
-        apply({ usuario: data.usuario, rol: data.rol, token, estado: 'autenticado' })
+        apply({ usuario: data.usuario, rol: data.rol, estado: 'autenticado' })
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
 
         // Una cuenta deshabilitada ya dejó la sesión como expirada (el cliente HTTP lo avisó): se
         // conserva para que el login muestre por qué, en vez de volver a anónimo sin mensaje.
-        if (error instanceof ApiError && error.isForbidden && error.motivo === INACTIVE_ACCOUNT_MOTIVO) return
+        const endedByAccount =
+          error instanceof ApiError &&
+          error.isForbidden &&
+          (error.motivo === INACTIVE_ACCOUNT_MOTIVO || error.motivo === TEMPORARY_ACCOUNT_ENDED_MOTIVO)
 
-        // Un token vencido o una cuenta que ya no puede entrar no son culpa del usuario: se
-        // descarta sin mensaje. Un fallo de red o un 500 no prueba nada: el token se conserva.
+        if (endedByAccount) return
+
+        // Una sesión vencida o una cuenta que ya no puede entrar no son culpa del usuario: se
+        // descarta sin mensaje. Un fallo de red o un 500 no prueba nada: el indicador se conserva.
         if (error instanceof ApiError && (error.isUnauthorized || error.isForbidden)) {
-          clearStoredToken()
+          clearSessionHint()
         }
 
         apply(ANONYMOUS)
@@ -154,15 +162,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const iniciarSesion = useCallback(
     async (codSis: string, password: string, options?: IniciarSesionOptions) => {
-      const { data: credentials } = await login(codSis, password)
+      await login(codSis, password)
 
       /*
-       * El token se guarda ANTES de pedir /yo: esa petición tiene que llevarlo. La sesión solo pasa a
+       * El servidor ya dejó la cookie con el token; /yo la lleva sola. La sesión solo pasa a
        * `autenticado` cuando /yo responde, porque el rol y la navegación salen de ahí; si /yo falla,
        * no queda nada a medias y la pantalla vuelve al formulario con el error.
        */
-      storeToken(credentials.token)
-      tokenRef.current = credentials.token
+      markSession()
+      sessionRef.current = true
       options?.onCredentialsAccepted?.()
 
       try {
@@ -171,14 +179,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         apply({
           usuario: session.usuario,
           rol: session.rol,
-          token: credentials.token,
           estado: 'autenticado',
         })
 
         return session.rol
       } catch (error) {
-        clearStoredToken()
-        tokenRef.current = null
+        clearSessionHint()
+        sessionRef.current = false
 
         throw error
       }
@@ -190,9 +197,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await logout()
     } catch {
-      // El token puede estar ya muerto o no haber red: la sesión local se cierra de todos modos.
+      // La sesión puede estar ya muerta o no haber red: la sesión local se cierra de todos modos.
     } finally {
-      clearStoredToken()
+      clearSessionHint()
       apply(ANONYMOUS)
     }
   }, [apply])

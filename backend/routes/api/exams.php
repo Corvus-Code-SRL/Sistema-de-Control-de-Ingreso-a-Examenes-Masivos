@@ -3,12 +3,14 @@
 use App\Http\Controllers\Exams\ExamInProgressController;
 use App\Http\Controllers\Exams\AssistantClassroomController;
 use App\Http\Controllers\Exams\CollaboratorInvitationController;
+use App\Http\Controllers\Exams\ExamAttendanceController;
 use App\Http\Controllers\Exams\ExamController;
 use App\Http\Controllers\Exams\ExamTimerController;
 use App\Http\Controllers\Exams\ExamHistoryController;
 use App\Http\Controllers\Exams\ExamGroupController;
 use App\Http\Controllers\Exams\GroupExamController;
 use App\Http\Controllers\Exams\ReceivedInvitationController;
+use App\Http\Controllers\Exams\TemporaryAssistantController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Exams\ClassroomController;
 use App\Http\Controllers\Exams\FinalReportController;
@@ -45,6 +47,14 @@ Route::prefix('examenes')->name('examenes.')->group(function () {
 
     Route::get('/distribucion', [RoomDistributionController::class, 'exams'])
         ->name('distribucion.selector');
+
+    Route::get('/seguimiento-ingreso', [ExamAttendanceController::class, 'index'])
+        ->name('seguimiento-ingreso.index');
+    Route::get('/{exam}/seguimiento-ingreso', [ExamAttendanceController::class, 'show'])
+        ->where('exam', '[0-9]{1,9}')
+        ->withoutMiddleware('throttle:api')
+        ->middleware('throttle:polling')
+        ->name('seguimiento-ingreso.show');
 
     Route::prefix('{exam}/distribucion')->where(['exam' => '[0-9]{1,9}'])->name('distribucion.')
         ->group(function (): void {
@@ -132,6 +142,31 @@ Route::prefix('examenes')->name('examenes.')->group(function () {
         ->where('exam', '[0-9]{1,9}')
         ->whereUuid('user')
         ->name('auxiliares.ambiente');
+
+    // HU-067 — auxiliares temporales del examen (cuentas TMP de un solo día).
+    Route::get('/{exam}/auxiliares-temporales', [TemporaryAssistantController::class, 'index'])
+        ->where('exam', '[0-9]{1,9}')
+        ->name('auxiliares-temporales.index');
+
+    Route::post('/{exam}/auxiliares-temporales', [TemporaryAssistantController::class, 'store'])
+        ->where('exam', '[0-9]{1,9}')
+        ->name('auxiliares-temporales.store');
+
+    Route::post(
+        '/{exam}/auxiliares-temporales/{user}/regenerar-contrasenia',
+        [TemporaryAssistantController::class, 'regenerate']
+    )
+        ->where('exam', '[0-9]{1,9}')
+        ->whereUuid('user')
+        ->name('auxiliares-temporales.regenerar');
+
+    Route::post(
+        '/{exam}/auxiliares-temporales/{user}/desactivar',
+        [TemporaryAssistantController::class, 'deactivate']
+    )
+        ->where('exam', '[0-9]{1,9}')
+        ->whereUuid('user')
+        ->name('auxiliares-temporales.desactivar');
 });
 
 // HU-029 — exámenes que incluyen un grupo propio (pestaña Exámenes del curso). El id se valida

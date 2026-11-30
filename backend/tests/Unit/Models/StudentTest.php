@@ -56,7 +56,7 @@ class StudentTest extends TestCase
 
         $this->assertSame([
             'cod_sis',
-            'ci',
+            'ci_hmac',
             'foto_url',
             'nombre',
             'apellido_paterno',
@@ -71,11 +71,12 @@ class StudentTest extends TestCase
     {
         $student = new Student([
             'cod_sis' => '00123456',
-            'ci' => '001234567',
+            'ci_hmac' => str_repeat('a', 64),
         ]);
 
         $this->assertSame('00123456', $student->cod_sis);
-        $this->assertSame('001234567', $student->ci);
+        $this->assertSame(str_repeat('a', 64), $student->ci_hmac);
+        $this->assertArrayNotHasKey('ci_hmac', $student->toArray());
     }
 
     public function testStudentGroupsRelationUsesOfficialPivot(): void

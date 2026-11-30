@@ -23,12 +23,7 @@ class StudentVerificationController extends Controller
 
         return ApiResponse::success(isset($input['nombre'])
             ? $identification->searchByName((int) $examen, $request->user(), $input['nombre'])
-            : $identification->searchByNumberPrefix(
-                (int) $examen,
-                $request->user(),
-                isset($input['sis']) ? 'sis' : 'ci',
-                $input['sis'] ?? $input['ci']
-            ));
+            : $identification->searchBySisPrefix((int) $examen, $request->user(), $input['sis']));
     }
 
     public function verify(

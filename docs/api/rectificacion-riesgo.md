@@ -73,7 +73,7 @@ Devuelve hasta 10 coincidencias (`meta.limite`); `meta.hay_mas` indica que hay m
 ```json
 {
   "data": [
-    { "id_estudiante": 9702, "nombre_completo": "Carla Condori Vega", "cod_sis": "202170103", "ci": "7400103" }
+    { "id_estudiante": 9702, "nombre_completo": "Carla Condori Vega", "cod_sis": "202170103" }
   ],
   "meta": { "limite": 10, "hay_mas": false }
 }
@@ -89,7 +89,7 @@ Un estudiante que no existe responde **404**. Un estudiante sin registros activo
 ```json
 {
   "data": {
-    "estudiante": { "id_estudiante": 9702, "nombre_completo": "Carla Condori Vega", "cod_sis": "202170103", "ci": "7400103" },
+    "estudiante": { "id_estudiante": 9702, "nombre_completo": "Carla Condori Vega", "cod_sis": "202170103" },
     "registros": [
       {
         "id_cr_estudiante": 9964,
@@ -157,7 +157,7 @@ Ficha completa de un registro **activo**, para que el administrador revise todo 
 {
   "data": {
     "id_cr_estudiante": 9964,
-    "estudiante": { "id_estudiante": 9702, "nombre_completo": "Carla Condori Vega", "cod_sis": "202170103", "ci": "7400103" },
+    "estudiante": { "id_estudiante": 9702, "nombre_completo": "Carla Condori Vega", "cod_sis": "202170103" },
     "examen": { "id_examen": 9807, "nombre": "1er Parcial", "materia": "Cálculo I", "carrera": "Ingeniería de Sistemas", "fecha": "2026-09-10" },
     "hecho": { "fecha_hora": "2026-09-30T12:50:00+00:00" },
     "ambiente": { "nro_aula": "691A" },

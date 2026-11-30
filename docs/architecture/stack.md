@@ -29,13 +29,17 @@ Backend:
 ```bash
 cd backend
 composer install
+```
 
 Frontend:
+
 ```bash
 cd frontend
 npm ci
+```
 
-""No utilizar `composer update` ni actualizar dependencias sin coordinación previa con el equipo.""
+> No utilizar `composer update` ni `npm update`, ni actualizar dependencias, sin coordinación previa con el equipo:
+> las versiones están fijadas por compatibilidad con los servidores de la UMSS.
 
 UI base:
 - shadcn/ui

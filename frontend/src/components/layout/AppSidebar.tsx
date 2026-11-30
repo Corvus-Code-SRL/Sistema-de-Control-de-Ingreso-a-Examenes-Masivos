@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type UIEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type UIEvent } from 'react'
 import { LogIn, LogOut, PanelLeft } from 'lucide-react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import bertoSmall from '@/assets/logos/berto-pequeno-oscuro-animado.svg'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { AREA_LABELS, LOGIN_PATH, useAuth, useCurrentUser } from '@/features/auth'
+import { AREA_LABELS, LOGIN_PATH, LogoutConfirmDialog, useAuth, useCurrentUser } from '@/features/auth'
 import { usePendingIncidentsCount } from '@/features/incidents'
 import { usePendingInvitationsCount } from '@/features/invitations'
 import { usePendingRectificationRequestsCount } from '@/features/risk-center/academic'
@@ -140,8 +141,9 @@ export function AppSidebar({
   const pendingRectifications = usePendingRectificationRequestsCount(showsPendingRectifications)
   const badges: Partial<Record<NavBadge, number>> = { pendingIncidents, pendingInvitations, pendingRectifications }
 
-  async function handleLogout() {
-    await cerrarSesion()
+  const [confirmingLogout, setConfirmingLogout] = useState(false)
+
+  function handleLoggedOut() {
     onNavigate?.()
     navigate(LOGIN_PATH, { replace: true })
   }
@@ -150,13 +152,7 @@ export function AppSidebar({
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       {/* Misma altura que la barra superior del contenido (`h-topbar`): una sola línea continua. */}
       <div className="flex h-topbar shrink-0 items-center gap-2 border-b border-sidebar-border px-3">
-        {/* Espacio reservado para el logotipo definitivo del sistema. */}
-        <span
-          aria-hidden="true"
-          className="flex size-6 shrink-0 items-center justify-center rounded-md bg-sidebar-primary text-xs font-bold text-sidebar-primary-foreground"
-        >
-          S
-        </span>
+        <img src={bertoSmall} alt="" className="size-7.5 shrink-0" />
         <p className="sciem-wordmark min-w-0 flex-1 truncate" title="SCIEM — Control de Ingreso a Exámenes">
           SCIEM<span className="sr-only"> — Control de Ingreso a Exámenes</span>
         </p>
@@ -212,8 +208,9 @@ export function AppSidebar({
         {hasSession ? (
           <button
             type="button"
-            onClick={handleLogout}
-            className="mt-3 flex h-9 w-full items-center gap-2 rounded-md px-2 text-sm font-medium text-sidebar-foreground hover:bg-sb-hover"
+            onClick={() => setConfirmingLogout(true)}
+            aria-haspopup="dialog"
+            className="mt-3 flex h-11 w-full items-center gap-2 rounded-md px-2 text-sm font-medium text-sidebar-foreground outline-none hover:bg-sb-hover focus-visible:ring-2 focus-visible:ring-sidebar-ring md:h-9"
           >
             <LogOut className="size-4 shrink-0" aria-hidden="true" />
             Cerrar sesión
@@ -229,6 +226,13 @@ export function AppSidebar({
           </NavLink>
         )}
       </section>
+
+      <LogoutConfirmDialog
+        open={confirmingLogout}
+        onOpenChange={setConfirmingLogout}
+        logout={cerrarSesion}
+        onLoggedOut={handleLoggedOut}
+      />
     </div>
   )
 }

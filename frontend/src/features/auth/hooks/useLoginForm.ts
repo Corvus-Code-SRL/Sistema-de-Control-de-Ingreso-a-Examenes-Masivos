@@ -6,7 +6,7 @@ import {
   type FormEvent,
 } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ApiError } from '@/lib/api-client'
+import { ApiError, TEMPORARY_ACCOUNT_ENDED_MOTIVO } from '@/lib/api-client'
 import { resolveDestination, safeDestination } from '../lib/destination'
 import { SIS_FORMAT_ERROR, cleanSis, isRecognisedSis } from '../lib/sis'
 import type { LoginFailure } from '../types/auth.types'
@@ -39,7 +39,7 @@ const UNAVAILABLE_MESSAGE = 'No se pudo conectar con el servidor. Puede reintent
 export const REQUIRED_SIS_ERROR = 'Ingrese su código SIS.'
 export const REQUIRED_PASSWORD_ERROR = 'Ingrese su contraseña.'
 
-export type LoginView = 'form' | 'inactive' | 'no-role' | 'success'
+export type LoginView = 'form' | 'inactive' | 'no-role' | 'temporary-ended' | 'success'
 
 export interface LoginFieldErrors {
   codSis?: string
@@ -77,7 +77,7 @@ export interface UseLoginFormResult {
  * Clasifica el fallo para que la pantalla elija cómo mostrarlo:
  * - petición no completada o 5xx: `indisponible`, antes que nada: no dice nada de la cuenta.
  * - 401: credenciales incorrectas (también cuando la cuenta no existe).
- * - 403: cuenta inactiva o sin rol vigente, según `motivo` (el texto del mensaje no se mira).
+ * - 403: cuenta inactiva, sin rol vigente o temporal ya vencida, según `motivo` (el texto del mensaje no se mira).
  * - 429: límite de intentos, con los segundos de `Retry-After`.
  */
 export function toLoginFailure(error: unknown): LoginFailure {
@@ -103,6 +103,10 @@ export function toLoginFailure(error: unknown): LoginFailure {
 
   if (error.isForbidden && error.motivo === 'cuenta_inactiva') {
     return { kind: 'cuenta-inactiva', message: error.message }
+  }
+
+  if (error.isForbidden && error.motivo === TEMPORARY_ACCOUNT_ENDED_MOTIVO) {
+    return { kind: 'cuenta-temporal-vencida', message: error.message }
   }
 
   if (error.isForbidden && error.motivo === 'sin_rol_vigente') {
@@ -274,6 +278,8 @@ export function useLoginForm(): UseLoginFormResult {
     view = 'inactive'
   } else if (failure?.kind === 'sin-rol') {
     view = 'no-role'
+  } else if (failure?.kind === 'cuenta-temporal-vencida') {
+    view = 'temporary-ended'
   }
 
   return {

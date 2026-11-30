@@ -84,6 +84,19 @@ class RouteServiceProvider extends ServiceProvider
                 Limit::perMinute(config('sciem.rate_limits.login_ip'))->by('login-ip:' . $request->ip()),
             ];
         });
+
+        // HU-069: el registro de identidad es público. Por IP frena a quien prueba tokens al azar (alto: detrás del
+        // NAT del campus muchos estudiantes comparten IP); por token frena los reintentos sobre un mismo enlace.
+        // El token no se guarda en la clave: solo su sha1.
+        RateLimiter::for('identity', function (Request $request) {
+            $token = $request->input('token');
+
+            return [
+                Limit::perMinute(config('sciem.rate_limits.identidad_ip'))->by('identity-ip:' . $request->ip()),
+                Limit::perMinute(config('sciem.rate_limits.identidad_token'))
+                    ->by('identity-token:' . sha1(is_string($token) ? $token : '')),
+            ];
+        });
     }
 
     /**

@@ -31,17 +31,20 @@ class EntryControlSnapshotService
     private RiskCenterQueryService $riskCenter;
     private ExamCollaboratorService $collaborators;
     private RoomDistributionReader $distribution;
+    private StudentCiRegistry $ciRegistry;
 
     public function __construct(
         ExamTimingService $timing,
         RiskCenterQueryService $riskCenter,
         ExamCollaboratorService $collaborators,
-        RoomDistributionReader $distribution
+        RoomDistributionReader $distribution,
+        StudentCiRegistry $ciRegistry
     ) {
         $this->timing = $timing;
         $this->riskCenter = $riskCenter;
         $this->collaborators = $collaborators;
         $this->distribution = $distribution;
+        $this->ciRegistry = $ciRegistry;
     }
 
     public function stage(Exam $exam): string
@@ -161,15 +164,11 @@ class EntryControlSnapshotService
 
             $values[$this->key($examId, $token, 'student', $studentId)] = $payload;
             $values[$this->key($examId, $token, 'sis', sha1((string) $student->cod_sis))] = $studentId;
-            if ($student->ci !== null) {
-                $values[$this->key($examId, $token, 'ci', sha1((string) $student->ci))] = $studentId;
-            }
 
             if ($group !== null) {
                 $search[] = [
                     'id_estudiante' => $studentId,
                     'cod_sis' => $student->cod_sis,
-                    'ci' => $student->ci,
                     'nombre_completo' => $fullName,
                     'nombre_busqueda' => $this->normalizeName($fullName),
                 ];
@@ -300,14 +299,6 @@ class EntryControlSnapshotService
         return $studentId === null ? null : $this->studentById($examId, (int) $studentId, $token);
     }
 
-    public function studentByCi(int $examId, string $ci): ?array
-    {
-        $token = $this->activeTokenOrFail($examId);
-        $studentId = $this->cache()->get($this->key($examId, $token, 'ci', sha1($ci)));
-
-        return $studentId === null ? null : $this->studentById($examId, (int) $studentId, $token);
-    }
-
     public function assistantBySis(int $examId, string $sis): ?array
     {
         $token = $this->activeTokenOrFail($examId);
@@ -365,7 +356,7 @@ class EntryControlSnapshotService
             if (mb_strpos($student['nombre_busqueda'], $needle) === false) {
                 continue;
             }
-            unset($student['nombre_busqueda'], $student['ci']);
+            unset($student['nombre_busqueda']);
             $matches[] = $student;
             if (count($matches) === 5) {
                 break;
@@ -375,22 +366,19 @@ class EntryControlSnapshotService
         return $matches;
     }
 
-    public function searchByNumberPrefix(int $examId, User $actor, string $field, string $prefix): array
+    /** Sugerencias por prefijo del código SIS. El CI no se busca por prefijo: solo se compara de forma exacta. */
+    public function searchBySisPrefix(int $examId, User $actor, string $prefix): array
     {
         $this->assertCanControl($examId, $actor);
         $token = $this->activeTokenOrFail($examId);
-        $column = $field === 'sis' ? 'cod_sis' : 'ci';
         $matches = array_values(array_filter(
             $this->cache()->get($this->key($examId, $token, 'search'), []),
-            fn (array $student): bool => str_starts_with((string) ($student[$column] ?? ''), $prefix)
+            fn (array $student): bool => str_starts_with((string) $student['cod_sis'], $prefix)
         ));
-        usort($matches, fn (array $left, array $right): int => strcmp($left[$column], $right[$column]));
+        usort($matches, fn (array $left, array $right): int => strcmp($left['cod_sis'], $right['cod_sis']));
 
-        return array_map(function (array $student) use ($field): array {
+        return array_map(function (array $student): array {
             unset($student['nombre_busqueda']);
-            if ($field !== 'ci') {
-                unset($student['ci']);
-            }
 
             return $student;
         }, array_slice($matches, 0, 5));
@@ -540,12 +528,47 @@ class EntryControlSnapshotService
     /**
      * Actualiza los antecedentes de un estudiante en los snapshots activos donde figura (HU-062): una
      * rectificación de la Central de Riesgo cambia el tipo de falta que se le muestra al controlador.
-     * Conserva la expiración del snapshot y renueva la versión del estado para que los clientes lo relean.
      * Sin snapshot activo no hace nada: el siguiente se reconstruye desde PostgreSQL.
      *
      * @return int cuántos snapshots se actualizaron
      */
     public function refreshBackground(int $studentId): int
+    {
+        return $this->updateStudentRecords($studentId, function (array $student) use ($studentId): array {
+            $student['antecedentes'] = $this->riskCenter->summariesForSnapshot([$studentId])[$studentId]
+                ?? ['total' => 0, 'latest' => null];
+
+            return $student;
+        });
+    }
+
+    /**
+     * Actualiza si el estudiante tiene CI registrado (ci_pendiente) en los snapshots activos donde figura
+     * (HU-069): al registrar su identidad, el control de ingreso lo ve sin esperar a reabrir el control. Solo
+     * cambia el indicador; la huella nunca entra al snapshot.
+     *
+     * @return int cuántos snapshots se actualizaron
+     */
+    public function refreshIdentity(int $studentId): int
+    {
+        $pending = $this->ciRegistry->fingerprintOf($studentId) === null;
+
+        return $this->updateStudentRecords($studentId, function (array $student) use ($pending): array {
+            $student['estudiante']['ci_pendiente'] = $pending;
+
+            return $student;
+        });
+    }
+
+    /**
+     * Aplica un cambio al registro de un estudiante en cada snapshot activo de un examen abierto donde figura
+     * (por grupo o como excepcional). Conserva la expiración del snapshot y renueva la versión del estado para
+     * que los clientes lo relean.
+     *
+     * @param callable(array): array $change recibe el registro del snapshot y devuelve el nuevo
+     * @return int cuántos snapshots se actualizaron
+     */
+    private function updateStudentRecords(int $studentId, callable $change): int
     {
         $rosterExamIds = CloseOrdinaryEntryService::constrainToOpen(
             DB::table('grupo_estudiante as gs')
@@ -572,7 +595,7 @@ class EntryControlSnapshotService
             }
 
             $this->cache()->lock($this->key($examId, $token, 'update-lock'), 5)->block(3, function () use (
-                $examId, $token, $studentId, &$refreshed
+                $examId, $token, $studentId, $change, &$refreshed
             ): void {
                 $meta = $this->cache()->get($this->key($examId, $token, 'meta'));
                 $student = $this->studentById($examId, $studentId, $token);
@@ -580,9 +603,7 @@ class EntryControlSnapshotService
                     return;
                 }
 
-                $student['antecedentes'] = $this->riskCenter->summariesForSnapshot([$studentId])[$studentId]
-                    ?? ['total' => 0, 'latest' => null];
-                $values = [$this->key($examId, $token, 'student', $studentId) => $student];
+                $values = [$this->key($examId, $token, 'student', $studentId) => $change($student)];
 
                 $status = $this->cache()->get($this->key($examId, $token, 'status'));
                 if (is_array($status)) {
@@ -591,7 +612,7 @@ class EntryControlSnapshotService
                 }
 
                 if (! $this->cache()->putMany($values, Carbon::parse($meta['expira_en']))) {
-                    throw new \RuntimeException('No se pudo actualizar los antecedentes en Redis.');
+                    throw new \RuntimeException('No se pudo actualizar el registro del estudiante en Redis.');
                 }
                 $refreshed++;
             });
@@ -689,7 +710,7 @@ class EntryControlSnapshotService
      * (HU-037), cuando el snapshot ya no está activo. Null si no pertenece al examen.
      *
      * @return array{
-     *     estudiante: array{id_estudiante: int, cod_sis: string, ci: string|null, ci_pendiente: bool,
+     *     estudiante: array{id_estudiante: int, cod_sis: string, ci_pendiente: bool,
      *         nombre_completo: string, carrera: string|null, foto_url: string|null},
      *     nombre: string, apellido_paterno: string|null, apellido_materno: string|null,
      *     grupo: array{id_grupo: int, num_grupo: string},
@@ -770,7 +791,6 @@ class EntryControlSnapshotService
             $search[] = [
                 'id_estudiante' => $studentId,
                 'cod_sis' => $student->cod_sis,
-                'ci' => $student->ci,
                 'nombre_completo' => $record['estudiante']['nombre_completo'],
                 'nombre_busqueda' => $this->normalizeName($record['estudiante']['nombre_completo']),
             ];
@@ -785,9 +805,6 @@ class EntryControlSnapshotService
                 $this->key($examId, $token, 'search') => $search,
                 $this->key($examId, $token, 'status') => $status,
             ];
-            if ($student->ci !== null) {
-                $values[$this->key($examId, $token, 'ci', sha1((string) $student->ci))] = $studentId;
-            }
 
             if (! $this->cache()->putMany($values, Carbon::parse($meta['expira_en']))) {
                 throw new \RuntimeException('No se pudo agregar al estudiante al estado del ingreso en Redis.');
@@ -895,10 +912,15 @@ class EntryControlSnapshotService
     /** @param array<int, int> $studentIds */
     private function students(array $studentIds): Collection
     {
+        $fingerprints = $this->ciRegistry->fingerprintsOf($studentIds);
+
         return DB::table('estudiante')
             ->whereIn('id_estudiante', $studentIds)
             ->orderBy('id_estudiante')
-            ->get();
+            ->get()
+            ->each(function (object $student) use ($fingerprints): void {
+                $student->ci_pendiente = ! isset($fingerprints[(int) $student->id_estudiante]);
+            });
     }
 
     private function careerName(Exam $exam): ?string
@@ -931,8 +953,7 @@ class EntryControlSnapshotService
             'estudiante' => [
                 'id_estudiante' => (int) $student->id_estudiante,
                 'cod_sis' => $student->cod_sis,
-                'ci' => $student->ci,
-                'ci_pendiente' => $student->ci === null,
+                'ci_pendiente' => $student->ci_pendiente,
                 'nombre_completo' => trim(
                     $student->nombre . ' ' . $student->apellido_paterno . ' ' . $student->apellido_materno
                 ),

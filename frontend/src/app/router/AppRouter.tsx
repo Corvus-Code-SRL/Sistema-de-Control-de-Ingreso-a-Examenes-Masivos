@@ -26,6 +26,8 @@ import {
 import {
   CreateExamPage,
   EditExamPage,
+  ExamAttendanceCatalogPage,
+  ExamAttendancePage,
   ExamDetailPage,
   ExamInProgressPage,
   FinishExamsPage,
@@ -37,11 +39,16 @@ import {
   ExamsPage,
   FinalReportPage,
   InProgressExamsPage,
+  EXAM_ATTENDANCE_CATALOG_PATH,
+  EXAM_ATTENDANCE_DETAIL_PATH,
   ExamHistoryPage,
   ExamReportsPage,
   ExamHistorySummaryPage,
   ExamEligibleListPage,
   RoomDistributionPage,
+  ExamPickerPage,
+  ASSISTANTS_EXAM_PICKER,
+  EDIT_EXAM_PICKER,
 } from '@/features/exams'
 
 import {
@@ -65,6 +72,7 @@ import {
   AdminSubjectAssignmentsPage,
   AdminSubjectCatalogPage,
   SubjectsPage,
+  UnassignSubjectCareerPage,
 } from '@/features/subjects'
 import { CuentaDetallePage, ModificarRolPage, RegistrarCuentaPage } from '@/features/users'
 import {
@@ -74,13 +82,33 @@ import {
 } from '@/features/incidents'
 import { examInProgressExtensions } from './examInProgressExtensions'
 import { AlienAttemptsReportPage } from '@/features/reports/academic'
+import { AuditLogReportPage } from '@/features/reports/security'
 import { AuditLogPage } from '@/features/audit-log'
+import { IDENTITY_LINK_REQUESTS_PATH, IdentityLinkRequestsPage } from '@/features/identity-link-requests'
+import {
+  IDENTITY_REGISTRATION_BASE_PATH,
+  IDENTITY_REGISTRATION_PATH,
+  IdentityRegistrationPage,
+} from '@/features/identity-registration'
 import { INVITATIONS_PATH, InvitationsPage } from '@/features/invitations'
 
 /** Envuelve una pantalla con la capacidad que exige. Sin sesión redirige al login (ver ProtectedRoute). */
 function guarded(capability: Capability, element: ReactElement) {
   return <ProtectedRoute capability={capability}>{element}</ProtectedRoute>
 }
+
+const examAttendanceRoutes = (
+  <>
+    <Route
+      path={EXAM_ATTENDANCE_CATALOG_PATH}
+      element={guarded('examenes.consultar-seguimiento-ingreso', <ExamAttendanceCatalogPage />)}
+    />
+    <Route
+      path={EXAM_ATTENDANCE_DETAIL_PATH}
+      element={guarded('examenes.consultar-seguimiento-ingreso', <ExamAttendancePage />)}
+    />
+  </>
+)
 
 function TeacherLayout() {
   const { estado, usuario } = useAuth()
@@ -116,6 +144,10 @@ function DocenteRoutes() {
         <Route
           path="/mis-auxiliares"
           element={guarded('auxiliares.gestionar', <MyAssistantsPage />)}
+        />
+        <Route
+          path={IDENTITY_LINK_REQUESTS_PATH}
+          element={guarded('grupos.gestionar', <IdentityLinkRequestsPage />)}
         />
         <Route
           path="/grupos/:idGrupo"
@@ -171,6 +203,16 @@ function DocenteRoutes() {
         />
 
         <Route
+          path="/examenes/auxiliares"
+          element={guarded('auxiliares.examen', <ExamPickerPage config={ASSISTANTS_EXAM_PICKER} />)}
+        />
+
+        <Route
+          path="/examenes/editar"
+          element={guarded('examenes.gestionar', <ExamPickerPage config={EDIT_EXAM_PICKER} />)}
+        />
+
+        <Route
           path="/examenes/:examId/auxiliares"
           element={guarded('auxiliares.examen', <ExamAssistantsPage />)}
         />
@@ -203,6 +245,7 @@ function DocenteRoutes() {
         <Route path="/situacion-excepcional" element={guarded('situaciones.registrar', <ExamSituationsPage />)} />
         <Route path="/reportar-incidencia" element={guarded('incidencias.registrar', <ReportIncidentPage />)} />
         <Route path="/control-ingreso" element={guarded('ingreso.operar', <OpenEntryControlsPage />)} />
+        {examAttendanceRoutes}
 
         <Route
           path="/examenes/:examId/control-ingreso"
@@ -252,6 +295,10 @@ function DocenteRoutes() {
           path="/reportes/intentos"
           element={guarded('administracion.gestionar', <AlienAttemptsReportPage />)}
         />
+        <Route
+          path="/reportes/bitacora"
+          element={guarded('bitacora.consultar', <AuditLogReportPage />)}
+        />
         <Route path="/bitacora" element={guarded('bitacora.consultar', <AuditLogPage />)} />
 
         <Route path="*" element={<Navigate to="/materias" replace />} />
@@ -273,6 +320,7 @@ function AuxiliarRoutes() {
         <Route path="/situacion-excepcional" element={guarded('situaciones.registrar', <ExamSituationsPage />)} />
         <Route path="/reportar-incidencia" element={guarded('incidencias.registrar', <ReportIncidentPage />)} />
         <Route path="/control-ingreso" element={guarded('ingreso.operar', <OpenEntryControlsPage />)} />
+        {examAttendanceRoutes}
         <Route
           path="/examenes/:examId/control-ingreso"
           element={guarded('ingreso.operar', <EntryControlPage />)}
@@ -290,6 +338,10 @@ function AuxiliarRoutes() {
         <Route
           path="/reportes/intentos"
           element={guarded('administracion.gestionar', <AlienAttemptsReportPage />)}
+        />
+        <Route
+          path="/reportes/bitacora"
+          element={guarded('bitacora.consultar', <AuditLogReportPage />)}
         />
         <Route path="/bitacora" element={guarded('bitacora.consultar', <AuditLogPage />)} />
         <Route path="*" element={<Navigate to="/mis-examenes" replace />} />
@@ -369,6 +421,10 @@ function AdministradorRoutes() {
           element={guarded('administracion.gestionar', <AdminSubjectCatalogPage />)}
         />
         <Route
+          path="/catalogo/desvincular-materia"
+          element={guarded('administracion.gestionar', <UnassignSubjectCareerPage />)}
+        />
+        <Route
           path="/central-riesgo/:id?"
           element={guarded('riesgo.consultar', <RiskCenterPage />)}
         />
@@ -379,6 +435,10 @@ function AdministradorRoutes() {
         <Route
           path="/reportes/intentos"
           element={guarded('administracion.gestionar', <AlienAttemptsReportPage />)}
+        />
+        <Route
+          path="/reportes/bitacora"
+          element={guarded('bitacora.consultar', <AuditLogReportPage />)}
         />
         <Route path="/bitacora" element={guarded('bitacora.consultar', <AuditLogPage />)} />
 
@@ -459,6 +519,9 @@ export function AppRouter() {
   return (
     <Routes>
       <Route path="/login" element={<LoginRoute />} />
+      {/* HU-069: página pública del enlace personal; sin token válido lleva al login. */}
+      <Route path={IDENTITY_REGISTRATION_PATH} element={<IdentityRegistrationPage />} />
+      <Route path={IDENTITY_REGISTRATION_BASE_PATH} element={<IdentityRegistrationPage />} />
       <Route path="/*" element={<AreaRoutes />} />
     </Routes>
   )

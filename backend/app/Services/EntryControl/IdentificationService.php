@@ -4,6 +4,7 @@ namespace App\Services\EntryControl;
 
 use App\Models\Student;
 use App\Models\User;
+use App\Support\Identity\CiFingerprint;
 
 class IdentificationService
 {
@@ -11,13 +12,23 @@ class IdentificationService
     public const IDENTIFIED = 'IDENTIFICADO';
 
     private EntryControlSnapshotService $snapshots;
+    private StudentCiRegistry $registry;
+    private CiFingerprint $fingerprint;
+    private CiComparisonLimiter $limiter;
 
-    public function __construct(EntryControlSnapshotService $snapshots)
-    {
+    public function __construct(
+        EntryControlSnapshotService $snapshots,
+        StudentCiRegistry $registry,
+        CiFingerprint $fingerprint,
+        CiComparisonLimiter $limiter
+    ) {
         $this->snapshots = $snapshots;
+        $this->registry = $registry;
+        $this->fingerprint = $fingerprint;
+        $this->limiter = $limiter;
     }
 
-    public function identify(int $examId, array $input): array
+    public function identify(int $examId, array $input, User $actor): array
     {
         if (isset($input['id_estudiante'])) {
             $record = $this->snapshots->studentById($examId, (int) $input['id_estudiante']);
@@ -25,8 +36,7 @@ class IdentificationService
             $record = $this->snapshots->studentBySis($examId, (string) $input['cod_sis'])
                 ?? $this->outsideStudentBy('cod_sis', (string) $input['cod_sis']);
         } else {
-            $record = $this->snapshots->studentByCi($examId, (string) $input['ci'])
-                ?? $this->outsideStudentBy('ci', (string) $input['ci']);
+            $record = $this->recordByCi($examId, $actor, (string) $input['ci']);
         }
 
         if ($record === null) {
@@ -37,13 +47,38 @@ class IdentificationService
     }
 
     /**
+     * Identifica por CI exacto (por huella). Si varios estudiantes comparten la huella, gana el único que
+     * pertenece al examen; si sigue habiendo más de uno hay que identificar por código SIS.
+     */
+    private function recordByCi(int $examId, User $actor, string $ci): ?array
+    {
+        $fingerprint = $this->fingerprint->ofText($ci);
+        if ($fingerprint === null) {
+            return null;
+        }
+
+        $this->limiter->hit($actor, $examId);
+        $ids = $this->registry->studentIdsByFingerprint($fingerprint);
+        $inExam = array_values(array_filter(array_map(
+            fn (int $id): ?array => $this->snapshots->studentById($examId, $id),
+            $ids
+        )));
+
+        if (count($inExam) === 1) {
+            return $inExam[0];
+        }
+
+        return count($ids) === 1 && $inExam === [] ? $this->outsideStudentBy('id_estudiante', (string) $ids[0]) : null;
+    }
+
+    /**
      * Consulta solo el identificador exacto presentado; nunca añade ajenos al snapshot.
      * El ingreso con retraso (HU-037) la usa para el estudiante que no pertenece al examen.
      */
     public function outsideStudentBy(string $column, string $value): ?array
     {
         $student = Student::query()->where($column, $value)->first([
-            'id_estudiante', 'cod_sis', 'ci', 'foto_url',
+            'id_estudiante', 'cod_sis', 'foto_url',
             'nombre', 'apellido_paterno', 'apellido_materno',
         ]);
         if ($student === null) {
@@ -54,8 +89,7 @@ class IdentificationService
             'estudiante' => [
                 'id_estudiante' => (int) $student->id_estudiante,
                 'cod_sis' => $student->cod_sis,
-                'ci' => $student->ci,
-                'ci_pendiente' => $student->ci === null,
+                'ci_pendiente' => $this->registry->fingerprintOf((int) $student->id_estudiante) === null,
                 'nombre_completo' => $student->nombre_completo,
                 'carrera' => null,
                 'foto_url' => $student->foto_url,
@@ -77,8 +111,8 @@ class IdentificationService
         return $this->snapshots->search($examId, $actor, $name);
     }
 
-    public function searchByNumberPrefix(int $examId, User $actor, string $field, string $prefix): array
+    public function searchBySisPrefix(int $examId, User $actor, string $prefix): array
     {
-        return $this->snapshots->searchByNumberPrefix($examId, $actor, $field, $prefix);
+        return $this->snapshots->searchBySisPrefix($examId, $actor, $prefix);
     }
 }

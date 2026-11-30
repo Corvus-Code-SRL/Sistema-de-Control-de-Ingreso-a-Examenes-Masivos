@@ -43,7 +43,7 @@ class ExamenEstudianteExcepcionalMigrationTest extends TestCase
     {
         return (int) DB::table('estudiante')->insertGetId([
             'cod_sis' => $sis,
-            'ci' => $sis,
+            'ci_hmac' => $this->ciHash($sis),
             'nombre' => 'Estudiante',
             'apellido_paterno' => $sis,
             'estado' => 'ACTIVO',

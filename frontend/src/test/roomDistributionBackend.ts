@@ -1,5 +1,5 @@
 import { act, screen } from '@testing-library/react'
-import { meBody, TOKEN_STORAGE_KEY, type AccountKey } from './authFixtures'
+import { meBody, SESSION_HINT_KEY, type AccountKey } from './authFixtures'
 import { mockApiWith } from './http'
 import { distributionExamFixture, distributionFixture, distributionProposalFixture, savedDistributionFixture } from './roomDistributionFixtures'
 import type { DistributionExamOption, RoomDistributionView } from '@/features/exams/types/roomDistribution.types'
@@ -25,7 +25,7 @@ export function mockDistributionBackend(options: {
   stop?: () => ResponseFixture
 } = {}) {
   const role = options.role === undefined ? 'docente' : options.role
-  if (role !== null) window.localStorage.setItem(TOKEN_STORAGE_KEY, 'distribution-test-session')
+  if (role !== null) window.localStorage.setItem(SESSION_HINT_KEY, 'distribution-test-session')
   return mockApiWith(({ url, method }) => {
     if (url.endsWith('/auth/yo')) {
       if (role === null) return { status: 401, body: { message: 'Unauthenticated.' } }

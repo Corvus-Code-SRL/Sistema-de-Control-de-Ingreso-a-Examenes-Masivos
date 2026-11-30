@@ -24,6 +24,9 @@ export { ExamTimerCard } from './components/ExamTimerCard';
 export { ExamTimersProvider } from './hooks/useExamTimers';
 export { FinishExamsPage } from './pages/FinishExamsPage';
 export { InProgressExamsPage } from './pages/InProgressExamsPage';
+export { ExamAttendanceCatalogPage } from './pages/ExamAttendanceCatalogPage';
+export { ExamAttendancePage } from './pages/ExamAttendancePage';
+export { EXAM_ATTENDANCE_CATALOG_PATH, EXAM_ATTENDANCE_DETAIL_PATH } from './examAttendancePaths';
 export type { ExamInProgressExtensions } from './components/ExamInProgressExtensions';
 export type { ExamInProgress, InProgressExamRow, InProgressStudent } from './types/examInProgress.types';
 export { EXAM_STATUS } from './types/exams.types';
@@ -31,6 +34,8 @@ export { useInProgressExams } from './hooks/useInProgressExams';
 export { examInProgressService } from './services/examInProgressService';
 export { ExamEligibleListPage } from './pages/ExamEligibleListPage'
 export { RoomDistributionPage } from './pages/RoomDistributionPage'
+export { ExamPickerPage } from './pages/ExamPickerPage'
+export { ASSISTANTS_EXAM_PICKER, EDIT_EXAM_PICKER } from './utils/examPickerConfigs'
 export { useEligibleList } from './hooks/useEligibleList'
 export { useEligibleListUpload } from './hooks/useEligibleListUpload'
 export { eligibleListService } from './services/eligibleListService'

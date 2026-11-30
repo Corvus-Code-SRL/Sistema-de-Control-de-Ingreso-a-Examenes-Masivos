@@ -46,14 +46,16 @@ class InvitedTeacherAccessTest extends TestCase
         $this->assertSame([
             'teaching', 'exam_assistants', 'incidents', 'risk_center',
             'group_assistants', 'report_assistant', 'special_cases', 'invite_teachers', 'audit_log', 'risk_rectify',
-            'risk_rectify_confirm', 'exam_timer', 'eligible_list', 'room_distribution',
+            'risk_rectify_confirm', 'exam_timer', 'eligible_list', 'room_distribution', 'temporary_assistants',
+            'exam_attendance',
         ], array_keys($access));
 
         $allowed = [
             'teaching' => true, 'exam_assistants' => true, 'incidents' => true, 'risk_center' => false,
             'group_assistants' => false, 'report_assistant' => false, 'special_cases' => false,
             'invite_teachers' => false, 'exam_timer' => true, 'eligible_list' => true,
-            'room_distribution' => true,
+            'room_distribution' => true, 'temporary_assistants' => true,
+            'exam_attendance' => true,
         ];
 
         foreach ($allowed as $feature => $invitedCan) {

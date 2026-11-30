@@ -15,7 +15,10 @@ function menuOf(role: RoleName) {
 
 describe('NAVIGATION', () => {
   it('los ids de secciones y entradas no se repiten', () => {
-    const ids = NAVIGATION.flatMap((section) => [section.id, ...section.items.map((item) => item.id)])
+    const ids = NAVIGATION.flatMap((section) => [
+      section.id,
+      ...section.items.map((item) => item.id)
+    ])
 
     expect(new Set(ids).size).toBe(ids.length)
   })
@@ -62,7 +65,7 @@ describe('menú por capacidades', () => {
           ['Registrar carrera', undefined],
           ['Registrar materia', undefined],
           ['Asignar materia a carrera', '/materias/asignaciones'],
-          ['Deshabilitar materia de carrera', undefined],
+          ['Desvincular materia de carrera', '/catalogo/desvincular-materia'],
           ['Registrar ambiente', '/ambientes']
         ]
       },
@@ -77,7 +80,7 @@ describe('menú por capacidades', () => {
         label: 'Historial, auditoría y reportes',
         items: [
           ['Bitácora', '/bitacora'],
-          ['Generar reporte de bitácora', undefined],
+          ['Generar reporte de bitácora', '/reportes/bitacora'],
           ['Reporte intentos a exámenes ajenos', '/reportes/intentos']
         ]
       }
@@ -92,7 +95,8 @@ describe('menú por capacidades', () => {
           ['Materias', '/materias'],
           ['Mis grupos', '/mis-cursos'],
           ['Cargar nómina de estudiantes', '/cargar-nomina'],
-          ['Mis auxiliares', '/mis-auxiliares']
+          ['Mis auxiliares', '/mis-auxiliares'],
+          ['Solicitar registro previo', '/registro-previo']
         ]
       },
       {
@@ -100,8 +104,8 @@ describe('menú por capacidades', () => {
         items: [
           ['Programados', '/examenes/programados'],
           ['Registrar examen', '/examenes/nuevo'],
-          ['Editar examen', undefined],
-          ['Habilitar auxiliar para el examen', undefined],
+          ['Editar examen', '/examenes/editar'],
+          ['Habilitar auxiliar para el examen', '/examenes/auxiliares'],
           ['Invitar docentes colaboradores', '/colaboradores/invitar'],
           ['Invitaciones recibidas', '/invitaciones'],
           ['Cargar lista de habilitados', '/examenes/habilitados'],
@@ -112,6 +116,7 @@ describe('menú por capacidades', () => {
         label: 'Control de ingreso y examen en curso',
         items: [
           ['Control de ingreso', '/control-ingreso'],
+          ['Seguimiento de ingreso', '/examenes/seguimiento-ingreso'],
           ['Controlar tiempo del examen', '/examenes/controlar-tiempo'],
           ['En curso', '/examenes/en-curso'],
           ['Terminar examen', '/examenes/terminar'],
@@ -152,6 +157,7 @@ describe('menú por capacidades', () => {
         label: 'Control de ingreso y reportes',
         items: [
           ['Control de ingreso', '/control-ingreso'],
+          ['Seguimiento de ingreso', '/examenes/seguimiento-ingreso'],
           ['Registrar situación excepcional', '/situacion-excepcional'],
           ['Reportar incidencia', '/reportar-incidencia'],
           ['En curso', '/examenes/en-curso'],
@@ -180,6 +186,7 @@ describe('menú por capacidades', () => {
         'Registrar examen',
         'Habilitar auxiliar para el examen',
         'Control de ingreso',
+        'Seguimiento de ingreso',
         'Controlar tiempo del examen',
         'En curso',
         'Terminar examen',
@@ -263,7 +270,9 @@ describe('menú por capacidades', () => {
       expect(items).toContainEqual(['Registrar situación excepcional', '/situacion-excepcional'])
     }
 
-    const adminEntries = menuOf('Administrador').flatMap((section) => section.items.map(([label]) => label))
+    const adminEntries = menuOf('Administrador').flatMap((section) =>
+      section.items.map(([label]) => label)
+    )
 
     expect(adminEntries).not.toContain('Registrar situación excepcional')
   })
@@ -297,7 +306,10 @@ describe('menú por capacidades', () => {
       (item) => item.to === '/situacion-excepcional'
     )
 
-    expect(items.map((item) => item.capability)).toEqual(['situaciones.registrar', 'situaciones.registrar'])
+    expect(items.map((item) => item.capability)).toEqual([
+      'situaciones.registrar',
+      'situaciones.registrar'
+    ])
   })
 
   it('«Reportar incidencia» es visible para Docente, Invitado y Auxiliar, no para el Administrador', () => {
@@ -307,22 +319,33 @@ describe('menú por capacidades', () => {
       expect(items).toContainEqual(['Reportar incidencia', '/reportar-incidencia'])
     }
 
-    const adminEntries = menuOf('Administrador').flatMap((section) => section.items.map(([label]) => label))
+    const adminEntries = menuOf('Administrador').flatMap((section) =>
+      section.items.map(([label]) => label)
+    )
 
     expect(adminEntries).not.toContain('Reportar incidencia')
   })
 
   it('«Reportar incidencia» no depende de un examen: solo de incidencias.registrar', () => {
-    const items = NAVIGATION.flatMap((section) => section.items).filter((item) => item.to === '/reportar-incidencia')
+    const items = NAVIGATION.flatMap((section) => section.items).filter(
+      (item) => item.to === '/reportar-incidencia'
+    )
 
-    expect(items.map((item) => item.capability)).toEqual(['incidencias.registrar', 'incidencias.registrar'])
+    expect(items.map((item) => item.capability)).toEqual([
+      'incidencias.registrar',
+      'incidencias.registrar'
+    ])
   })
 
   it.each(['Docente', 'Invitado', 'Auxiliar'] as const)(
     '%s con incidencias.registrar pero sin situaciones.registrar sigue viendo «Reportar incidencia»',
     (role) => {
-      const capabilities = capabilitiesOf(role).filter((capability) => capability !== 'situaciones.registrar')
-      const items = visibleSections(capabilities).flatMap((section) => section.items.map((item) => item.label))
+      const capabilities = capabilitiesOf(role).filter(
+        (capability) => capability !== 'situaciones.registrar'
+      )
+      const items = visibleSections(capabilities).flatMap((section) =>
+        section.items.map((item) => item.label)
+      )
 
       expect(capabilities).toContain('incidencias.registrar')
       expect(items).toContain('Reportar incidencia')
@@ -331,7 +354,10 @@ describe('menú por capacidades', () => {
   )
 
   it('«Bitácora» es visible solo para el Administrador (CA-11)', () => {
-    expect(menuOf('Administrador').flatMap((section) => section.items)).toContainEqual(['Bitácora', '/bitacora'])
+    expect(menuOf('Administrador').flatMap((section) => section.items)).toContainEqual([
+      'Bitácora',
+      '/bitacora'
+    ])
 
     for (const role of ['Docente', 'Invitado', 'Auxiliar'] as const) {
       const labels = menuOf(role).flatMap((section) => section.items.map(([label]) => label))
@@ -341,21 +367,51 @@ describe('menú por capacidades', () => {
   })
 
   it('«Bitácora» exige bitacora.consultar y no la capacidad genérica de administración', () => {
-    const items = NAVIGATION.flatMap((section) => section.items).filter((item) => item.to === '/bitacora')
+    const items = NAVIGATION.flatMap((section) => section.items).filter(
+      (item) => item.to === '/bitacora'
+    )
 
     expect(items.map((item) => item.capability)).toEqual(['bitacora.consultar'])
   })
 
+  it('el reporte de bitacora exige la capacidad especifica', () => {
+    const items = NAVIGATION.flatMap((section) => section.items).filter(
+      (item) => item.to === '/reportes/bitacora'
+    )
+
+    expect(items.map((item) => item.capability)).toEqual(['bitacora.consultar'])
+  })
+
+  it('la capacidad generica de administracion no concede el reporte de bitacora', () => {
+    const items = visibleSections(['administracion.gestionar']).flatMap((section) => section.items)
+
+    expect(items.some((item) => item.to === '/reportes/bitacora')).toBe(false)
+  })
+
+  it('el administrador con permiso de bitacora puede ver el reporte', () => {
+    const items = visibleSections(['administracion.gestionar', 'bitacora.consultar']).flatMap(
+      (section) => section.items
+    )
+
+    expect(items.some((item) => item.to === '/reportes/bitacora')).toBe(true)
+  })
+
+  it('retirar el permiso de bitacora oculta el reporte al administrador', () => {
+    const capabilities = capabilitiesOf('Administrador').filter(
+      (capability) => capability !== 'bitacora.consultar'
+    )
+
+    const items = visibleSections(capabilities).flatMap((section) => section.items)
+
+    expect(items.some((item) => item.to === '/reportes/bitacora')).toBe(false)
+    expect(items.some((item) => item.to === '/reportes/intentos')).toBe(true)
+  })
+
   it('docente y auxiliar pueden abrir En curso', () => {
     for (const role of ['Docente', 'Auxiliar'] as const) {
-      const items = menuOf(role).flatMap(
-        (section) => section.items
-      );
+      const items = menuOf(role).flatMap((section) => section.items)
 
-      expect(items).toContainEqual([
-        'En curso',
-        '/examenes/en-curso',
-      ]);
+      expect(items).toContainEqual(['En curso', '/examenes/en-curso'])
     }
-  });
+  })
 })

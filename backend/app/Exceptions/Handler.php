@@ -3,6 +3,8 @@
 namespace App\Exceptions;
 
 use App\Exceptions\Academic\GroupNotEditableException;
+use App\Exceptions\Academic\IdentityLinkException;
+use App\Exceptions\Academic\IdentityLinkRequestException;
 use App\Exceptions\Academic\StudentRosterFileException;
 use App\Exceptions\Academic\StudentRosterGroupAccessException;
 use App\Exceptions\Academic\StudentRosterPreviewUnavailableException;
@@ -17,6 +19,10 @@ use App\Exceptions\Exams\ExamTimerLimitException;
 use App\Exceptions\Exams\ExamWarningsException;
 use App\Exceptions\Exams\FinalReportUnavailableException;
 use App\Exceptions\Exams\StaleDistributionException;
+use App\Exceptions\Exams\TemporaryAssistantEndedException;
+use App\Exceptions\Exams\TemporaryAssistantExamStateException;
+use App\Exceptions\Exams\TemporaryAssistantNotFoundException;
+use App\Exceptions\Exams\TemporaryAssistantOwnershipException;
 use App\Exceptions\Security\DuplicateAccountException;
 use App\Exceptions\Security\InactiveAccountException;
 use App\Exceptions\Security\InvalidCredentialsException;
@@ -26,6 +32,7 @@ use App\Exceptions\Security\SelfRoleAssignmentException;
 use App\Exceptions\Security\GuestCodeTakenException;
 use App\Exceptions\Security\GuestCodesExhaustedException;
 use App\Exceptions\Security\RoleNotAllowedForAccountException;
+use App\Exceptions\Security\TemporaryAccountEndedException;
 use App\Support\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\QueryException;
@@ -62,6 +69,8 @@ class Handler extends ExceptionHandler
      */
     protected $dontReport = [
         GroupNotEditableException::class,
+        IdentityLinkRequestException::class,
+        IdentityLinkException::class,
         StudentRosterFileException::class,
         StudentRosterGroupAccessException::class,
         StudentRosterPreviewUnavailableException::class,
@@ -86,6 +95,11 @@ class Handler extends ExceptionHandler
         GuestCodeTakenException::class,
         GuestCodesExhaustedException::class,
         RoleNotAllowedForAccountException::class,
+        TemporaryAccountEndedException::class,
+        TemporaryAssistantEndedException::class,
+        TemporaryAssistantExamStateException::class,
+        TemporaryAssistantNotFoundException::class,
+        TemporaryAssistantOwnershipException::class,
         IncidentAlreadyReviewedException::class,
         IncidentOwnershipException::class,
         IncidentReportNotFoundException::class,
