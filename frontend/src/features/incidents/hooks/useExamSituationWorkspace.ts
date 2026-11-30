@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePolling, type PollStep } from '@/hooks/usePolling'
 import { ApiError } from '@/lib/api-client'
 import { throttleWaitSeconds } from '@/lib/throttle'
+import { SITUATIONS_MAX_RETRY_MS, SITUATIONS_POLL_MS } from '../constants'
 import { examSituationService } from '../services/examSituationService'
 import type { SituationWorkspace, SituationWorkspaceFilters } from '../types/exam-situation.types'
 
@@ -60,12 +61,12 @@ export function useExamSituationWorkspace(
       if (failure.isTooManyRequests) {
         // Tras un 429 espera lo que pide el servidor (Retry-After) sin escalar el retroceso de red.
         failures.current = 0
-        return { delayMs: throttleWaitSeconds(failure) * 1000 }
+        return { retryAfterMs: throttleWaitSeconds(failure) * 1000 }
       }
       failures.current += 1
-      return { delayMs: Math.min(5000 * 2 ** Math.min(failures.current, 3), 30000) }
+      return { delayMs: Math.min(SITUATIONS_POLL_MS * 2 ** Math.min(failures.current, 3), SITUATIONS_MAX_RETRY_MS) }
     }
-  }, { intervalMs: 5000, resetKey: cycle })
+  }, { intervalMs: SITUATIONS_POLL_MS, resetKey: cycle })
 
   return { data, error, revision, reload }
 }
