@@ -61,6 +61,8 @@ export interface OfficialExamSchedule {
   horario_ampliado?: boolean;
   minutos_ampliacion?: number | null;
   ampliado_en?: string | null;
+  /** Minutos que el servidor permite ampliar; vacío cuando el examen ya no admite ampliación. */
+  opciones_ampliacion?: number[];
   plazo_cierre_automatico_en?: string | null;
   hora_servidor_en?: string;
   fin_real_en?: string | null;

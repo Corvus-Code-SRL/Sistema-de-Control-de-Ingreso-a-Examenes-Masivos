@@ -5,7 +5,7 @@ namespace Tests\Feature\Exams;
 use App\Models\AuditLog;
 use App\Models\Exam;
 use App\Services\Exams\ExamLifecycleService;
-use App\Services\Exams\ExamService;
+use App\Services\Exams\ExamScheduleConflictService;
 use App\Services\Exams\ExamTimingService;
 use App\Services\Security\AuditLogQueryService;
 use Carbon\Carbon;
@@ -65,22 +65,24 @@ class ExtendExamScheduleTest extends TestCase
 
         $this->extendExam($exam)->assertStatus(409);
         $log = AuditLog::query()->where('tabla_afectada', 'examen')->sole();
-        $this->assertSame('MODIFICAR', $log->accion->operacion);
+        $this->assertSame('AMPLIAR_HORARIO_EXAMEN', $log->accion->operacion);
         $this->assertSame($this->docenteId, $log->id_usuario);
         $this->assertSame($exam->id_examen, $log->nuevo_valor['id_examen']);
-        $this->assertSame('AMPLIACION_HORARIO', $log->nuevo_valor['evento']);
-        $this->assertSame('2026-11-17T10:00:00-04:00', $log->antiguo_valor['fin_programado_en']);
+        $this->assertSame($this->docenteId, $log->nuevo_valor['ampliado_por']);
+        $this->assertSame('2026-11-17T10:00:00-04:00', $log->antiguo_valor['fin_vigente_antes_en']);
         $this->assertSame('2026-11-17T10:20:00-04:00', $log->nuevo_valor['fin_vigente_en']);
         $this->assertSame('2026-11-17T14:04:00+00:00', $log->nuevo_valor['ampliado_en']);
         $this->assertSame(20, $log->nuevo_valor['minutos_adicionales']);
-        $this->assertArrayNotHasKey('motivo', $log->nuevo_valor);
 
         $detail = app(AuditLogQueryService::class)->find($log->id_log);
         $changes = collect($detail['cambios'])->keyBy('campo');
         $this->assertSame($this->docenteId, $detail['usuario']['id_usuario']);
         $this->assertSame($exam->id_examen, $detail['registro']['ids']['id_examen']);
         $this->assertSame(20, $changes['minutos_adicionales']['nuevo']);
-        $this->assertSame('2026-11-17T10:00:00-04:00', $changes['fin_programado_en']['anterior']);
+        $this->assertSame('2026-11-17T10:00:00-04:00', $changes['fin_vigente_antes_en']['anterior']);
+        $this->assertSame('Minutos adicionales', $changes['minutos_adicionales']['etiqueta']);
+        $this->assertSame('Fin vigente después de la ampliación', $changes['fin_vigente_en']['etiqueta']);
+        $this->assertSame($this->docenteId, $changes['ampliado_por']['nuevo']);
         $this->assertSame('2026-11-17T10:20:00-04:00', $changes['fin_vigente_en']['nuevo']);
         $this->assertSame('2026-11-17T14:04:00+00:00', $changes['ampliado_en']['nuevo']);
         $this->assertNotEmpty($detail['fecha_hora']);
@@ -126,7 +128,7 @@ class ExtendExamScheduleTest extends TestCase
     public function test_rechaza_ampliacion_si_el_plazo_vence_mientras_espera_por_un_ambiente(): void
     {
         $exam = $this->runningExam();
-        $this->partialMock(ExamService::class, function ($mock): void {
+        $this->partialMock(ExamScheduleConflictService::class, function ($mock): void {
             $mock->shouldReceive('assertExtensionRoomsAvailable')->once()->andReturnUsing(function (): void {
                 Carbon::setTestNow(Carbon::parse('2026-11-17T14:10:00Z'));
             });

@@ -238,7 +238,7 @@ class AssistantClassroomHttpTest extends TestCase
             $this->enableAssistant($withoutRoom, $this->mariaId);
 
             $this->postJson("/api/examenes/{$exam->id_examen}/ampliar-horario", [
-                'minutos_adicionales' => 15, 'motivo' => 'Corte eléctrico',
+                'minutos_adicionales' => 15,
             ])->assertOk();
             $this->giveRoleTo($this->mariaId, Role::AUXILIAR);
             $this->actAsUserId($this->mariaId);

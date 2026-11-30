@@ -2,23 +2,29 @@
 
 namespace App\Http\Requests\Exams;
 
-use App\Models\Exam;
+use App\Services\Exams\ExamTimingService;
 use App\Services\Security\UserRoleService;
 use App\Support\CurrentUser;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ExtendExamScheduleRequest extends FormRequest
 {
     public function authorize(CurrentUser $currentUser, UserRoleService $roles): bool
     {
-        return $roles->isTeacher($currentUser->id());
+        return $roles->canUse($currentUser->id(), 'exam_extension');
     }
 
-    public function rules(): array
+    public function rules(ExamTimingService $timing): array
     {
         return [
-            'minutos_adicionales' => ['required', 'integer', 'min:1', 'max:' . Exam::MAX_DURATION_MINUTES],
+            'minutos_adicionales' => ['required', 'integer', Rule::in($timing->extensionOptions())],
         ];
+    }
+
+    public function messages(): array
+    {
+        return ['minutos_adicionales.in' => 'Elija una de las ampliaciones disponibles.'];
     }
 
     public function attributes(): array

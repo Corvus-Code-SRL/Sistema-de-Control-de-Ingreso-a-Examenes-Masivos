@@ -1,7 +1,6 @@
 import { EXAM_STATUS, type OfficialExamSchedule } from '../types/exams.types'
 
 export const FINISH_EXAMS_PATH = '/examenes/terminar'
-export const EXTENSION_MINUTES = [10, 15, 20, 30] as const
 const CAMPUS_TIME_ZONE = 'America/La_Paz'
 const minutesToMs = 60_000
 const campusTime = new Intl.DateTimeFormat('es-BO', {
@@ -26,7 +25,9 @@ export function canManageExamSchedule(exam: OfficialExamSchedule, now: number, a
   if (exam.es_creador !== true || exam.estado !== EXAM_STATUS.EN_CURSO) return false
   const phase = examSchedulePhase(exam, now)
   if (action === 'finish') return phase !== 'pending-close'
-  return phase === 'scheduled-end' && Boolean(exam.fin_programado_en && exam.plazo_cierre_automatico_en)
+  return phase === 'scheduled-end'
+    && Boolean(exam.fin_programado_en && exam.plazo_cierre_automatico_en)
+    && (exam.opciones_ampliacion?.length ?? 0) > 0
 }
 
 export function formatScheduleTime(value?: string | null, reference?: string | null): string {

@@ -10,9 +10,7 @@ import { ApiError } from '@/lib/api-client'
 import { throttleWaitSeconds } from '@/lib/throttle'
 import { examsService } from '../services/examsService'
 import type { OfficialExamSchedule } from '../types/exams.types'
-import { EXTENSION_MINUTES, formatScheduleTime, previewExtendedEnd } from '../utils/officialExamSchedule'
-
-const minuteOptions = EXTENSION_MINUTES.map((minutes) => ({ value: String(minutes), label: `${minutes} minutos` }))
+import { formatScheduleTime, previewExtendedEnd } from '../utils/officialExamSchedule'
 
 interface ExtendExamScheduleActionProps {
   exam: OfficialExamSchedule
@@ -28,7 +26,9 @@ export function ExtendExamScheduleAction({ exam, onClose, restoreFocus, onExtend
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const inFlight = useRef(false)
-  const selected = EXTENSION_MINUTES.find((option) => String(option) === minutes)
+  const options = exam.opciones_ampliacion ?? []
+  const minuteOptions = options.map((option) => ({ value: String(option), label: `${option} minutos` }))
+  const selected = options.find((option) => String(option) === minutes)
   const originalEnd = exam.fin_programado_en
   const preview = originalEnd && selected ? previewExtendedEnd(originalEnd, selected) : null
 
