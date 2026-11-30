@@ -31,6 +31,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property \Carbon\Carbon|null $fin_real_en
  * @property \Carbon\Carbon|null $cronometro_iniciado_en
  * @property \Carbon\Carbon|null $cronometro_vence_en
+ * @property int|null $minutos_ampliacion
+ * @property \Carbon\Carbon|null $ampliado_en
  */
 class Exam extends Model
 {
@@ -61,6 +63,8 @@ class Exam extends Model
         'cronometro_iniciado_en' => 'datetime',
         'cronometro_vence_en' => 'datetime',
         'distribucion_suspendida_en' => 'datetime',
+        'minutos_ampliacion' => 'integer',
+        'ampliado_en' => 'datetime',
         'fin_automatico' => 'boolean',
     ];
 

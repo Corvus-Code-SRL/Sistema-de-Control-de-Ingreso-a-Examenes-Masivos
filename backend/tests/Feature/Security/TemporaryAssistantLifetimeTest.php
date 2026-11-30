@@ -120,8 +120,8 @@ class TemporaryAssistantLifetimeTest extends TestCase
     {
         $user = $this->createTemporaryAssistant($this->examId);
         Carbon::setTestNow('2026-12-02 03:30:00');
-        $first = $this->loginAs($user->cod_sis)->json('data.token');
-        $second = $this->loginAs($user->cod_sis)->json('data.token');
+        $first = $this->loginAs($user->cod_sis)->sessionToken();
+        $second = $this->loginAs($user->cod_sis)->sessionToken();
 
         $this->withBearer($first)->getJson('/api/auxiliar/examenes')->assertOk();
 
@@ -137,7 +137,7 @@ class TemporaryAssistantLifetimeTest extends TestCase
     {
         $user = $this->createTemporaryAssistant($this->examId);
         Carbon::setTestNow('2026-12-02 03:30:00');
-        $token = $this->loginAs($user->cod_sis)->json('data.token');
+        $token = $this->loginAs($user->cod_sis)->sessionToken();
         Carbon::setTestNow(self::FIRST_EXPIRED_INSTANT);
 
         $this->withBearer($token)->getJson('/api/auxiliar/examenes');
@@ -212,7 +212,7 @@ class TemporaryAssistantLifetimeTest extends TestCase
             'motivo_fin' => TemporaryAssistant::END_DEACTIVATED,
         ], 'INACTIVO');
         Carbon::setTestNow('2026-12-02 03:30:00');
-        $token = $this->loginAs($due->cod_sis)->json('data.token');
+        $token = $this->loginAs($due->cod_sis)->sessionToken();
         Carbon::setTestNow(self::FIRST_EXPIRED_INSTANT);
 
         $closed = app(TemporaryAssistantExpiryService::class)->expireDue();

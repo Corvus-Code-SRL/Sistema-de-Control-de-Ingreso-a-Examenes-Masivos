@@ -4,6 +4,41 @@
  * Se lee una sola vez y desde un único sitio: ningún módulo accede a
  * `import.meta.env` por su cuenta.
  */
+const DEFAULT_ATTENDANCE_POLL_INTERVAL_MS = 10_000
+const DEFAULT_EXAM_SCHEDULE_POLL_ACTIVE_MS = 3_000
+const DEFAULT_EXAM_SCHEDULE_POLL_INACTIVE_MS = 15_000
+
+/** Milisegundos de un intervalo de sondeo; un valor inválido usa el predeterminado. */
+function pollInterval(value: string | undefined, fallback: number): number {
+  const parsed = Number(value)
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
+}
+
 export const env = {
-  apiUrl: import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000/api',
-} as const
+  /*
+   * Por defecto, el mismo origen que la página: en producción Apache sirve el frontend y la API juntos, y en
+   * desarrollo el proxy de Vite reenvía /api al backend. La cookie de sesión (SameSite=Strict) lo exige.
+   */
+  apiUrl: import.meta.env.VITE_API_URL || '/api',
+  attendancePollIntervalMs: pollInterval(
+    import.meta.env.VITE_ATTENDANCE_POLL_INTERVAL_MS,
+    DEFAULT_ATTENDANCE_POLL_INTERVAL_MS
+  ),
+  /** Milisegundos entre consultas del horario oficial con un examen EN_CURSO (HU-047). */
+  examSchedulePollActiveMs: pollInterval(
+    import.meta.env.VITE_EXAM_SCHEDULE_POLL_ACTIVE_MS,
+    DEFAULT_EXAM_SCHEDULE_POLL_ACTIVE_MS
+  ),
+  /** Milisegundos entre consultas del horario oficial sin exámenes en curso (HU-047). */
+  examSchedulePollInactiveMs: pollInterval(
+    import.meta.env.VITE_EXAM_SCHEDULE_POLL_INACTIVE_MS,
+    DEFAULT_EXAM_SCHEDULE_POLL_INACTIVE_MS
+  ),
+  /**
+   * Correo de soporte de la pantalla de acceso; `null` si no se configuró, y entonces no se ofrece
+   * contacto por correo. Se lee al usarse para que cada despliegue (y cada prueba) fije el suyo.
+   */
+  get supportEmail(): string | null {
+    return (import.meta.env.VITE_SUPPORT_EMAIL ?? '').trim() || null
+  },
+}

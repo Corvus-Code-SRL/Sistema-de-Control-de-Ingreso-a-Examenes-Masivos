@@ -45,7 +45,7 @@ class ManageTemporaryAssistantTest extends TestCase
     public function test_criterio_8_desactivar_cierra_la_cuenta_y_corta_el_acceso_de_inmediato(): void
     {
         $user = $this->createTemporaryAssistant((int) $this->exam->id_examen);
-        $token = $this->loginAs($user->cod_sis)->json('data.token');
+        $token = $this->loginAs($user->cod_sis)->sessionToken();
         $this->actAsTeacher($this->docenteId);
 
         $this->postJson($this->url("/{$user->id_usuario}/desactivar"))
@@ -96,7 +96,7 @@ class ManageTemporaryAssistantTest extends TestCase
     public function test_criterio_9_regenerar_entrega_una_contrasena_nueva_y_invalida_la_anterior(): void
     {
         $user = $this->createTemporaryAssistant((int) $this->exam->id_examen);
-        $oldToken = $this->loginAs($user->cod_sis)->json('data.token');
+        $oldToken = $this->loginAs($user->cod_sis)->sessionToken();
         $this->actAsTeacher($this->docenteId);
 
         $response = $this->postJson($this->url("/{$user->id_usuario}/regenerar-contrasenia"))
@@ -146,7 +146,7 @@ class ManageTemporaryAssistantTest extends TestCase
     {
         $first = $this->createTemporaryAssistant((int) $this->exam->id_examen);
         $second = $this->createTemporaryAssistant((int) $this->exam->id_examen, $this->otraAulaId);
-        $token = $this->loginAs($first->cod_sis)->json('data.token');
+        $token = $this->loginAs($first->cod_sis)->sessionToken();
         $this->actAsTeacher($this->docenteId);
 
         $this->postJson("/api/examenes/{$this->exam->id_examen}/cancelar")->assertOk();

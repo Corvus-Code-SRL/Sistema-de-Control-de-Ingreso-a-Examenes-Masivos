@@ -109,7 +109,15 @@ class ExamLifecycleService
                 throw new ExamStateException($this->manualFinishMessage($locked->estado));
             }
 
-            $this->finishLockedExam($locked, Carbon::now('UTC'), false);
+            $now = Carbon::now('UTC');
+            if ($locked->duracion !== null
+                && $now->greaterThanOrEqualTo($this->timing->finishesAutomaticallyAt($locked))) {
+                throw new ExamStateException(
+                    'El plazo de finalización manual venció. El examen se cerrará automáticamente.'
+                );
+            }
+
+            $this->finishLockedExam($locked, $now, false);
 
             return $locked;
         });
@@ -169,6 +177,7 @@ class ExamLifecycleService
                                 return false;
                             }
 
+                            // La ampliación usa el mismo bloqueo de fila; se respeta el último fin guardado.
                             $deadline = $this->timing->finishesAutomaticallyAt($locked);
 
                             if ($now->lessThan($deadline)) {
@@ -213,6 +222,7 @@ class ExamLifecycleService
         $newValues = ['id_examen' => $exam->id_examen, 'estado' => Exam::FINALIZADO];
         if ($automatic) {
             $newValues['tipo_finalizacion'] = 'AUTOMATICA';
+            $newValues['fin_real_en'] = $finishedAt->toIso8601String();
         }
 
         $this->auditLog->registrar(

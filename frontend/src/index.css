@@ -488,6 +488,48 @@
     }
   }
 
+  /*
+   * Autocompletado del navegador. Chromium pinta su propio fondo (azul en claro, gris en oscuro) con
+   * !important y solo sobre el <input>: dentro de un InputGroup (input transparente, fondo en el
+   * contenedor) el campo quedaba en dos tonos. Una sombra interior no está bloqueada y lo tapa con el color
+   * de `--field-fill`, que publica el contenedor (normal, deshabilitado o de solo lectura). El texto toma el
+   * color del tema.
+   */
+  [data-slot='input-group'] {
+    --field-fill: var(--sciem-field-bg);
+  }
+
+  [data-slot='input-group']:has(:disabled),
+  input:disabled {
+    --field-fill: var(--sciem-dis-bg);
+  }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:autofill {
+    box-shadow: 0 0 0 1000px var(--field-fill, var(--sciem-field-bg)) inset;
+    -webkit-text-fill-color: var(--sciem-text);
+    caret-color: var(--sciem-text);
+  }
+
+  /*
+   * El input de un InputGroup lleva `shadow-none ring-0` (utilidades, que ganan a esta capa): su anillo de
+   * foco vive en el contenedor, así que aquí la sombra puede forzarse sin perder nada.
+   */
+  [data-slot='input-group-control']:-webkit-autofill,
+  [data-slot='input-group-control']:autofill {
+    box-shadow: 0 0 0 1000px var(--field-fill, var(--sciem-field-bg)) inset !important;
+  }
+
+  /* Solo cuando el input toca el borde derecho del grupo (sin ícono a ese lado): la sombra rectangular tapaba
+     sus esquinas redondeadas. Junto a un ícono queda recta para no dejar una línea entre los dos. */
+  [data-slot='input-group-control']:last-child:-webkit-autofill,
+  [data-slot='input-group-control']:last-child:autofill {
+    border-start-end-radius: inherit !important;
+    border-end-end-radius: inherit !important;
+  }
+
   body {
     font-family: var(--font-sans);
     font-size: 14px;

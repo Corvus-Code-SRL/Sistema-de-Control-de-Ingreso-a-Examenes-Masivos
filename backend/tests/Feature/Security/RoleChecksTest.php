@@ -213,7 +213,7 @@ class RoleChecksTest extends TestCase
 
         return $this->postJson('/api/auth/login', ['cod_sis' => $account->cod_sis, 'password' => 'password'])
             ->assertOk()
-            ->json('data.token');
+            ->sessionToken();
     }
 
     /** Cada petición con token resuelve la sesión desde cero, como en producción. */

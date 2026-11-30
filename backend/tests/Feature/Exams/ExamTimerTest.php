@@ -6,6 +6,7 @@ use App\Models\Exam;
 use App\Models\AuditLog;
 use Database\Seeders\ActionSeeder;
 use App\Models\Role;
+use App\Services\Exams\ExamLifecycleService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -158,6 +159,71 @@ class ExamTimerTest extends TestCase
         $this->putJson($this->url($exam), ['minutos' => 10])->assertStatus(409);
         $this->assertNotNull($exam->fresh()->cronometro_iniciado_en);
         $this->assertNotNull($exam->fresh()->fin_real_en);
+    }
+
+    public function test_la_ampliacion_no_mueve_el_limite_ni_inicia_un_cronometro(): void
+    {
+        $exam = $this->inProgressExam(['duracion' => 90]);
+        $this->travelTo(Carbon::parse('2026-11-17T15:35:00-04:00'));
+        $this->postJson("/api/examenes/{$exam->id_examen}/ampliar-horario", [
+            'minutos_adicionales' => 15,
+        ])->assertOk();
+
+        $this->getJson('/api/examenes/cronometros')->assertOk()
+            ->assertJsonPath('data.examenes.0.fin_permitido_en', '2026-11-17T15:30:00-04:00')
+            ->assertJsonPath('data.examenes.0.hora_fin', '15:30')
+            ->assertJsonPath('data.examenes.0.cronometro_iniciado_en', null)
+            ->assertJsonPath('data.examenes.0.cronometro_vence_en', null);
+        $this->postJson($this->url($exam), ['minutos' => 10])->assertUnprocessable();
+        $this->assertNull($exam->fresh()->cronometro_iniciado_en);
+    }
+
+    public function test_la_ampliacion_no_cambia_un_cronometro_ya_iniciado_ni_su_limite(): void
+    {
+        $exam = $this->inProgressExam(['duracion' => 90]);
+        $timer = $this->postJson($this->url($exam), ['minutos' => 70])->assertOk()->json('data.examen');
+        $this->travelTo(Carbon::parse('2026-11-17T15:30:00-04:00'));
+        $this->postJson("/api/examenes/{$exam->id_examen}/ampliar-horario", [
+            'minutos_adicionales' => 15,
+        ])->assertOk();
+
+        $this->getJson($this->url($exam))->assertOk()
+            ->assertJsonPath('data.examen.cronometro_iniciado_en', $timer['cronometro_iniciado_en'])
+            ->assertJsonPath('data.examen.cronometro_vence_en', $timer['cronometro_vence_en']);
+        $this->getJson('/api/examenes/cronometros')->assertOk()
+            ->assertJsonPath('data.examenes.0.fin_permitido_en', '2026-11-17T15:30:00-04:00');
+        $this->putJson($this->url($exam), ['minutos' => 71])->assertUnprocessable();
+        $this->assertSame(
+            $timer['cronometro_vence_en'],
+            $exam->fresh()->cronometro_vence_en->utc()->toIso8601String()
+        );
+    }
+
+    public function test_el_cierre_automatico_retira_el_cronometro_y_conserva_sus_fechas(): void
+    {
+        $exam = $this->inProgressExam();
+        $timer = $this->postJson($this->url($exam), ['minutos' => 20])->assertOk()->json('data.examen');
+        $this->travelTo(Carbon::parse('2026-11-17T16:10:00-04:00'));
+
+        $this->assertSame(1, app(ExamLifecycleService::class)->finishExpired());
+        $this->assertTrue($exam->fresh()->fin_automatico);
+        $this->getJson('/api/examenes/cronometros')->assertOk()->assertJsonCount(0, 'data.examenes');
+        $this->postJson($this->url($exam), ['minutos' => 20])->assertStatus(409);
+        $this->putJson($this->url($exam), ['minutos' => 10])->assertStatus(409);
+        $this->getJson($this->url($exam))->assertOk()
+            ->assertJsonPath('data.examen.estado', Exam::FINALIZADO)
+            ->assertJsonPath('data.examen.cronometro_iniciado_en', $timer['cronometro_iniciado_en'])
+            ->assertJsonPath('data.examen.cronometro_vence_en', $timer['cronometro_vence_en']);
+    }
+
+    public function test_un_examen_cancelado_no_aparece_ni_acepta_operaciones_de_cronometro(): void
+    {
+        $exam = $this->inProgressExam(['estado' => Exam::PROGRAMADO]);
+        $this->postJson("/api/examenes/{$exam->id_examen}/cancelar")
+            ->assertOk()->assertJsonPath('data.estado', Exam::CANCELADO);
+        $this->getJson('/api/examenes/cronometros')->assertOk()->assertJsonCount(0, 'data.examenes');
+        $this->postJson($this->url($exam), ['minutos' => 10])->assertStatus(409);
+        $this->putJson($this->url($exam), ['minutos' => 10])->assertStatus(409);
     }
 
     public function test_rechaza_excesos_sin_cambiar_fechas_y_acepta_el_limite_exacto(): void

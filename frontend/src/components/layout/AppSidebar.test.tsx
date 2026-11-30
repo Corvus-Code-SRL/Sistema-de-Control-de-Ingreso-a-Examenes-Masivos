@@ -527,8 +527,10 @@ describe('AppSidebar — entradas y estado activo', () => {
       ['Cargar lista de habilitados', '/examenes/habilitados'],
       ['Distribuir habilitados', '/examenes/distribucion'],
       ['Control de ingreso', '/control-ingreso'],
+      ['Seguimiento de ingreso', '/examenes/seguimiento-ingreso'],
       ['Controlar tiempo del examen', '/examenes/controlar-tiempo'],
       ['En curso', '/examenes/en-curso'],
+      ['Terminar examen', '/examenes/terminar'],
       ['Registrar estudiante con retraso', '/retrasos'],
       ['Registrar situación excepcional', '/situacion-excepcional'],
       ['Registrar estudiante excepcional', '/estudiante-excepcional'],
@@ -586,6 +588,21 @@ describe('AppSidebar — entradas y estado activo', () => {
     expect(screen.getByRole('link', { name: 'Mis grupos' })).toHaveAttribute('aria-current', 'page')
     expect(sectionButton('Grupos académicos y nóminas')).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getAllByRole('link').filter((link) => link.getAttribute('aria-current'))).toHaveLength(1)
+  })
+
+  it.each(['Docente', 'Invitado'] as const)('%s ve Terminar examen como la entrada activa', (role) => {
+    renderSidebar(role, '/examenes/terminar')
+
+    expect(screen.getByRole('link', { name: 'Terminar examen', current: 'page' }))
+      .toHaveAttribute('href', '/examenes/terminar')
+    expect(screen.getByRole('link', { name: 'En curso' })).not.toHaveAttribute('aria-current')
+  })
+
+  it.each(['Auxiliar', 'Administrador'] as const)('%s no ve Terminar examen', async (role) => {
+    renderSidebar(role, '/examenes/terminar')
+    await openAllSections(userEvent.setup())
+
+    expect(screen.queryByRole('link', { name: 'Terminar examen' })).not.toBeInTheDocument()
   })
 
   it('/examenes/:id/control-ingreso resalta Control de ingreso y no Programados', async () => {
@@ -829,9 +846,29 @@ describe('AppSidebar — cuenta', () => {
     expect(within(account).getByText('Docente')).toBeInTheDocument()
 
     await user.click(within(account).getByRole('button', { name: 'Cerrar sesión' }))
+    // Segundo paso: confirmar en el diálogo.
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cerrar sesión' }))
 
     expect(session.logout).toHaveBeenCalledTimes(1)
     expect(onNavigate).toHaveBeenCalledTimes(1)
+  })
+
+  it('un toque en «Cerrar sesión» solo pregunta; Cancelar mantiene la sesión', async () => {
+    const user = userEvent.setup()
+    const onNavigate = vi.fn()
+    renderSidebar('Auxiliar', '/mis-examenes', { onNavigate })
+
+    const account = screen.getByRole('region', { name: 'Cuenta' })
+    await user.click(within(account).getByRole('button', { name: 'Cerrar sesión' }))
+
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Cerrar sesión?' })
+    expect(session.logout).not.toHaveBeenCalled()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(session.logout).not.toHaveBeenCalled()
+    expect(onNavigate).not.toHaveBeenCalled()
   })
 
   it('el rol del bloque de cuenta sale del área del usuario', () => {

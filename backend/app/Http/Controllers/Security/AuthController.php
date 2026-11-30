@@ -11,6 +11,8 @@ use App\Http\Resources\Security\LogoutResource;
 use App\Http\Resources\Security\PasswordChangedResource;
 use App\Http\Resources\Security\PasswordConfirmationResource;
 use App\Services\Security\AuthService;
+use App\Support\Http\SessionCookie;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
@@ -25,8 +27,8 @@ class AuthController extends Controller
         $this->auth = $auth;
     }
 
-    /** POST /api/auth/login */
-    public function login(LoginRequest $request): AuthSessionResource
+    /** POST /api/auth/login — el token viaja solo en la cookie httpOnly, nunca en el JSON. */
+    public function login(LoginRequest $request): JsonResponse
     {
         $validated = $request->validated();
 
@@ -37,15 +39,21 @@ class AuthController extends Controller
             $request->userAgent()
         );
 
-        return (new AuthSessionResource($session))->additional(['mensaje' => 'Sesión iniciada correctamente.']);
+        return (new AuthSessionResource($session))
+            ->additional(['mensaje' => 'Sesión iniciada correctamente.'])
+            ->response()
+            ->withCookie(SessionCookie::make($session['token'], $session['expira_en']));
     }
 
-    /** POST /api/auth/logout — revoca solo el token en uso y cierra su sesión. */
-    public function logout(Request $request): LogoutResource
+    /** POST /api/auth/logout — revoca solo el token en uso, cierra su sesión y borra la cookie. */
+    public function logout(Request $request): JsonResponse
     {
         $this->auth->cerrarSesion($request->user()->currentAccessToken());
 
-        return (new LogoutResource(null))->additional(['mensaje' => 'Sesión cerrada correctamente.']);
+        return (new LogoutResource(null))
+            ->additional(['mensaje' => 'Sesión cerrada correctamente.'])
+            ->response()
+            ->withCookie(SessionCookie::forget());
     }
 
     /** GET /api/auth/yo */

@@ -14,9 +14,9 @@ import type { Area, RoleName } from './types/auth.types'
  * las comparten los roles que ejercen la docencia. Las propias de la auxiliatura
  * (`asignaciones.consultar`) quedan fuera de esa herencia.
  *
- * El Auxiliar temporal (HU-067) es una cuenta que crea el docente de un examen: solo opera la puerta de
- * ese examen (`ingreso.operar`, `ingreso.puerta`). No tiene incidencias, situaciones excepcionales, grupos
- * ni Central de Riesgo. Crearlo es una función del Docente y del Invitado (`temporary_assistants`).
+ * El Auxiliar temporal (HU-067) opera la puerta de su examen (`ingreso.operar`, `ingreso.puerta`).
+ * Puede consultar el seguimiento de ingreso mediante el permiso independiente de HU-066.
+ * Crearlo es una función del Docente y del Invitado (`temporary_assistants`).
  *
  * Esto NO decide si un docente puede actuar sobre UN examen concreto (ser su dueño, estar
  * habilitado como auxiliar o haber aceptado una invitación): esa es una política del backend.
@@ -39,6 +39,10 @@ export type AccessFeature =
   | 'eligible_list'
   | 'room_distribution'
   | 'temporary_assistants'
+  | 'exam_attendance'
+  | 'exam_extension'
+  | 'exam_schedule'
+  | 'assistant_schedule'
 
 /**
  * Qué roles ejercen cada función. El Invitado (docente sin código SIS) ejerce la docencia, habilita
@@ -46,6 +50,7 @@ export type AccessFeature =
  * auxiliares de grupo, no reporta auxiliares, no acepta casos especiales y, hasta que producto lo
  * decida, no invita a otros docentes. La bitácora (`audit_log`) y la rectificación de registros de la
  * Central de Riesgo (`risk_rectify`) son solo del Administrador: consultar la Central no la concede.
+ * El seguimiento de ingreso (`exam_attendance`) lo consulta el Invitado con el mismo alcance que el Docente.
  * Confirmar o rechazar una solicitud de rectificación (`risk_rectify_confirm`) es del Docente y del Invitado,
  * que pueden ser quien aprobó el reporte, aunque no consulten la Central.
  */
@@ -65,6 +70,10 @@ export const ACCESS_BY_FEATURE: Record<AccessFeature, readonly RoleName[]> = {
   eligible_list: ['Docente', 'Invitado'],
   room_distribution: ['Docente', 'Invitado'],
   temporary_assistants: ['Docente', 'Invitado'],
+  exam_attendance: ['Docente', 'Invitado', 'Auxiliar', 'Auxiliar temporal'],
+  exam_extension: ['Docente', 'Invitado'],
+  exam_schedule: ['Docente', 'Invitado'],
+  assistant_schedule: ['Auxiliar', 'Auxiliar temporal'],
 }
 
 export const CAPABILITIES_BY_FEATURE = {
@@ -89,6 +98,10 @@ export const CAPABILITIES_BY_FEATURE = {
   eligible_list: ['examenes.cargar-habilitados'],
   room_distribution: ['examenes.distribuir-habilitados'],
   temporary_assistants: ['auxiliares.temporales'],
+  exam_attendance: ['examenes.consultar-seguimiento-ingreso'],
+  exam_extension: ['examenes.ampliar-horario'],
+  exam_schedule: ['examenes.consultar-horario'],
+  assistant_schedule: ['asignaciones.horario'],
 } as const
 
 export const ROLE_OWN_CAPABILITIES = {

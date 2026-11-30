@@ -221,6 +221,16 @@ class ActionSeeder extends Seeder
             ]
         );
 
+        // HU-047: ampliación excepcional del horario; al final para no mover los ids existentes.
+        DB::table('accion')->updateOrInsert(
+            ['operacion' => 'AMPLIAR_HORARIO_EXAMEN'],
+            [
+                'operacion' => 'AMPLIAR_HORARIO_EXAMEN',
+                'tipo_operacion' => 'UPDATE',
+                'descripcion' => 'Ampliación excepcional del horario de un examen en curso',
+            ]
+        );
+
         // RNF-07, registro de sesiones: al final para no mover los ids existentes.
         $sessions = [
             [

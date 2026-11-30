@@ -1,112 +1,101 @@
-import { useRef, useState } from 'react';
-import { CircleStop } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useRef, useState } from 'react'
+import { CircleStop, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
-} from '@/components/ui/dialog';
-import { ApiError } from '@/lib/api-client';
-import { examsService } from '../services/examsService';
-import type { ExamInProgress } from '../types/examInProgress.types';
+  Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from '@/components/ui/dialog'
+import { ApiError } from '@/lib/api-client'
+import { throttleWaitSeconds } from '@/lib/throttle'
+import { useExamSchedules } from '../hooks/useExamSchedules'
+import { examsService } from '../services/examsService'
+import type { OfficialExamSchedule } from '../types/exams.types'
+import { examSchedulePhase, formatScheduleTime } from '../utils/officialExamSchedule'
 
-const campusTime = new Intl.DateTimeFormat('es-BO', {
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-  timeZone: 'America/La_Paz',
-});
-
-export function FinishExamAction({ exam }: { exam: ExamInProgress }) {
-  if (exam.estado === 'FINALIZADO') {
-    return exam.fin_real_en && (
-      <span className="text-xs text-muted-foreground">
-        Fin real <time dateTime={exam.fin_real_en}>{campusTime.format(new Date(exam.fin_real_en))}</time>
-      </span>
-    );
-  }
-
-  return exam.estado === 'EN_CURSO' && exam.es_creador
-    ? <FinishExamDialog exam={exam} />
-    : null;
+interface FinishExamActionProps {
+  exam: OfficialExamSchedule
+  onClose: () => void
+  restoreFocus: (event: Event) => void
+  onFinished: (exam: OfficialExamSchedule) => void
+  onRefresh: () => void
 }
 
-function FinishExamDialog({ exam }: { exam: ExamInProgress }) {
-  const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [finished, setFinished] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const inFlight = useRef(false);
-
-  function changeOpen(nextOpen: boolean) {
-    if (inFlight.current) return;
-    setError(null);
-    setOpen(nextOpen);
-  }
+export function FinishExamAction({ exam, onClose, restoreFocus, onFinished, onRefresh }: FinishExamActionProps) {
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const inFlight = useRef(false)
+  const cancelButton = useRef<HTMLButtonElement>(null)
+  const { now } = useExamSchedules()
+  const phase = examSchedulePhase(exam, now)
+  const endsEarly = phase === 'running' || phase === 'extended'
 
   async function finish() {
-    if (inFlight.current || finished) return;
-    inFlight.current = true;
-    setPending(true);
-    setError(null);
-
+    if (inFlight.current) return
+    inFlight.current = true
+    setPending(true)
+    setError(null)
     try {
-      await examsService.finishExam(exam.id_examen);
-      setFinished(true);
-      setOpen(false);
+      const finished = await examsService.finishExam(exam.id_examen)
+      onFinished(finished)
     } catch (cause) {
-      setError(cause instanceof ApiError ? cause.message : 'No se pudo terminar el examen. Intente nuevamente.');
+      if (cause instanceof ApiError && (cause.status === 409 || cause.isForbidden)) {
+        onRefresh()
+        setError(cause.isForbidden ? 'No tiene autorización para finalizar este examen.' : cause.message)
+      } else if (cause instanceof ApiError && cause.isTooManyRequests) {
+        const wait = Math.max(throttleWaitSeconds(cause), cause.retryAfter ?? 0)
+        setError(`Muchas solicitudes seguidas. Intente nuevamente en ${wait} s.`)
+      } else {
+        setError('No se pudo terminar el examen. Intente nuevamente.')
+      }
     } finally {
-      inFlight.current = false;
-      setPending(false);
+      inFlight.current = false
+      setPending(false)
     }
   }
 
-  if (finished) {
-    return <p role="status" className="text-sm">Examen finalizado correctamente.</p>;
-  }
-
-  const totals = [
-    ['A tiempo', exam.totales.a_tiempo],
-    ['Con retraso', exam.totales.con_retraso],
-    ['Ausentes', exam.totales.ausentes],
-    ['No habilitados', exam.totales.no_habilitados],
-    ['Incidencias pendientes', exam.totales.incidencias_pendientes],
-  ] as const;
-
   return (
-    <Dialog open={open} onOpenChange={changeOpen}>
-      <DialogTrigger asChild>
-        <Button type="button" variant="danger-outline">
-          <CircleStop aria-hidden="true" /> Terminar examen
-        </Button>
-      </DialogTrigger>
-      <DialogContent showCloseButton={false} className="sm:max-w-xl">
-        <DialogHeader className="flex-row items-center gap-3">
-          <span className="rounded-lg bg-destructive/10 p-2 text-destructive">
-            <CircleStop className="size-5" aria-hidden="true" />
-          </span>
-          <DialogTitle>¿Terminar el examen?</DialogTitle>
-        </DialogHeader>
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {totals.map(([label, value]) => (
-            <div key={label} className="flex flex-col-reverse justify-end gap-1 rounded-lg bg-sunken p-3">
-              <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className="sciem-tnum text-xl font-semibold">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <DialogDescription>
-          Los estudiantes que no ingresaron quedan como ausentes. Las incidencias pendientes se revisan después.
-        </DialogDescription>
-        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        <DialogFooter>
-          <Button type="button" variant="outline" disabled={pending} onClick={() => changeOpen(false)}>
-            Seguir en curso
+    <Dialog open onOpenChange={(open) => { if (!open && !inFlight.current) onClose() }}>
+      <DialogContent
+        data-exam-schedule-dialog
+        showCloseButton={false}
+        onCloseAutoFocus={restoreFocus}
+        className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg"
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          cancelButton.current?.focus()
+        }}
+      >
+        <DialogClose asChild>
+          <Button type="button" variant="ghost" size="icon-sm" className="absolute right-2 top-2"
+            aria-label="Cerrar confirmación" disabled={pending}>
+            <X aria-hidden="true" />
           </Button>
+        </DialogClose>
+        <DialogHeader className="gap-3 pr-8">
+          <DialogTitle className="flex items-center gap-2">
+            <CircleStop className="size-5 shrink-0 text-danger-fg" aria-hidden="true" /> ¿Terminar el examen?
+          </DialogTitle>
+          <DialogDescription>
+            Al finalizar el examen, no podrá registrar nuevos ingresos, reportar nuevas incidencias ni utilizar el cronómetro.
+            Esta acción es irreversible.
+          </DialogDescription>
+          {endsEarly && (
+            <p role="status" className="rounded-lg border border-warn-border bg-warn-soft p-3 text-sm text-warn-fg">
+              El examen aún no llega a su hora de finalización
+              ({formatScheduleTime(exam.fin_efectivo_en, exam.inicio_programado)}). Si lo termina ahora,
+              se cerrará antes de lo previsto.
+            </p>
+          )}
+        </DialogHeader>
+        {error && <p role="alert" className="text-sm text-danger-fg">{error}</p>}
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button ref={cancelButton} type="button" variant="outline" disabled={pending}>Cancelar</Button>
+          </DialogClose>
           <Button type="button" variant="danger" disabled={pending} onClick={() => void finish()}>
             <CircleStop aria-hidden="true" /> {pending ? 'Terminando examen…' : 'Terminar examen'}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
+  )
 }

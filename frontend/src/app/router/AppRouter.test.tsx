@@ -8,7 +8,7 @@ import {
 } from '@/test/auditLogFixtures'
 import { mockApiWith } from '@/test/http'
 import { detailOf, faultTypes, records } from '@/test/riskCenterFixtures'
-import { TOKEN_STORAGE_KEY, meBody, type AccountKey } from '@/test/authFixtures'
+import { SESSION_HINT_KEY, meBody, type AccountKey } from '@/test/authFixtures'
 import { renderApp } from '@/test/renderApp'
 import { openAllSections } from '@/test/sidebar'
 
@@ -17,7 +17,7 @@ import { openAllSections } from '@/test/sidebar'
  */
 function stubBackend(session: AccountKey | 'invitado' | null, exams: unknown[] = []) {
   if (session) {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok')
+    window.localStorage.setItem(SESSION_HINT_KEY, 'tok')
   }
 
   return mockApiWith(({ url }) => {
@@ -270,6 +270,8 @@ describe('AppRouter — Controlar tiempo del examen (HU-038)', () => {
     await waitFor(() => expect(backend.calls.filter(({ url }) => url.endsWith('/examenes/cronometros'))).toHaveLength(2))
 
     await user.click(screen.getAllByRole('button', { name: 'Cerrar sesión' })[0])
+    // Segundo paso: confirmar en el diálogo.
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cerrar sesión' }))
     await waitFor(() => expect(app.pathname).toBe('/login'))
     expect(screen.queryByRole('complementary', { name: 'Cronómetro del examen' })).not.toBeInTheDocument()
   })
@@ -282,7 +284,7 @@ describe('AppRouter — Bitácora por área (HU-015)', () => {
 
   function stubAuditLog(session: AccountKey | null) {
     if (session) {
-      window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok')
+      window.localStorage.setItem(SESSION_HINT_KEY, 'tok')
     }
 
     return mockApiWith(({ url }) => {
@@ -380,7 +382,7 @@ describe('AppRouter — Central de Riesgo por área', () => {
   /** Sesión de la cuenta indicada y una Central de Riesgo vacía, salvo el detalle 9945. */
   function stubRiskCenter(session: AccountKey | null) {
     if (session) {
-      window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok')
+      window.localStorage.setItem(SESSION_HINT_KEY, 'tok')
     }
 
     return mockApiWith(({ url }) => {
@@ -525,5 +527,91 @@ describe('AppRouter — Central de Riesgo por área', () => {
 
     expect(await screen.findByRole('heading', { name: 'Central de Riesgo' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /rectificar/i })).not.toBeInTheDocument()
+  })
+})
+
+
+describe('AppRouter — Terminar examen (HU-047)', () => {
+  afterEach(() => {
+    window.localStorage.clear()
+  })
+
+  it.each(['docente', 'invitado'] as const)(
+    'permite el acceso directo a %s',
+    async (account) => {
+      const { calls } = stubBackend(account)
+      const app = renderApp('/examenes/terminar')
+
+      expect(
+        await screen.findByRole('heading', {
+          name: 'Terminar examen',
+        })
+      ).toBeInTheDocument()
+
+      expect(
+        await screen.findByText(
+          'No tiene exámenes disponibles para finalizar'
+        )
+      ).toBeInTheDocument()
+
+      expect(app.pathname).toBe('/examenes/terminar')
+
+      expect(
+        calls.some(
+          ({ url, method }) =>
+            method === 'GET' && url.endsWith('/api/examenes/horarios')
+        )
+      ).toBe(true)
+    }
+  )
+
+  it.each([
+    ['auxiliar', '/mis-examenes'],
+    ['administrador', '/cuentas/nueva'],
+  ] as const)(
+    'redirige a %s sin cargar los candidatos',
+    async (account, home) => {
+      const { calls } = stubBackend(account)
+      const app = renderApp('/examenes/terminar')
+
+      await waitFor(() => expect(app.pathname).toBe(home))
+
+      expect(
+        screen.queryByRole('heading', {
+          name: 'Terminar examen',
+        })
+      ).not.toBeInTheDocument()
+
+      expect(
+        calls.some(({ url }) => url.endsWith('/api/examenes/horarios'))
+      ).toBe(false)
+    }
+  )
+
+  it('abre la vista independiente desde el enlace del menú del docente', async () => {
+    stubBackend('docente')
+
+    const user = userEvent.setup()
+    const app = renderApp('/materias')
+
+    const nav = await screen.findByRole('navigation', {
+      name: 'Navegación principal',
+    })
+
+    await openAllSections(user, nav)
+
+    await user.click(
+      within(nav).getByRole('link', {
+        name: 'Terminar examen',
+      })
+    )
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Terminar examen',
+      })
+    ).toBeInTheDocument()
+
+    expect(app.pathname).toBe('/examenes/terminar')
   })
 })

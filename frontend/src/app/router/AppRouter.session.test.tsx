@@ -1,10 +1,10 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import { apiClient } from '@/lib/api-client'
 import { mockApiWith, type RecordedRequest } from '@/test/http'
 import {
-  TOKEN_STORAGE_KEY,
+  SESSION_HINT_KEY,
   loginBody,
   loginErrors,
   meBody,
@@ -31,7 +31,7 @@ interface BackendOptions {
 
 function stubBackend({ session, probe, onLogin }: BackendOptions) {
   if (session) {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok-inicial')
+    window.localStorage.setItem(SESSION_HINT_KEY, '1')
   }
 
   return mockApiWith((request) => {
@@ -42,7 +42,7 @@ function stubBackend({ session, probe, onLogin }: BackendOptions) {
     }
 
     if (url.endsWith('/auth/login') && method === 'POST') {
-      return onLogin?.(request) ?? { body: loginBody('docente', 'tok-nuevo') }
+      return onLogin?.(request) ?? { body: loginBody('docente') }
     }
 
     if (url.endsWith('/auth/logout')) {
@@ -92,7 +92,7 @@ describe('sesión expirada', () => {
     // Ya no hay diálogo que bloquee: se redirige, y el token muerto se descarta.
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(document.querySelector('[inert]')).toBeNull()
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBeNull()
   })
 
   it('tras volver a entrar, regresa a la ruta en la que estaba', async () => {
@@ -112,7 +112,7 @@ describe('sesión expirada', () => {
 
     await waitFor(() => expect(app.pathname).toBe('/examenes/programados'))
     expect(screen.queryByText('Su sesión expiró')).not.toBeInTheDocument()
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('tok-nuevo')
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBe('1')
   })
 
   it('un 401 del login (credenciales incorrectas) no cambia de ruta ni anuncia una sesión expirada', async () => {
@@ -135,7 +135,7 @@ describe('sesión expirada', () => {
     const user = userEvent.setup()
     // El servidor aceptará el login y /yo responderá; pero no hay token guardado: la app arranca anónima.
     stubBackend({ session: 'docente' })
-    window.localStorage.removeItem(TOKEN_STORAGE_KEY)
+    window.localStorage.removeItem(SESSION_HINT_KEY)
 
     const app = renderApp('/examenes/programados')
 
@@ -166,7 +166,7 @@ describe('sesión expirada', () => {
     expect(notice).toHaveAttribute('data-notice', 'cuenta-inactiva')
     expect(notice).toHaveTextContent('Su cuenta está inactiva. Contacte al Administrador.')
     expect(screen.queryByText('Su sesión expiró')).not.toBeInTheDocument()
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBeNull()
   })
 
   it('tras un 403 cuenta_inactiva y un nuevo ingreso, regresa a la ruta en la que estaba', async () => {
@@ -197,7 +197,7 @@ describe('sesión expirada', () => {
     await user.click(screen.getByRole('button', { name: 'consultar' }))
 
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('tok-inicial')
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBe('1')
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
   })
 })
@@ -228,7 +228,7 @@ describe('acceso por capacidad', () => {
 
     await waitFor(() => expect(app.pathname).toBe('/mis-examenes'))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('tok-inicial')
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBe('1')
     expect(screen.getByRole('button', { name: 'Cerrar sesión' })).toBeInTheDocument()
   })
 
@@ -260,13 +260,16 @@ describe('cuenta en el sidebar', () => {
     await screen.findByRole('heading', { name: /programados/i })
 
     await user.click(screen.getAllByRole('button', { name: 'Cerrar sesión' })[0])
+    // Segundo paso: confirmar en el diálogo.
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cerrar sesión' }))
 
     await screen.findByRole('heading', { name: 'Ingresar' })
 
     const logout = calls.find((call) => call.url.endsWith('/auth/logout'))
 
-    expect(logout?.headers.Authorization).toBe('Bearer tok-inicial')
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
+    expect(logout?.headers['X-Requested-With']).toBe('XMLHttpRequest')
+    expect(logout?.headers).not.toHaveProperty('Authorization')
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBeNull()
     expect(app.pathname).toBe('/login')
   })
 
@@ -343,7 +346,7 @@ describe('redirección después de iniciar sesión', () => {
   })
 
   it('quien ya tiene sesión y abre /login vuelve a la entrada de su rol', async () => {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok')
+    window.localStorage.setItem(SESSION_HINT_KEY, 'tok')
     stubLoginServer('administrador')
 
     const app = renderApp('/login')

@@ -157,11 +157,12 @@ export type SessionEndReason = typeof INACTIVE_ACCOUNT_MOTIVO | typeof TEMPORARY
 
 /**
  * Lo que el cliente HTTP necesita saber de la sesión sin depender del feature `auth`:
- * el token a enviar y qué hacer cuando una petición con token deja la sesión sin efecto: un 401
+ * si hay una sesión abierta y qué hacer cuando una petición de la sesión la deja sin efecto: un 401
  * (sin `reason`) o un 403 `cuenta_inactiva` o `cuenta_temporal_vencida` (con `reason`).
  */
 export interface SessionHandlers {
-  getToken: () => string | null
+  /** El token viaja en una cookie httpOnly que el navegador envía solo; aquí basta saber si hay sesión. */
+  hasSession: () => boolean
   onSessionExpired: (reason?: SessionEndReason) => void
   /** Un 403 `cambio_de_clave_pendiente` con token: la sesión sigue, pero solo sirve para cambiar la contraseña. */
   onPasswordChangeRequired?: () => void
@@ -222,13 +223,13 @@ export async function apiClient<TResponse>(
   const url = buildUrl(path, options.query)
   const isFormData = options.body instanceof FormData
 
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  /*
+   * X-Requested-With es la segunda defensa CSRF: el servidor solo acepta la cookie de sesión si llega
+   * esta cabecera, que un formulario o enlace de otro sitio no puede poner.
+   */
+  const headers: Record<string, string> = { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
 
-  const token = options.skipAuth ? null : sessionHandlers?.getToken() ?? null
-
-  if (token) {
-    headers.Authorization = `Bearer ${token}`
-  }
+  const withSession = options.skipAuth ? false : sessionHandlers?.hasSession() ?? false
 
   /*
    * Un multipart lo arma el navegador, que es quien conoce el `boundary` con el
@@ -277,6 +278,7 @@ export async function apiClient<TResponse>(
         headers,
         body: toRequestBody(options.body),
         signal: controller.signal,
+        credentials: 'same-origin',
       })
     } catch (cause) {
       throw interrupted(cause)
@@ -286,20 +288,20 @@ export async function apiClient<TResponse>(
       const apiError = await toApiError(response)
 
       /*
-       * Un 401 con token enviado es una sesión muerta. Sin token no lo es: sin sesión la app sigue
+       * Un 401 con sesión abierta es una sesión muerta. Sin sesión no lo es: la app sigue
        * funcionando y algunas rutas ya responden 401 a los anónimos. Y las peticiones `skipAuth`
-       * (el login) no llegan aquí con token: su 401 son credenciales incorrectas.
+       * (el login) no cuentan como de la sesión: su 401 son credenciales incorrectas.
        *
        * Un 403 `cuenta_inactiva` con token también termina la sesión: el servidor ya revocó el token
        * y cualquier otro 403 sigue siendo un permiso negado que la pantalla muestra sin cerrarla.
        */
-      if (token && response.status === 401 && !options.ignoreUnauthorized) {
+      if (withSession && response.status === 401 && !options.ignoreUnauthorized) {
         sessionHandlers?.onSessionExpired()
-      } else if (token && apiError.isForbidden && apiError.motivo === INACTIVE_ACCOUNT_MOTIVO) {
+      } else if (withSession && apiError.isForbidden && apiError.motivo === INACTIVE_ACCOUNT_MOTIVO) {
         sessionHandlers?.onSessionExpired(INACTIVE_ACCOUNT_MOTIVO)
-      } else if (token && apiError.isForbidden && apiError.motivo === TEMPORARY_ACCOUNT_ENDED_MOTIVO) {
+      } else if (withSession && apiError.isForbidden && apiError.motivo === TEMPORARY_ACCOUNT_ENDED_MOTIVO) {
         sessionHandlers?.onSessionExpired(TEMPORARY_ACCOUNT_ENDED_MOTIVO)
-      } else if (token && apiError.isForbidden && apiError.motivo === PASSWORD_CHANGE_REQUIRED_MOTIVO) {
+      } else if (withSession && apiError.isForbidden && apiError.motivo === PASSWORD_CHANGE_REQUIRED_MOTIVO) {
         sessionHandlers?.onPasswordChangeRequired?.()
       }
 
@@ -348,7 +350,8 @@ function toRequestBody(body: unknown): BodyInit | undefined {
 }
 
 function buildUrl(path: string, query?: Query): string {
-  const url = new URL(`${env.apiUrl}${path}`)
+  // `apiUrl` puede ser relativa (/api): se resuelve contra el origen de la página.
+  const url = new URL(`${env.apiUrl}${path}`, window.location.origin)
 
   Object.entries(query ?? {}).forEach(([key, value]) => {
     if (value !== undefined) {
