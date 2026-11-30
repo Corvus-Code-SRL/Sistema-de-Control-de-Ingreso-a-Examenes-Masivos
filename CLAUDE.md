@@ -55,5 +55,7 @@ Detalle completo en `.claude/rules/`:
 - `composer.lock` / `package-lock.json` siempre committeados.
 - Ramas parten de `develop`, nunca de `main`.
 - No commitear `.env`.
-- Nunca ejecutes `git push` ni crees pull requests, bajo ninguna circunstancia, sin mi autorización.
-- Puedes hacer commits locales cuando te lo pida explícitamente.
+- La IA no hace `git commit` ni `git push`, ni crea o fusiona pull requests: los hace la persona. Puede proponer el mensaje del commit.
+- La IA nunca figura como autora ni contribuidora: nada de `Co-Authored-By`, «Generated with» ni menciones similares en commits, pull requests o código.
+- TypeScript sin `any`, `@ts-ignore` ni `@ts-nocheck`.
+- Respetar las versiones de `docs/architecture/stack.md` (servidores de la UMSS): nada de dependencias nuevas o actualizadas, ni sintaxis posterior a PHP 8.0, sin coordinar.
