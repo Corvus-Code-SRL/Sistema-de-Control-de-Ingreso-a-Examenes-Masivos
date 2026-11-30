@@ -30,9 +30,12 @@ import {
   ExamAttendancePage,
   ExamDetailPage,
   ExamInProgressPage,
+  FinishExamsPage,
   ExamTimerPage,
   ExamTimerCard,
   ExamTimersProvider,
+  ExamScheduleNotices,
+  ExamSchedulesProvider,
   ExamsPage,
   FinalReportPage,
   InProgressExamsPage,
@@ -263,6 +266,10 @@ function DocenteRoutes() {
           path="/examenes/:examId/en-curso"
           element={guarded('ingreso.operar', <ExamInProgressPage extensions={examInProgressExtensions} />)}
         />
+        <Route
+          path="/examenes/terminar"
+          element={guarded('examenes.gestionar', <FinishExamsPage />)}
+        />
         <Route path={LATE_ENTRY_EXAMS_PATH} element={guarded('ingreso.operar', <LateEntryExamsPage />)} />
         <Route path={LATE_ENTRY_PATH} element={guarded('ingreso.operar', <LateEntryPage />)} />
 
@@ -465,12 +472,24 @@ function LoginRoute() {
  * de la otra.
  */
 function AreaRoutes() {
-  const { area } = useCurrentUser()
+  const { estado, usuario } = useAuth()
+  const { area, capabilities } = useCurrentUser()
 
   if (area === 'administrador') return <AdministradorRoutes />
-  if (area === 'auxiliar') return <AuxiliarRoutes />
+  const assistant = area === 'auxiliar'
+  const routes = assistant ? <AuxiliarRoutes /> : <DocenteRoutes />
+  const canReadSchedule = capabilities.includes(
+    assistant ? 'asignaciones.horario' : 'examenes.consultar-horario'
+  )
+  if (estado !== 'autenticado' || !usuario || !canReadSchedule) return routes
 
-  return <DocenteRoutes />
+  return (
+    <ExamSchedulesProvider key={`${usuario.id_usuario}-${area}`} sessionScope={usuario.id_usuario}
+      audience={assistant ? 'assistant' : 'teacher'}>
+      {routes}
+      <ExamScheduleNotices />
+    </ExamSchedulesProvider>
+  )
 }
 
 /**

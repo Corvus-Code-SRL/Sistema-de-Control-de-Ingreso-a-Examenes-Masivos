@@ -76,6 +76,33 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Horario de un examen: cierre automático y ampliación excepcional (HU-047)
+    |--------------------------------------------------------------------------
+    |
+    | - margen_cierre_automatico_min: minutos de gracia que se suman al fin vigente de un examen EN_CURSO
+    |   antes de que el sistema lo cierre solo.
+    | - plazo_recuperacion_min: plazo, contado desde el fin programado, que conserva un examen que nunca se
+    |   inició (sigue PROGRAMADO) para que el docente pueda iniciarlo tarde; vencido, el sistema lo cierra
+    |   solo. Solo aplica a exámenes que no están EN_CURSO.
+    | - opciones_ampliacion_min: minutos que el docente responsable puede ampliar, una sola vez por examen,
+    |   desde el fin programado hasta antes del cierre automático. La interfaz lee esta lista de la
+    |   respuesta (opciones_ampliacion), no la duplica.
+    | - duracion_maxima_min: tope de la duración de un examen (menos de 24 horas), también con la ampliación.
+    | - reciente_finalizado_horas: cuánto tiempo después de finalizar sigue un examen en el listado liviano
+    |   de horarios (docente y auxiliar), para que sus pantallas abiertas vean el cierre.
+    |
+    */
+
+    'examen_horario' => [
+        'margen_cierre_automatico_min' => (int) env('SCIEM_EXAMEN_MARGEN_CIERRE_MIN', 10),
+        'plazo_recuperacion_min' => (int) env('SCIEM_EXAMEN_PLAZO_RECUPERACION_MIN', 120),
+        'opciones_ampliacion_min' => [10, 15, 20, 30],
+        'duracion_maxima_min' => 1439,
+        'reciente_finalizado_horas' => (int) env('SCIEM_EXAMEN_RECIENTE_FINALIZADO_HORAS', 24),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Tope de filas de la nómina (carga CSV o XLSX)
     |--------------------------------------------------------------------------
     |
@@ -188,6 +215,9 @@ return [
         'room_distribution' => [Role::DOCENTE, Role::INVITADO],
         'temporary_assistants' => [Role::DOCENTE, Role::INVITADO],
         'exam_attendance' => [Role::DOCENTE, Role::INVITADO, Role::AUXILIAR, Role::AUXILIAR_TEMPORAL],
+        'exam_extension' => [Role::DOCENTE, Role::INVITADO],
+        'exam_schedule' => [Role::DOCENTE, Role::INVITADO],
+        'assistant_schedule' => [Role::AUXILIAR, Role::AUXILIAR_TEMPORAL],
     ],
 
     /*
@@ -230,6 +260,9 @@ return [
         'room_distribution' => ['examenes.distribuir-habilitados'],
         'temporary_assistants' => ['auxiliares.temporales'],
         'exam_attendance' => ['examenes.consultar-seguimiento-ingreso'],
+        'exam_extension' => ['examenes.ampliar-horario'],
+        'exam_schedule' => ['examenes.consultar-horario'],
+        'assistant_schedule' => ['asignaciones.horario'],
     ],
 
     'permisos_propios' => [
@@ -495,6 +528,7 @@ return [
             'RECHAZAR_INVITACION' => 'Rechazar invitación',
             'INICIAR_CRONOMETRO' => 'Iniciar cronómetro',
             'AJUSTAR_CRONOMETRO' => 'Ajustar cronómetro',
+            'AMPLIAR_HORARIO_EXAMEN' => 'Ampliar horario de examen',
             'GUARDAR_DISTRIBUCION' => 'Guardar distribución',
             'DEJAR_USAR_DISTRIBUCION' => 'Dejar de usar distribución',
             'INGRESO_CON_AVISO_AMBIENTE' => 'Ingreso con aviso de ambiente',
@@ -546,6 +580,12 @@ return [
             'foto_registrada' => 'Foto registrada',
             'id_enlace' => 'Enlace de registro',
             'origen' => 'Origen',
+            'ampliado_por' => 'Docente que amplió el horario',
+            'ampliado_en' => 'Fecha y hora de la ampliación',
+            'minutos_adicionales' => 'Minutos adicionales',
+            'fin_vigente_antes_en' => 'Fin vigente antes de la ampliación',
+            'fin_vigente_en' => 'Fin vigente después de la ampliación',
+            'fin_real_en' => 'Fin real',
         ],
 
         'campos_ocultos' => [

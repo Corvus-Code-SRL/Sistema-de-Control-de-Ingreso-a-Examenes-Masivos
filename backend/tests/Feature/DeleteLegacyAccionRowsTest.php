@@ -63,14 +63,14 @@ class DeleteLegacyAccionRowsTest extends TestCase
         $this->insertLegacyRows();
         $before = $this->currentCatalog();
 
-        $this->assertCount(43, $before);
+        $this->assertCount(44, $before);
         $this->assertSame(4, $this->legacyCount());
 
         $this->migrate();
 
         $this->assertSame(0, $this->legacyCount());
         $this->assertSame($before, $this->currentCatalog());
-        $this->assertSame(43, DB::table('accion')->count());
+        $this->assertSame(44, DB::table('accion')->count());
     }
 
     public function test_aborta_sin_borrar_nada_si_la_bitacora_referencia_una_fila_heredada(): void
@@ -113,7 +113,7 @@ class DeleteLegacyAccionRowsTest extends TestCase
         $this->migrate();
 
         $this->assertSame($afterFirst, DB::table('accion')->orderBy('id_accion')->get()->map(fn ($row) => (array) $row)->all());
-        $this->assertSame(43, DB::table('accion')->count());
+        $this->assertSame(44, DB::table('accion')->count());
     }
 
     public function test_no_hace_nada_en_una_base_sin_filas_heredadas(): void
@@ -121,13 +121,13 @@ class DeleteLegacyAccionRowsTest extends TestCase
         $before = $this->currentCatalog();
 
         $this->assertSame(0, $this->legacyCount());
-        $this->assertCount(43, $before);
+        $this->assertCount(44, $before);
 
         $this->migrate();
 
         $this->assertSame(0, $this->legacyCount());
         $this->assertSame($before, $this->currentCatalog());
-        $this->assertSame(43, DB::table('accion')->count());
+        $this->assertSame(44, DB::table('accion')->count());
     }
 
     public function test_el_down_no_hace_nada(): void

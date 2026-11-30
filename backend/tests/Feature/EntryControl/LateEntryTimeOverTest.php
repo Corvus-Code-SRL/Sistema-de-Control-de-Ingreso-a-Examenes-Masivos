@@ -132,4 +132,18 @@ class LateEntryTimeOverTest extends TestCase
 
         $this->assertSame(Exam::EN_CURSO, Exam::query()->findOrFail($this->exam->id_examen)->estado);
     }
+
+    public function test_una_ampliacion_oficial_no_extiende_el_registro_de_retrasos(): void
+    {
+        $this->travelToLocal('12:01');
+        $this->actAsTeacher($this->docenteId);
+
+        $this->postJson("/api/examenes/{$this->exam->id_examen}/ampliar-horario", ['minutos_adicionales' => 20])
+            ->assertOk()
+            ->assertJsonPath('data.fin_efectivo_en', '2026-10-31T12:20:00-04:00');
+
+        $this->assertTimeOver($this->verify());
+        $this->assertTimeOver($this->register());
+        $this->assertTimeOver($this->request());
+    }
 }

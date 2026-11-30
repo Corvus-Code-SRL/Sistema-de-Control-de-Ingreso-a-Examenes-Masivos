@@ -220,5 +220,15 @@ class ActionSeeder extends Seeder
                 'descripcion' => 'Reactivar materia de carrera',
             ]
         );
+
+        // HU-047: ampliación excepcional del horario; al final para no mover los ids existentes.
+        DB::table('accion')->updateOrInsert(
+            ['operacion' => 'AMPLIAR_HORARIO_EXAMEN'],
+            [
+                'operacion' => 'AMPLIAR_HORARIO_EXAMEN',
+                'tipo_operacion' => 'UPDATE',
+                'descripcion' => 'Ampliación excepcional del horario de un examen en curso',
+            ]
+        );
     }
 }

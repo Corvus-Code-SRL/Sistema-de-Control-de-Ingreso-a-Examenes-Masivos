@@ -6,8 +6,10 @@ import { ApiError } from '@/lib/api-client'
 import { mockApiWith } from '@/test/http'
 import { renderWithRouter } from '@/test/render'
 import { ExamTimerCard } from '../components/ExamTimerCard'
+import { ExamSchedulesProvider } from '../hooks/useExamSchedules'
 import { ExamTimersProvider } from '../hooks/useExamTimers'
 import { examTimerService, type ExamTimer, type ExamTimerDetail } from '../services/examTimerService'
+import type { OfficialExamSchedule } from '../types/exams.types'
 import { ExamTimerPage } from './ExamTimerPage'
 
 vi.mock('@/components/layout/AppShell', () => ({
@@ -23,20 +25,27 @@ const notStarted: ExamTimer = {
 const started: ExamTimer = {
   ...notStarted, cronometro_iniciado_en: initialTime, cronometro_vence_en: '2026-11-17T18:40:00Z',
 }
+const official: OfficialExamSchedule = {
+  id_examen: 7, nombre_examen: 'Primer Parcial', fecha: '2026-11-17', estado: 'EN_CURSO', es_creador: true,
+  fin_programado_en: notStarted.fin_permitido_en, fin_efectivo_en: notStarted.fin_permitido_en,
+}
+const extended = { ...official, horario_ampliado: true, fin_efectivo_en: '2026-11-17T16:15:00-04:00' }
 
-function mountPage(route = '/examenes/controlar-tiempo?exam=7', showCard = false) {
-  return renderWithRouter(
-    <ExamTimersProvider><ExamTimerPage />{showCard && <ExamTimerCard />}</ExamTimersProvider>,
-    { route },
-  )
+function mountPage(route = '/examenes/controlar-tiempo?exam=7', showCard = false, syncOfficial = false) {
+  const timerPage = <ExamTimersProvider><ExamTimerPage />{showCard && <ExamTimerCard />}</ExamTimersProvider>
+  return renderWithRouter(syncOfficial ? <ExamSchedulesProvider audience="teacher">{timerPage}</ExamSchedulesProvider>
+    : timerPage, { route })
 }
 
 function mockBackend(exams = [notStarted]) {
   const state = {
     exams, detail: notStarted, mutation: started, now: () => initialTime,
-    failDetail: false, failPolling: false,
+    failDetail: false, failPolling: false, officialExams: [official] as OfficialExamSchedule[],
   }
   const { calls } = mockApiWith(({ url, method }) => {
+    if (url.endsWith('/api/examenes/horarios')) {
+      return { body: { data: state.officialExams.map((row) => ({ ...row, hora_servidor_en: state.now() })) } }
+    }
     if (url.endsWith('/examenes/cronometros')) {
       if (state.failPolling) throw new TypeError('Failed to fetch')
       return { body: { data: { examenes: state.exams, hora_servidor_en: state.now() } } }
@@ -189,6 +198,120 @@ describe('HU-038 — Controlar tiempo del examen', () => {
     await user.click(screen.getByRole('button', { name: 'Guardar ajuste' }))
     expect(calls.filter(({ method }) => method === 'PUT').map(({ body }) => body)).toEqual([{ minutos: 30 }])
     expect(screen.getByRole('timer')).toHaveTextContent('00:09:00')
+  })
+
+  it('cancela la configuración inicial, vuelve al selector y deja la cuenta sin iniciar', async () => {
+    const { calls } = mockBackend()
+    mountPage()
+    const user = userEvent.setup()
+    fireEvent.change(await screen.findByRole('spinbutton', { name: 'Minutos concedidos' }), { target: { value: '30' } })
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    const selector = screen.getByRole('combobox', { name: 'Examen' })
+    expect(selector).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Iniciar cronómetro' })).not.toBeInTheDocument()
+
+    await user.click(selector)
+    await user.click(screen.getByRole('option', { name: /Primer Parcial/ }))
+    expect(screen.getByRole('timer')).toHaveTextContent('—')
+    expect(calls.every(({ method }) => method === 'GET')).toBe(true)
+  })
+
+  it('cancela un ajuste sin cambiar la cuenta en curso', async () => {
+    const { calls } = mockBackend([started])
+    mountPage()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Ajustar tiempo' }))
+    fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '40' } })
+    await user.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(screen.getByRole('timer')).toHaveTextContent('00:20:00')
+    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument()
+    expect(calls.every(({ method }) => method === 'GET')).toBe(true)
+  })
+
+  it('la ampliación del horario no mueve el límite ni cambia una cuenta activa', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] })
+    vi.setSystemTime(new Date(initialTime))
+    const { state, calls } = mockBackend([started])
+    state.now = () => new Date().toISOString()
+    mountPage(undefined, false, true)
+    await advance(0)
+    state.officialExams = [extended]
+    await advance(3_000)
+
+    expect(screen.getByRole('timer')).toHaveTextContent('00:19:57')
+    fireEvent.click(screen.getByRole('button', { name: 'Ajustar tiempo' }))
+    expect(screen.getByText(/El límite programado es.*16:00/)).toBeInTheDocument()
+    expect(screen.queryByText(/16:15/)).not.toBeInTheDocument()
+    expect(calls.filter(({ url }) => url.endsWith('/cronometros'))).toHaveLength(1)
+    expect(calls.every(({ method }) => method === 'GET')).toBe(true)
+  })
+
+  it('una cuenta agotada no recupera el ajuste porque el horario se amplíe', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] })
+    vi.setSystemTime(new Date('2026-11-17T20:00:00Z'))
+    const { state, calls } = mockBackend([started])
+    state.now = () => new Date().toISOString()
+    mountPage(undefined, false, true)
+    await advance(0)
+    expect(screen.queryByRole('button', { name: 'Ajustar tiempo' })).not.toBeInTheDocument()
+
+    state.officialExams = [extended]
+    await advance(3_000)
+    expect(screen.getByRole('timer')).toHaveTextContent('00:00')
+    expect(screen.queryByRole('button', { name: 'Ajustar tiempo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Iniciar cronómetro' })).not.toBeInTheDocument()
+    expect(calls.filter(({ url }) => url.endsWith('/cronometros'))).toHaveLength(1)
+    expect(calls.every(({ method }) => method === 'GET')).toBe(true)
+  })
+
+  it.each([
+    ['FINALIZADO', 'MANUAL', initialTime],
+    ['FINALIZADO', 'AUTOMATICO', '2026-11-17T18:45:00Z'],
+    ['CANCELADO', null, initialTime],
+  ] as const)('retira el cronómetro con el estado oficial %s (%s), sin otra lectura de cronómetros',
+    async (estado, tipo_cierre, now) => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] })
+      vi.setSystemTime(new Date(now))
+      const { state, calls } = mockBackend([started])
+      state.now = () => new Date().toISOString()
+      mountPage(undefined, true, true)
+      await advance(0)
+      expect(screen.getByRole('complementary', { name: 'Cronómetro del examen' })).toBeInTheDocument()
+
+      state.officialExams = [{ ...official, estado, tipo_cierre }]
+      await advance(3_000)
+      expect(screen.getByRole('alert')).toHaveTextContent('ya no está disponible')
+      expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+      expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+      expect(screen.queryByRole('complementary', { name: 'Cronómetro del examen' })).not.toBeInTheDocument()
+      expect(calls.filter(({ url }) => url.endsWith('/cronometros'))).toHaveLength(1)
+    })
+
+  it('una lectura y un ajuste tardíos no restauran un cronómetro tras el cierre oficial', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance', 'Date'] })
+    vi.setSystemTime(new Date(initialTime))
+    const { state } = mockBackend([started])
+    state.now = () => new Date().toISOString()
+    mountPage(undefined, true, true)
+    await advance(0)
+    let answerRead!: (response: Awaited<ReturnType<typeof examTimerService.list>>) => void
+    let answerSave!: (response: ExamTimerDetail) => void
+    vi.spyOn(examTimerService, 'list').mockImplementationOnce(() => new Promise((resolve) => { answerRead = resolve }))
+    vi.spyOn(examTimerService, 'save').mockImplementationOnce(() => new Promise((resolve) => { answerSave = resolve }))
+    fireEvent(window, new Event('focus'))
+    await advance(0)
+    fireEvent.click(screen.getByRole('button', { name: 'Ajustar tiempo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar ajuste' }))
+
+    state.officialExams = [{ ...official, estado: 'FINALIZADO' }]
+    await advance(3_000)
+    expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+    await act(async () => {
+      answerSave({ examen: started, hora_servidor_en: initialTime })
+      answerRead({ examenes: [started], hora_servidor_en: initialTime })
+    })
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('complementary', { name: 'Cronómetro del examen' })).not.toBeInTheDocument()
   })
 
   it('bloquea un ajuste abierto cuando se alcanza la hora final permitida', async () => {
