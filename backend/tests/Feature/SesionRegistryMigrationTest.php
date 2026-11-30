@@ -10,14 +10,14 @@ use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 /**
- * Migración 2026_11_26_000002 (registro de sesiones). El DDL de PostgreSQL es transaccional: lo que se
+ * Migración 2026_11_30_000001 (registro de sesiones). El DDL de PostgreSQL es transaccional: lo que se
  * revierte y se vuelve a aplicar aquí se descarta al terminar cada prueba.
  */
 class SesionRegistryMigrationTest extends TestCase
 {
     use DatabaseTransactions;
 
-    private const MIGRATION = '2026_11_26_000002_rebuild_sesion_registry.php';
+    private const MIGRATION = '2026_11_30_000001_rebuild_sesion_registry.php';
 
     protected function setUp(): void
     {

@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Registro de sesiones: una fila de `sesion` por cada inicio de sesión (un token de Sanctum).
+ * RNF-07, registro de sesiones: una fila de `sesion` por cada inicio de sesión (un token de Sanctum).
  *
  * - Se quitan `pid` y `num_puerto`: eran del proceso de PostgreSQL, no de la sesión de la persona.
  * - `id_token` une la sesión con su token; al borrar el token queda nulo y la fila se conserva.

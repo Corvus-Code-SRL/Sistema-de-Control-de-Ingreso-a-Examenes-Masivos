@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Sesión en cada operación de la bitácora (forma 2): columna log.id_sesion.
+ * RNF-07: sesión en cada operación de la bitácora (forma 2), columna log.id_sesion.
  *
  * - Nullable: las tareas programadas, los seeders y los comandos no tienen sesión.
  * - La FK compuesta (id_sesion, id_usuario) apunta a la PK de sesion: la sesión debe existir y ser de la
