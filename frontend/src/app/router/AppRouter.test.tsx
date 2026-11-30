@@ -559,7 +559,7 @@ describe('AppRouter — Terminar examen (HU-047)', () => {
       expect(
         calls.some(
           ({ url, method }) =>
-            method === 'GET' && url.endsWith('/api/examenes')
+            method === 'GET' && url.endsWith('/api/examenes/horarios')
         )
       ).toBe(true)
     }
@@ -583,7 +583,7 @@ describe('AppRouter — Terminar examen (HU-047)', () => {
       ).not.toBeInTheDocument()
 
       expect(
-        calls.some(({ url }) => url.endsWith('/api/examenes'))
+        calls.some(({ url }) => url.endsWith('/api/examenes/horarios'))
       ).toBe(false)
     }
   )

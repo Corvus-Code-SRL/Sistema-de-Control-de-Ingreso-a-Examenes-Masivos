@@ -47,7 +47,7 @@ class InvitedTeacherAccessTest extends TestCase
             'teaching', 'exam_assistants', 'incidents', 'risk_center',
             'group_assistants', 'report_assistant', 'special_cases', 'invite_teachers', 'audit_log', 'risk_rectify',
             'risk_rectify_confirm', 'exam_timer', 'eligible_list', 'room_distribution', 'temporary_assistants',
-            'exam_attendance',
+            'exam_attendance', 'exam_extension', 'exam_schedule', 'assistant_schedule',
         ], array_keys($access));
 
         $allowed = [

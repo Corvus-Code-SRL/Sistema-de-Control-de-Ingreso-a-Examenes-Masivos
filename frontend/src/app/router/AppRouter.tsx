@@ -478,7 +478,9 @@ function AreaRoutes() {
   if (area === 'administrador') return <AdministradorRoutes />
   const assistant = area === 'auxiliar'
   const routes = assistant ? <AuxiliarRoutes /> : <DocenteRoutes />
-  const canReadSchedule = assistant ? capabilities.includes('asignaciones.consultar') : capabilities.includes('examenes.gestionar')
+  const canReadSchedule = capabilities.includes(
+    assistant ? 'asignaciones.horario' : 'examenes.consultar-horario'
+  )
   if (estado !== 'autenticado' || !usuario || !canReadSchedule) return routes
 
   return (
