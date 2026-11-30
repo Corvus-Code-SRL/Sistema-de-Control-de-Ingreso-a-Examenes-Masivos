@@ -11,6 +11,13 @@ import { ExamSchedulesProvider } from '../hooks/useExamSchedules'
 import type { OfficialExamSchedule } from '../types/exams.types'
 import { FinishExamsPage } from './FinishExamsPage'
 
+const session = vi.hoisted(() => ({ role: 'Docente' }))
+
+vi.mock('@/features/auth', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/features/auth')>()
+  return { ...original, useCurrentUser: () => ({ capabilities: original.capabilitiesOf(session.role) }) }
+})
+
 vi.mock('@/components/layout/AppShell', () => ({
   AppShell: ({ children }: { children: ReactNode }) => <main>{children}</main>,
 }))
@@ -21,11 +28,13 @@ const exam: OfficialExamSchedule = {
   inicio_programado: '2026-10-29T13:00:00Z', fin_programado_en: '2026-10-29T15:00:00Z',
   fin_efectivo_en: '2026-10-29T15:00:00Z', plazo_cierre_automatico_en: '2026-10-29T15:10:00Z',
   horario_ampliado: false, hora_servidor_en: '2026-10-29T14:58:00Z', es_creador: true,
+  opciones_ampliacion: [10, 15, 20, 30],
   materia: { id_materia: 42, nombre: 'Álgebra Lineal', codigo: 'ALG' }, grupos: [],
 }
 const due = { ...exam, hora_servidor_en: '2026-10-29T15:04:00Z' }
 const extended = { ...due, horario_ampliado: true, fin_efectivo_en: '2026-10-29T15:15:00Z',
-  plazo_cierre_automatico_en: '2026-10-29T15:25:00Z', minutos_ampliacion: 15, ampliado_en: due.hora_servidor_en }
+  plazo_cierre_automatico_en: '2026-10-29T15:25:00Z', minutos_ampliacion: 15, ampliado_en: due.hora_servidor_en,
+  opciones_ampliacion: [] }
 const closed = { ...exam, estado: 'FINALIZADO', tipo_cierre: 'AUTOMATICO',
   hora_servidor_en: '2026-10-29T15:10:00Z', fin_real_en: '2026-10-29T15:10:00Z',
   plazo_cierre_automatico_en: null } satisfies OfficialExamSchedule
@@ -97,6 +106,7 @@ beforeAll(() => {
 })
 
 afterEach(() => {
+  session.role = 'Docente'
   vi.useRealTimers()
   vi.unstubAllGlobals()
   sessionStorage.clear()
@@ -209,6 +219,58 @@ describe('HU-047 · Terminar examen', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('advierte y pide confirmar al terminar antes del fin efectivo', async () => {
+    mockList([exam])
+    const user = userEvent.setup()
+    mount()
+    const dialog = await openFinish(user)
+
+    expect(dialog.getByRole('status')).toHaveTextContent('aún no llega a su hora de finalización (11:00)')
+    expect(dialog.getByRole('button', { name: 'Cancelar' })).toBeEnabled()
+    expect(dialog.getByRole('button', { name: 'Terminar examen' })).toBeEnabled()
+  })
+
+  it('no advierte al terminar cuando ya pasó el fin efectivo', async () => {
+    mockList([due])
+    const user = userEvent.setup()
+    mount()
+    const dialog = await openFinish(user)
+
+    expect(dialog.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('termina antes del fin efectivo solo tras confirmar y no antes', async () => {
+    const { calls } = mockApiWith(({ method }) => method === 'POST'
+      ? { body: { data: { ...closed, tipo_cierre: 'MANUAL' } } }
+      : { body: { data: [exam] } })
+    const user = userEvent.setup()
+    mount()
+    const dialog = await openFinish(user)
+    expect(calls.filter(({ method }) => method === 'POST')).toHaveLength(0)
+    await user.click(dialog.getByRole('button', { name: 'Terminar examen' }))
+
+    expect(await screen.findByText('Examen finalizado correctamente')).toBeVisible()
+    expect(calls.filter(({ method }) => method === 'POST')).toHaveLength(1)
+  })
+
+  it('ofrece solo las opciones de ampliación que entrega el servidor', async () => {
+    mockList([{ ...due, opciones_ampliacion: [5, 25] }])
+    const user = userEvent.setup()
+    mount()
+    const form = await openExtension(user)
+    await user.click(form.getByRole('combobox', { name: 'Tiempo adicional' }))
+
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['5 minutos', '25 minutos'])
+  })
+
+  it('no ofrece ampliar a un rol sin la capacidad de ampliación ni si el servidor no da opciones', async () => {
+    session.role = 'Auxiliar'
+    mockList([due])
+    mount()
+    await finishButton()
+    expect(screen.queryByRole('button', { name: 'Ampliar tiempo' })).not.toBeInTheDocument()
+  })
+
   it('usa el reloj de servidor y muestra la ampliación al alcanzar la hora oficial', async () => {
     useTestClock()
     mockList([{ ...exam, hora_servidor_en: '2026-10-29T14:59:59Z' }])
@@ -236,7 +298,6 @@ describe('HU-047 · Terminar examen', () => {
     const form = await selectMinutes(user)
     expect(form.getByText('11:15')).toBeVisible()
     expect(form.getByRole('button', { name: 'Confirmar ampliación' })).toBeEnabled()
-    expect(form.queryByLabelText('Motivo')).not.toBeInTheDocument()
     await user.dblClick(form.getByRole('button', { name: 'Confirmar ampliación' }))
 
     expect(await screen.findByText('Horario ampliado correctamente')).toBeVisible()

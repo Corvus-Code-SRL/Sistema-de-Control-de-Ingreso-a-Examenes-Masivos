@@ -6,8 +6,10 @@ import {
 } from '@/components/ui/dialog'
 import { ApiError } from '@/lib/api-client'
 import { throttleWaitSeconds } from '@/lib/throttle'
+import { useExamSchedules } from '../hooks/useExamSchedules'
 import { examsService } from '../services/examsService'
 import type { OfficialExamSchedule } from '../types/exams.types'
+import { examSchedulePhase, formatScheduleTime } from '../utils/officialExamSchedule'
 
 interface FinishExamActionProps {
   exam: OfficialExamSchedule
@@ -22,6 +24,9 @@ export function FinishExamAction({ exam, onClose, restoreFocus, onFinished, onRe
   const [error, setError] = useState<string | null>(null)
   const inFlight = useRef(false)
   const cancelButton = useRef<HTMLButtonElement>(null)
+  const { now } = useExamSchedules()
+  const phase = examSchedulePhase(exam, now)
+  const endsEarly = phase === 'running' || phase === 'extended'
 
   async function finish() {
     if (inFlight.current) return
@@ -73,6 +78,13 @@ export function FinishExamAction({ exam, onClose, restoreFocus, onFinished, onRe
             Al finalizar el examen, no podrá registrar nuevos ingresos, reportar nuevas incidencias ni utilizar el cronómetro.
             Esta acción es irreversible.
           </DialogDescription>
+          {endsEarly && (
+            <p role="status" className="rounded-lg border border-warn-border bg-warn-soft p-3 text-sm text-warn-fg">
+              El examen aún no llega a su hora de finalización
+              ({formatScheduleTime(exam.fin_efectivo_en, exam.inicio_programado)}). Si lo termina ahora,
+              se cerrará antes de lo previsto.
+            </p>
+          )}
         </DialogHeader>
         {error && <p role="alert" className="text-sm text-danger-fg">{error}</p>}
         <DialogFooter>
