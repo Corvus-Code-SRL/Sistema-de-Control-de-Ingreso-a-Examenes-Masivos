@@ -57,8 +57,19 @@ class NavigationFromPermissionsTest extends TestCase
 
         $navigation = $this->getJson('/api/auth/yo')->assertOk()->json('data.navegacion');
 
-        $this->assertSame(['own_auxiliar'], $navigation['permisos']);
+        $this->assertSame(['exam_attendance', 'own_auxiliar'], $navigation['permisos']);
         $this->assertContains('asignaciones.consultar', $navigation['interfaces']);
+        $this->assertContains('examenes.consultar-seguimiento-ingreso', $navigation['interfaces']);
+    }
+
+    public function test_el_invitado_recibe_el_seguimiento_de_ingreso(): void
+    {
+        $this->actAs($this->createAccount(Role::INVITADO));
+
+        $navigation = $this->getJson('/api/auth/yo')->assertOk()->json('data.navegacion');
+
+        $this->assertContains('exam_attendance', $navigation['permisos']);
+        $this->assertContains('examenes.consultar-seguimiento-ingreso', $navigation['interfaces']);
     }
 
     public function test_un_permiso_cerrado_ya_no_aparece(): void
