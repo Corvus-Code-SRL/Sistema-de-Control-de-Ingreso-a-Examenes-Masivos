@@ -31,17 +31,20 @@ class EntryControlSnapshotService
     private RiskCenterQueryService $riskCenter;
     private ExamCollaboratorService $collaborators;
     private RoomDistributionReader $distribution;
+    private StudentCiRegistry $ciRegistry;
 
     public function __construct(
         ExamTimingService $timing,
         RiskCenterQueryService $riskCenter,
         ExamCollaboratorService $collaborators,
-        RoomDistributionReader $distribution
+        RoomDistributionReader $distribution,
+        StudentCiRegistry $ciRegistry
     ) {
         $this->timing = $timing;
         $this->riskCenter = $riskCenter;
         $this->collaborators = $collaborators;
         $this->distribution = $distribution;
+        $this->ciRegistry = $ciRegistry;
     }
 
     public function stage(Exam $exam): string
@@ -525,12 +528,47 @@ class EntryControlSnapshotService
     /**
      * Actualiza los antecedentes de un estudiante en los snapshots activos donde figura (HU-062): una
      * rectificación de la Central de Riesgo cambia el tipo de falta que se le muestra al controlador.
-     * Conserva la expiración del snapshot y renueva la versión del estado para que los clientes lo relean.
      * Sin snapshot activo no hace nada: el siguiente se reconstruye desde PostgreSQL.
      *
      * @return int cuántos snapshots se actualizaron
      */
     public function refreshBackground(int $studentId): int
+    {
+        return $this->updateStudentRecords($studentId, function (array $student) use ($studentId): array {
+            $student['antecedentes'] = $this->riskCenter->summariesForSnapshot([$studentId])[$studentId]
+                ?? ['total' => 0, 'latest' => null];
+
+            return $student;
+        });
+    }
+
+    /**
+     * Actualiza si el estudiante tiene CI registrado (ci_pendiente) en los snapshots activos donde figura
+     * (HU-069): al registrar su identidad, el control de ingreso lo ve sin esperar a reabrir el control. Solo
+     * cambia el indicador; la huella nunca entra al snapshot.
+     *
+     * @return int cuántos snapshots se actualizaron
+     */
+    public function refreshIdentity(int $studentId): int
+    {
+        $pending = $this->ciRegistry->fingerprintOf($studentId) === null;
+
+        return $this->updateStudentRecords($studentId, function (array $student) use ($pending): array {
+            $student['estudiante']['ci_pendiente'] = $pending;
+
+            return $student;
+        });
+    }
+
+    /**
+     * Aplica un cambio al registro de un estudiante en cada snapshot activo de un examen abierto donde figura
+     * (por grupo o como excepcional). Conserva la expiración del snapshot y renueva la versión del estado para
+     * que los clientes lo relean.
+     *
+     * @param callable(array): array $change recibe el registro del snapshot y devuelve el nuevo
+     * @return int cuántos snapshots se actualizaron
+     */
+    private function updateStudentRecords(int $studentId, callable $change): int
     {
         $rosterExamIds = CloseOrdinaryEntryService::constrainToOpen(
             DB::table('grupo_estudiante as gs')
@@ -557,7 +595,7 @@ class EntryControlSnapshotService
             }
 
             $this->cache()->lock($this->key($examId, $token, 'update-lock'), 5)->block(3, function () use (
-                $examId, $token, $studentId, &$refreshed
+                $examId, $token, $studentId, $change, &$refreshed
             ): void {
                 $meta = $this->cache()->get($this->key($examId, $token, 'meta'));
                 $student = $this->studentById($examId, $studentId, $token);
@@ -565,9 +603,7 @@ class EntryControlSnapshotService
                     return;
                 }
 
-                $student['antecedentes'] = $this->riskCenter->summariesForSnapshot([$studentId])[$studentId]
-                    ?? ['total' => 0, 'latest' => null];
-                $values = [$this->key($examId, $token, 'student', $studentId) => $student];
+                $values = [$this->key($examId, $token, 'student', $studentId) => $change($student)];
 
                 $status = $this->cache()->get($this->key($examId, $token, 'status'));
                 if (is_array($status)) {
@@ -576,7 +612,7 @@ class EntryControlSnapshotService
                 }
 
                 if (! $this->cache()->putMany($values, Carbon::parse($meta['expira_en']))) {
-                    throw new \RuntimeException('No se pudo actualizar los antecedentes en Redis.');
+                    throw new \RuntimeException('No se pudo actualizar el registro del estudiante en Redis.');
                 }
                 $refreshed++;
             });
@@ -876,10 +912,15 @@ class EntryControlSnapshotService
     /** @param array<int, int> $studentIds */
     private function students(array $studentIds): Collection
     {
+        $fingerprints = $this->ciRegistry->fingerprintsOf($studentIds);
+
         return DB::table('estudiante')
             ->whereIn('id_estudiante', $studentIds)
             ->orderBy('id_estudiante')
-            ->get();
+            ->get()
+            ->each(function (object $student) use ($fingerprints): void {
+                $student->ci_pendiente = ! isset($fingerprints[(int) $student->id_estudiante]);
+            });
     }
 
     private function careerName(Exam $exam): ?string
@@ -912,7 +953,7 @@ class EntryControlSnapshotService
             'estudiante' => [
                 'id_estudiante' => (int) $student->id_estudiante,
                 'cod_sis' => $student->cod_sis,
-                'ci_pendiente' => $student->ci_hmac === null,
+                'ci_pendiente' => $student->ci_pendiente,
                 'nombre_completo' => trim(
                     $student->nombre . ' ' . $student->apellido_paterno . ' ' . $student->apellido_materno
                 ),
