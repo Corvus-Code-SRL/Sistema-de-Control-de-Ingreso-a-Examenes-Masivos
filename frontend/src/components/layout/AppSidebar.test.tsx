@@ -527,6 +527,7 @@ describe('AppSidebar — entradas y estado activo', () => {
       ['Cargar lista de habilitados', '/examenes/habilitados'],
       ['Distribuir habilitados', '/examenes/distribucion'],
       ['Control de ingreso', '/control-ingreso'],
+      ['Seguimiento de ingreso', '/examenes/seguimiento-ingreso'],
       ['Controlar tiempo del examen', '/examenes/controlar-tiempo'],
       ['En curso', '/examenes/en-curso'],
       ['Registrar estudiante con retraso', '/retrasos'],

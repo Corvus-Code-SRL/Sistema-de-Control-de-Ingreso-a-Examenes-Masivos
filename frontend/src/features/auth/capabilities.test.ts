@@ -62,9 +62,23 @@ describe('capacidades por rol', () => {
   })
 })
 
+describe('seguimiento de ingreso (HU-066)', () => {
+  it.each(['Docente', 'Invitado', 'Auxiliar', 'Auxiliar temporal'])('concede la capacidad a %s', (role) => {
+    expect(hasCapability(role, 'examenes.consultar-seguimiento-ingreso')).toBe(true)
+  })
+
+  it.each(['Administrador', 'Estudiante', null])('deniega la capacidad a %s', (role) => {
+    expect(hasCapability(role, 'examenes.consultar-seguimiento-ingreso')).toBe(false)
+  })
+})
+
 describe('Auxiliar temporal (HU-067)', () => {
-  it('solo opera la puerta de su examen', () => {
-    expect([...capabilitiesOf('Auxiliar temporal')].sort()).toEqual(['ingreso.operar', 'ingreso.puerta'])
+  it('conserva sus capacidades de puerta y suma la consulta de seguimiento', () => {
+    expect([...capabilitiesOf('Auxiliar temporal')].sort()).toEqual([
+      'examenes.consultar-seguimiento-ingreso',
+      'ingreso.operar',
+      'ingreso.puerta',
+    ])
   })
 
   it('no tiene incidencias, situaciones excepcionales, grupos, asignaciones ni Central de Riesgo', () => {
