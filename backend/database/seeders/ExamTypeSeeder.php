@@ -17,7 +17,6 @@ class ExamTypeSeeder extends Seeder
         $types = [
             ['nombre' => 'Regular',  'categoria' => 'REGULAR'],
             ['nombre' => 'Mesa',     'categoria' => 'MESA'],
-            ['nombre' => 'Admision', 'categoria' => 'ADMISION'],
         ];
 
         foreach ($types as $type) {
