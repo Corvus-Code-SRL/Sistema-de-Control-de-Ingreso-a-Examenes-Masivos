@@ -15,6 +15,7 @@ import { formatExamTimer, TIMER_WARNING_SECONDS, useExamTimerRemaining } from '.
 import { useExamTimers } from '../hooks/useExamTimers'
 import { examTimerService, type ExamTimer } from '../services/examTimerService'
 import { EXAM_STATUS } from '../types/exams.types'
+import { formatScheduleTime } from '../utils/officialExamSchedule'
 
 const TITLE = 'Controlar tiempo del examen'
 const MINUTE_MS = 60_000
@@ -24,7 +25,7 @@ function formatDate(value: string) {
   return value?.split('-').reverse().join('/') || '—'
 }
 
-function ExamCountdown({ exam }: { exam: ExamTimer }) {
+function ExamCountdown({ exam, onCancelStart }: { exam: ExamTimer; onCancelStart: () => void }) {
   const { clock, ready, accept } = useExamTimers()
   const timer = exam.cronometro_iniciado_en === null ? undefined : exam
   const seconds = useExamTimerRemaining(timer, clock)
@@ -59,6 +60,13 @@ function ExamCountdown({ exam }: { exam: ExamTimer }) {
     setMinutes(String(elapsedMinutes))
     setError(null)
     setAdjusting(true)
+  }
+
+  function cancelConfiguration() {
+    if (requestRef.current) return
+    setError(null)
+    if (adjusting) setAdjusting(false)
+    else onCancelStart()
   }
 
   async function save() {
@@ -157,18 +165,17 @@ function ExamCountdown({ exam }: { exam: ExamTimer }) {
               <Label htmlFor="exam-timer-minutes">{adjusting ? 'Duración total en minutos' : 'Minutos concedidos'}</Label>
               <Input id="exam-timer-minutes" type="number" min={1} max={MAX_MINUTES} step={1} value={minutes} disabled={checking || expired}
                 onChange={(event) => setMinutes(event.target.value)} />
-              {adjusting && <p className="text-sm text-muted-foreground">Se cuentan desde el inicio del cronómetro, hasta el fin programado como máximo.</p>}
+              {adjusting && (
+                <p className="text-sm text-muted-foreground">
+                  Se cuentan desde el inicio del cronómetro. El límite programado es {formatScheduleTime(exam.fin_permitido_en)}.
+                </p>
+              )}
               <div className="flex flex-wrap gap-2">
                 <Button type="button" disabled={!ready || !validMinutes || checking || expired} onClick={() => void save()}>
                   <Clock className="size-4" aria-hidden="true" />
                   {adjusting ? 'Guardar ajuste' : 'Iniciar cronómetro'}
                 </Button>
-                {adjusting && (
-                  <Button type="button" variant="outline" disabled={checking} onClick={() => {
-                    setAdjusting(false)
-                    setError(null)
-                  }}>Volver</Button>
-                )}
+                <Button type="button" variant="outline" disabled={checking} onClick={cancelConfiguration}>Cancelar</Button>
               </div>
             </div>
           )}
@@ -217,7 +224,10 @@ export function ExamTimerPage() {
               </SelectContent>
             </Select>
           </div>
-          {selected && <ExamCountdown key={selected.id_examen} exam={selected} />}
+          {selected && <ExamCountdown key={selected.id_examen} exam={selected} onCancelStart={() => {
+            setSearch({ exam: '' }, { replace: true })
+            document.getElementById('timer-exam')?.focus()
+          }} />}
         </>
       )}
     </AppShell>

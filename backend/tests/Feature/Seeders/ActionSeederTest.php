@@ -24,9 +24,9 @@ class ActionSeederTest extends TestCase
 
         $this->seed(ActionSeeder::class);
 
-        $this->assertCount(43, $afterFirst);
+        $this->assertCount(44, $afterFirst);
         $this->assertSame($afterFirst, $this->catalog());
-        $this->assertSame(43, DB::table('accion')->distinct()->count('operacion'));
+        $this->assertSame(44, DB::table('accion')->distinct()->count('operacion'));
     }
 
     public function test_incluye_las_acciones_de_aprobacion_y_rechazo_de_reportes(): void
@@ -108,7 +108,7 @@ class ActionSeederTest extends TestCase
                 ->value('descripcion')
         );
 
-        $this->assertSame(43, DB::table('accion')->count());
+        $this->assertSame(44, DB::table('accion')->count());
     }
 
     public function test_conserva_inicio_y_las_dos_acciones_de_situaciones(): void
@@ -128,7 +128,7 @@ class ActionSeederTest extends TestCase
                 ->pluck('tipo_operacion', 'operacion')
                 ->all()
         );
-        $this->assertSame(43, DB::table('accion')->count());
+        $this->assertSame(44, DB::table('accion')->count());
     }
 
     public function test_las_acciones_nuevas_van_al_final_del_catalogo(): void
@@ -138,18 +138,18 @@ class ActionSeederTest extends TestCase
         // Las acciones de HU-039, HU-031 y HU-008 las siembra solo ActionSeeder: quedan al final del catálogo.
         // Las de HU-067 también las agrega su migración, por eso se apartan: según el orden de ejecución
         // quedan antes o después.
-        $lastEight = DB::table('accion')
+        $lastNine = DB::table('accion')
             ->where('operacion', 'not like', '%AUXILIAR_TEMPORAL')
-            ->orderByDesc('id_accion')->limit(8)->pluck('operacion')
+            ->orderByDesc('id_accion')->limit(9)->pluck('operacion')
             ->reverse()->values()->all();
 
         $this->assertSame(
             [
                 'REGISTRAR_ESTUDIANTE_EXCEPCIONAL', 'INICIAR_CRONOMETRO', 'AJUSTAR_CRONOMETRO',
                 'GUARDAR_DISTRIBUCION', 'DEJAR_USAR_DISTRIBUCION', 'INGRESO_CON_AVISO_AMBIENTE',
-                'DESVINCULAR_MATERIA_CARRERA', 'REACTIVAR_MATERIA_CARRERA',
+                'DESVINCULAR_MATERIA_CARRERA', 'REACTIVAR_MATERIA_CARRERA', 'AMPLIAR_HORARIO_EXAMEN',
             ],
-            $lastEight
+            $lastNine
         );
     }
 

@@ -529,3 +529,89 @@ describe('AppRouter — Central de Riesgo por área', () => {
     expect(screen.queryByRole('button', { name: /rectificar/i })).not.toBeInTheDocument()
   })
 })
+
+
+describe('AppRouter — Terminar examen (HU-047)', () => {
+  afterEach(() => {
+    window.localStorage.clear()
+  })
+
+  it.each(['docente', 'invitado'] as const)(
+    'permite el acceso directo a %s',
+    async (account) => {
+      const { calls } = stubBackend(account)
+      const app = renderApp('/examenes/terminar')
+
+      expect(
+        await screen.findByRole('heading', {
+          name: 'Terminar examen',
+        })
+      ).toBeInTheDocument()
+
+      expect(
+        await screen.findByText(
+          'No tiene exámenes disponibles para finalizar'
+        )
+      ).toBeInTheDocument()
+
+      expect(app.pathname).toBe('/examenes/terminar')
+
+      expect(
+        calls.some(
+          ({ url, method }) =>
+            method === 'GET' && url.endsWith('/api/examenes/horarios')
+        )
+      ).toBe(true)
+    }
+  )
+
+  it.each([
+    ['auxiliar', '/mis-examenes'],
+    ['administrador', '/cuentas/nueva'],
+  ] as const)(
+    'redirige a %s sin cargar los candidatos',
+    async (account, home) => {
+      const { calls } = stubBackend(account)
+      const app = renderApp('/examenes/terminar')
+
+      await waitFor(() => expect(app.pathname).toBe(home))
+
+      expect(
+        screen.queryByRole('heading', {
+          name: 'Terminar examen',
+        })
+      ).not.toBeInTheDocument()
+
+      expect(
+        calls.some(({ url }) => url.endsWith('/api/examenes/horarios'))
+      ).toBe(false)
+    }
+  )
+
+  it('abre la vista independiente desde el enlace del menú del docente', async () => {
+    stubBackend('docente')
+
+    const user = userEvent.setup()
+    const app = renderApp('/materias')
+
+    const nav = await screen.findByRole('navigation', {
+      name: 'Navegación principal',
+    })
+
+    await openAllSections(user, nav)
+
+    await user.click(
+      within(nav).getByRole('link', {
+        name: 'Terminar examen',
+      })
+    )
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Terminar examen',
+      })
+    ).toBeInTheDocument()
+
+    expect(app.pathname).toBe('/examenes/terminar')
+  })
+})

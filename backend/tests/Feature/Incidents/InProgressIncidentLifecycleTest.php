@@ -33,6 +33,7 @@ class InProgressIncidentLifecycleTest extends TestCase
         $this->situationExam->update([
             'fecha' => '2026-10-01', 'hora_inicio' => '10:04', 'hora_fin' => '11:34', 'duracion' => 90,
         ]);
+        Carbon::setTestNow($this->deadline()->subMinutes(15));
     }
 
     protected function tearDown(): void

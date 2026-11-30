@@ -4,6 +4,7 @@ import {
   CreateExamPayload,
   Exam,
   ExamFormOptions,
+  OfficialExamSchedule,
   UpdateExamPayload,
 } from '../types/exams.types';
 
@@ -20,6 +21,16 @@ export const examsService = {
 
   async listExams(signal?: AbortSignal): Promise<Exam[]> {
     const response = await apiClient<DataResponse<Exam[]>>('/examenes', { signal });
+    return response.data;
+  },
+
+  async listTeacherSchedules(signal?: AbortSignal): Promise<OfficialExamSchedule[]> {
+    const response = await apiClient<DataResponse<OfficialExamSchedule[]>>('/examenes/horarios', { signal });
+    return response.data;
+  },
+
+  async listAssignedSchedules(signal?: AbortSignal): Promise<OfficialExamSchedule[]> {
+    const response = await apiClient<DataResponse<OfficialExamSchedule[]>>('/auxiliar/examenes/horario', { signal });
     return response.data;
   },
 
@@ -55,6 +66,14 @@ export const examsService = {
 
   async finishExam(examId: number): Promise<Exam> {
     const response = await apiPost<DataResponse<Exam>>(`/examenes/${examId}/finalizar`, {});
+    return response.data;
+  },
+
+  async extendSchedule(examId: number, minutes: number): Promise<Exam> {
+    const response = await apiPost<DataResponse<Exam>>(
+      `/examenes/${examId}/ampliar-horario`,
+      { minutos_adicionales: minutes }
+    );
     return response.data;
   },
 
