@@ -4,6 +4,7 @@ namespace Tests\Feature\Security;
 
 use App\Models\Session;
 use App\Models\User;
+use App\Services\Security\AuditLogService;
 use App\Services\Security\SessionRegistry;
 use Database\Seeders\ActionSeeder;
 use Database\Seeders\AdministratorAccountSeeder;
@@ -255,5 +256,69 @@ class SessionRegistryTest extends TestCase
             ->assertJsonPath('data.accion.etiqueta', 'Inicio de sesión')
             ->assertJsonPath('data.modulo.clave', 'cuentas')
             ->assertJsonPath('data.registro.etiqueta', 'Sesión');
+    }
+
+    public function test_sin_token_la_salida_es_la_ultima_operacion_de_la_sesion(): void
+    {
+        Carbon::setTestNow('2026-11-26 08:00:00');
+        $this->login();
+        $session = Session::sole();
+        $this->stampSessionLog($session, '2026-11-26 08:00:00');
+
+        app(AuditLogService::class)->registrar(
+            'MODIFICAR',
+            'usuario',
+            null,
+            ['prueba' => true],
+            $this->teacher()->id_usuario,
+            (int) $session->id_sesion
+        );
+        DB::table('log')->where('id_sesion', $session->id_sesion)->where('tabla_afectada', 'usuario')
+            ->update(['fecha_hora' => '2026-11-26 09:30:00']);
+
+        // El token se borró sin pasar por el registro: la sesión quedó abierta.
+        DB::table('personal_access_tokens')->delete();
+        Carbon::setTestNow('2026-11-27 10:00:00');
+
+        $this->assertSame(1, app(SessionRegistry::class)->closeExpired());
+
+        $closed = Session::sole();
+        $this->assertSame(Session::EXPIRED, $closed->motivo_salida);
+        $this->assertTrue($closed->hora_salida->equalTo(Carbon::parse('2026-11-26 09:30:00')));
+    }
+
+    public function test_sin_token_la_ultima_operacion_no_pasa_del_vencimiento_posible(): void
+    {
+        Carbon::setTestNow('2026-11-26 08:00:00');
+        $this->login();
+        $session = Session::sole();
+        $this->stampSessionLog($session, '2026-11-26 23:00:00');
+
+        DB::table('personal_access_tokens')->delete();
+        Carbon::setTestNow('2026-11-27 10:00:00');
+        app(SessionRegistry::class)->closeExpired();
+
+        // 08:00 + 720 minutos: el token no podía durar más.
+        $this->assertTrue(Session::sole()->hora_salida->equalTo(Carbon::parse('2026-11-26 20:00:00')));
+    }
+
+    public function test_sin_token_ni_operaciones_la_salida_es_la_hora_de_ingreso(): void
+    {
+        Carbon::setTestNow('2026-11-26 08:00:00');
+        $this->login();
+        $session = Session::sole();
+        DB::table('log')->where('id_sesion', $session->id_sesion)->update(['id_sesion' => null]);
+
+        DB::table('personal_access_tokens')->delete();
+        Carbon::setTestNow('2026-11-27 10:00:00');
+        app(SessionRegistry::class)->closeExpired();
+
+        $this->assertTrue(Session::sole()->hora_salida->equalTo(Carbon::parse('2026-11-26 08:00:00')));
+    }
+
+    /** log.fecha_hora la pone la base con su reloj: se fija a mano para que coincida con la hora de la prueba. */
+    private function stampSessionLog(Session $session, string $at): void
+    {
+        DB::table('log')->where('id_sesion', $session->id_sesion)->update(['fecha_hora' => $at]);
     }
 }
