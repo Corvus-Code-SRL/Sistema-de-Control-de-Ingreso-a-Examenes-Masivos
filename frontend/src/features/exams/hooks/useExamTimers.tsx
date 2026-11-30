@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
+import { usePolling, type PollStep } from '@/hooks/usePolling'
 import { ApiError } from '@/lib/api-client'
 import { examTimerService, type ExamTimer, type ExamTimerDetail } from '../services/examTimerService'
 import { EXAM_STATUS } from '../types/exams.types'
@@ -63,95 +64,71 @@ export function ExamTimersProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
-  useEffect(() => {
-    const controller = new AbortController()
-    let timeout: number | undefined
-    let nextCheckAt = 0
-    let blockedUntil = 0
-    let requested = false
-    let inFlight = false
-    let retryDelay = POLL_MS
+  // Lo que sobrevive entre turnos del sondeo: la espera de un 429 y el retroceso tras un error.
+  const blockedUntil = useRef(0)
+  const retryDelay = useRef(POLL_MS)
+  // Un turno pedido (inicio, foco, navegación, escritura) se atiende aunque haya que esperar un 429 antes.
+  const requested = useRef(false)
 
-    function schedule() {
-      window.clearTimeout(timeout)
-      if (controller.signal.aborted || document.hidden || inFlight) return
-      if (!requested && activeUntil.current <= performance.now()) return
-      const due = Math.max(blockedUntil, requested ? 0 : nextCheckAt)
-      timeout = window.setTimeout(() => {
-        if (requested || activeUntil.current > performance.now()) void refresh()
-      }, Math.max(0, Math.ceil(due - performance.now())))
-    }
+  const { refreshNow } = usePolling(async (signal, trigger): Promise<PollStep> => {
+    if (trigger !== 'interval') requested.current = true
+    // Pasado el vencimiento de todos los cronómetros solo se consulta si alguien lo pide (navegar, foco, escritura).
+    if (!requested.current && activeUntil.current <= performance.now()) return { stop: true }
+    const wait = blockedUntil.current - performance.now()
+    if (wait > 0) return { delayMs: Math.ceil(wait) }
+    requested.current = false
 
-    async function refresh() {
-      if (controller.signal.aborted || document.hidden || inFlight) return
-      requested = false
-      inFlight = true
-      const requestedRevision = revision.current
-      let delay = POLL_MS
+    const requestedRevision = revision.current
+    try {
+      const { examenes, hora_servidor_en } = await examTimerService.list(signal)
+      if (signal.aborted || requestedRevision !== revision.current) return undefined
 
-      try {
-        const { examenes, hora_servidor_en } = await examTimerService.list(controller.signal)
-        if (controller.signal.aborted) return
-        if (requestedRevision !== revision.current) return
-
-        const clock = sampleClock(hora_servidor_en)
-        const exams = examenes.filter(({ estado }) => estado === EXAM_STATUS.EN_CURSO)
-        knownExams.current = exams
-        activeUntil.current = pollingDeadline(exams, clock)
-        const ids = new Set(exams.map(({ id_examen }) => id_examen))
-        setSnapshot((previous) => ({
-          exams,
-          closed: [...previous.closed, ...previous.exams.filter(({ id_examen }) => !ids.has(id_examen))]
-            .filter(({ id_examen }) => !ids.has(id_examen)),
-          clock,
-        }))
-        setReady(true)
-        setError(null)
-        retryDelay = POLL_MS
-      } catch (cause) {
-        if (controller.signal.aborted) return
-        if (cause instanceof ApiError && (cause.isUnauthorized || cause.isForbidden)) {
-          setSnapshot(EMPTY_SNAPSHOT)
-          setReady(false)
-          activeUntil.current = 0
-          knownExams.current = []
-        }
-        if (cause instanceof ApiError && cause.isTooManyRequests) {
-          delay = Math.max(POLL_MS, Math.ceil(cause.retryAfter ?? 0) * 1000)
-          blockedUntil = performance.now() + delay
-        } else {
-          delay = retryDelay
-          retryDelay = Math.min(retryDelay * 2, MAX_RETRY_MS)
-        }
-        setError(activeUntil.current > performance.now()
-          ? 'No se pudo actualizar el estado de los cronómetros. Se reintentará automáticamente.'
-          : 'No se pudo actualizar el estado de los cronómetros. Vuelva a la pestaña para reintentar.')
-      } finally {
-        inFlight = false
-        nextCheckAt = performance.now() + delay
-        schedule()
+      const clock = sampleClock(hora_servidor_en)
+      const exams = examenes.filter(({ estado }) => estado === EXAM_STATUS.EN_CURSO)
+      knownExams.current = exams
+      activeUntil.current = pollingDeadline(exams, clock)
+      const ids = new Set(exams.map(({ id_examen }) => id_examen))
+      setSnapshot((previous) => ({
+        exams,
+        closed: [...previous.closed, ...previous.exams.filter(({ id_examen }) => !ids.has(id_examen))]
+          .filter(({ id_examen }) => !ids.has(id_examen)),
+        clock,
+      }))
+      setReady(true)
+      setError(null)
+      retryDelay.current = POLL_MS
+      return undefined
+    } catch (cause) {
+      if (signal.aborted) return undefined
+      if (cause instanceof ApiError && (cause.isUnauthorized || cause.isForbidden)) {
+        setSnapshot(EMPTY_SNAPSHOT)
+        setReady(false)
+        activeUntil.current = 0
+        knownExams.current = []
       }
+      let delay: number
+      if (cause instanceof ApiError && cause.isTooManyRequests) {
+        delay = Math.max(POLL_MS, Math.ceil(cause.retryAfter ?? 0) * 1000)
+        blockedUntil.current = performance.now() + delay
+      } else {
+        delay = retryDelay.current
+        retryDelay.current = Math.min(retryDelay.current * 2, MAX_RETRY_MS)
+      }
+      setError(activeUntil.current > performance.now()
+        ? 'No se pudo actualizar el estado de los cronómetros. Se reintentará automáticamente.'
+        : 'No se pudo actualizar el estado de los cronómetros. Vuelva a la pestaña para reintentar.')
+      return { delayMs: delay }
     }
+  }, { intervalMs: POLL_MS })
 
-    function request() {
-      requested = true
-      schedule()
-    }
-    function onVisible() {
-      if (!document.hidden) request()
-    }
-    requestRefresh.current = request
-    void refresh()
-    document.addEventListener('visibilitychange', onVisible)
-    window.addEventListener('focus', onVisible)
+  useEffect(() => {
+    requestRefresh.current = refreshNow
+    window.addEventListener('focus', refreshNow)
     return () => {
-      controller.abort()
-      window.clearTimeout(timeout)
       requestRefresh.current = () => {}
-      document.removeEventListener('visibilitychange', onVisible)
-      window.removeEventListener('focus', onVisible)
+      window.removeEventListener('focus', refreshNow)
     }
-  }, [])
+  }, [refreshNow])
 
   useEffect(() => {
     if (previousLocation.current === locationKey) return

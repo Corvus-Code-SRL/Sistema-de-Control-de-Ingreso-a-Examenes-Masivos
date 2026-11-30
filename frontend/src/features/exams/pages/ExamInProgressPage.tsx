@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AppShell } from '@/components/layout/AppShell';
+import { usePolling } from '@/hooks/usePolling';
 import { ExceptionalMark } from '@/components/common/ExceptionalMark';
 import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api-client';
@@ -73,7 +74,6 @@ export function ExamInProgressPage({ extensions }: ExamInProgressPageProps) {
   const [clockSync, setClockSync] = useState<ExamClockSync | null>(null);
   const [filter, setFilter] = useState<Filter>('presentes');
   const [search, setSearch] = useState('');
-  const pausedUntil = useRef(0);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -83,66 +83,50 @@ export function ExamInProgressPage({ extensions }: ExamInProgressPageProps) {
     return () => window.clearInterval(timer);
   }, []);
 
+  const validId = Number.isInteger(id) && id > 0;
+
   useEffect(() => {
-    if (!Number.isInteger(id) || id <= 0) {
+    if (!validId) {
       setError('Identificador de examen no válido.');
       setLoading(false);
-      return;
     }
+  }, [validId]);
 
-    const controller = new AbortController();
-    let inFlight = false;
+  usePolling(async (signal) => {
+    try {
+      const result = await examInProgressService.get(id, signal);
+      const serverNowMs = Date.parse(result.hora_servidor_en);
 
-    async function load() {
-      if (inFlight) return;
-      inFlight = true;
-
-      try {
-        const result = await examInProgressService.get(id, controller.signal);
-        const serverNowMs = Date.parse(result.hora_servidor_en);
-
-        if (!Number.isFinite(serverNowMs)) {
-          throw new Error('El servidor no devolvió una hora válida.');
-        }
-
-        if (!controller.signal.aborted) {
-          const sampledMonoMs = performance.now();
-
-          setClockSync({ serverNowMs, sampledMonoMs });
-          setMonoNow(sampledMonoMs);
-          setData(result);
-          setError(null);
-        }
-      } catch (cause) {
-        if (!controller.signal.aborted && cause instanceof ApiError && cause.isTooManyRequests) {
-          // La consulta sigue viva: solo se salta los ciclos que caen dentro de la espera del servidor.
-          const seconds = throttleWaitSeconds(cause);
-          pausedUntil.current = Date.now() + seconds * 1000;
-          setError(throttleNotice(seconds));
-        } else if (!controller.signal.aborted) {
-          setError(
-            cause instanceof Error
-              ? cause.message
-              : 'No se pudo consultar el examen.'
-          );
-        }
-      } finally {
-        inFlight = false;
-        if (!controller.signal.aborted) setLoading(false);
+      if (!Number.isFinite(serverNowMs)) {
+        throw new Error('El servidor no devolvió una hora válida.');
       }
+
+      if (!signal.aborted) {
+        const sampledMonoMs = performance.now();
+
+        setClockSync({ serverNowMs, sampledMonoMs });
+        setMonoNow(sampledMonoMs);
+        setData(result);
+        setError(null);
+      }
+    } catch (cause) {
+      if (!signal.aborted && cause instanceof ApiError && cause.isTooManyRequests) {
+        // La consulta sigue viva: el siguiente turno espera lo que pide el servidor.
+        const seconds = throttleWaitSeconds(cause);
+        setError(throttleNotice(seconds));
+        return { delayMs: Math.max(seconds * 1000, 2000) };
+      }
+      if (!signal.aborted) {
+        setError(
+          cause instanceof Error
+            ? cause.message
+            : 'No se pudo consultar el examen.'
+        );
+      }
+    } finally {
+      if (!signal.aborted) setLoading(false);
     }
-
-    void load();
-
-    const timer = window.setInterval(() => {
-      if (!document.hidden && Date.now() >= pausedUntil.current) void load();
-    }, 2000);
-
-    return () => {
-      controller.abort();
-      window.clearInterval(timer);
-    };
-  }, [id, retry]);
+  }, { intervalMs: 2000, enabled: validId, resetKey: `${id}:${retry}` });
 
   const remaining =
     data?.estado === 'EN_CURSO' && clockSync
