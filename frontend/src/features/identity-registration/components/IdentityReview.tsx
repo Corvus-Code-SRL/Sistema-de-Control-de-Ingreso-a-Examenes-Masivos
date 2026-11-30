@@ -9,16 +9,14 @@ interface IdentityReviewProps {
   ci: string
   /** Dirección local (blob:) de la foto; sin ella se indica que no se muestra. */
   photoUrl: string | null
-  /** Fecha y hora del envío, cuando ya se guardó. */
-  sentAt?: string
   children?: ReactNode
 }
 
 /**
- * Datos del registro en solo lectura: la verificación antes de confirmar (CA-9), la confirmación (CA-10) y el
- * enlace usado si el servidor lo muestra (CA-11).
+ * Datos que el estudiante acaba de escribir, en solo lectura: la verificación antes de confirmar (CA-9) y la
+ * confirmación (CA-10). Salen de la memoria del navegador: el servidor nunca devuelve el CI.
  */
-export function IdentityReview({ title, description, student, period, ci, photoUrl, sentAt, children }: IdentityReviewProps) {
+export function IdentityReview({ title, description, student, period, ci, photoUrl, children }: IdentityReviewProps) {
   return (
     <section aria-labelledby="registro-identidad-revision" className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
@@ -49,12 +47,6 @@ export function IdentityReview({ title, description, student, period, ci, photoU
           ) : null}
           <dt className="text-muted-foreground">CI</dt>
           <dd className="font-semibold text-foreground">{ci}</dd>
-          {sentAt ? (
-            <>
-              <dt className="text-muted-foreground">Enviado</dt>
-              <dd className="text-foreground">{sentAt}</dd>
-            </>
-          ) : null}
         </dl>
       </div>
 

@@ -4,7 +4,11 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockApiWith, type RecordedRequest } from '@/test/http'
 import { CAMERA_INPUT_ID, PHOTO_INPUT_ID } from '../components/FacePhotoField'
-import { IDENTITY_REGISTRATION_PATH, IdentityRegistrationPage } from './IdentityRegistrationPage'
+import {
+  IDENTITY_REGISTRATION_BASE_PATH,
+  IDENTITY_REGISTRATION_PATH,
+  IdentityRegistrationPage,
+} from './IdentityRegistrationPage'
 
 const TOKEN = 'A'.repeat(43)
 
@@ -26,8 +30,9 @@ function photo(name = 'foto.jpg', type = 'image/jpeg', size = 1024): File {
 
 function renderPage(token = TOKEN) {
   return render(
-    <MemoryRouter initialEntries={[`/registro-identidad/${token}`]}>
+    <MemoryRouter initialEntries={[token === '' ? IDENTITY_REGISTRATION_BASE_PATH : `/registro-identidad/${token}`]}>
       <Routes>
+        <Route path={IDENTITY_REGISTRATION_BASE_PATH} element={<IdentityRegistrationPage />} />
         <Route path={IDENTITY_REGISTRATION_PATH} element={<IdentityRegistrationPage />} />
         <Route path="/login" element={<p>Pantalla de login</p>} />
       </Routes>
@@ -61,6 +66,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  window.history.replaceState(null, '', '/')
 })
 
 describe('IdentityRegistrationPage', () => {
@@ -98,6 +104,18 @@ describe('IdentityRegistrationPage', () => {
     expect(calls).toHaveLength(0)
   })
 
+  it('sin token (p. ej. tras recargar) pide abrir de nuevo el enlace, sin ir al login ni consultar', async () => {
+    const { calls } = respond(VALID_LINK)
+
+    renderPage('')
+
+    expect(await screen.findByRole('heading', { name: 'Falta el enlace de registro' })).toBeInTheDocument()
+    expect(screen.getByText('Abra de nuevo el enlace que recibió en su correo institucional.')).toBeInTheDocument()
+    expect(screen.queryByText('Pantalla de login')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/Número de CI/)).not.toBeInTheDocument()
+    expect(calls).toHaveLength(0)
+  })
+
   it('CA-2: un token que el servidor no reconoce lleva al login', async () => {
     mockApiWith(() => ({ status: 404, body: { message: 'El enlace no es válido.', estado: 'NO_ENCONTRADO' } }))
 
@@ -116,13 +134,42 @@ describe('IdentityRegistrationPage', () => {
     expect(screen.queryByLabelText(/Número de CI/)).not.toBeInTheDocument()
   })
 
-  it('CA-11 (sin datos, por defecto): enlace usado muestra solo «Registro ya completado»', async () => {
-    respond({ data: { estado: 'USADO' } })
+  it('CA-11: enlace usado muestra «Registro ya completado» y la fecha de envío, sin datos', async () => {
+    respond({ data: { estado: 'USADO', fecha_envio: '2026-11-28T18:05:00+00:00' } })
 
     renderPage()
 
     expect(await screen.findByRole('heading', { name: 'Registro ya completado' })).toBeInTheDocument()
+    expect(screen.getByText('Enviado el 28/11/2026 14:05')).toBeInTheDocument()
     expect(screen.queryByText(/Camila/)).not.toBeInTheDocument()
+    expect(screen.queryByAltText('Su fotografía')).not.toBeInTheDocument()
+    expect(screen.queryByText('Foto registrada')).not.toBeInTheDocument()
+  })
+
+  it('quita el token de la barra de direcciones y lo sigue usando en las peticiones', async () => {
+    window.history.replaceState(null, '', `/registro-identidad/${TOKEN}?utm=x#a`)
+    const { calls } = respond(VALID_LINK, () => ({ status: 201, body: { data: { estado: 'REGISTRADO' } } }))
+    const user = userEvent.setup()
+
+    renderPage()
+    await screen.findByText('Camila Álvarez Rojas')
+
+    expect(window.location.href).not.toContain(TOKEN)
+    expect(window.location.pathname).toBe('/registro-identidad')
+    expect(window.location.search).toBe('')
+    expect(window.location.hash).toBe('')
+    expect(calls[0].body).toEqual({ token: TOKEN })
+
+    await user.click(screen.getByLabelText('Confirmo que estos datos son míos.'))
+    await user.type(screen.getByLabelText(/Número de CI/), '7894561')
+    fireEvent.change(document.getElementById(PHOTO_INPUT_ID) as HTMLInputElement, { target: { files: [photo()] } })
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    await user.click(await screen.findByRole('button', { name: 'Confirmar y enviar' }))
+
+    await screen.findByRole('heading', { name: 'Registro recibido' })
+    const submitted = calls.find((call) => call.url.endsWith('/registro-identidad'))
+    expect(submitted?.url).not.toContain(TOKEN)
+    expect(window.location.href).not.toContain(TOKEN)
   })
 
   it('CA-4 · CA-8: sin confirmar, sin CI y sin foto no avanza y marca cada campo', async () => {
@@ -287,33 +334,5 @@ describe('IdentityRegistrationPage', () => {
 
     await waitFor(() => expect(screen.getByText(/La foto es muy pequeña/)).toBeInTheDocument())
     expect(screen.getByLabelText(/Número de CI/)).toHaveValue('7894561')
-  })
-
-  it('CA-11: si el servidor muestra el registro enviado, lo ve en solo lectura con la fecha', async () => {
-    mockApiWith((request) => {
-      if (request.url.endsWith('/registro-identidad/consultar')) {
-        return {
-          body: {
-            data: {
-              estado: 'USADO',
-              estudiante: { nombre_completo: 'Camila Álvarez Rojas', cod_sis: '202210443' },
-              periodo: '2/2026',
-              registro: { ci: '7894561-1B', fecha_envio: '2026-11-28T18:05:00+00:00' },
-            },
-          },
-        }
-      }
-      if (request.url.endsWith('/registro-identidad/foto')) return { body: new Blob(['x'], { type: 'image/jpeg' }) }
-
-      return undefined
-    })
-
-    renderPage()
-
-    expect(await screen.findByRole('heading', { name: 'Registro ya completado' })).toBeInTheDocument()
-    expect(screen.getByText('7894561-1B')).toBeInTheDocument()
-    expect(screen.getByText('28/11/2026 14:05')).toBeInTheDocument()
-    expect(screen.queryByLabelText(/Número de CI/)).not.toBeInTheDocument()
-    await waitFor(() => expect(screen.getByAltText('Su fotografía')).toBeInTheDocument())
   })
 })

@@ -33,8 +33,3 @@ export async function submitIdentityRegistration(input: IdentityRegistrationInpu
 
   return response.data.estado
 }
-
-/** Miniatura del registro enviado; solo existe si el servidor muestra el registro enviado (CA-11). */
-export async function fetchSentPhoto(token: string, signal?: AbortSignal): Promise<Blob> {
-  return apiPost<Blob>('/registro-identidad/foto', { token }, { skipAuth: true, responseType: 'blob', signal })
-}

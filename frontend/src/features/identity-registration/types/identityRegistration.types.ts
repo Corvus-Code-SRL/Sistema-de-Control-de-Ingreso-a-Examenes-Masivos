@@ -7,16 +7,10 @@ export interface IdentityLinkStudent {
   cod_sis: string
 }
 
-/** Registro ya enviado; solo llega si el servidor tiene encendida la opción del CA-11. */
-export interface SentRegistration {
-  ci: string
-  fecha_envio: string
-}
-
-/** Lo que devuelve abrir el enlace. El vigente trae los datos del estudiante; el usado, solo si se muestran (CA-11). */
+/** Lo que devuelve abrir el enlace. El vigente trae los datos del estudiante; el usado, solo la fecha de envío (CA-11). */
 export type IdentityLinkInfo =
   | { estado: 'VIGENTE'; estudiante: IdentityLinkStudent; periodo: string | null; vence_en: string }
-  | { estado: 'USADO'; estudiante?: IdentityLinkStudent; periodo?: string | null; registro?: SentRegistration }
+  | { estado: 'USADO'; fecha_envio: string }
   | { estado: 'VENCIDO' }
 
 export interface IdentityLinkResponse {

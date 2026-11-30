@@ -11,17 +11,13 @@ import { IdentityRegistrationLayout } from '../components/IdentityRegistrationLa
 import { IdentityReview } from '../components/IdentityReview'
 import { IdentityStatusScreen, type IdentityStatusKind } from '../components/IdentityStatusScreen'
 import { canonicalCi, formatDateTime } from '../lib/identityValidation'
-import { fetchSentPhoto, openIdentityLink, submitIdentityRegistration } from '../services/identityRegistrationService'
-import type {
-  IdentityField,
-  IdentityFieldErrors,
-  IdentityLinkInfo,
-  IdentityLinkStudent,
-  SentRegistration,
-} from '../types/identityRegistration.types'
+import { hideTokenFromAddressBar } from '../lib/addressBar'
+import { openIdentityLink, submitIdentityRegistration } from '../services/identityRegistrationService'
+import type { IdentityField, IdentityFieldErrors, IdentityLinkInfo } from '../types/identityRegistration.types'
 
 /** Ruta pública del enlace que recibe el estudiante por correo (HU-070). */
-export const IDENTITY_REGISTRATION_PATH = '/registro-identidad/:token'
+export const IDENTITY_REGISTRATION_BASE_PATH = '/registro-identidad'
+export const IDENTITY_REGISTRATION_PATH = `${IDENTITY_REGISTRATION_BASE_PATH}/:token`
 
 const LOGIN_PATH = '/login'
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/
@@ -40,8 +36,14 @@ type PageState =
   | { kind: 'captura'; link: ValidLink }
   | { kind: 'verificacion'; link: ValidLink }
   | { kind: 'recibido'; link: ValidLink }
-  | { kind: 'enviado'; student: IdentityLinkStudent; period: string | null; registration: SentRegistration }
-  | { kind: 'final'; screen: IdentityStatusKind }
+  | { kind: 'final'; screen: IdentityStatusKind; sentAt?: string }
+
+/** Sin token (p. ej. tras recargar la página) se pide abrir de nuevo el enlace; con un token mal formado, al login. */
+function initialState(token: string): PageState {
+  if (token === '') return { kind: 'final', screen: 'sin-enlace' }
+
+  return TOKEN_PATTERN.test(token) ? { kind: 'cargando' } : { kind: 'login' }
+}
 
 /** El token nunca sale hacia otro sitio en la cabecera Referer (además de la cabecera del servidor). */
 function useNoReferrer() {
@@ -57,8 +59,8 @@ function useNoReferrer() {
   }, [])
 }
 
-/** Dirección local de un archivo o blob, que se libera al cambiar o al salir. */
-function useObjectUrl(source: Blob | null): string | null {
+/** Dirección local de un archivo, que se libera al cambiar o al salir. */
+function useObjectUrl(source: File | null): string | null {
   const [url, setUrl] = useState<string | null>(null)
 
   useEffect(() => {
@@ -93,26 +95,35 @@ function fieldErrorsFrom(error: ApiError): IdentityFieldErrors {
  * y confirmación; solo «Confirmar y enviar» guarda.
  *
  * - Token mal formado o inexistente (404): al login, sin mostrar nada (CA-2).
+ * - Sin token en la dirección (p. ej. tras recargar, cuando se quitó de la barra): mensaje público en esta misma
+ *   página que pide abrir de nuevo el enlace del correo.
  * - Vencido, revocado o con error de envío: «El enlace ya venció» (CA-3), también si vence con el formulario abierto.
- * - Usado: «Registro ya completado», o el registro en solo lectura si el servidor lo muestra (CA-11).
+ * - Usado: «Registro ya completado» con la fecha de envío; nunca el CI ni la foto (CA-11, RNF-08).
+ * - El token se quita de la barra de direcciones al abrir (no queda en el historial ni en lo que se copie); la
+ *   página lo conserva en memoria para sus peticiones.
  */
 export function IdentityRegistrationPage() {
-  const { token = '' } = useParams<{ token: string }>()
+  const { token: routeToken = '' } = useParams<{ token: string }>()
+  const [token] = useState(routeToken)
   const [state, setState] = useState<PageState>(() =>
-    TOKEN_PATTERN.test(token) ? { kind: 'cargando' } : { kind: 'login' }
+    initialState(token)
   )
   const [draft, setDraft] = useState<IdentityFormValues | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [serverErrors, setServerErrors] = useState<IdentityFieldErrors>({})
   const [failure, setFailure] = useState<string | null>(null)
-  const [sentPhoto, setSentPhoto] = useState<Blob | null>(null)
 
   const draftPhotoUrl = useObjectUrl(draft?.foto ?? null)
-  const sentPhotoUrl = useObjectUrl(sentPhoto)
 
   useNoReferrer()
 
   useEffect(() => {
+    hideTokenFromAddressBar(token)
+  }, [token])
+
+  useEffect(() => {
+    if (token === '') return undefined
+
     if (!TOKEN_PATTERN.test(token)) {
       setState({ kind: 'login' })
 
@@ -125,11 +136,10 @@ export function IdentityRegistrationPage() {
       .then((link) => {
         if (link.estado === 'VIGENTE') {
           setState({ kind: 'captura', link })
-        } else if (link.estado === 'USADO' && link.registro && link.estudiante) {
-          setState({ kind: 'enviado', student: link.estudiante, period: link.periodo ?? null, registration: link.registro })
-          fetchSentPhoto(token, controller.signal).then(setSentPhoto, () => setSentPhoto(null))
+        } else if (link.estado === 'USADO') {
+          setState({ kind: 'final', screen: 'completado', sentAt: formatDateTime(link.fecha_envio) })
         } else {
-          setState({ kind: 'final', screen: link.estado === 'USADO' ? 'completado' : 'vencido' })
+          setState({ kind: 'final', screen: 'vencido' })
         }
       })
       .catch((error: unknown) => {
@@ -184,7 +194,7 @@ export function IdentityRegistrationPage() {
         </p>
       ) : null}
 
-      {state.kind === 'final' ? <IdentityStatusScreen kind={state.screen} /> : null}
+      {state.kind === 'final' ? <IdentityStatusScreen kind={state.screen} sentAt={state.sentAt} /> : null}
 
       {state.kind === 'captura' ? (
         <IdentityRegistrationForm
@@ -256,18 +266,6 @@ export function IdentityRegistrationPage() {
             photoUrl={draftPhotoUrl}
           />
         </>
-      ) : null}
-
-      {state.kind === 'enviado' ? (
-        <IdentityReview
-          title="Registro ya completado"
-          description="Ya registró su identidad en este período. No puede cargar otro CI ni otra foto."
-          student={state.student}
-          period={state.period}
-          ci={state.registration.ci}
-          photoUrl={sentPhotoUrl}
-          sentAt={formatDateTime(state.registration.fecha_envio)}
-        />
       ) : null}
     </IdentityRegistrationLayout>
   )

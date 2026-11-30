@@ -78,7 +78,11 @@ import { AlienAttemptsReportPage } from '@/features/reports/academic'
 import { AuditLogReportPage } from '@/features/reports/security'
 import { AuditLogPage } from '@/features/audit-log'
 import { IDENTITY_LINK_REQUESTS_PATH, IdentityLinkRequestsPage } from '@/features/identity-link-requests'
-import { IDENTITY_REGISTRATION_PATH, IdentityRegistrationPage } from '@/features/identity-registration'
+import {
+  IDENTITY_REGISTRATION_BASE_PATH,
+  IDENTITY_REGISTRATION_PATH,
+  IdentityRegistrationPage,
+} from '@/features/identity-registration'
 import { INVITATIONS_PATH, InvitationsPage } from '@/features/invitations'
 
 /** Envuelve una pantalla con la capacidad que exige. Sin sesión redirige al login (ver ProtectedRoute). */
@@ -481,7 +485,7 @@ export function AppRouter() {
       <Route path="/login" element={<LoginRoute />} />
       {/* HU-069: página pública del enlace personal; sin token válido lleva al login. */}
       <Route path={IDENTITY_REGISTRATION_PATH} element={<IdentityRegistrationPage />} />
-      <Route path="/registro-identidad" element={<Navigate to="/login" replace />} />
+      <Route path={IDENTITY_REGISTRATION_BASE_PATH} element={<IdentityRegistrationPage />} />
       <Route path="/*" element={<AreaRoutes />} />
     </Routes>
   )
