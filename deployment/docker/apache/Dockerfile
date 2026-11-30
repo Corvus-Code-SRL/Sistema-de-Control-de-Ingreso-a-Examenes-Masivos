@@ -37,6 +37,7 @@ RUN sed -i 's#deb.debian.org/debian-security#archive.debian.org/debian-security#
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" \
       pdo_pgsql pgsql mbstring bcmath zip gd opcache \
+    && php -r 'if (!(gd_info()["JPEG Support"] ?? false)) { fwrite(STDERR, "GD requiere soporte JPEG\\n"); exit(1); }' \
     && a2enmod rewrite headers \
     && test "$(apache2 -v | sed -n 's#Server version: Apache/\([^ ]*\).*#\1#p')" = 2.4.62 \
     && rm -rf /var/lib/apt/lists/*
