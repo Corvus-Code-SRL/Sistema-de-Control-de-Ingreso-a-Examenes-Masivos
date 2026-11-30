@@ -34,6 +34,9 @@ class ExamScheduleResource extends JsonResource
             'horario_ampliado' => $extended,
             'minutos_ampliacion' => $exam->minutos_ampliacion,
             'ampliado_en' => $exam->ampliado_en?->toIso8601String(),
+            'opciones_ampliacion' => $hasScheduledEnd && $exam->estado === Exam::EN_CURSO && ! $extended
+                ? $timing->extensionOptions()
+                : [],
             'fin_vigente_en' => $extended ? $effectiveEnd?->toIso8601String() : null,
             'plazo_cierre_automatico_en' => $hasScheduledEnd && $exam->estado === Exam::EN_CURSO
                 ? $timing->finishesAutomaticallyAt($exam)->toIso8601String()
@@ -43,5 +46,11 @@ class ExamScheduleResource extends JsonResource
             'fin_automatico' => (bool) $exam->fin_automatico,
             'tipo_cierre' => $closureType,
         ];
+    }
+
+    /** PostgreSQL devuelve time como HH:MM:SS; el cliente trabaja con HH:MM. */
+    protected function formatTime(?string $time): ?string
+    {
+        return $time === null ? null : substr($time, 0, 5);
     }
 }

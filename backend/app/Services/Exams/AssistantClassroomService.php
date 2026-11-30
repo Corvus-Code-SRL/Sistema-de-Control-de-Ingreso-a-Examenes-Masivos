@@ -29,13 +29,16 @@ class AssistantClassroomService
 
     private AuditLogService $auditLog;
     private AssistantAvailabilityService $availability;
+    private ExamScheduleQueryService $schedules;
 
     public function __construct(
         AuditLogService $auditLog,
-        AssistantAvailabilityService $availability
+        AssistantAvailabilityService $availability,
+        ExamScheduleQueryService $schedules
     ) {
         $this->auditLog = $auditLog;
         $this->availability = $availability;
+        $this->schedules = $schedules;
     }
 
     /**
@@ -154,13 +157,11 @@ class AssistantClassroomService
             ->select('examen_auxiliar.*')
             ->join('examen', 'examen.id_examen', '=', 'examen_auxiliar.id_examen')
             ->where('examen_auxiliar.id_usuario', $userId)
-            ->where(function ($query) use ($includeRecentClosures): void {
-                $query->whereIn('examen.estado', self::ACTIVE_STATES);
-                if ($includeRecentClosures) {
-                    $query->orWhere(fn ($closed) => $closed->where('examen.estado', Exam::FINALIZADO)
-                        ->where('examen.fin_real_en', '>=', now('UTC')->subDay()->toIso8601String()));
-                }
-            })
+            ->when(
+                $includeRecentClosures,
+                fn ($query) => $this->schedules->whereOpenOrRecentlyFinished($query),
+                fn ($query) => $query->whereIn('examen.estado', self::ACTIVE_STATES)
+            )
             ->orderBy('examen.fecha')
             ->orderBy('examen.hora_inicio')
             ->with(['exam.classrooms', 'classroom'])

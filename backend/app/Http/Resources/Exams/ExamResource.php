@@ -3,7 +3,6 @@
 namespace App\Http\Resources\Exams;
 
 use App\Services\EntryControl\CloseOrdinaryEntryService;
-use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * Examen con su par materia-carrera, su estado y el docente que lo creó.
@@ -11,11 +10,11 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * `es_creador` distingue al creador, que administra el examen, de un colaborador (HU-027), que solo lo ve y
  * lo controla: la interfaz oculta con él las acciones que el servidor responde con 403.
  */
-class ExamResource extends JsonResource
+class ExamResource extends ExamScheduleResource
 {
     public function toArray($request): array
     {
-        return (new ExamScheduleResource($this->resource))->toArray($request) + [
+        return parent::toArray($request) + [
             'hora_inicio'        => $this->formatTime($this->hora_inicio),
             'hora_fin'           => $this->formatTime($this->hora_fin),
             'duracion'           => $this->duracion,
@@ -52,11 +51,5 @@ class ExamResource extends JsonResource
             'ambientes' => ClassroomResource::collection($this->whenLoaded('classrooms')),
             'grupos' => GroupResource::collection($this->whenLoaded('groups')),
         ];
-    }
-
-    /** PostgreSQL devuelve time como HH:MM:SS; el cliente trabaja con HH:MM. */
-    private function formatTime(?string $time): ?string
-    {
-        return $time === null ? null : substr($time, 0, 5);
     }
 }

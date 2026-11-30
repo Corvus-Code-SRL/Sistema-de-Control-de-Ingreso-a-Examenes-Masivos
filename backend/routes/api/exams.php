@@ -5,6 +5,7 @@ use App\Http\Controllers\Exams\AssistantClassroomController;
 use App\Http\Controllers\Exams\CollaboratorInvitationController;
 use App\Http\Controllers\Exams\ExamAttendanceController;
 use App\Http\Controllers\Exams\ExamController;
+use App\Http\Controllers\Exams\ExamScheduleController;
 use App\Http\Controllers\Exams\ExamTimerController;
 use App\Http\Controllers\Exams\ExamHistoryController;
 use App\Http\Controllers\Exams\ExamGroupController;
@@ -47,6 +48,12 @@ Route::prefix('examenes')->name('examenes.')->group(function () {
 
     Route::get('/distribucion', [RoomDistributionController::class, 'exams'])
         ->name('distribucion.selector');
+
+    // HU-047 — sondeo liviano de horarios; antes de GET /{exam}.
+    Route::get('/horarios', [ExamScheduleController::class, 'index'])
+        ->withoutMiddleware('throttle:api')
+        ->middleware('throttle:polling')
+        ->name('horarios');
 
     Route::get('/seguimiento-ingreso', [ExamAttendanceController::class, 'index'])
         ->name('seguimiento-ingreso.index');
