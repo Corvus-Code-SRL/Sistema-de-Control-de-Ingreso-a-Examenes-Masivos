@@ -5,6 +5,7 @@ import { AppShell } from '@/components/layout/AppShell'
 import { usePolling } from '@/hooks/usePolling'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api-client'
+import { OPEN_ENTRY_CONTROLS_POLL_MS } from '../constants'
 import { entryControlService } from '../services/entryControlService'
 import type { OpenEntryExam } from '../types/entry-control.types'
 
@@ -68,7 +69,7 @@ export function OpenEntryControlsPage() {
     } finally {
       if (initial && !signal.aborted) setLoading(false)
     }
-  }, { intervalMs: 15000, resetKey: retry })
+  }, { intervalMs: OPEN_ENTRY_CONTROLS_POLL_MS, resetKey: retry })
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 30000)
