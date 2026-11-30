@@ -14,35 +14,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import {
   ATTENDANCE_UNASSIGNED_ROOM,
   ATTENDANCE_STUDENT_TYPES,
-  type AttendanceEligibility,
-  type AttendanceRoomOrigin,
-  type AttendanceStatus,
   type AttendanceStudentType,
   type ExamAttendanceDetailResponse,
   type ExamAttendanceMeta,
   type ExamAttendanceStudent,
 } from '../types/examAttendance.types'
+import { AttendanceCardList } from './AttendanceCardList'
+import { ELIGIBILITY, ENTRY_STATUS, ROOM_ORIGIN } from '../utils/attendanceLabels'
 import { ATTENDANCE_FILTER_KEYS, ATTENDANCE_SEARCH_MAX_LENGTH, clearAttendanceFilters } from '../utils/attendanceFilters'
-
-const ELIGIBILITY: Record<AttendanceEligibility, { label: string; tone: string }> = {
-  HABILITADO: { label: 'Habilitado', tone: 'border-ok-border bg-ok-soft text-ok-fg' },
-  NO_HABILITADO: { label: 'No habilitado', tone: 'border-danger-border bg-danger-soft text-danger-fg' },
-  CASO_ESPECIAL: { label: 'Caso especial', tone: 'border-info-border bg-info-soft text-info' },
-}
-
-const ENTRY_STATUS: Record<AttendanceStatus, { label: string; tone: string }> = {
-  PENDIENTE: { label: 'Pendiente', tone: 'bg-neutral-soft text-neutral-fg' },
-  A_TIEMPO: { label: 'A tiempo', tone: 'border-ok-border bg-ok-soft text-ok-fg' },
-  CON_RETRASO: { label: 'Con retraso', tone: 'border-warn-border bg-warn-soft text-warn-fg' },
-  NO_APLICA: { label: 'No aplica', tone: 'bg-muted text-muted-foreground' },
-}
-
-const ROOM_ORIGIN: Record<AttendanceRoomOrigin, string> = {
-  real: 'Real',
-  excepcional: 'Asignado al excepcional',
-  planificado: 'Planificado',
-  disponible: 'Disponible',
-}
 
 const STUDENT_TYPE_LABELS: Record<AttendanceStudentType, string> = {
   regular: 'Regulares',
@@ -159,7 +138,10 @@ export function ExamAttendanceRoster({ detail, isUpdating }: {
           {isUpdating ? (
             <LoadingState rows={3} label="Cargando resultados" />
           ) : data.estudiantes.length > 0 ? (
-            <AttendanceTable students={data.estudiantes} />
+            <>
+              <AttendanceCardList students={data.estudiantes} />
+              <AttendanceTable students={data.estudiantes} />
+            </>
           ) : meta.total === 0 && hasFilters ? (
             <EmptyState icon={SearchX} title="No hay estudiantes que coincidan"
               description="0 coincidencias. Cambie la búsqueda o limpie los filtros para ver más estudiantes." />
@@ -181,7 +163,7 @@ export function ExamAttendanceRoster({ detail, isUpdating }: {
 function AttendanceTable({ students }: { students: ExamAttendanceStudent[] }) {
   return (
     <div role="region" aria-label="Nómina de seguimiento" tabIndex={0}
-      className="overflow-x-auto rounded-md [&_[data-slot=table-container]]:overflow-visible">
+      className="hidden overflow-x-auto rounded-md md:block [&_[data-slot=table-container]]:overflow-visible">
       <Table aria-label="Estudiantes del examen">
         <TableHeader>
           <TableRow>

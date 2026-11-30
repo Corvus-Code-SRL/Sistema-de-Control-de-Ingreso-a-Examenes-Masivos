@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { env } from '@/config/env'
 import { ApiError } from '@/lib/api-client'
 import { EXAM_ATTENDANCE_CATALOG_PATH, EXAM_ATTENDANCE_DETAIL_PATH } from '../examAttendancePaths'
 import { examAttendanceService } from '../services/examAttendanceService'
@@ -69,6 +70,7 @@ const detail: ExamAttendanceDetailResponse = {
   },
 }
 
+const POLL = env.attendancePollIntervalMs
 const detailPath = '/examenes/8/seguimiento-ingreso'
 const list = vi.mocked(examAttendanceService.listAttendanceExams)
 const show = vi.mocked(examAttendanceService.getAttendance)
@@ -215,9 +217,9 @@ describe('HU-066: vistas de seguimiento de ingreso', () => {
 
     fireEvent.change(search, { target: { value: 'López' } })
     expect(oldSignal?.aborted).toBe(true)
-    expect(await screen.findByText('López Luis')).toBeInTheDocument()
+    expect(await screen.findAllByText('López Luis')).not.toHaveLength(0)
     await act(async () => { resolveOld(detail) })
-    expect(screen.queryByText('Pérez Rojas Ana')).toBeNull()
+    expect(screen.queryAllByText('Pérez Rojas Ana')).toHaveLength(0)
   })
 
   it('cancela la carga inicial del detalle al volver al catálogo', async () => {
@@ -243,6 +245,57 @@ describe('HU-066: vistas de seguimiento de ingreso', () => {
   })
 })
 
+describe('HU-066: nómina en tabla y en tarjetas', () => {
+  it('muestra los mismos datos en la tabla de escritorio y en las tarjetas móviles', async () => {
+    show.mockResolvedValue(detail)
+    renderPages(detailPath)
+
+    const table = await screen.findByRole('table', { name: 'Estudiantes del examen' })
+    const cards = screen.getByRole('list', { name: 'Estudiantes del examen' })
+    expect(table.closest('[role="region"]')).toHaveClass('hidden', 'md:block')
+    expect(cards).toHaveClass('md:hidden')
+
+    const [card] = within(cards).getAllByRole('listitem')
+    for (const text of ['Pérez Rojas Ana', '202400012', 'Excepcional', 'Con retraso', 'Expulsado',
+      '691A', 'Real', 'Caso especial', 'Informática']) {
+      expect(card).toHaveTextContent(text)
+      expect(table).toHaveTextContent(text)
+    }
+    expect(within(card).getByText('Grupo').nextElementSibling).toHaveTextContent('2')
+    expect(within(card).getByText('Hora de ingreso').nextElementSibling).toHaveTextContent('—')
+  })
+
+  it('muestra una tarjeta por estudiante con ambiente y carrera pendientes', async () => {
+    const [student] = detail.data.estudiantes
+    show.mockResolvedValue({
+      ...detail,
+      data: { ...detail.data, estudiantes: [
+        student,
+        { ...student, id_estudiante: 25, nombre_completo: 'Gómez Luna Eva', ambiente: null, origen_ambiente: null,
+          carrera: null, es_excepcional: false, expulsado_en: null, hora_ingreso: '10:05', estado_ingreso: 'A_TIEMPO' },
+      ] },
+    })
+    renderPages(detailPath)
+
+    const cards = within(await screen.findByRole('list', { name: 'Estudiantes del examen' })).getAllByRole('listitem')
+    expect(cards).toHaveLength(2)
+    expect(cards[1]).toHaveTextContent('Sin ambiente asignado')
+    expect(cards[1]).toHaveTextContent('10:05')
+    expect(cards[1]).toHaveTextContent('A tiempo')
+    expect(cards[1]).not.toHaveTextContent('Expulsado')
+  })
+
+  it('conserva búsqueda, filtros y paginación junto a las tarjetas', async () => {
+    show.mockResolvedValue(detail)
+    renderPages(detailPath)
+
+    await screen.findByRole('list', { name: 'Estudiantes del examen' })
+    expect(screen.getByRole('searchbox')).toBeInTheDocument()
+    expect(screen.getByLabelText('Carrera')).toBeInTheDocument()
+    expect(screen.getByText('Página 1 de 3')).toBeInTheDocument()
+  })
+})
+
 describe('HU-066: actualización automática de las vistas', () => {
   beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] }))
   afterEach(() => vi.useRealTimers())
@@ -251,11 +304,11 @@ describe('HU-066: actualización automática de las vistas', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(ms) })
   }
 
-  it('actualiza cada cinco segundos con la misma consulta, sin ocultar la tabla ni superponer peticiones', async () => {
+  it('actualiza en el intervalo configurado con la misma consulta, sin ocultar la tabla ni superponer peticiones', async () => {
     show.mockResolvedValueOnce(atPage(2)).mockImplementation(() => new Promise(() => {}))
     const url = '?q=Ana&carrera=3&ambiente=4&habilitacion=CASO_ESPECIAL&estado_ingreso=CON_RETRASO&tipo_estudiante=excepcional&page=2'
     const view = renderPages(`${detailPath}${url}`)
-    await advance(4_999)
+    await advance(POLL - 1)
     expect(show).toHaveBeenCalledTimes(1)
 
     await advance(1)
@@ -264,7 +317,7 @@ describe('HU-066: actualización automática de las vistas', () => {
     expect(show.mock.calls[1]?.slice(0, 2)).toEqual(show.mock.calls[0]?.slice(0, 2))
     expect(screen.getByLabelText('Consulta en la URL')).toHaveTextContent(url)
     expect(screen.getByRole('table')).toBeInTheDocument()
-    await advance(15_000)
+    await advance(POLL * 3)
     expect(show).toHaveBeenCalledTimes(2)
     view.unmount()
     expect(show.mock.calls[1][2]?.aborted).toBe(true)
@@ -275,7 +328,7 @@ describe('HU-066: actualización automática de las vistas', () => {
       .mockRejectedValueOnce(new ApiError(429, 'Límite de consultas', {}, undefined, { retryAfter: 45 }))
       .mockResolvedValue(detail)
     renderPages(detailPath)
-    await advance(5_000)
+    await advance(POLL)
     expect(screen.getByText(/reintentando en 45 s/)).toBeInTheDocument()
     expect(screen.getByRole('table')).toBeInTheDocument()
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Ana' } })
@@ -293,12 +346,12 @@ describe('HU-066: actualización automática de las vistas', () => {
   ])('borra el detalle y detiene las consultas ante un %s', async (status, message) => {
     show.mockResolvedValueOnce(detail).mockRejectedValueOnce(new ApiError(status, 'El examen dejó de estar disponible'))
     renderPages(detailPath)
-    await advance(5_000)
+    await advance(POLL)
     expect(screen.getByText(message)).toBeInTheDocument()
     expect(screen.queryByRole('table')).toBeNull()
     expect(screen.queryByLabelText('Estadísticas de ingreso')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
-    await advance(15_000)
+    await advance(POLL * 3)
     expect(show).toHaveBeenCalledTimes(2)
   })
 
@@ -307,7 +360,7 @@ describe('HU-066: actualización automática de las vistas', () => {
     renderPages(EXAM_ATTENDANCE_CATALOG_PATH)
     await advance(0)
     expect(screen.getByRole('article')).toHaveTextContent('En curso')
-    await advance(5_000)
+    await advance(POLL)
     expect(screen.queryByRole('article')).toBeNull()
     expect(screen.getByText('No tiene exámenes con ingreso abierto ni en curso')).toBeInTheDocument()
   })
@@ -318,10 +371,10 @@ describe('HU-066: actualización automática de las vistas', () => {
     renderPages(`${detailPath}?carrera=3&page=3`)
     await advance(0)
     expect(screen.getByText('Página 3 de 3')).toBeInTheDocument()
-    await advance(5_000)
+    await advance(POLL)
     expect(screen.getByText('Página 2 de 2')).toBeInTheDocument()
     expect(screen.getByLabelText('Consulta en la URL')).toHaveTextContent('?carrera=3&page=2')
-    await advance(5_000)
+    await advance(POLL)
     expect(show).toHaveBeenLastCalledWith(8, expect.objectContaining({ carrera: 3, page: 2 }), expect.any(AbortSignal))
   })
 })
