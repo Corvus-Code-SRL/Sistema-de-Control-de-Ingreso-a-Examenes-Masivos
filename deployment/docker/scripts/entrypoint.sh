@@ -13,7 +13,7 @@ fi
 
 # Los volúmenes recién creados también necesitan estos directorios.
 for dir in \
-  storage storage/app storage/app/public storage/app/evidencias \
+  storage storage/app storage/app/public storage/app/evidencias storage/app/identidad \
   storage/app/evidencias/reportes storage/framework \
   storage/framework/cache storage/framework/cache/data \
   storage/framework/sessions storage/framework/views \
