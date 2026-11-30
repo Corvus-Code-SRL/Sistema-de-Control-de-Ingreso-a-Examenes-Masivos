@@ -2395,7 +2395,7 @@ CREATE UNIQUE INDEX unq_enlace_registro_identidad_abierto
 
 CREATE INDEX idx_enlace_registro_identidad_grupo ON public.enlace_registro_identidad (id_grupo, estado);
 
--- Versión 26: identidad del estudiante por período (HU-069)
+-- Versión 27: identidad del estudiante por período (HU-069)
 --             (2026_11_28_000002_create_identidad_estudiante)
 --   * Una fila por estudiante y período: CI cifrado (reversible) y su huella HMAC, con claves distintas (RNF de
 --     CI cifrado), y las rutas de la foto y la miniatura en el disco privado.
