@@ -74,7 +74,7 @@ export function useExamAttendancePolling<T>(
         if (actor) deadlines.set(actor, retryAt)
         else localDeadline.current = retryAt
         setFeedback({ actor, notice: throttleNotice(Math.ceil(delay / 1000)) })
-        return { delayMs: delay }
+        return { retryAfterMs: delay }
       }
 
       setFeedback({ actor, error })

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MIN_POLL_INTERVAL_MS, usePolling, type PollStep } from './usePolling'
+import { MIN_POLL_INTERVAL_MS, usePolling, type PollStep, type PollTrigger } from './usePolling'
 
 function setHidden(hidden: boolean) {
   Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
@@ -187,5 +187,162 @@ describe('usePolling', () => {
     await advance(3000)
     expect(first).toHaveBeenCalledTimes(1)
     expect(second).toHaveBeenCalledTimes(1)
+  })
+
+  describe('espera que impone el servidor (retryAfterMs)', () => {
+    it('volver a la pestaña durante un 429 no consulta antes del Retry-After', async () => {
+      const steps: PollStep[] = [{ retryAfterMs: 30_000 }]
+      const task = vi.fn(async (): Promise<PollStep> => steps.shift())
+      renderHook(() => usePolling(task, { intervalMs: 3000 }))
+      await advance(0)
+
+      act(() => { setHidden(true); setHidden(false) })
+      await advance(29_999)
+      expect(task).toHaveBeenCalledTimes(1)
+
+      await advance(1)
+      expect(task).toHaveBeenCalledTimes(2)
+      expect(task).toHaveBeenLastCalledWith(expect.any(AbortSignal), 'visible')
+    })
+
+    it('refreshNow durante un 429 se difiere hasta el Retry-After', async () => {
+      const steps: PollStep[] = [{ retryAfterMs: 30_000 }]
+      const task = vi.fn(async (): Promise<PollStep> => steps.shift())
+      const { result } = renderHook(() => usePolling(task, { intervalMs: 3000 }))
+      await advance(0)
+
+      act(() => result.current.refreshNow())
+      await advance(29_999)
+      expect(task).toHaveBeenCalledTimes(1)
+
+      await advance(1)
+      expect(task).toHaveBeenCalledTimes(2)
+      expect(task).toHaveBeenLastCalledWith(expect.any(AbortSignal), 'manual')
+    })
+
+    it('un disparo que llega durante la consulta que recibe el 429 también espera', async () => {
+      let finish: (step: PollStep) => void = () => undefined
+      const task = vi.fn((_signal: AbortSignal, trigger: PollTrigger) =>
+        trigger === 'start' ? new Promise<PollStep>((resolve) => { finish = resolve }) : Promise.resolve())
+      const { result } = renderHook(() => usePolling(task, { intervalMs: 3000 }))
+      await advance(0)
+
+      act(() => result.current.refreshNow())
+      finish({ retryAfterMs: 10_000 })
+      await advance(9_999)
+      expect(task).toHaveBeenCalledTimes(1)
+
+      await advance(1)
+      expect(task).toHaveBeenCalledTimes(2)
+      expect(task).toHaveBeenLastCalledWith(expect.any(AbortSignal), 'manual')
+    })
+
+    it('pasada la espera, volver a la pestaña consulta de inmediato', async () => {
+      const steps: PollStep[] = [{ retryAfterMs: 10_000 }]
+      const task = vi.fn(async (): Promise<PollStep> => steps.shift())
+      renderHook(() => usePolling(task, { intervalMs: 3000 }))
+      await advance(0)
+      await advance(10_000)
+      expect(task).toHaveBeenCalledTimes(2)
+
+      act(() => { setHidden(true); setHidden(false) })
+      await advance(0)
+      expect(task).toHaveBeenCalledTimes(3)
+      expect(task).toHaveBeenLastCalledWith(expect.any(AbortSignal), 'visible')
+    })
+
+    it('un cambio de intervalo no descarta la espera, pero un resetKey nuevo sí', async () => {
+      const steps: PollStep[] = [{ retryAfterMs: 30_000 }]
+      const task = vi.fn(async (): Promise<PollStep> => steps.shift())
+      const { result, rerender } = renderHook(
+        ({ intervalMs, resetKey }) => usePolling(task, { intervalMs, resetKey, immediate: false, initialDelayMs: 60_000 }),
+        { initialProps: { intervalMs: 3000, resetKey: 'a' } },
+      )
+      act(() => result.current.refreshNow())
+      await advance(0)
+      expect(task).toHaveBeenCalledTimes(1)
+
+      rerender({ intervalMs: 4000, resetKey: 'a' })
+      act(() => { setHidden(true); setHidden(false) })
+      await advance(29_999)
+      expect(task).toHaveBeenCalledTimes(1)
+      await advance(1)
+      expect(task).toHaveBeenCalledTimes(2)
+
+      steps.push({ retryAfterMs: 30_000 })
+      act(() => result.current.refreshNow())
+      await advance(0)
+      expect(task).toHaveBeenCalledTimes(3)
+
+      rerender({ intervalMs: 4000, resetKey: 'b' })
+      act(() => result.current.refreshNow())
+      await advance(0)
+      expect(task).toHaveBeenCalledTimes(4)
+    })
+  })
+
+  describe('retroceso con delayMs (error de red)', () => {
+    it('volver a la pestaña y refreshNow consultan de inmediato, sin esperar el retroceso', async () => {
+      const steps: PollStep[] = [{ delayMs: 30_000 }]
+      const task = vi.fn(async (): Promise<PollStep> => steps.shift())
+      const { result } = renderHook(() => usePolling(task, { intervalMs: 3000 }))
+      await advance(0)
+      expect(task).toHaveBeenCalledTimes(1)
+
+      act(() => { setHidden(true); setHidden(false) })
+      await advance(0)
+      expect(task).toHaveBeenCalledTimes(2)
+      expect(task).toHaveBeenLastCalledWith(expect.any(AbortSignal), 'visible')
+
+      steps.push({ delayMs: 30_000 })
+      act(() => result.current.refreshNow())
+      await advance(0)
+      expect(task).toHaveBeenCalledTimes(3)
+      expect(task).toHaveBeenLastCalledWith(expect.any(AbortSignal), 'manual')
+    })
+
+    it('sigue separando solo el ciclo automático', async () => {
+      const steps: PollStep[] = [{ delayMs: 30_000 }]
+      const task = vi.fn(async (): Promise<PollStep> => steps.shift())
+      renderHook(() => usePolling(task, { intervalMs: 3000 }))
+      await advance(0)
+
+      await advance(29_999)
+      expect(task).toHaveBeenCalledTimes(1)
+      await advance(1)
+      expect(task).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  it('al cambiar resetKey cancela la consulta en curso, reinicia el ciclo y no aplica la respuesta vieja', async () => {
+    const signals: AbortSignal[] = []
+    const resolvers: Array<() => void> = []
+    const applied: string[] = []
+    const { rerender } = renderHook(
+      ({ key }) => usePolling(async (signal) => {
+        signals.push(signal)
+        await new Promise<void>((resolve) => { resolvers.push(resolve) })
+        if (!signal.aborted) applied.push(key)
+      }, { intervalMs: 3000, resetKey: key }),
+      { initialProps: { key: 'a' } },
+    )
+    await advance(0)
+    expect(signals).toHaveLength(1)
+
+    rerender({ key: 'b' })
+    await advance(0)
+    expect(signals).toHaveLength(2)
+    expect(signals[0].aborted).toBe(true)
+    expect(signals[1].aborted).toBe(false)
+
+    // La respuesta de la consulta cancelada llega tarde: no debe aplicarse.
+    resolvers[0]()
+    resolvers[1]()
+    await advance(0)
+    expect(applied).toEqual(['b'])
+
+    // El ciclo nuevo sigue su curso con el intervalo normal.
+    await advance(3000)
+    expect(signals).toHaveLength(3)
   })
 })

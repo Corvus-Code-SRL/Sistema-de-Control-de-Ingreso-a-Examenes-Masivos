@@ -79,7 +79,7 @@ export function useLateEntryRequests(examId: number, role: ControllerRole, enabl
         // Conserva la lista y espera lo que pide el servidor antes del siguiente turno.
         const seconds = throttleWaitSeconds(cause)
         setThrottle(throttleNotice(seconds))
-        return { delayMs: Math.max(seconds * 1000, LATE_ENTRY_POLL_MS) }
+        return { retryAfterMs: Math.max(seconds * 1000, LATE_ENTRY_POLL_MS) }
       }
       setError(cause instanceof ApiError ? cause : new ApiError(0, LATE_ENTRY_MESSAGES.actionFailed))
     }

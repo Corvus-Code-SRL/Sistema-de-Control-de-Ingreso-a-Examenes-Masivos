@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { usePolling } from '@/hooks/usePolling'
+import { usePolling, type PollStep } from '@/hooks/usePolling'
 import { ApiError } from '@/lib/api-client'
 import { throttleNotice } from '@/lib/throttle'
 import { ENTRY_CONTROL_POLL_MS as NORMAL_POLL_MS } from '../constants'
@@ -37,10 +37,13 @@ export function useEntryStatus(examId: number) {
   const inFlight = useRef(false)
   const networkFailures = useRef(0)
   const endedRef = useRef(false)
+  // Hasta cuándo manda la espera de un 429: el sondeo la lee al terminar cada turno para no saltársela.
+  const rateLimitedUntil = useRef(0)
 
   const pauseForRateLimit = useCallback((cause: unknown): boolean => {
     if (!(cause instanceof ApiError) || !cause.isTooManyRequests) return false
     const seconds = Math.max(NORMAL_POLL_MS / 1000, Math.ceil(cause.retryAfter ?? 0))
+    rateLimitedUntil.current = Date.now() + seconds * 1000
     networkFailures.current = 0
     setPollDelay(seconds * 1000)
     setStatusError(throttleNotice(seconds))
@@ -129,17 +132,20 @@ export function useEntryStatus(examId: number) {
   }, [load])
 
   // `pollDelay` ya incluye el retroceso de red y la espera de un 429: al cambiar, el ciclo se reprograma con él.
-  usePolling(async (signal) => {
-    if (inFlight.current) return
+  usePolling(async (signal): Promise<PollStep> => {
+    if (inFlight.current) return undefined
     try {
       const nextContext = await entryControlService.context(examId)
-      if (signal.aborted) return
+      if (signal.aborted) return undefined
       setContext(nextContext)
       if (!nextContext.ingreso_ordinario_cerrado) await refresh()
     } catch (cause) {
-      if (signal.aborted) return
+      if (signal.aborted) return undefined
       pauseForRateLimit(cause)
     }
+    // Un 429 (del contexto o del estado) es una espera del servidor que ningún disparo se salta.
+    const retryAfterMs = rateLimitedUntil.current - Date.now()
+    return retryAfterMs > 0 ? { retryAfterMs } : undefined
   }, {
     intervalMs: pollDelay,
     enabled: context !== null && !context.ingreso_ordinario_cerrado && !ended,

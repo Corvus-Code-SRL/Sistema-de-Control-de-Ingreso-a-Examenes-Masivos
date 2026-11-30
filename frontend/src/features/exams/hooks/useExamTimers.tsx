@@ -151,8 +151,9 @@ export function ExamTimersProvider({ children }: { children: ReactNode }) {
         activeUntil.current = 0
         knownExams.current = []
       }
+      const rateLimited = cause instanceof ApiError && cause.isTooManyRequests
       let delay: number
-      if (cause instanceof ApiError && cause.isTooManyRequests) {
+      if (rateLimited) {
         delay = Math.max(POLL_MS, Math.ceil(cause.retryAfter ?? 0) * 1000)
         blockedUntil.current = performance.now() + delay
       } else {
@@ -162,7 +163,8 @@ export function ExamTimersProvider({ children }: { children: ReactNode }) {
       setError(activeUntil.current > performance.now()
         ? 'No se pudo actualizar el estado de los cronómetros. Se reintentará automáticamente.'
         : 'No se pudo actualizar el estado de los cronómetros. Vuelva a la pestaña para reintentar.')
-      return { delayMs: delay }
+      // Un 429 es una espera del servidor que ningún disparo salta; el retroceso por error de red solo separa el ciclo.
+      return rateLimited ? { retryAfterMs: delay } : { delayMs: delay }
     }
   }, { intervalMs: POLL_MS })
 

@@ -121,7 +121,11 @@ export function ExamSchedulesProvider({ audience, sessionScope = audience, child
     // Con un examen en curso se consulta más seguido; el intervalo lo fija el despliegue (VITE_EXAM_SCHEDULE_POLL_*).
     const running = current.current.exams.some(({ estado }) => estado === EXAM_STATUS.EN_CURSO)
     const interval = running ? env.examSchedulePollActiveMs : env.examSchedulePollInactiveMs
-    return { delayMs: Math.max(interval, Math.ceil(retryAt.current - performance.now())) }
+    // Mientras dure la espera de un 429 ningún disparo consulta (`retryAfterMs`).
+    const retryRemaining = Math.ceil(retryAt.current - performance.now())
+    return retryRemaining > 0
+      ? { delayMs: Math.max(interval, retryRemaining), retryAfterMs: retryRemaining }
+      : { delayMs: interval }
   }, { intervalMs: env.examSchedulePollInactiveMs, resetKey: audience })
 
   useEffect(() => {
