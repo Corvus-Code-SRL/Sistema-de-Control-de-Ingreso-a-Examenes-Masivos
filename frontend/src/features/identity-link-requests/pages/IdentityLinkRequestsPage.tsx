@@ -6,6 +6,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { LoadingState } from '@/components/common/LoadingState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { AppShell } from '@/components/layout/AppShell'
+import { usePolling } from '@/hooks/usePolling'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Toast } from '@/components/ui/toast'
@@ -95,13 +96,22 @@ export function IdentityLinkRequestsPage() {
 
   const queued = summary?.totales.EN_COLA ?? 0
 
-  useEffect(() => {
-    if (groupId === null || queued === 0) return undefined
-
-    const timer = window.setInterval(() => loadSummary(groupId, true), POLL_INTERVAL_MS)
-
-    return () => window.clearInterval(timer)
-  }, [groupId, queued, loadSummary])
+  // Mientras haya enlaces en cola se refresca en silencio: un fallo pasajero no reemplaza lo que ya se ve.
+  usePolling(async (signal) => {
+    if (groupId === null) return
+    try {
+      const next = await getRosterLinkSummary(groupId)
+      if (!signal.aborted) setSummary(next)
+    } catch {
+      // Silencioso, igual que antes: el siguiente turno vuelve a intentar.
+    }
+  }, {
+    intervalMs: POLL_INTERVAL_MS,
+    enabled: groupId !== null && queued > 0,
+    immediate: false,
+    initialDelayMs: POLL_INTERVAL_MS,
+    resetKey: groupId,
+  })
 
   const groupLabel = groups?.find((group) => group.id_grupo === groupId)?.label ?? 'Grupo seleccionado'
   const toSend = summary ? summary.totales.a_enviar + summary.totales.a_reintentar : 0

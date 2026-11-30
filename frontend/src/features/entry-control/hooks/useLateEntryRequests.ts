@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { usePolling, type PollStep } from '@/hooks/usePolling'
 import { ApiError } from '@/lib/api-client'
 import { throttleNotice, throttleWaitSeconds } from '@/lib/throttle'
 import { LATE_ENTRY_POLL_MS } from '../constants'
@@ -53,7 +54,6 @@ export function useLateEntryRequests(examId: number, role: ControllerRole, enabl
   const roomWarning = useEntryRoomWarning()
   const [throttle, setThrottle] = useState<string | null>(null)
   const previous = useRef<Statuses | null>(null)
-  const pausedUntil = useRef(0)
   const loadedExamId = useRef<number | null>(null)
 
   const apply = useCallback((next: LateEntryRequest[]) => {
@@ -65,46 +65,36 @@ export function useLateEntryRequests(examId: number, role: ControllerRole, enabl
     setRequests(next)
   }, [role])
 
-  useEffect(() => {
-    const controller = new AbortController()
-    let inFlight = false
-
-    async function load() {
-      if (inFlight) return
-      inFlight = true
-      try {
-        const next = await lateEntryService.list(examId, controller.signal)
-        if (controller.signal.aborted) return
-        apply(next)
-        loadedExamId.current = examId
-        setError(null)
-        setThrottle(null)
-      } catch (cause) {
-        if (controller.signal.aborted) return
-        if (cause instanceof ApiError && cause.isTooManyRequests) {
-          const seconds = throttleWaitSeconds(cause)
-          pausedUntil.current = Date.now() + seconds * 1000
-          setThrottle(throttleNotice(seconds))
-          return
-        }
-        setError(cause instanceof ApiError ? cause : new ApiError(0, LATE_ENTRY_MESSAGES.actionFailed))
-      } finally {
-        inFlight = false
+  async function load(signal: AbortSignal): Promise<PollStep> {
+    try {
+      const next = await lateEntryService.list(examId, signal)
+      if (signal.aborted) return
+      apply(next)
+      loadedExamId.current = examId
+      setError(null)
+      setThrottle(null)
+    } catch (cause) {
+      if (signal.aborted) return
+      if (cause instanceof ApiError && cause.isTooManyRequests) {
+        // Conserva la lista y espera lo que pide el servidor antes del siguiente turno.
+        const seconds = throttleWaitSeconds(cause)
+        setThrottle(throttleNotice(seconds))
+        return { retryAfterMs: Math.max(seconds * 1000, LATE_ENTRY_POLL_MS) }
       }
+      setError(cause instanceof ApiError ? cause : new ApiError(0, LATE_ENTRY_MESSAGES.actionFailed))
     }
+  }
 
-    if (enabled || loadedExamId.current !== examId) void load()
-    if (!enabled) return () => controller.abort()
+  // Examen ya cerrado: una sola carga de la lista final, sin sondeo.
+  useEffect(() => {
+    if (enabled || loadedExamId.current === examId) return undefined
+    const controller = new AbortController()
+    void load(controller.signal)
+    return () => controller.abort()
+    // `load` cambia en cada render a propósito: la carga única depende solo del examen y de si se sondea.
+  }, [examId, enabled])
 
-    const timer = window.setInterval(() => {
-      if (!document.hidden && Date.now() >= pausedUntil.current) void load()
-    }, LATE_ENTRY_POLL_MS)
-
-    return () => {
-      controller.abort()
-      window.clearInterval(timer)
-    }
-  }, [examId, enabled, apply])
+  usePolling(load, { intervalMs: LATE_ENTRY_POLL_MS, enabled, resetKey: `${examId}:${role}` })
 
   async function resolve(
     requestId: number,
