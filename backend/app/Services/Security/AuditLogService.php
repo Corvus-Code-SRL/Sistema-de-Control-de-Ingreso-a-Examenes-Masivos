@@ -14,9 +14,9 @@ class AuditLogService
 
     private AuditContext $context;
 
-    public function __construct(?AuditContext $context = null)
+    public function __construct(AuditContext $context)
     {
-        $this->context = $context ?? app(AuditContext::class);
+        $this->context = $context;
     }
 
     /**
