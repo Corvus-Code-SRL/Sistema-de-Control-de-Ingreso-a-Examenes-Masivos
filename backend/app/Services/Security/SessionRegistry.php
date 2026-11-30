@@ -126,18 +126,37 @@ class SessionRegistry
         });
     }
 
-    /** Vencimiento del token (creación + minutos de Sanctum) o, sin token, la hora de ingreso. */
+    /**
+     * Hora de salida de una sesión vencida, de la más exacta a la menos exacta:
+     *
+     * 1. El vencimiento del token (creación + minutos de Sanctum), si el token todavía existe.
+     * 2. Sin token, la última operación de la sesión en la bitácora, sin pasar del vencimiento posible.
+     * 3. Como último recurso, la hora de ingreso.
+     */
     private function expiredAt(Session $session, int $minutes): Carbon
     {
+        $start = $session->hora_ingreso->copy();
         $created = $session->getAttribute('token_creado');
 
-        if ($created === null || $minutes <= 0) {
-            return $session->hora_ingreso->copy();
+        if ($created !== null && $minutes > 0) {
+            $expires = Carbon::parse($created)->addMinutes($minutes);
+
+            return $expires->lessThan($start) ? $start : $expires;
         }
 
-        $expires = Carbon::parse($created)->addMinutes($minutes);
+        $lastActivity = DB::table('log')->where('id_sesion', (int) $session->id_sesion)->max('fecha_hora');
 
-        return $expires->lessThan($session->hora_ingreso) ? $session->hora_ingreso->copy() : $expires;
+        if ($lastActivity === null) {
+            return $start;
+        }
+
+        $end = Carbon::parse($lastActivity);
+
+        if ($minutes > 0 && $end->greaterThan($start->copy()->addMinutes($minutes))) {
+            return $start->copy()->addMinutes($minutes);
+        }
+
+        return $end->lessThan($start) ? $start : $end;
     }
 
     private function finish(Session $session, string $reason, Carbon $at): void
