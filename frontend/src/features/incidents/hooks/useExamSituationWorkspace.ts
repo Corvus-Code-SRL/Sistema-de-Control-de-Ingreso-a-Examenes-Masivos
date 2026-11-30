@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { usePolling, type PollStep } from '@/hooks/usePolling'
 import { ApiError } from '@/lib/api-client'
 import { throttleWaitSeconds } from '@/lib/throttle'
 import { examSituationService } from '../services/examSituationService'
@@ -25,50 +26,46 @@ export function useExamSituationWorkspace(
   const [attempt, setAttempt] = useState(0)
   const reload = useCallback(() => setAttempt((value) => value + 1), [])
 
+  const failures = useRef(0)
+  const cycle = useMemo(
+    () => ({ examId, roomId, search, page, attempt, fetchContext }),
+    [examId, roomId, search, page, attempt, fetchContext],
+  )
+
   useEffect(() => {
-    const controller = new AbortController()
-    let timer: ReturnType<typeof setTimeout> | undefined
-    let failures = 0
+    failures.current = 0
     setData(null)
     setError(null)
+  }, [cycle])
 
-    async function refresh() {
-      let delay = 5000
-      try {
-        const result = await fetchContext(examId, {
-          id_ambiente: roomId, q: search || undefined, page,
-        }, controller.signal)
-        if (controller.signal.aborted) return
-        setData(result.data)
-        setError(null)
-        setRevision((value) => value + 1)
-        failures = 0
-      } catch (cause) {
-        if (controller.signal.aborted) return
-        const failure = cause instanceof ApiError ? cause : new ApiError(0, 'No se pudo actualizar la vista.')
-        setError(failure.isServerError ? new ApiError(failure.status, 'No se pudo actualizar la vista.') : failure)
-        if ([401, 403, 404, 409, 422].includes(failure.status)) {
-          setData(null)
-          return
-        }
-        if (failure.isTooManyRequests) {
-          // Tras un 429 espera lo que pide el servidor (Retry-After) sin escalar el retroceso de red.
-          failures = 0
-          delay = throttleWaitSeconds(failure) * 1000
-        } else {
-          failures += 1
-          delay = Math.min(5000 * 2 ** Math.min(failures, 3), 30000)
-        }
+  usePolling(async (signal): Promise<PollStep> => {
+    try {
+      const result = await fetchContext(examId, {
+        id_ambiente: roomId, q: search || undefined, page,
+      }, signal)
+      if (signal.aborted) return undefined
+      setData(result.data)
+      setError(null)
+      setRevision((value) => value + 1)
+      failures.current = 0
+      return undefined
+    } catch (cause) {
+      if (signal.aborted) return undefined
+      const failure = cause instanceof ApiError ? cause : new ApiError(0, 'No se pudo actualizar la vista.')
+      setError(failure.isServerError ? new ApiError(failure.status, 'No se pudo actualizar la vista.') : failure)
+      if ([401, 403, 404, 409, 422].includes(failure.status)) {
+        setData(null)
+        return { stop: true }
       }
-      if (!controller.signal.aborted) timer = setTimeout(() => { void refresh() }, delay)
+      if (failure.isTooManyRequests) {
+        // Tras un 429 espera lo que pide el servidor (Retry-After) sin escalar el retroceso de red.
+        failures.current = 0
+        return { delayMs: throttleWaitSeconds(failure) * 1000 }
+      }
+      failures.current += 1
+      return { delayMs: Math.min(5000 * 2 ** Math.min(failures.current, 3), 30000) }
     }
-
-    void refresh()
-    return () => {
-      controller.abort()
-      clearTimeout(timer)
-    }
-  }, [examId, roomId, search, page, attempt, fetchContext])
+  }, { intervalMs: 5000, resetKey: cycle })
 
   return { data, error, revision, reload }
 }
