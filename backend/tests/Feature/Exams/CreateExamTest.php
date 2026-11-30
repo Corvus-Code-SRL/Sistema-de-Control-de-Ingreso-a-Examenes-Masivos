@@ -112,12 +112,22 @@ class CreateExamTest extends TestCase
         $this->assertSame(1, Exam::count());
     }
 
+    public function test_la_categoria_admision_ya_no_se_acepta(): void
+    {
+        $this->postJson(self::URL, $this->validPayload(['categoria' => 'ADMISION']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('categoria')
+            ->assertJsonPath('errors.categoria.0', 'La categoría no es válida. Valores permitidos: REGULAR, MESA.');
+
+        $this->assertSame(0, Exam::count());
+    }
+
     public function test_sin_tipo_registrado_para_la_categoria_no_crea_nada(): void
     {
-        DB::table('tipo_examen')->where('categoria', 'ADMISION')->delete();
+        DB::table('tipo_examen')->where('categoria', 'MESA')->delete();
         $typesBefore = DB::table('tipo_examen')->count();
 
-        $this->postJson(self::URL, $this->validPayload(['categoria' => 'ADMISION']))
+        $this->postJson(self::URL, $this->validPayload(['categoria' => 'MESA']))
             ->assertUnprocessable()
             ->assertJsonValidationErrors('categoria');
 

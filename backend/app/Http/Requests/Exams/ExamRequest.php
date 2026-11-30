@@ -20,8 +20,11 @@ use Illuminate\Validation\Validator;
  */
 abstract class ExamRequest extends FormRequest
 {
-    /** Valores de public.categoria_examen. */
-    private const CATEGORIES = ['REGULAR', 'MESA', 'ADMISION'];
+    /**
+     * Categorías con las que se puede crear o editar un examen. El tipo de base de datos
+     * public.categoria_examen conserva ADMISION por los registros existentes, pero ya no se ofrece.
+     */
+    private const CATEGORIES = ['REGULAR', 'MESA'];
 
     /** Límite de las columnas integer de PostgreSQL: un id mayor rompería la consulta. */
     private const MAX_ID = 2147483647;
@@ -129,7 +132,7 @@ abstract class ExamRequest extends FormRequest
             'id_materia.required'    => 'La materia es obligatoria.',
             'id_materia.exists'      => 'La materia seleccionada no está registrada en esa carrera.',
             'id_materia.*'           => 'La materia seleccionada no es válida.',
-            'categoria.in'           => 'La categoría no es válida. Valores permitidos: REGULAR, MESA, ADMISION.',
+            'categoria.in'           => 'La categoría no es válida. Valores permitidos: REGULAR, MESA.',
             'fecha.required'         => 'La fecha del examen es obligatoria.',
             'fecha.date_format'      => 'La fecha del examen debe tener el formato AAAA-MM-DD.',
             'hora_inicio.required'   => 'La hora de inicio es obligatoria.',
