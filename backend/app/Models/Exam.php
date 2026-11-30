@@ -41,7 +41,6 @@ class Exam extends Model
     public const EN_CURSO   = 'EN_CURSO';
     public const FINALIZADO = 'FINALIZADO';
     public const CANCELADO  = 'CANCELADO';
-    public const MAX_DURATION_MINUTES = 1439;
 
     protected $table = 'examen';
     protected $primaryKey = 'id_examen';

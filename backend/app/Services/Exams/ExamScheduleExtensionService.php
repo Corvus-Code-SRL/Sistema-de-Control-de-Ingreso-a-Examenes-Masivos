@@ -14,7 +14,7 @@ class ExamScheduleExtensionService
 {
     public function __construct(
         private ExamTimingService $timing,
-        private ExamService $exams,
+        private ExamScheduleConflictService $conflicts,
         private AuditLogService $auditLog
     ) {
     }
@@ -45,7 +45,7 @@ class ExamScheduleExtensionService
             $deadline = $this->timing->finishesAutomaticallyAt($locked);
             $this->assertBeforeAutomaticClose($now, $deadline);
 
-            if ($locked->duracion + $minutes > Exam::MAX_DURATION_MINUTES) {
+            if ($locked->duracion + $minutes > $this->timing->maxDurationMinutes()) {
                 throw ValidationException::withMessages([
                     'minutos_adicionales' => ['La duración total con la ampliación debe ser menor a 24 horas.'],
                 ]);
@@ -53,7 +53,7 @@ class ExamScheduleExtensionService
 
             $locked->minutos_ampliacion = $minutes;
             $effectiveEnd = $this->timing->effectiveEndsAt($locked);
-            $this->exams->assertExtensionRoomsAvailable($locked, $scheduledEnd, $effectiveEnd);
+            $this->conflicts->assertExtensionRoomsAvailable($locked, $scheduledEnd, $effectiveEnd);
 
             // La comprobación de ambientes puede esperar a que otra transacción libere sus bloqueos.
             $now = Carbon::now('UTC');
@@ -62,15 +62,15 @@ class ExamScheduleExtensionService
             $locked->save();
 
             $this->auditLog->registrar(
-                'MODIFICAR',
+                'AMPLIAR_HORARIO_EXAMEN',
                 'examen',
-                ['id_examen' => $locked->id_examen, 'fin_programado_en' => $scheduledEnd->toIso8601String()],
+                ['id_examen' => $locked->id_examen, 'fin_vigente_antes_en' => $scheduledEnd->toIso8601String()],
                 [
                     'id_examen' => $locked->id_examen,
-                    'evento' => 'AMPLIACION_HORARIO',
+                    'ampliado_por' => $teacherId,
                     'ampliado_en' => $now->toIso8601String(),
-                    'fin_vigente_en' => $effectiveEnd->toIso8601String(),
                     'minutos_adicionales' => $minutes,
+                    'fin_vigente_en' => $effectiveEnd->toIso8601String(),
                 ],
                 $teacherId
             );

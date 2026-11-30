@@ -21,11 +21,16 @@ class ExamTimerRequest extends FormRequest
 
     public function rules(): array
     {
-        return $this->isMethod('GET') ? [] : ['minutos' => ['required', 'integer', 'between:1,1439']];
+        return $this->isMethod('GET') ? [] : ['minutos' => ['required', 'integer', 'between:1,' . $this->maxMinutes()]];
     }
 
     public function messages(): array
     {
-        return ['minutos.*' => 'Indique un número entero de minutos entre 1 y 1439.'];
+        return ['minutos.*' => 'Indique un número entero de minutos entre 1 y ' . $this->maxMinutes() . '.'];
+    }
+
+    private function maxMinutes(): int
+    {
+        return (int) config('sciem.examen_horario.duracion_maxima_min');
     }
 }
