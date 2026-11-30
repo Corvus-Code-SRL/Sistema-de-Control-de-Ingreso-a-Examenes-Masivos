@@ -3,6 +3,7 @@
 namespace App\Services\Security;
 
 use App\Exceptions\Security\TemporaryAccountEndedException;
+use App\Models\Session;
 use App\Models\TemporaryAssistant;
 use App\Models\User;
 use App\Support\SisCode;
@@ -26,10 +27,12 @@ class TemporaryAssistantLifetime
     public const STATE_DEACTIVATED = 'DESACTIVADO';
 
     private AuditLogService $auditLog;
+    private SessionRegistry $sessions;
 
-    public function __construct(AuditLogService $auditLog)
+    public function __construct(AuditLogService $auditLog, SessionRegistry $sessions)
     {
         $this->auditLog = $auditLog;
+        $this->sessions = $sessions;
     }
 
     /** Momento en que vence la cuenta de un examen de la fecha dada (Y-m-d). */
@@ -104,7 +107,7 @@ class TemporaryAssistantLifetime
     }
 
     /**
-     * Cierra la cuenta: deja el motivo, la deshabilita y revoca sus sesiones.
+     * Cierra la cuenta: deja el motivo, la deshabilita y revoca sus sesiones (REVOCADA, con la hora del cierre).
      *
      * Devuelve false si ya estaba cerrada (no repite nada). Al vencer, la bitácora registra
      * VENCER_AUXILIAR_TEMPORAL; en los demás motivos, DESACTIVAR_AUXILIAR_TEMPORAL. Solo se guardan los campos de
@@ -125,6 +128,7 @@ class TemporaryAssistantLifetime
 
             $profile->forceFill(['fecha_fin' => $closedAt, 'motivo_fin' => $reason])->save();
             $user->forceFill(['estado' => User::ESTADO_INACTIVO])->save();
+            $this->sessions->closeAll($user, Session::REVOKED);
             $user->tokens()->delete();
 
             $this->auditLog->registrar(

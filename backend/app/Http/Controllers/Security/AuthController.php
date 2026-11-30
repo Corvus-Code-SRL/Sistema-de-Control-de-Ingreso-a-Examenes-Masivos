@@ -32,7 +32,12 @@ class AuthController extends Controller
     {
         $validated = $request->validated();
 
-        $session = $this->auth->iniciarSesion($validated['cod_sis'], $validated['password'], (string) $request->ip());
+        $session = $this->auth->iniciarSesion(
+            $validated['cod_sis'],
+            $validated['password'],
+            (string) $request->ip(),
+            $request->userAgent()
+        );
 
         return (new AuthSessionResource($session))
             ->additional(['mensaje' => 'Sesión iniciada correctamente.'])
@@ -40,7 +45,7 @@ class AuthController extends Controller
             ->withCookie(SessionCookie::make($session['token'], $session['expira_en']));
     }
 
-    /** POST /api/auth/logout — revoca solo el token en uso y borra la cookie. */
+    /** POST /api/auth/logout — revoca solo el token en uso, cierra su sesión y borra la cookie. */
     public function logout(Request $request): JsonResponse
     {
         $this->auth->cerrarSesion($request->user()->currentAccessToken());

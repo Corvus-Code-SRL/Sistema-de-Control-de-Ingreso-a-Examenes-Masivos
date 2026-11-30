@@ -4,6 +4,7 @@ namespace App\Services\Security;
 
 use App\Models\Action;
 use App\Models\AuditLog;
+use App\Support\Audit\AuditContext;
 use LogicException;
 
 class AuditLogService
@@ -11,12 +12,24 @@ class AuditLogService
     /** Campos que NUNCA deben quedar guardados en la bitácora. */
     private const CAMPOS_SENSIBLES = ['contrasenia', 'password', 'remember_token'];
 
+    private AuditContext $context;
+
+    public function __construct(AuditContext $context)
+    {
+        $this->context = $context;
+    }
+
+    /**
+     * @param  int|null  $idSesion  sesión de la operación (log.id_sesion); por defecto, la de la petición en curso
+     *                              si es de la misma cuenta que firma, y ninguna si es de otra
+     */
     public function registrar(
         string $operacion,
         string $tabla,
         ?array $antes,
         ?array $despues,
-        string $idUsuario
+        string $idUsuario,
+        ?int $idSesion = null
     ): void {
         AuditLog::create([
             'id_accion'      => $this->resolverAccion($operacion),
@@ -24,6 +37,7 @@ class AuditLogService
             'nuevo_valor'    => $this->limpiar($despues),
             'tabla_afectada' => $tabla,
             'id_usuario'     => $idUsuario,
+            'id_sesion'      => $idSesion ?? $this->context->sessionIdFor($idUsuario),
         ]);
   }
     private function resolverAccion(string $operacion): int

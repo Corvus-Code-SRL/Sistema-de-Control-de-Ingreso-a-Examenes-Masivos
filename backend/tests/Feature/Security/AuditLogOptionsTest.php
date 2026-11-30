@@ -22,11 +22,11 @@ class AuditLogOptionsTest extends TestCase
         $this->prepareAuditLog();
     }
 
-    public function test_ofrece_las_44_acciones_del_catalogo_con_su_etiqueta(): void
+    public function test_ofrece_las_46_acciones_del_catalogo_con_su_etiqueta(): void
     {
         $actions = collect($this->getJson('/api/bitacora/opciones')->assertOk()->json('data.acciones'));
 
-        $this->assertCount(44, $actions);
+        $this->assertCount(46, $actions);
         $this->assertSame(
             'Vencer auxiliar temporal',
             $actions->firstWhere('codigo', 'VENCER_AUXILIAR_TEMPORAL')['etiqueta']
