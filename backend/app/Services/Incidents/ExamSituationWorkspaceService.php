@@ -5,6 +5,7 @@ namespace App\Services\Incidents;
 use App\Models\Exam;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\EntryControl\StudentCiRegistry;
 use App\Support\Database\AccentInsensitiveSearch;
 use App\Support\Identity\CiFingerprint;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -21,15 +22,18 @@ class ExamSituationWorkspaceService
     private ExamSituationAccessService $access;
     private ExamSituationSummaryService $summaries;
     private CiFingerprint $fingerprint;
+    private StudentCiRegistry $registry;
 
     public function __construct(
         ExamSituationAccessService $access,
         ExamSituationSummaryService $summaries,
-        CiFingerprint $fingerprint
+        CiFingerprint $fingerprint,
+        StudentCiRegistry $registry
     ) {
         $this->access = $access;
         $this->summaries = $summaries;
         $this->fingerprint = $fingerprint;
+        $this->registry = $registry;
     }
 
     public function exams(array $filters, User $actor, array $scope = []): LengthAwarePaginator
@@ -102,7 +106,8 @@ class ExamSituationWorkspaceService
                 // El CI solo coincide exacto, por huella: no se guarda en claro ni se busca por prefijo.
                 $fingerprint = $this->fingerprint->ofText($filters['q']);
                 if ($fingerprint !== null) {
-                    $search->orWhere('estudiante.ci_hmac', $fingerprint);
+                    $studentIds = $this->registry->studentIdsByFingerprint($fingerprint);
+                    $search->orWhereIn('estudiante.id_estudiante', $studentIds);
                 }
             });
         }
