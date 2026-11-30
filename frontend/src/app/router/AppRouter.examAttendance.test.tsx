@@ -42,7 +42,7 @@ function stubSession(account: AccountKey | 'invitado' | null) {
 describe('AppRouter — seguimiento de ingreso HU-066', () => {
   afterEach(() => window.localStorage.clear())
 
-  it.each(['docente', 'auxiliar', 'temporal'] as const)('%s accede a ambas rutas y ve el menú en el orden acordado', async (account) => {
+  it.each(['docente', 'invitado', 'auxiliar', 'temporal'] as const)('%s accede a ambas rutas y ve el menú en el orden acordado', async (account) => {
     stubSession(account)
     const app = renderApp(catalogPath)
     const consult = await screen.findByRole('link', { name: 'Consultar seguimiento de Parcial de Álgebra' })
@@ -56,17 +56,6 @@ describe('AppRouter — seguimiento de ingreso HU-066', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Sin autorización para este examen')
     expect(app.pathname).toBe(detailPath)
     expect(link).toHaveAttribute('aria-current', 'page')
-  })
-
-  it.each([catalogPath, detailPath])('bloquea al Invitado en %s antes de consultar la API', async (path) => {
-    const { calls } = stubSession('invitado')
-    const app = renderApp(path)
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('No tiene permiso para ver esta sección.')
-    expect(app.pathname).toBe(path)
-    const sidebar = within(screen.getByRole('navigation', { name: 'Navegación principal' }))
-    expect(sidebar.queryByRole('link', { name: 'Seguimiento de ingreso' })).toBeNull()
-    expect(calls.some(({ url }) => url.includes('/seguimiento-ingreso'))).toBe(false)
   })
 
   it('redirige una visita sin sesión al login', async () => {

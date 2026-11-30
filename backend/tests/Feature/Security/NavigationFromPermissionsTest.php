@@ -62,6 +62,16 @@ class NavigationFromPermissionsTest extends TestCase
         $this->assertContains('examenes.consultar-seguimiento-ingreso', $navigation['interfaces']);
     }
 
+    public function test_el_invitado_recibe_el_seguimiento_de_ingreso(): void
+    {
+        $this->actAs($this->createAccount(Role::INVITADO));
+
+        $navigation = $this->getJson('/api/auth/yo')->assertOk()->json('data.navegacion');
+
+        $this->assertContains('exam_attendance', $navigation['permisos']);
+        $this->assertContains('examenes.consultar-seguimiento-ingreso', $navigation['interfaces']);
+    }
+
     public function test_un_permiso_cerrado_ya_no_aparece(): void
     {
         Carbon::setTestNow(now()->addMinute());

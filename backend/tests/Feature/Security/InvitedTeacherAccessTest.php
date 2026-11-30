@@ -55,7 +55,7 @@ class InvitedTeacherAccessTest extends TestCase
             'group_assistants' => false, 'report_assistant' => false, 'special_cases' => false,
             'invite_teachers' => false, 'exam_timer' => true, 'eligible_list' => true,
             'room_distribution' => true, 'temporary_assistants' => true,
-            'exam_attendance' => false,
+            'exam_attendance' => true,
         ];
 
         foreach ($allowed as $feature => $invitedCan) {

@@ -63,11 +63,11 @@ describe('capacidades por rol', () => {
 })
 
 describe('seguimiento de ingreso (HU-066)', () => {
-  it.each(['Docente', 'Auxiliar', 'Auxiliar temporal'])('concede la capacidad a %s', (role) => {
+  it.each(['Docente', 'Invitado', 'Auxiliar', 'Auxiliar temporal'])('concede la capacidad a %s', (role) => {
     expect(hasCapability(role, 'examenes.consultar-seguimiento-ingreso')).toBe(true)
   })
 
-  it.each(['Invitado', 'Administrador', 'Estudiante', null])('deniega la capacidad a %s', (role) => {
+  it.each(['Administrador', 'Estudiante', null])('deniega la capacidad a %s', (role) => {
     expect(hasCapability(role, 'examenes.consultar-seguimiento-ingreso')).toBe(false)
   })
 })

@@ -68,17 +68,52 @@ class ExamAttendanceAccessTest extends TestCase
         $this->access->forExam($collaborator, $withPendingInvitation->id_examen);
     }
 
-    public function test_invited_role_cannot_consult_even_with_an_accepted_invitation_and_own_group(): void
+    public function test_invited_role_sees_its_own_exam_and_only_its_own_groups(): void
     {
-        $guestId = $this->createTeacherAccount('Marta', 'Núñez', '202611012', $this->calculoId, [
-            'rol' => Role::INVITADO,
-        ]);
-        $groupId = DB::table('grupo')->where('id_usuario_docente', $guestId)->value('id_grupo');
-        $exam = $this->examForGroups([$this->grupoPropioId, $groupId]);
+        $guestId = $this->guestId();
+        $guestGroupId = $this->guestGroupId($guestId);
+        $exam = $this->examForGroups([$this->grupoPropioId, $guestGroupId], ['id_usuario_docente' => $guestId]);
+
+        $scope = $this->access->forExam(User::findOrFail($guestId), $exam->id_examen);
+
+        $this->assertSame([$exam->id_examen], $this->eligibleIds($guestId));
+        $this->assertSame([$guestGroupId], $this->access->groupsFor($scope)->pluck('grupo.id_grupo')->all());
+        $this->assertNull($scope->attendance_room_id);
+    }
+
+    public function test_invited_role_sees_an_accepted_collaboration_only_in_its_groups(): void
+    {
+        $guestId = $this->guestId();
+        $guestGroupId = $this->guestGroupId($guestId);
+        $exam = $this->examForGroups([$this->grupoPropioId, $guestGroupId]);
         $this->createInvitation($exam, $guestId, ExamInvitation::ACEPTADA);
 
+        $scope = $this->access->forExam(User::findOrFail($guestId), $exam->id_examen);
+
+        $this->assertSame([$guestGroupId], $this->access->groupsFor($scope)->pluck('grupo.id_grupo')->all());
+    }
+
+    public function test_invited_role_is_denied_in_any_other_exam(): void
+    {
+        $guestId = $this->guestId();
+        $guestGroupId = $this->guestGroupId($guestId);
+        $foreign = $this->examForGroups([$this->grupoPropioId]);
+        $pending = $this->examForGroups([$this->grupoPropioId, $guestGroupId]);
+        $this->createInvitation($pending, $guestId);
+
+        $this->assertSame([], $this->eligibleIds($guestId));
         $this->expectException(AuthorizationException::class);
-        $this->access->forExam(User::findOrFail($guestId), $exam->id_examen);
+        $this->access->forExam(User::findOrFail($guestId), $foreign->id_examen);
+    }
+
+    public function test_invited_role_with_a_pending_invitation_is_denied(): void
+    {
+        $guestId = $this->guestId();
+        $pending = $this->examForGroups([$this->grupoPropioId, $this->guestGroupId($guestId)]);
+        $this->createInvitation($pending, $guestId);
+
+        $this->expectException(AuthorizationException::class);
+        $this->access->forExam(User::findOrFail($guestId), $pending->id_examen);
     }
 
     public function test_eligibility_uses_official_state_and_opening_even_when_the_timer_expires(): void
@@ -233,6 +268,24 @@ class ExamAttendanceAccessTest extends TestCase
 
         $this->expectException(AuthorizationException::class);
         $this->access->eligibleExams($assistant)->exists();
+    }
+
+    private function guestId(): string
+    {
+        return $this->createTeacherAccount('Marta', 'Núñez', '202611012', $this->calculoId, [
+            'rol' => Role::INVITADO,
+        ]);
+    }
+
+    private function guestGroupId(string $guestId): int
+    {
+        return (int) DB::table('grupo')->where('id_usuario_docente', $guestId)->value('id_grupo');
+    }
+
+    /** @return list<int> */
+    private function eligibleIds(string $userId): array
+    {
+        return $this->access->eligibleExams(User::findOrFail($userId))->pluck('examen.id_examen')->all();
     }
 
     private function examForGroups(array $groupIds, array $overrides = [], array $roomIds = []): Exam

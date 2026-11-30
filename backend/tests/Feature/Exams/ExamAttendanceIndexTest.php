@@ -181,17 +181,29 @@ class ExamAttendanceIndexTest extends TestCase
             ->assertJsonPath('data.0.ambientes', [['id_ambiente' => $this->otraAulaId, 'nro_aula' => '692B']]);
     }
 
-    public function test_invited_role_is_forbidden_even_with_own_groups_and_an_accepted_invitation(): void
+    public function test_invited_role_lists_only_its_own_and_collaborating_exams_with_its_own_groups(): void
     {
         $guestId = $this->createTeacherAccount('Marta', 'Núñez', 'INV4821', $this->calculoId, [
             'rol' => Role::INVITADO,
         ]);
-        $groupId = DB::table('grupo')->where('id_usuario_docente', $guestId)->value('id_grupo');
-        $exam = $this->examForGroups([$this->grupoPropioId, $groupId], [$this->aulaId]);
-        $this->createInvitation($exam, $guestId, ExamInvitation::ACEPTADA);
+        $groupId = (int) DB::table('grupo')->where('id_usuario_docente', $guestId)->value('id_grupo');
+        $own = $this->examForGroups([$groupId], [$this->aulaId], ['id_usuario_docente' => $guestId]);
+        $collaboration = $this->examForGroups([$this->grupoPropioId, $groupId], [$this->aulaId]);
+        $this->createInvitation($collaboration, $guestId, ExamInvitation::ACEPTADA);
+        $pending = $this->examForGroups([$this->grupoPropioId, $groupId], [$this->aulaId]);
+        $this->createInvitation($pending, $guestId);
+        $this->examForGroups([$this->grupoPropioId], [$this->aulaId]);
         $this->actAsUserId($guestId);
 
-        $this->getJson(self::URL)->assertForbidden();
+        $response = $this->getJson(self::URL)->assertOk()->assertJsonCount(2, 'data');
+
+        $this->assertEqualsCanonicalizing(
+            [$own->id_examen, $collaboration->id_examen],
+            array_column($response->json('data'), 'id_examen')
+        );
+        foreach ($response->json('data') as $row) {
+            $this->assertSame([$this->groupSummary($groupId)], $row['grupos']);
+        }
     }
 
     public function test_catalog_requires_authentication(): void

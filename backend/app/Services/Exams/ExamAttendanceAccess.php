@@ -75,7 +75,7 @@ class ExamAttendanceAccess
         $query = Exam::query()->select('examen.*')->whereDoesntHave('admissionExam');
 
         return match ($role) {
-            Role::DOCENTE => $this->teacherExams($query, $currentActor->id_usuario),
+            Role::DOCENTE, Role::INVITADO => $this->teacherExams($query, $currentActor->id_usuario),
             Role::AUXILIAR => $this->assistantExams($query, $currentActor->id_usuario, ExamAssistant::TYPE_GROUP),
             Role::AUXILIAR_TEMPORAL => $this->temporaryAssistantExams($query, $currentActor),
             default => throw new AuthorizationException(),

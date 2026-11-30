@@ -163,7 +163,7 @@ return [
         'eligible_list'    => [Role::DOCENTE, Role::INVITADO],
         'room_distribution' => [Role::DOCENTE, Role::INVITADO],
         'temporary_assistants' => [Role::DOCENTE, Role::INVITADO],
-        'exam_attendance' => [Role::DOCENTE, Role::AUXILIAR, Role::AUXILIAR_TEMPORAL],
+        'exam_attendance' => [Role::DOCENTE, Role::INVITADO, Role::AUXILIAR, Role::AUXILIAR_TEMPORAL],
     ],
 
     /*

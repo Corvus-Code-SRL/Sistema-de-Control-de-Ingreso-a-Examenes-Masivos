@@ -179,13 +179,13 @@ describe('menú por capacidades', () => {
     expect(entries).not.toContain('Mis auxiliares')
     expect(entries).not.toContain('Central de riesgo')
     expect(entries).not.toContain('Invitar docentes colaboradores')
-    expect(entries).not.toContain('Seguimiento de ingreso')
     expect(entries).toEqual(
       expect.arrayContaining([
         'Materias',
         'Registrar examen',
         'Habilitar auxiliar para el examen',
         'Control de ingreso',
+        'Seguimiento de ingreso',
         'Controlar tiempo del examen',
         'En curso',
         'Registrar situación excepcional',

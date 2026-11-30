@@ -47,6 +47,7 @@ export type AccessFeature =
  * auxiliares de grupo, no reporta auxiliares, no acepta casos especiales y, hasta que producto lo
  * decida, no invita a otros docentes. La bitácora (`audit_log`) y la rectificación de registros de la
  * Central de Riesgo (`risk_rectify`) son solo del Administrador: consultar la Central no la concede.
+ * El seguimiento de ingreso (`exam_attendance`) lo consulta el Invitado con el mismo alcance que el Docente.
  * Confirmar o rechazar una solicitud de rectificación (`risk_rectify_confirm`) es del Docente y del Invitado,
  * que pueden ser quien aprobó el reporte, aunque no consulten la Central.
  */
@@ -66,7 +67,7 @@ export const ACCESS_BY_FEATURE: Record<AccessFeature, readonly RoleName[]> = {
   eligible_list: ['Docente', 'Invitado'],
   room_distribution: ['Docente', 'Invitado'],
   temporary_assistants: ['Docente', 'Invitado'],
-  exam_attendance: ['Docente', 'Auxiliar', 'Auxiliar temporal'],
+  exam_attendance: ['Docente', 'Invitado', 'Auxiliar', 'Auxiliar temporal'],
 }
 
 export const CAPABILITIES_BY_FEATURE = {

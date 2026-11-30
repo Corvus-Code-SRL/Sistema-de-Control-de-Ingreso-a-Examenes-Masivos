@@ -5,6 +5,7 @@ namespace Tests\Feature\Exams;
 use App\Models\Exam;
 use App\Models\ExamAssistant;
 use App\Models\ExamInvitation;
+use App\Models\Role;
 use App\Models\StudentExam;
 use App\Services\EntryControl\RoomAssignmentService;
 use App\Support\RecordStatus;
@@ -332,6 +333,22 @@ class ExamAttendanceShowTest extends TestCase
 
         $this->actAsTeacher($this->otroDocenteId);
         $this->getJson($this->url($exam))->assertForbidden();
+    }
+
+    public function test_invited_teacher_consults_its_own_exam_and_gets_403_in_another(): void
+    {
+        $guestId = $this->createTeacherAccount('Marta', 'Núñez', '202611012', $this->calculoId, [
+            'rol' => Role::INVITADO,
+        ]);
+        $guestGroupId = (int) DB::table('grupo')->where('id_usuario_docente', $guestId)->value('id_grupo');
+        $own = $this->examForGroups([$guestGroupId], ['id_usuario_docente' => $guestId]);
+        $foreign = $this->examForGroups([$this->grupoPropioId]);
+        $this->actAsUserId($guestId);
+
+        $this->getJson($this->url($own))->assertOk()
+            ->assertJsonPath('data.grupos.0.id_grupo', $guestGroupId)
+            ->assertJsonCount(1, 'data.grupos');
+        $this->getJson($this->url($foreign))->assertForbidden();
     }
 
     public function test_detail_validates_filters_and_requires_authentication(): void
