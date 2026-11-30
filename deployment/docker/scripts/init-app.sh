@@ -1,8 +1,37 @@
 #!/bin/sh
+# Inicialización y actualización de la base en cada despliegue (servicio app-init de docker-compose.yml).
+# Si un paso obligatorio falla, el script termina con error y web/scheduler no arrancan (dependen de que
+# app-init termine bien). Solo la limpieza de Redis es un aviso: ver el paso 6.
 set -eu
 cd /var/www/sciem/backend
 
+echo '[1/7] Verificando las claves del CI...'
+php artisan sciem:verificar-claves-ci
+
+echo '[2/7] Respaldo previo a las migraciones...'
+estado_base=$(php /usr/local/lib/sciem/db-state.php)
+if [ "$estado_base" = 'vacia' ]; then
+  echo 'Primera instalación (la base no tiene tablas): se omite el respaldo, no hay nada que respaldar.'
+else
+  php artisan sciem:respaldar
+fi
+
+echo '[3/7] Aplicando migraciones...'
 php artisan migrate --force
+
+echo '[4/7] Sembrando catálogos...'
 php artisan db:seed --force
+
+echo '[5/7] Alta del administrador inicial...'
 php /usr/local/lib/sciem/bootstrap-admin.php --from-env
+
+# Redis conserva sus datos entre despliegues: se borran los snapshots del control de ingreso que dejó la
+# versión anterior. Si Redis falla aquí, la migración ya terminó bien: se avisa y se sigue, para que un
+# problema de Redis no deje el sitio caído. El control de ingreso reconstruye sus datos al abrirse.
+echo '[6/7] Limpiando el control de ingreso en Redis...'
+if ! php artisan sciem:limpiar-control-ingreso; then
+  echo 'AVISO: no se pudo limpiar Redis; el despliegue continúa. Ejecute `php artisan sciem:limpiar-control-ingreso` en el contenedor web cuando Redis responda.' >&2
+fi
+
+echo '[7/7] Estado de las migraciones...'
 php artisan migrate:status

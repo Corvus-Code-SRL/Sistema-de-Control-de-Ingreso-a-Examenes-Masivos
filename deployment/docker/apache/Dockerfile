@@ -88,6 +88,7 @@ COPY deployment/docker/apache/php-production.ini \
 RUN cp "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 
 COPY deployment/docker/scripts/bootstrap-admin.php /usr/local/lib/sciem/bootstrap-admin.php
+COPY deployment/docker/scripts/db-state.php /usr/local/lib/sciem/db-state.php
 COPY deployment/docker/scripts/init-app.sh /usr/local/bin/sciem-init-app
 COPY deployment/docker/scripts/entrypoint.sh /usr/local/bin/sciem-start
 RUN chmod 0755 /usr/local/bin/sciem-init-app /usr/local/bin/sciem-start

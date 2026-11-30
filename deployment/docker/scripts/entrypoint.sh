@@ -25,6 +25,8 @@ install -d -m 0770 -o www-data -g www-data /respaldos
 
 # env_file ya fue inyectado; no cachear secretos durante el build.
 gosu www-data php artisan config:cache
+gosu www-data php artisan route:cache
+gosu www-data php artisan view:cache
 
 if [ "$1" = "apache2-foreground" ]; then
   exec docker-php-entrypoint "$@"
