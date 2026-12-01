@@ -82,6 +82,15 @@ describe('escala de controles en las pantallas', () => {
     expect(offenders).toEqual([])
   })
 
+  it('los buscadores usan SearchInput: ninguna lupa posicionada a mano sobre un campo', () => {
+    // Una lupa `absolute top-1/2` se descentra cuando la fila es más alta que el campo (p. ej. junto a fechas con etiqueta).
+    const offenders = screens.flatMap(({ file, text }) =>
+      [...text.matchAll(/<Search\b[^>]*\babsolute\b/g)].map((match) => `${file}:${lineOf(text, match.index ?? 0)}`)
+    )
+
+    expect(offenders).toEqual([])
+  })
+
   it('las listas de Select se abren bajo el campo (popper), nunca encima de él', () => {
     expect(sources.filter(({ text }) => /position="item-aligned"/.test(text)).map(({ file }) => file)).toEqual([])
   })

@@ -1,6 +1,5 @@
-import { Search } from 'lucide-react'
+import { SearchInput } from '@/components/common/SearchInput'
 import { FormSelect } from '@/components/common/FormSelect'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { MAX_SEARCH_LENGTH } from '../lib/accountFilters'
 import { roleLabel } from '@/lib/roleLabel'
@@ -39,21 +38,14 @@ export function AccountFilters({
 }: AccountFiltersProps) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row">
-      <div className="relative sm:w-96">
-        <Search
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          type="search"
-          value={searchInput}
-          maxLength={MAX_SEARCH_LENGTH}
-          onChange={(event) => onSearchChange(event.target.value)}
-          placeholder="Buscar por nombre o código"
-          aria-label="Buscar por nombre o código"
-          className="pl-8"
-        />
-      </div>
+      <SearchInput className="sm:w-96"
+        type="search"
+        value={searchInput}
+        maxLength={MAX_SEARCH_LENGTH}
+        onChange={(event) => onSearchChange(event.target.value)}
+        placeholder="Buscar por nombre o código"
+        aria-label="Buscar por nombre o código"
+      />
 
       <div className="sm:w-64">
         <Label htmlFor="cuentas-rol" className="sr-only">

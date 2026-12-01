@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Search } from 'lucide-react'
+import { SearchInput } from '@/components/common/SearchInput'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { validateSearchTerm } from '../utils/rectificationValidators'
 
@@ -31,23 +30,17 @@ export function RectifyStudentSearch({ onSearch, isSearching }: RectifyStudentSe
       </Label>
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        <div className="relative flex-1">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden="true"
-          />
-          <Input
-            id="rectify-student-search"
-            value={term}
-            onChange={(event) => setTerm(event.target.value)}
-            maxLength={60}
-            autoComplete="off"
-            placeholder="Ej.: 202312345, 7654321 o Pérez"
-            aria-invalid={error !== null || undefined}
-            aria-describedby={error === null ? undefined : 'rectify-student-search-error'}
-            className="pl-9"
-          />
-        </div>
+        <SearchInput
+          className="flex-1"
+          id="rectify-student-search"
+          value={term}
+          onChange={(event) => setTerm(event.target.value)}
+          maxLength={60}
+          autoComplete="off"
+          placeholder="Ej.: 202312345, 7654321 o Pérez"
+          aria-invalid={error !== null || undefined}
+          aria-describedby={error === null ? undefined : 'rectify-student-search-error'}
+        />
 
         <Button type="submit" className="sm:w-32" disabled={isSearching}>
           {isSearching ? 'Buscando…' : 'Buscar'}

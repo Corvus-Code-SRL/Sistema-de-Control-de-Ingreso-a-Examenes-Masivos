@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Search, UserPlus } from 'lucide-react'
+import { UserPlus } from 'lucide-react'
+import { SearchInput } from '@/components/common/SearchInput'
 import { AppShell } from '@/components/layout/AppShell'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -7,7 +8,6 @@ import { LoadingState } from '@/components/common/LoadingState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import {
   Table,
   TableBody,
@@ -121,15 +121,11 @@ export function MyAssistantsPage() {
         }
       />
 
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Nombre, código SIS o grupo"
-          className="pl-9"
-        />
-      </div>
+      <SearchInput
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="Nombre, código SIS o grupo"
+      />
 
       <Card className="p-0">
         {assistantsResource.status === 'loading' && (

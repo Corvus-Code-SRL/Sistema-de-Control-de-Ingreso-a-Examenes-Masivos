@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CalendarX, GraduationCap, Lock, Search, Unlink, XCircle } from 'lucide-react'
+import { SearchInput } from '@/components/common/SearchInput'
 import { useSearchParams } from 'react-router-dom'
 import { DataPagination } from '@/components/common/DataPagination'
 import { EmptyState } from '@/components/common/EmptyState'
@@ -10,7 +11,6 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { AppShell } from '@/components/layout/AppShell'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Toast } from '@/components/ui/toast'
 import { ApiError } from '@/lib/api-client'
@@ -324,20 +324,13 @@ export function UnassignSubjectCareerPage() {
 
             <div className="space-y-1.5">
               <Label htmlFor="subject-search">Buscar</Label>
-              <div className="relative">
-                <Search
-                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <Input
-                  id="subject-search"
-                  type="search"
-                  value={searchInput}
-                  onChange={(event) => setSearchInput(event.target.value)}
-                  placeholder="Nombre o código"
-                  className="pl-9"
-                />
-              </div>
+              <SearchInput
+                id="subject-search"
+                type="search"
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+                placeholder="Nombre o código"
+              />
             </div>
           </div>
         </Card>

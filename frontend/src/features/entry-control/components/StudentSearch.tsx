@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Search } from 'lucide-react'
-import { Input } from '@/components/ui/input'
+import { SearchInput } from '@/components/common/SearchInput'
 import type { StudentMatch, StudentSearchSource } from '../types/entry-control.types'
 import { ENTRY_CONTROL_SEARCH } from './studentSearchSource'
 
@@ -51,10 +50,7 @@ export function StudentSearch({ examId, onSelect, disabled, searchSource = ENTRY
   return (
     <div className="space-y-2">
       <label htmlFor="student-name" className="block text-sm font-medium">Buscar estudiante por nombre</label>
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" aria-hidden="true" />
-        <Input id="student-name" value={query} onChange={(event) => { setQuery(event.target.value); setSearchedQuery(null); setMatches([]); setError(null) }} placeholder="Escriba al menos 2 caracteres" className="pl-9" autoComplete="off" aria-describedby="student-search-hint" disabled={disabled} />
-      </div>
+      <SearchInput id="student-name" value={query} onChange={(event) => { setQuery(event.target.value); setSearchedQuery(null); setMatches([]); setError(null) }} placeholder="Escriba al menos 2 caracteres" autoComplete="off" aria-describedby="student-search-hint" disabled={disabled} />
       {!disabled && loading && <p role="status" className="text-sm text-muted-foreground">Buscando…</p>}
       {!disabled && error && <p role="alert" className="text-sm text-danger-fg">{error}</p>}
       {!disabled && !loading && searchedQuery === query.trim() && !error && matches.length === 0 && <p role="status" className="text-sm text-muted-foreground">No hay coincidencias en este examen.</p>}

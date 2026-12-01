@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, Search, SearchX } from 'lucide-react'
+import { BookOpen, SearchX } from 'lucide-react'
+import { SearchInput } from '@/components/common/SearchInput'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { LoadingState } from '@/components/common/LoadingState'
 import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { useAdminSubjects } from '../hooks/useAdminSubjects'
 import { AdminSubjectsTable } from './AdminSubjectsTable'
 
@@ -29,20 +29,13 @@ export function SubjectCatalogView() {
 
   return (
     <div className="space-y-4">
-      <div className="relative sm:w-96">
-        <Search
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          type="search"
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          placeholder="Buscar por código o nombre"
-          aria-label="Buscar materias"
-          className="pl-8"
-        />
-      </div>
+      <SearchInput className="sm:w-96"
+        type="search"
+        value={input}
+        onChange={(event) => setInput(event.target.value)}
+        placeholder="Buscar por código o nombre"
+        aria-label="Buscar materias"
+      />
 
       <Card className="overflow-hidden p-0">
         {status === 'loading' && <LoadingState rows={5} label="Cargando materias" />}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ChevronRight, History, Search } from 'lucide-react'
+import { ChevronRight, History } from 'lucide-react'
+import { SearchInput } from '@/components/common/SearchInput'
 import { AppShell } from '@/components/layout/AppShell'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -8,7 +9,6 @@ import { LoadingState } from '@/components/common/LoadingState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
@@ -66,11 +66,7 @@ export function ExamHistoryPage() {
           {(data?.materias ?? []).map((subject) => <SelectItem key={subject.id_materia} value={String(subject.id_materia)}>{subject.nombre}</SelectItem>)}
         </SelectContent>
       </Select>
-      <label className="relative block w-full sm:max-w-[300px]">
-        <span className="sr-only">Buscar examen</span>
-        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-        <Input className="pl-10" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar examen" />
-      </label>
+      <SearchInput className="w-full sm:max-w-[300px]" aria-label="Buscar examen" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Buscar examen" />
     </div>
     <Card className="gap-0 py-0">
       {status === 'loading' && <LoadingState rows={4} label="Cargando historial" />}

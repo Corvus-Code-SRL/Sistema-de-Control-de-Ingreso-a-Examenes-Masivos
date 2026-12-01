@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
-import { AlertCircle, CheckCircle2, Search, XCircle } from 'lucide-react'
+import { AlertCircle, CheckCircle2, XCircle } from 'lucide-react'
+import { SearchInput } from '@/components/common/SearchInput'
 
 import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 import type {
@@ -66,16 +66,13 @@ export function EligibleListCurrentTable({ students, toolbar }: EligibleListCurr
           </FilterButton>
         </div>
 
-        <div className="relative w-full max-w-xs">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input
-            aria-label="Buscar por nombre o código SIS"
-            placeholder="Nombre o código SIS"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-          />
-        </div>
+        <SearchInput
+          className="w-full max-w-xs"
+          aria-label="Buscar por nombre o código SIS"
+          placeholder="Nombre o código SIS"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
 
         {toolbar && <div className="ml-auto">{toolbar}</div>}
       </div>

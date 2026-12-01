@@ -1,4 +1,5 @@
-import { Search, SearchX, Users } from 'lucide-react'
+import { SearchX, Users } from 'lucide-react'
+import { SearchInput } from '@/components/common/SearchInput'
 import { DataPagination } from '@/components/common/DataPagination'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -6,7 +7,6 @@ import { FormSelect } from '@/components/common/FormSelect'
 import { LoadingState } from '@/components/common/LoadingState'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import {
   Table,
   TableBody,
@@ -115,21 +115,14 @@ export function GroupStudentsTable({
               />
             )}
 
-            <div className="relative sm:w-96">
-              <Search
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                type="search"
-                value={searchInput}
-                maxLength={MAX_SEARCH_LENGTH}
-                onChange={(event) => onSearchChange(event.target.value)}
-                placeholder="Buscar por nombre o código SIS"
-                aria-label="Buscar por apellido, nombre o código SIS"
-                className="pl-8"
-              />
-            </div>
+            <SearchInput className="sm:w-96"
+              type="search"
+              value={searchInput}
+              maxLength={MAX_SEARCH_LENGTH}
+              onChange={(event) => onSearchChange(event.target.value)}
+              placeholder="Buscar por nombre o código SIS"
+              aria-label="Buscar por apellido, nombre o código SIS"
+            />
           </div>
         )}
       </div>

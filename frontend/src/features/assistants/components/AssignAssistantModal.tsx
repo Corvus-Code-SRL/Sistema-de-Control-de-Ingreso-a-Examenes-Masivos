@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Search, AlertCircle } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
+import { SearchInput } from '@/components/common/SearchInput'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -9,7 +10,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { assistantsService } from '../services/assistantsService'
 import type { Assistant, AssistantWithGroups } from '../types/assistant.types'
@@ -150,16 +150,12 @@ export function AssignAssistantModal({
         {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
 
         <form onSubmit={handleSearch}>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-            <Input
-              value={criterion}
-              onChange={(e) => setCriterion(e.target.value)}
-              placeholder="Nombre, código SIS"
-              className="pl-9"
-              disabled={isSearching || isSubmitting}
-            />
-          </div>
+          <SearchInput
+            value={criterion}
+            onChange={(e) => setCriterion(e.target.value)}
+            placeholder="Nombre, código SIS"
+            disabled={isSearching || isSubmitting}
+          />
         </form>
 
         {result && (
