@@ -1,27 +1,35 @@
-# Migración base del esquema
+# Esquema único de la base de datos
 
-`backend/database/migrations/2026_09_25_000000_create_baseline_schema.php` reproduce el esquema vigente
-(7 tipos enum, 36 tablas, índices, restricciones y un trigger, con HU-21, HU-24, las tablas de auxiliares
-(`grupo_auxiliar`, `examen_auxiliar`), `examen.minutos_apertura` y `periodo.gestion` ya incorporados;
-la gestión, el período y la oferta académica se normalizaron después: ver `periodo-vigente.md`).
-Ejecuta `backend/database/schema/baseline.sql`, que es el comienzo exacto de `docs/database/creation-script.sql`
-(lo verifica `DatabaseSchemaTest`). Ese archivo y la migración no se editan nunca: todo cambio
-estructural posterior va en una migración nueva (`php artisan make:migration ...`) y, para que
-`creation-script.sql` siga siendo el esquema final, el SQL equivalente se **agrega al final** de ese script, en la
-sección «CAMBIOS POSTERIORES A LA BASE» (hoy: la migración `2026_09_29_000001` de HU-11, las dos de HU-001,
-`2026_10_11_000001` y `2026_10_11_000002`, y las tres de gestión y período, `2026_10_12_000001`,
-`2026_10_12_000002` y `2026_10_12_000003`, que agregan `gestion`, `gestion_periodo` y `oferta_academica` y
-renombran `activo` a `vigente`; ver `periodo-vigente.md`, y `2026_10_15_000000`, que prepara `reporte_estudiante` para la
-Central de Riesgo: `id_intento` UNIQUE con FK a `intento_ingreso` y evidencia opcional pero completa o ausente).
+El esquema de SCIEM se crea con **una sola migración**,
+`backend/database/migrations/2026_12_01_000000_create_consolidated_schema.php`, que ejecuta en orden dos scripts
+de `backend/database/schema/`:
 
-Sustituye a las seis migraciones parciales anteriores (`create_enum_types`, `create_rol_table`,
-`create_usuario_table`, `create_usuario_rol_table`, `create_accion_table`, `create_log_table`), que solo
-cubrían 6 de las tablas y ya no coincidían con el script. Se conservan las de Laravel/Sanctum
-(`failed_jobs`, `personal_access_tokens`), que no forman parte del script.
+| Script | Contenido |
+|---|---|
+| `sciem_creacion.sql` | Extensión `pgcrypto`, tipos enum, funciones, tablas, triggers e índices. |
+| `sciem_datos_catalogo.sql` | Datos de catálogo obligatorios: los 5 períodos (`periodo`), el rol `Auxiliar temporal` y 10 acciones de bitácora. Se puede repetir sin duplicar filas. |
 
-`down()` lanza una excepción a propósito: revertir la base borraría todo el esquema.
+Esa migración reemplaza a las 43 migraciones anteriores (la lista está en la constante `REPLACED_MIGRATIONS` de la
+propia migración) y es la **única fuente del esquema**: ya no existen `baseline.sql`, `docs/database/creation-script.sql`
+ni los `alter-*.sql`; su historia está en git. `down()` lanza una excepción a propósito: revertir la base borraría
+todo el esquema y sus datos.
 
-## 1. Base nueva (PostgreSQL 15 limpio, p. ej. el servidor del Sprint 6)
+Los dos scripts deben conservarse en **LF** (`.gitattributes` lo fuerza): con CRLF cambiaría el cuerpo de las funciones
+y triggers que crean. Un test lo comprueba.
+
+## Qué hace según el estado de la base
+
+| Estado de la base | Resultado |
+|---|---|
+| Sin ningún objeto propio de la aplicación | Carga los dos scripts. |
+| Con esquema y las 43 migraciones anteriores registradas en `migrations` | No hace nada: ya tiene este mismo esquema. Las migraciones posteriores a esta se aplican con normalidad. |
+| Cualquier otro caso (atrasada, a medias, o creada sin migraciones) | **Aborta con un mensaje en español sin cambiar nada.** |
+
+«Sin ningún objeto propio» significa que `public` no tiene tablas, vistas, secuencias, índices, tipos (incluidos los
+enum) ni funciones, sin contar lo que pertenece a la tabla `migrations` (ya existe cuando corre la migración: su
+índice, su secuencia y sus tipos de fila) ni lo que pertenece a una extensión (`pgcrypto` puede estar creada de antemano).
+
+## 1. Base nueva (PostgreSQL 15 vacío)
 
 ```bash
 createdb -U postgres sciem_db
@@ -29,82 +37,65 @@ cd backend
 php artisan migrate
 ```
 
-Requiere que el usuario pueda ejecutar `CREATE EXTENSION pgcrypto` (el script lo incluye). Verificado en
-PostgreSQL 15.19 limpio: el resultado es idéntico al de cargar `creation-script.sql` completo (baseline más los cambios posteriores), más las tablas
-`migrations`, `failed_jobs` y `personal_access_tokens` de Laravel.
+Requiere que el usuario pueda ejecutar `CREATE EXTENSION pgcrypto` (el script lo incluye; `pgcrypto` es una
+extensión de confianza en PostgreSQL 13 o superior, así que basta con poder crear objetos en la base). En producción,
+`deployment/docker/postgres/init/01-sciem.sh` la crea de antemano y el rol de la aplicación no necesita permisos de
+superusuario. El paquete Sanctum no ejecuta su propia migración de `personal_access_tokens`: la tabla ya está en el esquema
+(`AppServiceProvider` llama a `Sanctum::ignoreMigrations()`).
 
-## 2. Base compartida donde el esquema ya existe (Supabase)
+## 2. Base que ya tiene el esquema (compartida o de producción)
 
-**Ya está hecho (2026-09-26).** La base compartida se llevó al esquema final con
-`docs/database/alter-hu-24-examen.sql` y `docs/database/alter-esquema-final.sql` (ambos idempotentes, en una
-sola transacción), se creó la tabla `migrations` y se marcó la migración base como aplicada
-(`migrate:status` la muestra en `Yes`, lote 1). Nadie más debe repetirlo: en Supabase basta con
-`php artisan migrate` cuando haya migraciones nuevas.
+`php artisan migrate` solo registra esta migración y no cambia ni una tabla, siempre que la tabla `migrations` ya
+contenga las 43 migraciones anteriores. **No hay que recrear nada.** Para comprobarlo antes, `php artisan migrate --pretend`
+debe listar únicamente `2026_12_01_000000_create_consolidated_schema`.
 
-Quedan pendientes las dos migraciones de Laravel (`failed_jobs` y `personal_access_tokens`, esta última la
-usa Sanctum). Son tablas nuevas que no tocan datos; se crean con `php artisan migrate` cuando el equipo lo
-decida. Hasta entonces `migrate --pretend` solo debe listar esas dos.
+Si la base compartida no las tiene todas (por ejemplo, le faltan migraciones recientes), la migración aborta. En ese
+caso **no se recrea**: se lleva primero al día con la versión anterior del código (la que aún trae las migraciones
+individuales, es decir el commit `ff7b44ae` o uno anterior) y después se actualiza al código nuevo. Antes de cualquier
+cambio en una base compartida o de producción se hace un respaldo (`docs/database/respaldo-y-restauracion.md`).
 
-Si alguna vez hay que repetir el procedimiento en otra base con el esquema ya creado (la migración base **no
-debe ejecutarse** ahí: fallaría en el primer `CREATE TYPE`; se marca como aplicada):
+Diferencia del esquema de Supabase frente al de una base local: `pgcrypto` vive en el esquema `extensions` (no en
+`public`), y Supabase trae sus propios esquemas (`auth`, `storage`, `realtime`...). No afectan a `public`.
 
-1. Comparar el esquema vivo con `creation-script.sql`. Si difiere, llevarlo al esquema final aplicando
-   `alter-hu-21-estudiante-ci.sql`, `alter-hu-24-examen.sql` y `alter-esquema-final.sql` (en ese orden).
-   Comprobar que la base no tenga filas o que los `alter` no las dañen.
-2. Crear la tabla de control (solo agrega una tabla):
+## 3. Base LOCAL atrasada o a medias
 
-   ```bash
-   php artisan migrate:install
-   ```
+Si `migrate` aborta en una base **local de desarrollo** (por ejemplo, creada con una versión anterior del código), no se
+actualiza desde aquí: se recrea vacía. Solo hágalo con una base local cuyos datos no importen; **nunca con la base
+compartida (Supabase) ni con la de producción**.
 
-3. Comprobar con `--pretend`, que no ejecuta nada, qué haría `migrate`:
+Con PostgreSQL propio:
 
-   ```bash
-   php artisan migrate --pretend
-   ```
+```bash
+dropdb -U postgres sciem_db      # ATENCIÓN: borra todos los datos de esa base local
+createdb -U postgres sciem_db
+cd backend
+php artisan migrate
+```
 
-4. Marcar la migración base como ejecutada:
+Con Docker Compose de desarrollo (borra los datos locales de `sciem_db` y `sciem_test`):
 
-   ```bash
-   php artisan tinker --execute="DB::table('migrations')->insert(['migration' => '2026_09_25_000000_create_baseline_schema', 'batch' => DB::table('migrations')->max('batch') + 1]);"
-   ```
+```bash
+cd deployment/docker
+docker compose -f docker-compose.dev.yml down -v
+docker compose -f docker-compose.dev.yml up -d
+docker compose -f docker-compose.dev.yml exec app php artisan migrate
+```
 
-   Equivale al SQL: `INSERT INTO migrations (migration, batch) VALUES ('2026_09_25_000000_create_baseline_schema', 1);`
+Antes de recrear, confirme con `DB_HOST` y `DB_DATABASE` del `backend/.env` que apuntan a su base local y no a la
+compartida.
 
-5. Repetir `php artisan migrate --pretend`: la migración base ya no debe aparecer. Comprobar con
-   `php artisan migrate:status`.
+## 4. Cambios estructurales nuevos
 
-Diferencia del esquema de Supabase frente al de una base local: `pgcrypto` vive en el esquema `extensions`
-(no en `public`), y Supabase trae sus propios esquemas (`auth`, `storage`, `realtime`...). No afectan a `public`.
+Los dos scripts no se editan después de desplegarse: todo cambio estructural va en una **migración nueva**
+(`php artisan make:migration ...`) con su `up()` y su `down()`. Un cambio de datos de catálogo también va en una
+migración (o en el seeder correspondiente), no en `sciem_datos_catalogo.sql`.
 
-## 3. Bases locales creadas con las migraciones parciales antiguas
+## 5. Pruebas automáticas
 
-Su tabla `migrations` conserva seis filas de archivos que ya no existen (es inofensivo), pero la migración
-base figura como pendiente y fallaría. Opciones: recrear la base local (`DROP DATABASE` / `createdb` /
-`php artisan migrate`) o marcar la migración base como en el punto 2, pasos 3 a 5.
+`tests/TestCase.php` arma `sciem_test` con `php artisan migrate` (esta migración y las posteriores), después de comprobar
+que la base se llama `sciem_test` y que el host es local: si no, aborta antes de borrar nada. Así las pruebas siempre ven el
+esquema que producen las migraciones.
 
-## 4. Pruebas automáticas
-
-`tests/TestCase.php` arma `sciem_test` con `php artisan migrate` (baseline y migraciones posteriores, incluidas las de
-Sanctum), después de comprobar que la base se llama `sciem_test`: si no, aborta antes de borrar nada. Así las
-pruebas siempre ven el esquema que producen las migraciones, y no el del script.
-
-`creation-script.sql` sigue siendo la referencia legible y lo que carga el servicio `postgres` de Docker en una base
-nueva. Para que no se desfase, `DatabaseSchemaTest` comprueba dos cosas: que el script empieza con el baseline sin
-cambios y que contiene los objetos que agregan las migraciones posteriores. **Al crear una migración estructural:**
-
-1. Escribe la migración (`up` y `down`).
-2. Agrega al final de `creation-script.sql` el SQL equivalente, con los mismos nombres de restricciones e índices
-   que genera la migración (compara con `pg_dump -s` de una base migrada y otra cargada desde el script; la de la
-   HU-11 coincide en sus 284 objetos).
-3. Ajusta `testCreationScriptDeclaresWhatLaterMigrationsAdd` si la migración agrega objetos nuevos.
-
-Las migraciones **de datos** no cambian el esquema y no se reflejan en `creation-script.sql`, que no contiene datos: por ejemplo `2026_10_04_000000_delete_legacy_accion_rows`, que borra cuatro filas heredadas del catálogo `accion` en la base compartida y no hace nada en una base nueva.
-
-Una base creada con el script de Docker ya trae esos cambios: no se le corre `migrate` (la migración base fallaría);
-sirve para desarrollar, no para probar migraciones.
-
-Si una base local ya ejecutó la migración base **antes del 2026-09-26**, tiene una versión anterior del esquema
-(sin las tablas de auxiliares, sin `minutos_apertura` ni el trigger de cancelación) y `migrate` no la volverá a
-correr. Hay que recrear esa base local (`DROP DATABASE` / `createdb` / `php artisan migrate`). A partir de
-ahora la migración base no cambia más: todo cambio estructural va en una migración nueva.
+`tests/Feature/Database/ConsolidatedSchemaMigrationTest.php` prueba la guarda: esquema vacío (con y sin `pgcrypto`
+creada de antemano), base al día, base atrasada, a medias o sin migraciones registradas, y que `down()` se niega.
+Cada prueba reconstruye `public` dentro de una transacción que siempre se revierte.

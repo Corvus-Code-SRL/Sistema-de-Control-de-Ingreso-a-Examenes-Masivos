@@ -86,4 +86,4 @@ Los listados del examen traen `es_excepcional` y `motivo_excepcional`: la verifi
 
 ## Datos
 
-Una fila de `examen_estudiante` con `es_excepcional = true`: `id_grupo` queda en NULL y el grupo en `id_grupo_excepcional` (más `id_carrera_excepcional`, `id_usuario_docente_excepcional` y `motivo_excepcional`). `id_grupo_efectivo` (columna generada) es el grupo con el que se cuenta al estudiante. `fk_examen_estudiante_grupo_estudiante` se conserva sin cambios. Ver «Versión 18» de `docs/database/creation-script.sql`.
+Una fila de `examen_estudiante` con `es_excepcional = true`: `id_grupo` queda en NULL y el grupo en `id_grupo_excepcional` (más `id_carrera_excepcional`, `id_usuario_docente_excepcional` y `motivo_excepcional`). `id_grupo_efectivo` (columna generada) es el grupo con el que se cuenta al estudiante. `fk_examen_estudiante_grupo_estudiante` se conserva sin cambios. Definidas en `backend/database/schema/sciem_creacion.sql`.

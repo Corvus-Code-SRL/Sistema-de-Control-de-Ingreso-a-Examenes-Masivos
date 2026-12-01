@@ -159,7 +159,7 @@ Nunca dejar `false` en el servidor real. Tras cambiarla, recrear los contenedore
 
 ## Periodo académico vigente (obligatorio tras la primera instalación)
 
-Una base nueva no tiene ninguna gestión ni periodo. Sin un periodo **vigente**, el catálogo académico, los grupos y los exámenes responden HTTP 500 con «No hay un período académico vigente…». `app-init` lo avisa en su log (`SCIEM_PERIODO_ACTIVO_ID no está definida`). Todavía no hay pantalla para registrarlo.
+Una base nueva no tiene ninguna gestión ni periodo. Sin un periodo **vigente**, el catálogo académico, los grupos y los exámenes responden HTTP 500 con «No hay un período académico vigente…». Todavía no hay pantalla para registrarlo.
 
 Después de que `app-init` y `db-finalize` terminen en `Exited (0)`, crear el periodo vigente. El ejemplo crea la gestión 2026, el periodo 2 y lo marca como vigente; se puede repetir sin duplicar datos:
 
@@ -193,7 +193,7 @@ Debe mostrar `periodo_vigente = 2/2026`. Para otro periodo, cambiar `2026` y `co
 
 `up --build -d` puede repetirse: `migrate` aplica solo migraciones pendientes, los seeders normales son reutilizables, el bootstrap no duplica administradores y `REVOKE` admite repetición. En una actualización real, `app-init` ya respalda la base antes de migrar (paso 2 de «Qué hace cada despliegue»); además hay que copiar fuera del servidor las evidencias y `APP_KEY`, revisar las nuevas migraciones y cerrar o poner en mantenimiento el tráfico antes de aplicar cambios de esquema. Una migración futura que cree esquemas o extensiones puede requerir permisos adicionales; comprobarlo antes de actualizar.
 
-Los volúmenes `pg_data`, `redis_data`, `app_storage` y `backups` conservan datos. **No ejecutar `docker compose down -v`** con datos importantes. El script de `/docker-entrypoint-initdb.d` no se vuelve a ejecutar sobre un volumen existente: una base anterior necesita un procedimiento de migración y permisos propio, no esta instalación inicial. `TestDataSeeder` y `docs/database/creation-script.sql` no se cargan en esta instalación; la base empieza vacía y Laravel la crea con migraciones.
+Los volúmenes `pg_data`, `redis_data`, `app_storage` y `backups` conservan datos. **No ejecutar `docker compose down -v`** con datos importantes. El script de `/docker-entrypoint-initdb.d` no se vuelve a ejecutar sobre un volumen existente: una base anterior necesita un procedimiento de migración y permisos propio, no esta instalación inicial. `TestDataSeeder` no se carga en esta instalación; la base empieza vacía y la migración del esquema único (`backend/database/schema/`) la crea al migrar. Si la base ya tiene objetos pero no registra todas las migraciones anteriores, esa migración **aborta sin cambiar nada** (ver `docs/database/migracion-base.md`).
 
 Los respaldos dentro del volumen `backups` no protegen contra la pérdida del servidor. Copiar externamente la base, las evidencias y `APP_KEY`; ensayar una restauración en otra instancia.
 
