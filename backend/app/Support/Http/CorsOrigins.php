@@ -2,6 +2,8 @@
 
 namespace App\Support\Http;
 
+use InvalidArgumentException;
+
 /**
  * Orígenes que pueden llamar a la API desde otro origen (config/cors.php).
  *
@@ -23,7 +25,7 @@ final class CorsOrigins
         $normalized = array_map(static fn (string $origin): string => rtrim(trim($origin), '/'), $items);
 
         if (in_array('*', $normalized, true)) {
-            throw new \InvalidArgumentException('SCIEM_CORS_ORIGENES debe listar orígenes explícitos; no admite *.');
+            throw new InvalidArgumentException('SCIEM_CORS_ORIGENES debe listar orígenes explícitos; no admite *.');
         }
 
         return array_values(array_unique(array_filter($normalized, 'strlen')));

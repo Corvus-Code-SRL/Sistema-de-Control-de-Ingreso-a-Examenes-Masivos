@@ -36,7 +36,10 @@ return [
     // de login arma su cuenta regresiva con el de la respuesta 429.
     'exposed_headers' => ['Retry-After'],
 
-    'max_age' => 0,
+    // Segundos que el navegador conserva el resultado del preflight (cada navegador aplica su propio tope).
+    // El frontend envía X-Requested-With en todas las peticiones, así que entre orígenes distintos cada
+    // llamada, incluidas las consultas periódicas, necesita preflight: con 0 se duplicarían las peticiones.
+    'max_age' => (int) env('SCIEM_CORS_MAX_AGE', 600),
 
     // Activar solo si frontend y API usan orígenes distintos y autenticación por cookie.
     // Nunca combinarlo con un origen '*': los navegadores lo rechazan por seguridad.
