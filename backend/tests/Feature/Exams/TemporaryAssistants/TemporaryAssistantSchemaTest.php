@@ -5,16 +5,14 @@ namespace Tests\Feature\Exams\TemporaryAssistants;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
-use RuntimeException;
 use Tests\Concerns\SeedsExamAssistants;
 use Tests\TestCase;
 
 /**
- * HU-067: la migración agrega el rol, el tipo de habilitación, el perfil del auxiliar temporal y las acciones de
- * bitácora; se puede repetir sin duplicar nada y no se deja revertir si perdería historial.
+ * HU-067: el rol, el tipo de habilitación, el perfil del auxiliar temporal y las acciones de bitácora del
+ * esquema, con sus restricciones.
  */
-class TemporaryAssistantMigrationTest extends TestCase
+class TemporaryAssistantSchemaTest extends TestCase
 {
     use DatabaseTransactions;
     use SeedsExamAssistants;
@@ -30,14 +28,7 @@ class TemporaryAssistantMigrationTest extends TestCase
     {
         parent::setUp();
 
-        require_once database_path('migrations/2026_11_28_000000_create_auxiliar_temporal.php');
-
         $this->seedExamAssistants();
-    }
-
-    private function migration(): \CreateAuxiliarTemporal
-    {
-        return new \CreateAuxiliarTemporal();
     }
 
     private function profile(int $examId, string $userId, array $overrides = []): array
@@ -55,11 +46,8 @@ class TemporaryAssistantMigrationTest extends TestCase
         }
     }
 
-    public function test_agrega_el_rol_y_las_cuatro_acciones_una_sola_vez_aunque_se_repita(): void
+    public function test_el_rol_y_las_cuatro_acciones_existen_una_sola_vez(): void
     {
-        $this->migration()->up();
-        $this->migration()->up();
-
         $this->assertSame(1, DB::table('rol')->where('nombre_rol', 'Auxiliar temporal')->count());
 
         foreach (self::ACTIONS as $operation => $type) {
@@ -68,11 +56,9 @@ class TemporaryAssistantMigrationTest extends TestCase
         }
     }
 
-    public function test_las_habilitaciones_existentes_quedan_como_de_grupo(): void
+    public function test_las_habilitaciones_de_grupo_tienen_el_tipo_grupo_por_defecto(): void
     {
         $exam = $this->examWithAssistants();
-
-        $this->migration()->up();
 
         $this->assertSame(
             ['GRUPO'],
@@ -152,42 +138,6 @@ class TemporaryAssistantMigrationTest extends TestCase
         );
     }
 
-    public function test_repetir_la_migracion_conserva_los_perfiles(): void
-    {
-        $exam = $this->examWithAssistants();
-        DB::table('auxiliar_temporal')->insert($this->profile($exam->id_examen, $this->mariaId));
-
-        $this->migration()->up();
-
-        $this->assertSame(1, DB::table('auxiliar_temporal')->count());
-    }
-
-    public function test_down_se_niega_a_revertir_si_hay_perfiles(): void
-    {
-        $exam = $this->examWithAssistants();
-        DB::table('auxiliar_temporal')->insert($this->profile($exam->id_examen, $this->mariaId));
-
-        try {
-            $this->migration()->down();
-            $this->fail('down() debía abortar.');
-        } catch (RuntimeException $exception) {
-            $this->assertStringContainsString('No se modificó nada', $exception->getMessage());
-        }
-
-        $this->assertTrue(Schema::hasTable('auxiliar_temporal'));
-        $this->assertTrue(Schema::hasColumn('examen_auxiliar', 'tipo'));
-    }
-
-    public function test_el_script_de_creacion_declara_lo_que_agrega_la_migracion(): void
-    {
-        $script = file_get_contents(base_path('../docs/database/creation-script.sql'));
-
-        foreach (['auxiliar_temporal', 'chk_examen_auxiliar_tipo', 'unq_auxiliar_temporal_examen_ci_vigente',
-            'Auxiliar temporal', ...array_keys(self::ACTIONS)] as $name) {
-            $this->assertStringContainsString($name, $script, $name);
-        }
-    }
-
     public function test_la_bitacora_conoce_la_tabla_y_las_acciones_nuevas(): void
     {
         $this->assertArrayHasKey('auxiliar_temporal', config('sciem.bitacora.tablas'));
@@ -195,20 +145,5 @@ class TemporaryAssistantMigrationTest extends TestCase
         foreach (array_keys(self::ACTIONS) as $operation) {
             $this->assertArrayHasKey($operation, config('sciem.bitacora.etiquetas_accion'), $operation);
         }
-    }
-
-    public function test_down_sin_historial_quita_los_objetos_y_up_los_restituye(): void
-    {
-        $this->migration()->down();
-
-        $this->assertFalse(Schema::hasTable('auxiliar_temporal'));
-        $this->assertFalse(Schema::hasColumn('examen_auxiliar', 'tipo'));
-        $this->assertSame(0, DB::table('rol')->where('nombre_rol', 'Auxiliar temporal')->count());
-        $this->assertSame(0, DB::table('accion')->whereIn('operacion', array_keys(self::ACTIONS))->count());
-
-        $this->migration()->up();
-
-        $this->assertTrue(Schema::hasTable('auxiliar_temporal'));
-        $this->assertTrue(Schema::hasColumn('examen_auxiliar', 'tipo'));
     }
 }

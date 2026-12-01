@@ -36,7 +36,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Exam extends Model
 {
-    /** Valores de public.estado_examen. El valor EN_INGRESO sigue en el enum, pero un CHECK impide usarlo. */
+    /** Valores de public.estado_examen. */
     public const PROGRAMADO = 'PROGRAMADO';
     public const EN_CURSO   = 'EN_CURSO';
     public const FINALIZADO = 'FINALIZADO';

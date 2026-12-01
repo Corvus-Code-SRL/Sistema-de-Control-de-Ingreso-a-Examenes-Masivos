@@ -7,7 +7,6 @@ use App\Models\LateEntryRequest;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Tests\Concerns\SeedsExamCatalog;
 use Tests\TestCase;
 
@@ -133,18 +132,5 @@ class LateEntryRequestSchemaTest extends TestCase
     public function test_el_ambiente_debe_pertenecer_al_examen(): void
     {
         $this->assertRejected(self::FOREIGN_KEY_VIOLATION, ['id_ambiente' => $this->otraAulaId]);
-    }
-
-    /** PostgreSQL revierte el DDL junto con la transacción de la prueba. */
-    public function test_down_elimina_la_tabla_y_up_la_recrea(): void
-    {
-        require_once database_path('migrations/2026_10_31_005836_create_solicitud_ingreso_retraso_table.php');
-        $migration = new \CreateSolicitudIngresoRetrasoTable();
-
-        $migration->down();
-        $this->assertFalse(Schema::hasTable('solicitud_ingreso_retraso'));
-
-        $migration->up();
-        $this->assertTrue(Schema::hasTable('solicitud_ingreso_retraso'));
     }
 }

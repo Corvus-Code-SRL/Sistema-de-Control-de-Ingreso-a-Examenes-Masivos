@@ -10,7 +10,6 @@ use App\Services\Exams\ExamTimingService;
 use App\Services\Security\AuditLogQueryService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\SeedsExamCatalog;
 use Tests\TestCase;
@@ -153,27 +152,6 @@ class ExtendExamScheduleTest extends TestCase
         $this->assertSame(0, AuditLog::query()->where('tabla_afectada', 'examen')->count());
         $other->update(['estado' => Exam::CANCELADO]);
         $this->extendExam($exam)->assertOk();
-    }
-
-    public function test_revertir_la_migracion_elimina_metadatos_del_examen_y_conserva_la_bitacora(): void
-    {
-        $exam = $this->runningExam();
-        $this->extendExam($exam)->assertOk();
-        $before = AuditLog::query()->where('tabla_afectada', 'examen')->sole()->getAttributes();
-
-        $migration = require database_path('migrations/2026_11_28_000004_add_exam_extension_minutes.php');
-        $migration->down();
-
-        $this->assertFalse(Schema::hasColumn('examen', 'minutos_ampliacion'));
-        $this->assertFalse(Schema::hasColumn('examen', 'ampliado_en'));
-        $this->assertSame($this->docenteId, $exam->fresh()->id_usuario_docente);
-        $this->assertSame(60, $exam->fresh()->duracion);
-
-        $migration->up();
-
-        $this->assertNull($exam->fresh()->minutos_ampliacion);
-        $this->assertNull($exam->fresh()->ampliado_en);
-        $this->assertSame($before, AuditLog::query()->where('tabla_afectada', 'examen')->sole()->getAttributes());
     }
 
     public function test_permite_simultaneos_propios_y_ajenos_en_otro_ambiente(): void

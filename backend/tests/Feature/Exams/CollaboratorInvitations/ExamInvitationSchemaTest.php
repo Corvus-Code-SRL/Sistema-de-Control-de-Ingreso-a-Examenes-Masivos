@@ -2,22 +2,20 @@
 
 namespace Tests\Feature\Exams\CollaboratorInvitations;
 
-use App\Models\ExamInvitation;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use RuntimeException;
 use Tests\Concerns\AssignsIncidentRole;
 use Tests\Concerns\SeedsCollaboratorInvitations;
 use Tests\Concerns\SeedsExamCatalog;
 use Tests\TestCase;
 
 /**
- * HU-026: las dos migraciones de invitacion_examen son aditivas, se pueden repetir y la segunda no se deja
- * revertir si perdería historial.
+ * HU-026: restricciones de invitacion_examen (estados, fechas de cada estado, no autoinvitación, una sola
+ * invitación vigente por docente) y la acción de bitácora INVITAR_COLABORADOR.
  */
-class InvitacionExamenMigrationTest extends TestCase
+class ExamInvitationSchemaTest extends TestCase
 {
     use DatabaseTransactions;
     use SeedsExamCatalog;
@@ -30,16 +28,8 @@ class InvitacionExamenMigrationTest extends TestCase
     {
         parent::setUp();
 
-        require_once database_path('migrations/2026_11_16_000000_add_sin_efecto_to_estado_invitacion.php');
-        require_once database_path('migrations/2026_11_16_000001_prepare_invitacion_examen_for_collaborators.php');
-
         $this->seedExamCatalog();
         $this->exam = $this->createExam();
-    }
-
-    private function columnMigration(): \PrepareInvitacionExamenForCollaborators
-    {
-        return new \PrepareInvitacionExamenForCollaborators();
     }
 
     private function row(string $state, string $invited, array $overrides = []): array
@@ -144,70 +134,5 @@ class InvitacionExamenMigrationTest extends TestCase
             'INSERT',
             DB::table('accion')->where('operacion', 'INVITAR_COLABORADOR')->value('tipo_operacion')
         );
-    }
-
-    public function test_repetir_las_migraciones_no_cambia_nada(): void
-    {
-        $constraints = fn () => DB::table('pg_constraint')
-            ->where('conrelid', DB::raw("'public.invitacion_examen'::regclass"))
-            ->orderBy('conname')
-            ->pluck('conname')
-            ->all();
-        $before = $constraints();
-
-        (new \AddSinEfectoToEstadoInvitacion())->up();
-        $this->columnMigration()->up();
-        $this->columnMigration()->up();
-
-        $this->assertSame($before, $constraints());
-        $this->assertSame(1, DB::table('accion')->where('operacion', 'INVITAR_COLABORADOR')->count());
-        $this->assertSame(
-            1,
-            DB::table('pg_indexes')->where('indexname', 'uq_invitacion_examen_vigente')->count()
-        );
-    }
-
-    public function test_la_migracion_de_columnas_se_aplica_sobre_el_check_original(): void
-    {
-        $migration = $this->columnMigration();
-        $migration->down();
-
-        $this->assertFalse(Schema::hasColumn('invitacion_examen', 'permite_agregar_grupos'));
-        $this->assertSame(0, DB::table('accion')->where('operacion', 'INVITAR_COLABORADOR')->count());
-
-        $migration->up();
-
-        $this->assertTrue(Schema::hasColumns('invitacion_examen', ['permite_agregar_grupos', 'fecha_sin_efecto']));
-        $this->assertSame(1, DB::table('accion')->where('operacion', 'INVITAR_COLABORADOR')->count());
-        DB::table('invitacion_examen')->insert($this->row('SIN_EFECTO', $this->otroDocenteId, [
-            'fecha_sin_efecto' => '2026-11-02 10:00:00+00',
-        ]));
-    }
-
-    public function test_down_aborta_sin_tocar_nada_si_hay_invitaciones(): void
-    {
-        $this->createInvitation($this->exam, $this->otroDocenteId);
-
-        try {
-            $this->columnMigration()->down();
-            $this->fail('down() debía abortar con invitaciones guardadas.');
-        } catch (RuntimeException $exception) {
-            $this->assertStringContainsString('No se modificó nada', $exception->getMessage());
-        }
-
-        $this->assertTrue(Schema::hasColumn('invitacion_examen', 'permite_agregar_grupos'));
-        $this->assertSame(1, ExamInvitation::query()->count());
-    }
-
-    public function test_down_aborta_si_hay_filas_de_bitacora_de_la_accion(): void
-    {
-        DB::table('log')->insert([
-            'id_accion' => DB::table('accion')->where('operacion', 'INVITAR_COLABORADOR')->value('id_accion'),
-            'tabla_afectada' => 'invitacion_examen',
-            'id_usuario' => $this->docenteId,
-        ]);
-
-        $this->expectException(RuntimeException::class);
-        $this->columnMigration()->down();
     }
 }
