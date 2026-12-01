@@ -18,7 +18,13 @@ export function SearchInput({ className, type, ...props }: SearchInputProps) {
       <InputGroupAddon align="inline-start">
         <Search aria-hidden="true" />
       </InputGroupAddon>
-      <InputGroupInput type={type} {...props} />
+      {/* La «×» de type="search" es del navegador (solo Chrome y Safari) y no sigue el diseño ni el tema: se oculta.
+          Esc sigue borrando el texto en esos navegadores. */}
+      <InputGroupInput
+        type={type}
+        {...props}
+        className="[&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
+      />
     </InputGroup>
   )
 }
