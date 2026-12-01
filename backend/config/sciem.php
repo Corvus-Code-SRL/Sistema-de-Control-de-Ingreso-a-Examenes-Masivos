@@ -33,6 +33,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Automatización del período vigente
+    |--------------------------------------------------------------------------
+    |
+    | Cuando se activa, crea de forma idempotente los periodos 1 y 2 para el
+    | año actual y el siguiente. No asigna fechas ni modifica la vigencia.
+    |
+    */
+
+    'periodo_automatico' => (bool) env('SCIEM_PERIODO_AUTOMATICO', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Almacén del control de ingreso
     |--------------------------------------------------------------------------
     |
