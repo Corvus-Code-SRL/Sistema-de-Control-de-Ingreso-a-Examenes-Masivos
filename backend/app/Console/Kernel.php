@@ -59,6 +59,15 @@ class Kernel extends ConsoleKernel
             app(SessionRegistry::class)->closeExpired();
         })->name('close-expired-sessions')->hourly()->withoutOverlapping(10);
 
+        // RNF-20: crea los periodos semestrales cuando se habilita la opción automática.
+        if (config('sciem.periodo_automatico')) {
+            $schedule->command('sciem:automatizar-periodos')
+                ->name('automate-academic-periods')
+                ->dailyAt('00:05')
+                ->timezone((string) config('sciem.zona_horaria', 'America/La_Paz'))
+                ->withoutOverlapping(10);
+        }
+
         // Respaldo diario de la base: solo donde se encendió SCIEM_RESPALDO_DIARIO.
         if (config('sciem.respaldo.diario')) {
             $schedule->command('sciem:respaldar')
