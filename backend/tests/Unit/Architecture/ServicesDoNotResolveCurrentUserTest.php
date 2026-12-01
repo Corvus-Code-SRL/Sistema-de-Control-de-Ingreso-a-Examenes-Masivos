@@ -23,10 +23,13 @@ class ServicesDoNotResolveCurrentUserTest extends TestCase
     ];
 
     /**
-     * La tarea programada que vence a los auxiliares temporales (HU-067) no tiene sesión: es el único Service que
-     * firma con la cuenta de sistema. Lo mismo declara SystemActorOnlyForSeedersTest.
+     * Las tareas programadas sin sesión pueden firmar con la cuenta de sistema. Lo mismo declara
+     * SystemActorOnlyForSeedersTest.
      */
-    private const SYSTEM_ACTOR_TASKS = ['app/Services/Security/TemporaryAssistantExpiryService.php'];
+    private const SYSTEM_ACTOR_TASKS = [
+        'app/Services/Security/TemporaryAssistantExpiryService.php',
+        'app/Services/Academic/AcademicPeriodAutomationService.php',
+    ];
 
     public function test_ningun_service_resuelve_el_usuario_actual(): void
     {
