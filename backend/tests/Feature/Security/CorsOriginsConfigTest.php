@@ -20,7 +20,7 @@ class CorsOriginsConfigTest extends TestCase
 
     public function test_credenciales_cors_se_pueden_habilitar_para_subdominios(): void
     {
-        config(['cors.supports_credentials' => true]);
+        config(['cors.allowed_origins' => [self::ALLOWED], 'cors.supports_credentials' => true]);
 
         $response = $this->preflight(self::ALLOWED);
 
@@ -57,11 +57,106 @@ class CorsOriginsConfigTest extends TestCase
         $this->assertNull($this->preflight(self::INTRUDER)->headers->get('Access-Control-Allow-Origin'));
     }
 
-    private function preflight(string $origin)
+    public function test_la_respuesta_expone_retry_after_al_origen_permitido(): void
     {
-        return $this->call('OPTIONS', '/api/auth/login', [], [], [], [
+        config(['cors.allowed_origins' => [self::ALLOWED]]);
+
+        $response = $this->call('GET', '/api/ruta-inexistente-cors', [], [], [], [
+            'HTTP_ORIGIN' => self::ALLOWED,
+            'HTTP_ACCEPT' => 'application/json',
+        ]);
+
+        // Sin esta cabecera expuesta, el navegador no deja leer Retry-After a JavaScript entre orígenes.
+        $this->assertStringContainsString(
+            'Retry-After',
+            (string) $response->headers->get('Access-Control-Expose-Headers')
+        );
+    }
+
+    public function test_el_preflight_acepta_x_requested_with_y_content_type(): void
+    {
+        config(['cors.allowed_origins' => [self::ALLOWED]]);
+
+        $response = $this->preflight(self::ALLOWED, 'content-type,x-requested-with');
+
+        // TokenFromCookie solo acepta la cookie con X-Requested-With: el preflight debe permitirla.
+        $allowed = strtolower((string) $response->headers->get('Access-Control-Allow-Headers'));
+        $this->assertStringContainsString('x-requested-with', $allowed);
+        $this->assertStringContainsString('content-type', $allowed);
+    }
+
+    public function test_las_credenciales_cors_se_leen_del_entorno_y_por_defecto_estan_apagadas(): void
+    {
+        $this->assertFalse($this->corsConfigWithEnv('SCIEM_CORS_CREDENCIALES', null)['supports_credentials']);
+        $this->assertTrue($this->corsConfigWithEnv('SCIEM_CORS_CREDENCIALES', 'true')['supports_credentials']);
+        $this->assertFalse($this->corsConfigWithEnv('SCIEM_CORS_CREDENCIALES', 'false')['supports_credentials']);
+    }
+
+    public function test_la_cache_del_preflight_se_lee_del_entorno_y_por_defecto_son_600_segundos(): void
+    {
+        $this->assertSame(600, $this->corsConfigWithEnv('SCIEM_CORS_MAX_AGE', null)['max_age']);
+        $this->assertSame(120, $this->corsConfigWithEnv('SCIEM_CORS_MAX_AGE', '120')['max_age']);
+    }
+
+    public function test_el_preflight_devuelve_la_cache_configurada(): void
+    {
+        config(['cors.allowed_origins' => [self::ALLOWED], 'cors.max_age' => 600]);
+
+        $this->assertSame('600', $this->preflight(self::ALLOWED)->headers->get('Access-Control-Max-Age'));
+    }
+
+    /**
+     * Evalúa config/cors.php con una variable de entorno fija (o sin definir si $value es null).
+     *
+     * Deja el entorno como estaba, aunque falle, para no afectar a otras pruebas.
+     *
+     * @return array<string, array<int, string>|bool|int>
+     */
+    private function corsConfigWithEnv(string $name, ?string $value): array
+    {
+        $previousProcess = getenv($name);
+        $previousEnv = $_ENV[$name] ?? null;
+        $previousServer = $_SERVER[$name] ?? null;
+
+        try {
+            if ($value === null) {
+                putenv($name);
+                unset($_ENV[$name], $_SERVER[$name]);
+            } else {
+                putenv($name . '=' . $value);
+                $_ENV[$name] = $value;
+                $_SERVER[$name] = $value;
+            }
+
+            return require config_path('cors.php');
+        } finally {
+            $previousProcess === false ? putenv($name) : putenv($name . '=' . $previousProcess);
+
+            if ($previousEnv === null) {
+                unset($_ENV[$name]);
+            } else {
+                $_ENV[$name] = $previousEnv;
+            }
+
+            if ($previousServer === null) {
+                unset($_SERVER[$name]);
+            } else {
+                $_SERVER[$name] = $previousServer;
+            }
+        }
+    }
+
+    private function preflight(string $origin, string $requestHeaders = '')
+    {
+        $server = [
             'HTTP_ORIGIN' => $origin,
             'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'POST',
-        ]);
+        ];
+
+        if ($requestHeaders !== '') {
+            $server['HTTP_ACCESS_CONTROL_REQUEST_HEADERS'] = $requestHeaders;
+        }
+
+        return $this->call('OPTIONS', '/api/auth/login', [], [], [], $server);
     }
 }
