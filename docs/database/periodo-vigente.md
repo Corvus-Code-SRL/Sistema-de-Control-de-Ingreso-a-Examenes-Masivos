@@ -52,7 +52,7 @@ Todavía no hay una pantalla para administrar gestiones y períodos (será una h
 
 ### Automatización anual
 
-La variable `SCIEM_PERIODO_AUTOMATICO` está apagada por defecto. Al activarla, `AcademicPeriodSeeder` crea de forma idempotente los períodos 1 y 2 de la gestión actual y la siguiente durante `php artisan db:seed`. El scheduler ejecuta `sciem:automatizar-periodos` diariamente a las 00:05 en `SCIEM_ZONA_HORARIA`; requiere `schedule:work` activo o cron con `schedule:run` cada minuto.
+La variable `SCIEM_PERIODO_AUTOMATICO` está apagada por defecto. Al activarla, `AcademicPeriodSeeder` crea de forma idempotente los períodos 1, 2, 3 y 4 de la gestión anterior, actual y siguiente durante `php artisan db:seed`, y asigna estas fechas cada año: 3 (Verano), 12 de enero–19 de febrero; 1 (Semestre 1), 20 de febrero–7 de julio; 4 (Invierno), 8 de julio–7 de agosto; 2 (Semestre 2), 8 de agosto–31 de diciembre. También corrige las fechas de períodos ya existentes. El scheduler ejecuta `sciem:automatizar-periodos` diariamente a las 00:05 en `SCIEM_ZONA_HORARIA`; requiere `schedule:work` activo o cron con `schedule:run` cada minuto.
 
 El comando también se puede ejecutar manualmente:
 
@@ -60,7 +60,7 @@ El comando también se puede ejecutar manualmente:
 php artisan sciem:automatizar-periodos
 ```
 
-La automatización activa el período 1 entre enero y junio y el período 2 entre julio y diciembre. No define fechas ni crea los tipos 0 (Anual), 3 (Verano) o 4 (Invierno). La vigencia sigue guardada en `gestion_periodo.vigente`, no en el entorno.
+La vigencia cambia según el calendario: 3/AAAA desde el 12 de enero, 1/AAAA desde el 20 de febrero, 4/AAAA desde el 8 de julio y 2/AAAA desde el 8 de agosto. Del 1 al 11 de enero se conserva vigente 2 del año anterior. El tipo 0 (Anual) no se crea automáticamente. La vigencia sigue guardada en `gestion_periodo.vigente`, no en el entorno.
 
 ### Fijar el período vigente (base compartida)
 
