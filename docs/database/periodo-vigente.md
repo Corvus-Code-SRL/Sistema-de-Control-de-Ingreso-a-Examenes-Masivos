@@ -54,8 +54,32 @@ La migración `2026_10_12_000003` **no depende** de esa variable ni de ninguna o
 columna y un índice, y no modifica `gestion_periodo` ni `oferta_academica`. La variable solo la leyó,
 una única vez, la migración `…000001` para fijar el período vigente de una base que ya tenía datos.
 
-Todavía no hay una pantalla para administrar gestiones y períodos (será una historia aparte). Mientras
-tanto se gestionan con SQL, `tinker` o un seeder.
+Todavía no hay una pantalla para administrar gestiones y períodos. Se pueden gestionar manualmente con
+SQL, `tinker` o un seeder; además, el backend prepara y activa períodos según el calendario descrito abajo.
+
+### Automatización anual
+
+`php artisan sciem:automatizar-periodos` ejecuta la automatización manualmente. El Scheduler lo ejecuta
+cada día a las 00:05 en `SCIEM_ZONA_HORARIA` (por defecto `America/La_Paz`); por eso el proceso
+`schedule:work` o el cron de `schedule:run` debe estar activo.
+
+Cada ejecución asegura de forma idempotente la gestión actual y la siguiente, y crea en ambas las
+instancias de los cinco tipos del catálogo. Si el período equivalente del año actual tiene ambas fechas,
+las traslada un año y copia su oferta de materias y estado. Si no tiene fechas, el nuevo período se crea
+sin ellas y no podrá activarse automáticamente hasta que se definan. Se deben revisar las fechas y la
+oferta del año actual antes de la preparación: esa información es la plantilla anual. Los cambios
+posteriores en la plantilla no se propagan a períodos ya creados.
+
+En una base nueva, `php artisan db:seed` ejecuta `AcademicPeriodSeeder`: crea la gestión actual y sus
+cinco instancias, y si no existe ningún período vigente asigna el semestre 1 entre enero y junio o el
+semestre 2 entre julio y diciembre, según la fecha local. Esos límites son valores iniciales de
+referencia; deben ajustarse al calendario académico oficial. Producción ejecuta `db:seed` durante su
+inicialización; en Docker de desarrollo también debe ejecutarse después de `migrate`.
+
+Cada ejecución busca períodos ACTIVOS cuyo rango incluya la fecha local actual. Solo cambia el vigente
+cuando encuentra exactamente uno, dentro de una transacción. Si hay fechas solapadas no cambia nada y
+registra un error. Si no encuentra período, conserva el vigente actual. La tarea puede ejecutarse varias
+veces sin duplicar gestiones, períodos u ofertas.
 
 ### Fijar el período vigente (base compartida)
 
