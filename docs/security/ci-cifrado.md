@@ -125,20 +125,12 @@ commiteadas. Con claves distintas, las huellas de una persona no coinciden con l
 **Orden obligatorio.** `develop` se despliega automáticamente al fusionarse en `main`.
 
 1. **Antes de fusionar `develop` en `main`**, poner `SCIEM_CI_HMAC_CLAVE` y `SCIEM_CI_CIFRADO_CLAVE` en el `.env`
-   del servidor de deploy. Si faltan, la migración `2026_11_29_000001_add_ci_hmac_columns` **aborta** (sin tocar
-   datos) y el auto-deploy falla.
+   del servidor de deploy. Si faltan, la aplicación **no arranca** (fuera de pruebas) y el auto-deploy falla.
 2. En el servidor: `php artisan sciem:verificar-claves-ci`. Debe terminar sin error.
 3. **Respaldar la base** (`sciem:respaldar` o `pg_dump`) y guardar las claves por separado.
-4. Fusionar y desplegar. Cada migración corre en **una sola transacción** (PostgreSQL con la configuración por
-   defecto de Laravel; los lotes de 500 son puntos de guardado anidados, no confirmaciones). Un aborto revierte
-   todo, incluidos los lotes ya convertidos: la base queda como estaba y no hay nada que limpiar. Tras corregir la
-   causa se vuelve a correr y convierte todo desde cero (también es idempotente por si se ejecuta fuera de la
-   transacción).
-   - `2026_11_29_000001_add_ci_hmac_columns`: agrega columnas y convierte el CI existente por lotes de 500;
-     calcula `ci_coincide` histórico. Se detiene si un CI tiene formato inválido (indica el id de fila, nunca el
-     CI) o si hay duplicados en `postulante` o entre auxiliares vigentes del mismo examen.
-   - `2026_11_29_000002_drop_plain_ci_columns`: aborta si queda CI sin huella; luego borra las columnas en claro.
-     **Es irreversible**: `down()` solo recrea columnas vacías.
+4. Fusionar y desplegar. El esquema único ya guarda el CI solo como huella (`ci_hmac`) y cifrado: no hay columnas
+   de CI en claro ni conversión de datos que correr. Una base creada antes con CI en claro debe llevarse al día con
+   la versión anterior del código (`docs/database/migracion-base.md`); si no, `migrate` aborta sin cambiar nada.
 5. **Vaciar el snapshot de Redis** del control de ingreso: los snapshots anteriores llevan el CI y `sha1(ci)`.
    Se reconstruyen al abrir cada control (`entry-control:*`); si hay exámenes en ingreso, reabrirlos tras vaciar.
 6. Hay una ventana breve entre `migrate` y el reemplazo del código en la que el código viejo no encuentra la

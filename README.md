@@ -313,7 +313,7 @@ Todo el equipo trabaja con los mismos registros: cada valor está escrito a mano
 
 ### Cómo cargarlos
 
-1. Partir de una base creada con `docs/database/creation-script.sql`. Si la base ya tiene datos armados a mano con los mismos códigos (por ejemplo la carrera `SIS` o la gestión `2026` con otro id), el seeder se detiene sin escribir nada y lo explica.
+1. Partir de una base local creada con `php artisan migrate` (ver `docs/database/migracion-base.md`). Si la base ya tiene datos armados a mano con los mismos códigos (por ejemplo la carrera `SIS` o la gestión `2026` con otro id), el seeder se detiene sin escribir nada y lo explica.
 2. En `backend/.env`, `APP_ENV=local` (o `development`) y este valor, que ya trae `.env.example`:
 
     ```dotenv
@@ -340,7 +340,7 @@ El seeder no está registrado en `DatabaseSeeder`, así que `php artisan db:seed
 
 Cambiar `.env.example` no modifica un `.env` existente. La API debe usar el periodo `9303` y la misma base donde se ejecutó el seeder; el docente es quien inicie sesión (por ejemplo `10452`, uuid `…0011`). Después de modificar su `.env`, limpiar la configuración y reiniciar el servidor PHP. Si PHP corre en Docker, ejecutar estos pasos **en el contenedor que atiende el puerto 8000**; un contenedor sin el repositorio montado conserva su propia copia del código y de `.env`.
 
-Para trabajar contra una base propia en lugar de la compartida, crear una base local vacía (por ejemplo `sciem_demo`), cargar en ella `docs/database/creation-script.sql` y seleccionar `DB_DATABASE=sciem_demo` antes de sembrar. No ejecutar el script de creación sobre tablas existentes. El esquema de exámenes debe incluir los cambios de HU-06; el seeder lo comprueba antes de escribir.
+Para trabajar contra una base propia en lugar de la compartida, crear una base local vacía (por ejemplo `sciem_demo`), ejecutar en ella `php artisan migrate` y seleccionar `DB_DATABASE=sciem_demo` antes de sembrar. El esquema de exámenes debe incluir los cambios de HU-06; el seeder lo comprueba antes de escribir.
 
 La verificación de la carga debe mostrar 8 materias, 15 pares materia-carrera, 11 grupos, 24 estudiantes y 8 exámenes en una base nueva. `GET /api/materias` debe devolver los pares y `GET /api/carreras/9101/materias/9201/grupos` los grupos propios y ajenos de Cálculo I en Sistemas.
 
@@ -425,40 +425,6 @@ php artisan db:seed --class="Database\Seeders\IncidentTypeSeeder"
 ```
 
 **Guarda de host.** `TestDataSeeder` y los cuatro seeders que llama (`CatalogTestDataSeeder`, `AccountTestDataSeeder`, `GroupTestDataSeeder`, `ExamTestDataSeeder`) llaman a `Database\Seeders\Support\LocalDatabaseGuard` como primera instrucción: si `DB_HOST` de la conexión por defecto no es `postgres`, `127.0.0.1` ni `localhost`, se detienen con un error claro y sin escribir nada, incluso si se ejecutan con `--class` por separado. Con un `.env` que apunte a Supabase, estos seeders no pueden correr.
-
-### Eliminar las acciones heredadas de `accion` (Supabase)
-
-La migración `2026_10_04_000000_delete_legacy_accion_rows` borra del catálogo `accion` las cuatro filas que se insertaron a mano antes de que existiera `ActionSeeder` (`Crear`, `Actualizar`, `Leer` y `Desactivar`, ids 1 a 4). Ningún código las usa. Las busca por el texto exacto de `operacion`, no hace nada si no existen y **aborta sin borrar nada** si alguna fila de `log` las referencia. Pasos, desde `backend` y con el `.env` compartido, **coordinando antes con el equipo**:
-
-1. `php artisan migrate:status`: las cinco migraciones anteriores en `Yes` y `2026_10_04_000000_delete_legacy_accion_rows` en `No`.
-2. Verificación previa, solo lectura (consola SQL de Supabase):
-
-    ```sql
-    select id_accion, operacion, tipo_operacion from accion
-     where operacion in ('Crear', 'Actualizar', 'Leer', 'Desactivar') order by id_accion;
-
-    select a.operacion, count(*) as filas_de_log from log l
-      join accion a on a.id_accion = l.id_accion
-     where a.operacion in ('Crear', 'Actualizar', 'Leer', 'Desactivar') group by a.operacion;
-    ```
-
-    Esperado: la primera devuelve 4 filas (ids 1 a 4) y la segunda ninguna. Si la segunda devuelve filas, la migración abortará sin borrar nada: avisar al equipo antes de seguir.
-3. `php artisan migrate --pretend`. En este modo Laravel no ejecuta las consultas, así que la selección vuelve vacía y **no se ve el `DELETE`**. La salida esperada es exactamente esta línea:
-
-    ```text
-    DeleteLegacyAccionRows: select "id_accion" from "accion" where "operacion" in (?, ?, ?, ?)
-    ```
-4. `php artisan migrate`.
-5. Verificación:
-
-    ```sql
-    select count(*) from accion;                                             -- 12, o 14 si ya corrió ActionSeeder con las acciones de reportes
-    select min(id_accion), max(id_accion) from accion;                       -- 5 y 16
-    select count(*) from accion
-     where operacion in ('Crear', 'Actualizar', 'Leer', 'Desactivar');       -- 0
-    ```
-
-    Y `php artisan migrate:status` con las seis en `Yes`.
 
 ---
 

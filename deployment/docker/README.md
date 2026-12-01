@@ -100,20 +100,27 @@ $DC build app                                       # reconstruir la imagen tras
 
 ## Base de datos
 
-- Al crearse el volumen por primera vez se ejecutan, en orden:
-  - `postgres/init/01-create-test-database.sql`, que crea `sciem_test`.
-  - `docs/database/creation-script.sql`, que crea el esquema de `sciem_db`.
-- Estos scripts **solo se ejecutan con el volumen vacío**. Si el script de creación cambia,
-  la base se reinicia así:
+- Al crearse el volumen por primera vez se ejecuta `postgres/init/01-create-test-database.sql`, que crea
+  `sciem_test`. Ese script **solo se ejecuta con el volumen vacío**.
+- `sciem_db` nace vacía: su esquema y los datos de catálogo los carga `php artisan migrate`
+  (`backend/database/schema/`, ver `docs/database/migracion-base.md`):
 
 ```bash
-  $DC down -v        # ATENCIÓN: borra todos los datos de sciem_db
+  $DC up -d
+  $DC exec app php artisan migrate
+```
+
+- Una base local atrasada o a medias **no se actualiza**: `migrate` aborta sin cambiar nada. Para
+  rehacerla, solo en desarrollo local y con datos que no importen, se recrea el volumen:
+
+```bash
+  $DC down -v        # ATENCIÓN: borra todos los datos locales (sciem_db y sciem_test)
   $DC up -d
   $DC exec app php artisan migrate
 ```
 
 - Las pruebas usan `sciem_test` (definido en `phpunit.xml`) y recargan el esquema en cada
-  corrida.
+  corrida (migraciones, no hace falta migrarla a mano).
 - **No ejecutar `php artisan config:cache` en desarrollo**: con la configuración cacheada,
   las pruebas dejarían de usar `sciem_test`.
 - `$DC down` elimina los contenedores pero conserva los datos. Solo `down -v` los borra.

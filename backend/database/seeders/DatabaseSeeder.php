@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             RolePermissionSeeder::class,
             ExamTypeSeeder::class,
             IncidentTypeSeeder::class,
+            AcademicCatalogSeeder::class,
             AcademicPeriodSeeder::class,
         ]);
     }

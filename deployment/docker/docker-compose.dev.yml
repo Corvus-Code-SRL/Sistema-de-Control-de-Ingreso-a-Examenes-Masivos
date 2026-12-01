@@ -11,7 +11,7 @@ services:
     working_dir: /var/www/sciem/backend
     command: php artisan serve --host=0.0.0.0 --port=8000
     volumes:
-      # Repo completo: DatabaseSchemaTest lee docs/database/creation-script.sql y database/schema/baseline.sql.
+      # Repo completo montado para desarrollo.
       - ../..:/var/www/sciem
     environment:
       CACHE_DRIVER: file
@@ -64,9 +64,8 @@ services:
       POSTGRES_PASSWORD: sciem_dev
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      # Solo se ejecutan la primera vez, con el volumen vacio, en orden alfabetico.
+      # Solo se ejecuta la primera vez, con el volumen vacio. El esquema de sciem_db lo crea `php artisan migrate`.
       - ./postgres/init/01-create-test-database.sql:/docker-entrypoint-initdb.d/01-create-test-database.sql:ro
-      - ../../docs/database/creation-script.sql:/docker-entrypoint-initdb.d/02-creation-script.sql:ro
     ports:
       # 5432 lo ocupa el PostgreSQL de WSL; desde WSL este se usa en 5433.
       - "5433:5432"

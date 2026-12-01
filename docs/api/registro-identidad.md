@@ -18,7 +18,7 @@ Son las únicas rutas públicas de la API además del login. El token es el perm
    instalarlo y comprobarlo: sección «GD con JPEG» de `docs/security/ci-cifrado.md`.
 3. **Claves del CI** (`SCIEM_CI_HMAC_CLAVE` y `SCIEM_CI_CIFRADO_CLAVE`) puestas en el `.env` del servidor antes de
    fusionar: `docs/security/ci-cifrado.md`. La aplicación no arranca sin ellas fuera de pruebas.
-4. **`down()` no borra las fotos.** Revertir `2026_11_28_000002_create_identidad_estudiante` elimina la tabla, pero
+4. **`down()` no borra las fotos.** Eliminar la tabla `identidad_estudiante` no borra los archivos:
    los archivos de `storage/app/identidad` quedan en el disco; hay que borrarlos a mano si corresponde.
 5. Límites de las rutas públicas (`SCIEM_RATE_IDENTIDAD_IP`, `SCIEM_RATE_IDENTIDAD_TOKEN`), revisados para el
    campus, y el correo de HU-070 configurado (el enlace sale de ahí).

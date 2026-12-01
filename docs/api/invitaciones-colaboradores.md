@@ -146,11 +146,6 @@ También: `chk_invitacion_examen_fechas` (la respuesta no es anterior al envío)
 
 **Rutas, carpetas y nombres ya ocupados por HU-026:** API `/api/docente/invitaciones/*`; Service `CollaboratorInvitationService` y `ExamInvitationExpiryService`; feature del cliente `features/collaborators` y ruta `/colaboradores/invitar`. HU-027 conserva `/api/invitaciones`, `features/invitations` y `/invitaciones`.
 
-## Migraciones (orden y despliegue)
+## Esquema
 
-Dos migraciones, **en este orden**:
-
-1. `2026_11_16_000000_add_sin_efecto_to_estado_invitacion`: `ALTER TYPE public.estado_invitacion ADD VALUE IF NOT EXISTS 'SIN_EFECTO'`. Va **fuera de transacción** (`$withinTransaction = false`), porque PostgreSQL no usa un valor de enum nuevo dentro de la misma transacción.
-2. `2026_11_16_000001_prepare_invitacion_examen_for_collaborators`: las dos columnas, el CHECK nuevo, el CHECK de no auto-invitación, el índice único parcial y la acción `INVITAR_COLABORADOR`. Es **idempotente**: repetirla no cambia nada. Su `down()` aborta sin tocar nada si ya hay invitaciones o filas de bitácora de la acción.
-
-`php artisan migrate --force` las aplica en ese orden. El mismo SQL está al final de `docs/database/creation-script.sql` (versión 15).
+El esquema único incluye el valor `SIN_EFECTO` de `estado_invitacion`, las dos columnas, el CHECK nuevo, el CHECK de no auto-invitación, el índice único parcial de `invitacion_examen` y la acción `INVITAR_COLABORADOR` (`backend/database/schema/`).

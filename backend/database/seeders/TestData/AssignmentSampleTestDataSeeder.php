@@ -36,13 +36,16 @@ class AssignmentSampleTestDataSeeder extends Seeder
                 ->update(['vigente' => true]);
         }
 
+        // La facultad de Sistemas puede ser la de los datos de prueba o la del catálogo académico.
+        $scienceFacultyId = (int) DB::table('carrera')->where('id_carrera', Ids::CAREER_SYSTEMS)->value('id_facultad');
+
         DB::table('carrera')->insertOrIgnore([
             'id_carrera' => Ids::CAREER_NO_OFFERINGS_SAMPLE,
             'nombre' => 'Ingeniería Industrial',
             'codigo' => 'IND',
             'descripcion' => null,
             'estado' => 'ACTIVO',
-            'id_facultad' => Ids::FACULTY_SCIENCE,
+            'id_facultad' => $scienceFacultyId,
         ]);
 
         DB::table('materia')->insertOrIgnore([

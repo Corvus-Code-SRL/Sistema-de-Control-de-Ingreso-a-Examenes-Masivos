@@ -40,7 +40,7 @@ class TestDataSeeder extends Seeder
 
         if (DB::connection()->getDriverName() !== 'pgsql') {
             throw new RuntimeException(
-                'Los datos compartidos requieren PostgreSQL y el esquema de creation-script.sql.'
+                'Los datos compartidos requieren PostgreSQL y el esquema de las migraciones.'
             );
         }
 
@@ -54,8 +54,8 @@ class TestDataSeeder extends Seeder
 
         if (! Schema::hasColumns('examen', ['id_carrera', 'id_materia', 'id_usuario_docente', 'estado'])) {
             throw new RuntimeException(
-                'Falta el esquema de HU-024: use creation-script.sql en una base nueva '
-                . 'o revise docs/database/alter-hu-24-examen.sql para actualizar una existente.'
+                'Falta el esquema de HU-024: cree la base con php artisan migrate '
+                . '(docs/database/migracion-base.md).'
             );
         }
 
@@ -69,7 +69,7 @@ class TestDataSeeder extends Seeder
 
             throw new RuntimeException(
                 'La base ya tiene registros que chocan con los datos de prueba (misma clave única, otro id). '
-                . 'Cárguelos sobre una base recreada desde docs/database/creation-script.sql. '
+                . 'Cárguelos sobre una base local recreada con php artisan migrate. '
                 . 'No se escribió nada. Detalle: ' . ($exception->errorInfo[2] ?? $exception->getMessage()),
                 0,
                 $exception
