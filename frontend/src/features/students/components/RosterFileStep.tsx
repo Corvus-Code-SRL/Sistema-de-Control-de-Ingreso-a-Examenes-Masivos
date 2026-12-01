@@ -6,6 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import type { GroupCareer } from '@/features/groups'
+import { Label } from '@/components/ui/label'
 
 /** Opción «según el archivo»: Radix Select no admite un valor vacío. */
 const FROM_FILE = 'archivo'
@@ -112,9 +113,9 @@ export function RosterFileStep({
 
         {isMultiCareer && onSelectCareer && (
           <div className="space-y-2">
-            <label htmlFor={careerSelectId} className="sciem-label block text-foreground">
+            <Label htmlFor={careerSelectId} className="text-foreground">
               Carrera de esta nómina
-            </label>
+            </Label>
 
             <FormSelect
               id={careerSelectId}

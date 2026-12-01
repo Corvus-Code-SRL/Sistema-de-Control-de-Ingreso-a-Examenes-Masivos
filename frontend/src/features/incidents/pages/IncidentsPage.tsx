@@ -19,6 +19,7 @@ import { IncidentsList } from '../components/IncidentsList'
 import { IncidentDetailPanel } from '../components/IncidentDetailPanel'
 import { listIncidents } from '../services/incidentsService'
 import type { IncidentFilter, IncidentReview } from '../types/incident.types'
+import { Label } from '@/components/ui/label'
 
 interface TabDefinition {
   value: IncidentFilter
@@ -99,9 +100,9 @@ export function IncidentsPage() {
         />
 
         <div className="flex items-center gap-2">
-          <label htmlFor="orden" className="text-sm text-muted-foreground">
+          <Label htmlFor="orden" className="font-normal text-muted-foreground">
             Ordenar por
-          </label>
+          </Label>
           <Select value={orden} onValueChange={(value) => setOrden(value as Orden)}>
             <SelectTrigger id="orden" className="w-full sm:w-52">
               <SelectValue />

@@ -18,6 +18,7 @@ import { StudentLinksTable } from '../components/StudentLinksTable'
 import { FILTER_ORDER, filterStudents, STATE_LABELS } from '../lib/linkStates'
 import { getRosterLinkSummary, listRequestGroups, requestRosterLinks } from '../services/identityLinkRequestService'
 import type { GroupOption, RosterLinkSummary, StateFilter } from '../types/identityLinkRequest.types'
+import { Label } from '@/components/ui/label'
 
 export const IDENTITY_LINK_REQUESTS_PATH = '/registro-previo'
 
@@ -165,9 +166,9 @@ export function IdentityLinkRequestsPage() {
         {groups !== null && (groups.length > 0 || groupId !== null) ? (
           <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
             <div className="space-y-1.5">
-              <label htmlFor={selectId} className="sciem-label block text-foreground">
+              <Label htmlFor={selectId} className="text-foreground">
                 Grupo-materia
-              </label>
+              </Label>
               <FormSelect
                 id={selectId}
                 placeholder="Seleccione un grupo"

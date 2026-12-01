@@ -3,6 +3,7 @@ import { Card } from '@/components/ui/card'
 import type { DistributionExamOption } from '../types/roomDistribution.types'
 import { formatDate } from '../utils/eligibleListUtils'
 import { DISTRIBUTION_MESSAGES } from '../utils/roomDistributionMessages'
+import { Label } from '@/components/ui/label'
 
 interface Props {
   exams: DistributionExamOption[]
@@ -15,7 +16,7 @@ export function DistributionExamSelector({ exams, selectedId, disabled, onSelect
   return (
     <Card className="p-4">
       <div className="w-full max-w-2xl space-y-2">
-        <label htmlFor="distribution-exam" className="sciem-label">{DISTRIBUTION_MESSAGES.examLabel}</label>
+        <Label htmlFor="distribution-exam">{DISTRIBUTION_MESSAGES.examLabel}</Label>
         <FormSelect id="distribution-exam" ariaLabel={DISTRIBUTION_MESSAGES.examLabel}
           value={selectedId === null ? '' : String(selectedId)} placeholder="Seleccione un examen"
           disabled={disabled} onValueChange={(value) => onSelect(Number(value))}
