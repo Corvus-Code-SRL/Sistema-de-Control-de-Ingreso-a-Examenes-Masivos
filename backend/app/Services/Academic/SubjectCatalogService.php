@@ -84,7 +84,7 @@ class SubjectCatalogService
 
     /**
      * Id del período vigente (gestion_periodo.vigente). Sin período vigente falla con
-     * ActivePeriodNotConfiguredException, que responde un 500 con la instrucción de fijarlo.
+     * ActivePeriodNotConfiguredException, que responde un 409 con el aviso de que falta configurarlo.
      */
     public function activePeriodId(): int
     {

@@ -33,6 +33,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Automatización del período vigente
+    |--------------------------------------------------------------------------
+    |
+    | El despliegue (db:seed) siempre asegura los periodos 1, 2, 3 y 4 del año
+    | anterior, actual y siguiente y activa el de hoy solo si ninguno está vigente.
+    | Con esta opción activa, la tarea diaria además reemplaza el vigente cuando
+    | su fecha de fin ya pasó; un periodo ampliado a mano se respeta.
+    |
+    */
+
+    'periodo_automatico' => (bool) env('SCIEM_PERIODO_AUTOMATICO', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Almacén del control de ingreso
     |--------------------------------------------------------------------------
     |

@@ -61,6 +61,7 @@ REDIS_HOST=redis
 # 4. Clave de la aplicación, tablas de Laravel y pruebas
 $DC run --rm app php artisan key:generate
 $DC run --rm app php artisan migrate
+$DC run --rm app php artisan db:seed
 $DC run --rm app php artisan test
 
 # 5. Levantar el backend

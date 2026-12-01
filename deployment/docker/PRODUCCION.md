@@ -145,7 +145,7 @@ Nunca dejar `false` en el servidor real. Tras cambiarla, recrear los contenedore
 | 1 | `php artisan sciem:verificar-claves-ci` | **Aborta.** Faltan o son inválidas las claves del CI (`SCIEM_CI_HMAC_CLAVE`, `SCIEM_CI_CIFRADO_CLAVE`). |
 | 2 | `php artisan sciem:respaldar` | **Aborta.** No se migra sin un respaldo previo (queda en el volumen `backups`). |
 | 3 | `php artisan migrate --force` | **Aborta.** |
-| 4 | `php artisan db:seed --force` | **Aborta.** Solo catálogos y la cuenta de sistema, todos reutilizables. |
+| 4 | `php artisan db:seed --force` | **Aborta.** Carga catálogos y la cuenta de sistema, y deja un período académico vigente si no hay ninguno (`AcademicPeriodSeeder`, ver «Período académico vigente»). |
 | 5 | `bootstrap-admin.php --from-env` | **Aborta.** Crea el primer administrador humano; si ya existe uno, no hace nada. |
 | 6 | `php artisan sciem:limpiar-control-ingreso` | **Solo avisa** y el despliegue continúa. |
 | 7 | `php artisan migrate:status` | **Aborta.** |
@@ -157,37 +157,34 @@ Nunca dejar `false` en el servidor real. Tras cambiarla, recrear los contenedore
 - **Desplegar fuera de los horarios de examen.** La limpieza elimina los snapshots del control de ingreso de los exámenes abiertos: el sistema los reconstruye, pero durante ese momento el control de ingreso de un examen en curso puede tardar o fallar. Además, `web` y `scheduler` se recrean y se corta el servicio unos instantes. Programar el despliegue cuando no haya exámenes en curso ni próximos a abrirse.
 - Los seeders de datos de prueba (`TestData*`, `Sprint*QaSeeder`, `GroupTestDataSeeder`, `RiskCenterTestDataSeeder`) no forman parte de `DatabaseSeeder` ni de ningún script de este directorio, y no deben ejecutarse en producción. Tampoco `migrate:fresh`, `migrate:refresh` ni `db:wipe`.
 
-## Periodo académico vigente (obligatorio tras la primera instalación)
+## Período académico vigente
 
-Una base nueva no tiene ninguna gestión ni periodo. Sin un periodo **vigente**, el catálogo académico, los grupos y los exámenes responden HTTP 500 con «No hay un período académico vigente…». Todavía no hay pantalla para registrarlo.
+El despliegue deja un período vigente sin pasos manuales. El paso 4 (`db:seed`) ejecuta `AcademicPeriodSeeder`, que en cada despliegue:
 
-Después de que `app-init` y `db-finalize` terminen en `Exited (0)`, crear el periodo vigente. El ejemplo crea la gestión 2026, el periodo 2 y lo marca como vigente; se puede repetir sin duplicar datos:
+1. Crea, de forma idempotente, los períodos 1 (Semestre 1), 2 (Semestre 2), 3 (Verano) y 4 (Invierno) de la gestión anterior, actual y siguiente, con las fechas de la plantilla guardada en la tabla `periodo` (`mes_inicio`, `dia_inicio`, `mes_fin`, `dia_fin`). Completa las fechas vacías y no toca las que un administrador ya ajustó.
+2. **Solo si ningún período está vigente**, activa el que corresponde a la fecha de hoy en `America/La_Paz`. Si hoy cae entre dos períodos (por ejemplo, del 1 al 11 de enero), activa el último que terminó. **Nunca cambia un período vigente existente.**
+
+Cada cambio queda en la bitácora, firmado con la cuenta de sistema. No hay datos de prueba ni pasos de SQL manual.
+
+El período 0 (Anual) no se usa: no se crea ningún `gestion_periodo` del 0 y un trigger de la base impide que sea el vigente. Su fila en el catálogo `periodo` se conserva.
+
+Comprobación (solo lectura), tras `app-init` y `db-finalize` en `Exited (0)`:
 
 ```bash
-docker compose --env-file .env \
-  -f docker-compose.yml -p sciem-prod \
-  exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' <<'SQL'
-BEGIN;
-INSERT INTO gestion (anio) VALUES (2026) ON CONFLICT (anio) DO NOTHING;
-INSERT INTO gestion_periodo (id_gestion, id_periodo, vigente, estado)
-SELECT g.id_gestion, p.id_periodo, false, 'ACTIVO'
-  FROM gestion g JOIN periodo p ON p.codigo = 2
- WHERE g.anio = 2026
-   AND NOT EXISTS (SELECT 1 FROM gestion_periodo gp
-                    WHERE gp.id_gestion = g.id_gestion AND gp.id_periodo = p.id_periodo);
-UPDATE gestion_periodo SET vigente = false WHERE vigente;
-UPDATE gestion_periodo gp SET vigente = true
-  FROM gestion g, periodo p
- WHERE gp.id_gestion = g.id_gestion AND gp.id_periodo = p.id_periodo
-   AND g.anio = 2026 AND p.codigo = 2;
-COMMIT;
+docker compose --env-file .env   -f docker-compose.yml -p sciem-prod   exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' <<'SQL'
 SELECT p.codigo || '/' || g.anio AS periodo_vigente
   FROM gestion_periodo gp JOIN gestion g USING (id_gestion) JOIN periodo p USING (id_periodo)
  WHERE gp.vigente;
 SQL
 ```
 
-Debe mostrar `periodo_vigente = 2/2026`. Para otro periodo, cambiar `2026` y `codigo = 2` (por ejemplo `2027` y `codigo = 1` para el 1/2027). Al cambiar de periodo se ejecuta lo mismo con los valores nuevos: queda vigente solo el último.
+Debe devolver una sola fila. Sin período vigente, las pantallas de materias, grupos y exámenes avisan «No hay un período académico vigente» (HTTP 409) en lugar de fallar.
+
+### Cambio automático al terminar el período (opcional)
+
+Con `SCIEM_PERIODO_AUTOMATICO=true` en el `.env` de `app` y `scheduler` (recrear ambos contenedores), el scheduler ejecuta `sciem:automatizar-periodos` todos los días a las 00:05 en `SCIEM_ZONA_HORARIA`. El comando reemplaza el período vigente **solo cuando su fecha de fin ya pasó**: un período ampliado a mano se respeta. Requiere `schedule:work` activo o cron con `schedule:run` cada minuto. Por defecto está apagado (`false`) y el despliegue no lo necesita.
+
+Mientras no exista la pantalla de administración de períodos, un cambio fuera de esa regla se hace con el procedimiento de `docs/database/periodo-vigente.md`.
 
 ## Actualizaciones y datos existentes
 

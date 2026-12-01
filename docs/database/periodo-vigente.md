@@ -6,7 +6,7 @@ El año académico, el período y lo que se dicta en cada uno están normalizado
 | Tabla | Qué es | Notas |
 |---|---|---|
 | `gestion` | El año académico (`anio`) | Único, entre 2000 y 2100. |
-| `periodo` | Catálogo fijo, cargado por `sciem_datos_catalogo.sql`: `0` Anual, `1` Semestre 1, `2` Semestre 2, `3` Verano, `4` Invierno | `codigo` es el número con el que la UMSS escribe el período. No se edita desde la aplicación. |
+| `periodo` | Catálogo fijo, cargado por `sciem_datos_catalogo.sql`: `1` Semestre 1, `2` Semestre 2, `3` Verano, `4` Invierno (y `0` Anual, que se conserva pero no se usa) | `codigo` es el número con el que la UMSS escribe el período. No se edita desde la aplicación. Las columnas `mes_inicio`, `dia_inicio`, `mes_fin` y `dia_fin` guardan la plantilla de fechas de cada período (migración `add_period_date_templates`). |
 | `gestion_periodo` | La instancia (**1/2026**, **2/2026**, **3/2026**…) | `vigente` marca el período en curso; un índice parcial permite **a lo sumo uno**. |
 | `oferta_academica` | Los pares materia-carrera que se dictan en un período | Clave `(id_carrera, id_materia, id_gestion_periodo)`. El catálogo (`materia`, `materia_carrera`) es permanente; una materia que no se ofrece un período no tiene fila ahí y puede ofertarse de nuevo después. |
 | `grupo` | Pasa a `id_gestion_periodo` y **pierde** `gestion` | Una clave compuesta a `oferta_academica` impide registrar un grupo en un período donde su materia no se ofrece. |
@@ -25,7 +25,7 @@ ya pasó) sin ser el `vigente`. Antes la columna se llamaba `activo` y se confun
 ## Etiqueta y nombre en la API
 
 En toda la interfaz el período se escribe con la forma estándar de la UMSS: **`{codigo}/{anio}`**, para
-todos los períodos (`0/2026` Anual, `1/2026`, `2/2026`, `3/2026` Verano, `4/2026` Invierno).
+todos los períodos (`1/2026`, `2/2026`, `3/2026` Verano, `4/2026` Invierno).
 
 | Campo (`GET /api/periodos` y `periodo` de un grupo) | Contenido | Ejemplo |
 |---|---|---|
@@ -45,11 +45,35 @@ El frontend **no construye etiquetas**: muestra `etiqueta` y, como mucho, `nombr
 ## El período vigente no se configura por entorno
 
 El período vigente es la fila de `gestion_periodo` con `vigente = true`, que lee
-`SubjectCatalogService::activePeriodId()`. Si ninguna lo es, la API responde 500 con *«No hay un período
-académico vigente…»* (`GET /api/periodos` sigue funcionando y devuelve `meta.id_periodo_activo = null`).
+`SubjectCatalogService::activePeriodId()`. Si ninguna lo es, la API responde **409** con el mensaje
+«No hay un período académico vigente. Contacte al administrador del sistema para que lo configure.» y el
+`motivo` estable `sin_periodo_vigente`; el frontend lo muestra en pantalla sin ofrecer reintentar
+(`GET /api/periodos` sigue funcionando y devuelve `meta.id_periodo_activo = null`).
 
-Todavía no hay una pantalla para administrar gestiones y períodos (será una historia aparte). Mientras
-tanto se gestionan con SQL, `tinker` o un seeder.
+**Solo los períodos 1, 2, 3 y 4.** El período 0 (Anual) puede solaparse con los demás: su fila de catálogo se
+conserva, pero el sistema nunca crea un `gestion_periodo` del 0 y un trigger de la base
+(`trg_gestion_periodo_vigente_no_anual`, migración `prevent_annual_period_as_current`) impide que sea el vigente.
+Un índice parcial único (`unq_gestion_periodo_vigente`) impide que haya dos vigentes. Un 0 vigente que ya
+existiera antes de la migración no se borra: se reemplaza con el procedimiento de más abajo.
+
+### Qué hace el sistema por sí solo
+
+| Cuándo | Qué hace | Qué nunca hace |
+|---|---|---|
+| **Despliegue** (`db:seed`, `AcademicPeriodSeeder`) | Crea los períodos 1 a 4 de la gestión anterior, actual y siguiente con las fechas de la plantilla (y completa las vacías). Si **no hay un período vigente**, activa el de hoy en `America/La_Paz` (si hoy cae entre dos períodos, el último que terminó). | Cambiar un período vigente existente. |
+| **Tarea diaria** (opcional, `SCIEM_PERIODO_AUTOMATICO=true`, 00:05, `sciem:automatizar-periodos`) | Hace lo anterior y, además, reemplaza el vigente **solo si su `fecha_fin` ya pasó**. | Cambiar un vigente que sigue en curso (un período ampliado a mano se respeta) ni activar el período 0. |
+
+Las fechas por defecto salen de la plantilla de `periodo`: 3 (Verano), 12 de enero–19 de febrero; 1 (Semestre 1),
+20 de febrero–7 de julio; 4 (Invierno), 8 de julio–7 de agosto; 2 (Semestre 2), 8 de agosto–31 de diciembre. Para
+cambiar el calendario se actualizan esas columnas (o las fechas de cada `gestion_periodo`); no hay fechas fijas en
+el código. Del 31 de diciembre al 11 de enero ningún período está en curso, así que el vigente sigue siendo el 2 del
+año anterior hasta que empieza el 3. Cada cambio queda en la bitácora con la cuenta de sistema. Si se habilita la
+tarea diaria hace falta `schedule:work` o cron con `schedule:run` cada minuto.
+
+También se puede ejecutar a mano: `php artisan sciem:automatizar-periodos`.
+
+**Fuera de alcance (historia aparte):** la pantalla para administrar gestiones y períodos y la capacidad
+(RNF-01) que la protegería. Hasta entonces los cambios fuera de las reglas anteriores se hacen con SQL o `tinker`.
 
 ### Fijar el período vigente (base compartida)
 
@@ -81,7 +105,7 @@ DB::transaction(function () {
 ```bash
 php artisan tinker --execute="
 \$year = App\Models\AcademicYear::firstOrCreate(['anio' => 2027], ['estado' => 'ACTIVO']);
-\$type = App\Models\PeriodType::where('codigo', 1)->first();   // 0 Anual, 1, 2, 3 Verano, 4 Invierno
+\$type = App\Models\PeriodType::where('codigo', 1)->first();   // 1, 2, 3 Verano, 4 Invierno (nunca 0)
 App\Models\Period::create([
     'id_gestion' => \$year->id_gestion,
     'id_periodo' => \$type->id_periodo,
