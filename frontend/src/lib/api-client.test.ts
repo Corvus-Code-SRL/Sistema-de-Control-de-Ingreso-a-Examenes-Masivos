@@ -92,6 +92,14 @@ describe('apiClient', () => {
     expect(init.body).toBeUndefined()
     expect(init.headers).not.toHaveProperty('Content-Type')
   })
+
+  it('incluye cookies para permitir una API en otro subdominio', async () => {
+    mockApiOnce({ body: { data: [] } })
+
+    await apiClient('/materias')
+
+    expect(lastFetchCall().init.credentials).toBe('include')
+  })
 })
 
 describe('apiPost', () => {

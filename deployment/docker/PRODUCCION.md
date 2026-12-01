@@ -28,9 +28,9 @@ La configuración de desarrollo `docker-compose.dev.yml` no cambia. El build de 
 1. Instalar Docker Engine y Docker Compose con soporte de **contenedores Linux**: todas las imágenes (PHP, PostgreSQL, Redis) son Linux. En Linux funciona directo; en Windows Server hace falta WSL 2 o una máquina virtual Linux (Docker Desktop no está pensado para Windows Server). Confirmarlo con infraestructura antes del deploy. Preparar dominio, TLS y proxy inverso. El ejemplo publica Apache solo en `127.0.0.1:18080`, por lo que supone un proxy en el mismo host; sin proxy, ver «Red, proxy y límites».
    Si el repositorio se clonó en Windows, comprobar que los scripts tienen fin de línea LF: `git ls-files --eol deployment/docker/scripts deployment/docker/postgres/init` debe mostrar `w/lf` en todos. Con `w/crlf`, los scripts no arrancan dentro del contenedor; volver a clonar el repositorio después de integrar `.gitattributes`.
 2. Desde la raíz del repositorio, crear `.env` copiando `.env.example`, completar todas las variables y protegerlo con `chmod 600 .env`. **No subir `.env` a Git.**
-3. Usar contraseñas diferentes para `POSTGRES_PASSWORD`, `DB_PASSWORD` y `BOOTSTRAP_ADMIN_PASSWORD`. Reemplazar todos los marcadores de ejemplo. `BOOTSTRAP_ADMIN_CODE` debe ser el código real de la persona autorizada, no una cuenta de prueba. Para HU-069/RNF-08, configurar `SCIEM_CI_HMAC_CLAVE` y `SCIEM_CI_CIFRADO_CLAVE` con claves propias de producción. Para HU-070, configurar `MAIL_*` con el SMTP real y `SCIEM_FRONTEND_URL` con la URL pública del frontend; con `MAIL_MAILER=log` no se envían correos. Dejar `SESSION_SECURE_COOKIE=true` (ver «Cookie de sesión y HTTPS»), definir `SCIEM_CORS_ORIGENES` solo si algún cliente llama a la API desde otro origen y revisar el resto de variables `SCIEM_*` del `.env.example`: traen los valores por defecto del sistema.
+3. Usar contraseñas diferentes para `POSTGRES_PASSWORD`, `DB_PASSWORD` y `BOOTSTRAP_ADMIN_PASSWORD`. Reemplazar todos los marcadores de ejemplo. `BOOTSTRAP_ADMIN_CODE` debe ser el código real de la persona autorizada, no una cuenta de prueba. Para HU-069/RNF-08, configurar `SCIEM_CI_HMAC_CLAVE` y `SCIEM_CI_CIFRADO_CLAVE` con claves propias de producción. Para HU-070, configurar `MAIL_*` con el SMTP real y `SCIEM_FRONTEND_URL` con la URL pública del frontend; con `MAIL_MAILER=log` no se envían correos. Dejar `SESSION_SECURE_COOKIE=true` (ver «Cookie de sesión y HTTPS»), y revisar «Frontend, API y CORS» antes de definir las URL. El resto de variables `SCIEM_*` del `.env.example` trae los valores por defecto del sistema.
 4. Generar `APP_KEY` una sola vez y guardarla fuera del servidor junto con los respaldos. Si hay PHP local: `php -r 'echo "base64:".base64_encode(random_bytes(32)).PHP_EOL;'`.
-5. Para simulación local: `APP_URL=http://localhost:18080`, `VITE_API_URL=http://localhost:18080/api` y **`SESSION_SECURE_COOKIE=false`**, porque la prueba usa HTTP (ver «Cookie de sesión y HTTPS»). En el servidor usar `https://dominio-real` y `https://dominio-real/api` **antes de construir**; Vite incorpora la URL al JavaScript. Los intervalos de consulta y el correo de soporte (`VITE_ATTENDANCE_POLL_INTERVAL_MS`, `VITE_EXAM_SCHEDULE_POLL_ACTIVE_MS`, `VITE_EXAM_SCHEDULE_POLL_INACTIVE_MS`, `VITE_SUPPORT_EMAIL`) se incorporan igual: cambiarlos exige reconstruir la imagen con `up --build`.
+5. Para simulación local: `APP_URL=http://localhost:18080`, `VITE_API_URL=/api` y **`SESSION_SECURE_COOKIE=false`**, porque la prueba usa HTTP (ver «Cookie de sesión y HTTPS»); para abrirla desde otro equipo de la red, ver «Prueba local por HTTP en red». En el servidor completar las URL finales **antes de construir**; Vite incorpora `VITE_API_URL` al JavaScript. Los intervalos de consulta y el correo de soporte (`VITE_ATTENDANCE_POLL_INTERVAL_MS`, `VITE_EXAM_SCHEDULE_POLL_ACTIVE_MS`, `VITE_EXAM_SCHEDULE_POLL_INACTIVE_MS`, `VITE_SUPPORT_EMAIL`) se incorporan igual: cambiarlos exige reconstruir la imagen con `up --build`.
 6. Validar sin imprimir secretos y ejecutar el despliegue:
 
 ```bash
@@ -69,6 +69,62 @@ El primer comando debe mostrar `bool(true)`. `scheduler` debe seguir activo; en 
 
 **Después del primer inicio de sesión:** retirar `BOOTSTRAP_ADMIN_PASSWORD` del `.env` privado. El bootstrap detecta que ya existe un administrador humano y no exige esa variable en arranques posteriores. Recrear `app-init` si cambia el `.env`; no usar solo `restart`. El contenedor temporal terminado conserva su antiguo entorno hasta que se elimine o recree, por lo que debe retirarse después de la rotación. No se imprime la contraseña en logs.
 
+## Frontend, API y CORS
+
+El dominio final lo confirma infraestructura. No se necesita cambiar el código por cada nombre de subdominio: las URL se ponen en el `.env`. `VITE_API_URL` se incorpora al frontend durante el build; las variables `SCIEM_*` las lee Laravel al arrancar y se guardan en su caché de configuración.
+
+### Frontend y API en el mismo origen (recomendado)
+
+Por ejemplo, el proxy publica `https://sciem.grupo.umss.bo` y reenvía todo a Apache. Apache entrega la SPA en `/` y la API en `/api`:
+
+```dotenv
+APP_URL=https://sciem.grupo.umss.bo
+SCIEM_FRONTEND_URL=https://sciem.grupo.umss.bo
+VITE_API_URL=/api
+SESSION_SECURE_COOKIE=true
+SCIEM_CORS_CREDENCIALES=false
+```
+
+En este diseño no se necesita CORS para las llamadas del navegador, porque frontend y API comparten origen. La lista `SCIEM_CORS_ORIGENES` se puede dejar comentada.
+
+### Frontend y API en subdominios distintos
+
+Solo si infraestructura asigna, por ejemplo, `https://sciem.grupo.umss.bo` para el frontend y `https://api.grupo.umss.bo` para la API, configurar:
+
+```dotenv
+APP_URL=https://api.grupo.umss.bo
+SCIEM_FRONTEND_URL=https://sciem.grupo.umss.bo
+VITE_API_URL=https://api.grupo.umss.bo/api
+SCIEM_CORS_ORIGENES=https://sciem.grupo.umss.bo
+SCIEM_CORS_CREDENCIALES=true
+SESSION_SECURE_COOKIE=true
+```
+
+Reemplazar ambos ejemplos por los subdominios reales, sin rutas ni barra final en `SCIEM_FRONTEND_URL` y `SCIEM_CORS_ORIGENES`. `SCIEM_CORS_ORIGENES` enumera **orígenes del frontend** autorizados, separados por coma si hubiera más de uno; no es la URL de la API. Si se omite, el código usa `SCIEM_FRONTEND_URL`, que en este diseño ya es el origen del frontend; aun así conviene dejarla explícita. Nunca poner `*`: la aplicación falla al arrancar a propósito, porque nunca se admite cualquier origen, y menos con credenciales. La cookie es solo del host de la API (no lleva atributo `Domain`) y solo se envía a rutas bajo `/api`; el navegador la incluye en llamadas al host API porque el frontend usa credenciales. `SameSite=Strict` permite subdominios HTTPS que comparten el mismo dominio registrable; no sirve si frontend y API están en sitios registrables diferentes.
+
+El proxy del host API debe reenviar `Host` y `X-Forwarded-Proto: https`. TLS debe estar activo en ambos subdominios. Si los nombres de frontend/API cambian, actualizar el `.env`; cualquier cambio en `VITE_API_URL` exige reconstruir el frontend con `docker compose ... up --build -d`. El frontend envía `X-Requested-With` en cada petición, por lo que entre orígenes distintos cada llamada lleva un preflight (`OPTIONS`); `SCIEM_CORS_MAX_AGE` (600 segundos por defecto) indica cuánto tiempo el navegador reutiliza ese resultado. Cambios de `SCIEM_FRONTEND_URL`, `SCIEM_CORS_ORIGENES`, `SCIEM_CORS_CREDENCIALES` o `SCIEM_CORS_MAX_AGE` requieren recrear los contenedores Laravel para que regeneren su caché (`docker compose ... up -d`).
+
+### Prueba local por HTTP en red
+
+Para abrir la prueba desde otro equipo de la red local (por ejemplo `http://192.168.100.107:8080`), con frontend y API en el mismo origen, reemplazar en el `.env` las variables del mismo nombre y cambiar la IP por la del equipo que ejecuta Docker:
+
+```dotenv
+WEB_BIND_IP=0.0.0.0
+WEB_PORT=8080
+APP_URL=http://192.168.100.107:8080
+SCIEM_FRONTEND_URL=http://192.168.100.107:8080
+SCIEM_CORS_ORIGENES=http://192.168.100.107:8080
+VITE_API_URL=/api
+SESSION_SECURE_COOKIE=false
+SCIEM_CORS_CREDENCIALES=false
+```
+
+- **`SESSION_SECURE_COOKIE=false` es solo para esta prueba por HTTP.** Con `true` el navegador descarta la cookie y no se puede iniciar sesión; en el servidor real siempre `true` (ver «Cookie de sesión y HTTPS»).
+- `WEB_BIND_IP=0.0.0.0` publica Apache en todas las interfaces del equipo: usarlo solo en una red de pruebas. En el servidor se mantiene `127.0.0.1` detrás del proxy.
+- Como la API comparte origen con la página (`VITE_API_URL=/api`), el navegador no usa CORS; `SCIEM_CORS_ORIGENES` solo se declara por claridad y `SCIEM_CORS_CREDENCIALES` queda en `false`.
+- Dejar `SCIEM_PROXIES_CONFIABLES` vacío: el acceso es directo, sin proxy.
+- Cambiar `VITE_API_URL` exige reconstruir (`docker compose ... up --build -d`); el resto de cambios, recrear los contenedores (`docker compose ... up -d`).
+
 ## Cookie de sesión y HTTPS
 
 El token de sesión viaja en una cookie `HttpOnly` con `SameSite=Strict`. La variable **`SESSION_SECURE_COOKIE`** decide si además lleva el atributo `Secure` (el navegador solo la envía por HTTPS):
@@ -76,7 +132,7 @@ El token de sesión viaja en una cookie `HttpOnly` con `SameSite=Strict`. La var
 | Entorno | Valor | Motivo |
 | --- | --- | --- |
 | Servidor con HTTPS (producción) | `true` (valor de `.env.example`) | Sin `Secure`, el token podría viajar en claro si alguna vez se llega por HTTP. |
-| Prueba local por HTTP (`http://localhost:18080`) | `false`, **solo en esa prueba** | Con `true` el navegador descarta la cookie por HTTP y no se puede iniciar sesión. |
+| Prueba local por HTTP (`http://localhost:18080` o `http://<IP-del-equipo>:8080`) | `false`, **solo en esa prueba** | Con `true` el navegador descarta la cookie por HTTP y no se puede iniciar sesión. |
 
 Nunca dejar `false` en el servidor real. Tras cambiarla, recrear los contenedores (`up -d`) para que `config:cache` la tome. Para comprobarla sin iniciar sesión: `docker compose ... exec -u www-data web php -r 'chdir("/var/www/sciem/backend"); require "vendor/autoload.php"; $a = require "bootstrap/app.php"; $a->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); var_dump(config("sciem.sesion_cookie.secure"));'` debe mostrar `bool(true)`. El proxy inverso debe enviar `X-Forwarded-Proto: https` (ver «Red, proxy y límites»).
 

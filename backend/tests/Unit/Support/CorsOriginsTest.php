@@ -40,4 +40,11 @@ class CorsOriginsTest extends TestCase
             CorsOrigins::parse('https://admin.example.edu', self::FRONTEND)
         );
     }
+
+    public function test_no_permite_comodin_como_origen(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        CorsOrigins::parse('*', self::FRONTEND);
+    }
 }
