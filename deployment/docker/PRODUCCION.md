@@ -145,7 +145,7 @@ Nunca dejar `false` en el servidor real. Tras cambiarla, recrear los contenedore
 | 1 | `php artisan sciem:verificar-claves-ci` | **Aborta.** Faltan o son inválidas las claves del CI (`SCIEM_CI_HMAC_CLAVE`, `SCIEM_CI_CIFRADO_CLAVE`). |
 | 2 | `php artisan sciem:respaldar` | **Aborta.** No se migra sin un respaldo previo (queda en el volumen `backups`). |
 | 3 | `php artisan migrate --force` | **Aborta.** |
-| 4 | `php artisan db:seed --force` | **Aborta.** Solo catálogos y la cuenta de sistema, todos reutilizables. |
+| 4 | `php artisan db:seed --force` | **Aborta.** Carga catálogos y cuenta de sistema. `AcademicPeriodSeeder` crea los periodos 1 y 2 del año actual y el siguiente si `SCIEM_PERIODO_AUTOMATICO=true`. |
 | 5 | `bootstrap-admin.php --from-env` | **Aborta.** Crea el primer administrador humano; si ya existe uno, no hace nada. |
 | 6 | `php artisan sciem:limpiar-control-ingreso` | **Solo avisa** y el despliegue continúa. |
 | 7 | `php artisan migrate:status` | **Aborta.** |
@@ -157,64 +157,12 @@ Nunca dejar `false` en el servidor real. Tras cambiarla, recrear los contenedore
 - **Desplegar fuera de los horarios de examen.** La limpieza elimina los snapshots del control de ingreso de los exámenes abiertos: el sistema los reconstruye, pero durante ese momento el control de ingreso de un examen en curso puede tardar o fallar. Además, `web` y `scheduler` se recrean y se corta el servicio unos instantes. Programar el despliegue cuando no haya exámenes en curso ni próximos a abrirse.
 - Los seeders de datos de prueba (`TestData*`, `Sprint*QaSeeder`, `GroupTestDataSeeder`, `RiskCenterTestDataSeeder`) no forman parte de `DatabaseSeeder` ni de ningún script de este directorio, y no deben ejecutarse en producción. Tampoco `migrate:fresh`, `migrate:refresh` ni `db:wipe`.
 
-## Periodo académico vigente (obligatorio tras la primera instalación)
+## Automatización de periodos académicos
 
-Una base nueva no tiene ninguna gestión ni periodo. Sin un periodo **vigente**, el catálogo académico, los grupos y los exámenes responden HTTP 500 con «No hay un período académico vigente…». `app-init` lo avisa en su log (`SCIEM_PERIODO_ACTIVO_ID no está definida`). Todavía no hay pantalla para registrarlo.
+Para activar la creación automática de los periodos 1 y 2 del año actual y del siguiente, configurar
+`SCIEM_PERIODO_AUTOMATICO=true` en el `.env` del servicio `app`/`scheduler` y recrear los contenedores
+para cargar la variable. El Scheduler ejecuta el comando diariamente a las 00:05; `db:seed` también crea
+las instancias durante la inicialización cuando la opción está activa. El proceso es idempotente.
 
-Después de que `app-init` y `db-finalize` terminen en `Exited (0)`, crear el periodo vigente. El ejemplo crea la gestión 2026, el periodo 2 y lo marca como vigente; se puede repetir sin duplicar datos:
-
-```bash
-docker compose --env-file .env \
-  -f docker-compose.yml -p sciem-prod \
-  exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' <<'SQL'
-BEGIN;
-INSERT INTO gestion (anio) VALUES (2026) ON CONFLICT (anio) DO NOTHING;
-INSERT INTO gestion_periodo (id_gestion, id_periodo, vigente, estado)
-SELECT g.id_gestion, p.id_periodo, false, 'ACTIVO'
-  FROM gestion g JOIN periodo p ON p.codigo = 2
- WHERE g.anio = 2026
-   AND NOT EXISTS (SELECT 1 FROM gestion_periodo gp
-                    WHERE gp.id_gestion = g.id_gestion AND gp.id_periodo = p.id_periodo);
-UPDATE gestion_periodo SET vigente = false WHERE vigente;
-UPDATE gestion_periodo gp SET vigente = true
-  FROM gestion g, periodo p
- WHERE gp.id_gestion = g.id_gestion AND gp.id_periodo = p.id_periodo
-   AND g.anio = 2026 AND p.codigo = 2;
-COMMIT;
-SELECT p.codigo || '/' || g.anio AS periodo_vigente
-  FROM gestion_periodo gp JOIN gestion g USING (id_gestion) JOIN periodo p USING (id_periodo)
- WHERE gp.vigente;
-SQL
-```
-
-Debe mostrar `periodo_vigente = 2/2026`. Para otro periodo, cambiar `2026` y `codigo = 2` (por ejemplo `2027` y `codigo = 1` para el 1/2027). Al cambiar de periodo se ejecuta lo mismo con los valores nuevos: queda vigente solo el último.
-
-## Actualizaciones y datos existentes
-
-`up --build -d` puede repetirse: `migrate` aplica solo migraciones pendientes, los seeders normales son reutilizables, el bootstrap no duplica administradores y `REVOKE` admite repetición. En una actualización real, `app-init` ya respalda la base antes de migrar (paso 2 de «Qué hace cada despliegue»); además hay que copiar fuera del servidor las evidencias y `APP_KEY`, revisar las nuevas migraciones y cerrar o poner en mantenimiento el tráfico antes de aplicar cambios de esquema. Una migración futura que cree esquemas o extensiones puede requerir permisos adicionales; comprobarlo antes de actualizar.
-
-Los volúmenes `pg_data`, `redis_data`, `app_storage` y `backups` conservan datos. **No ejecutar `docker compose down -v`** con datos importantes. El script de `/docker-entrypoint-initdb.d` no se vuelve a ejecutar sobre un volumen existente: una base anterior necesita un procedimiento de migración y permisos propio, no esta instalación inicial. `TestDataSeeder` y `docs/database/creation-script.sql` no se cargan en esta instalación; la base empieza vacía y Laravel la crea con migraciones.
-
-Los respaldos dentro del volumen `backups` no protegen contra la pérdida del servidor. Copiar externamente la base, las evidencias y `APP_KEY`; ensayar una restauración en otra instancia.
-
-## Red, proxy y límites
-
-Compose crea una red interna: `DB_HOST=postgres` y `REDIS_HOST=redis`. Redis no publica puertos. PostgreSQL publica `5433` solo en `127.0.0.1` para administración local o mediante túnel SSH; no queda accesible directamente desde otras PC. Apache expone `127.0.0.1:18080`; el proxy institucional debe ofrecer HTTPS, conservar `Host` y `Authorization`, reenviar `X-Forwarded-Proto`, `X-Forwarded-For` y `X-Forwarded-Port`, y aceptar cargas de al menos 16 MB. Si el proxy está en otro servidor o contenedor, adaptar red y firewall antes de desplegar.
-
-Detrás del proxy, Laravel tiene que saber que puede confiar en él para tomar la IP real del cliente (límites por IP del RNF-03, bitácora) y el esquema HTTPS. Se declara con `SCIEM_PROXIES_CONFIABLES` en el `.env`:
-
-| Situación | `WEB_BIND_IP` / `WEB_PORT` | `SCIEM_PROXIES_CONFIABLES` |
-| --- | --- | --- |
-| Proxy en el mismo servidor (ejemplo por defecto) | `127.0.0.1` / `18080` | `*` (nadie más llega a Apache) |
-| Proxy en otro servidor | IP de la interfaz que ve el proxy / `18080` | IP del proxy, p. ej. `10.0.0.5` (varias separadas por coma) |
-| Sin proxy, acceso directo por HTTP | `0.0.0.0` / `80` | vacío |
-
-Nunca usar `*` si Apache es accesible directamente desde la red: un cliente podría falsificar su IP con `X-Forwarded-For`. Antes de publicar, verificar desde clientes distintos la IP que registra la bitácora y que los límites por IP funcionen.
-
-## Rendimiento
-
-- Apache atiende hasta 30 peticiones en paralelo (`apache/mpm-prefork.conf`). Un ingreso masivo de ~1.500 postulantes son unas 10 peticiones por segundo de pocos milisegundos. Subirlo solo si se ven peticiones en espera, siempre por debajo de `max_connections` (100).
-- PostgreSQL anota toda consulta de más de 500 ms y toda espera larga de lock (`command` del servicio `postgres`): revisar con `logs postgres` después de un examen. Es evidencia del RNF de rendimiento.
-- `web` tiene healthcheck: Apache sirve la SPA y Laravel responde en `/api`. `ps` lo muestra como `healthy`.
-
-Mantener las versiones fijadas en el Dockerfile y los lockfiles; no ejecutar `composer update` ni `npm update` durante el despliegue. `apt-get` se ejecuta **dentro** de la imagen PHP Debian Bullseye, no en el sistema operativo del servidor.
+Las fechas permanecen vacías y la tarea no cambia qué periodo está vigente. La vigencia se sigue
+administrando con el mecanismo actual. Ver [la guía](../../docs/database/periodo-vigente.md).
