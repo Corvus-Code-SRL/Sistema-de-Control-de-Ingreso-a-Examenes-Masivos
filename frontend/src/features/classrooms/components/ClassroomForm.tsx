@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react'
-import { Loader2, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { ApiError } from '@/lib/api-client'
 import { NumberInput } from '@/components/common/NumberInput'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import type {
   ClassroomFormState,
   ClassroomValidationErrors
 } from '../types/classroom.types'
+import { Spinner } from '@/components/ui/spinner'
 
 interface ClassroomFormProps {
   onCreated: (classroom: Classroom) => void
@@ -172,7 +173,7 @@ export function ClassroomForm({ onCreated }: ClassroomFormProps) {
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting ? (
           <>
-            <Loader2 className="animate-spin" />
+            <Spinner aria-hidden="true" />
             Registrando...
           </>
         ) : (

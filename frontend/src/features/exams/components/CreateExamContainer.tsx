@@ -14,12 +14,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { AlertTriangle, Loader2, Save } from 'lucide-react';
+import { AlertTriangle, Save } from 'lucide-react';
 import { Exam } from '../types/exams.types';
 import { examDetailPath } from '../utils/paths';
 import { groupExamsPath } from '@/features/groups';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Toast } from '@/components/ui/toast';
+import { Spinner } from '@/components/ui/spinner';
 
 function formatExamToastDate(value: string): string {
   const date = new Date(`${value}T00:00:00`);
@@ -101,7 +102,7 @@ export const CreateExamContainer: React.FC<{ initialGroupId?: number }> = ({ ini
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[350px] gap-3 text-muted-foreground">
-        <Loader2 className="h-7 w-7 animate-spin text-brand-fg" />
+        <Spinner aria-hidden="true" className="text-brand-fg size-7" />
         <p className="text-xs font-medium">Cargando formulario y catálogo de materias...</p>
       </div>
     );
@@ -207,7 +208,7 @@ export const CreateExamContainer: React.FC<{ initialGroupId?: number }> = ({ ini
                 </Button>
                 <Button type="submit" disabled={submitting || warnings.length > 0}>
                   {submitting ? (
-                    <><Loader2 className="size-4 animate-spin" /> Guardando...</>
+                    <><Spinner aria-hidden="true" /> Guardando...</>
                   ) : (
                     <><Save className="size-4" /> Guardar examen</>
                   )}
@@ -325,7 +326,7 @@ export const CreateExamContainer: React.FC<{ initialGroupId?: number }> = ({ ini
             >
               {submitting ? (
                 <>
-                  <Loader2 className="size-4 animate-spin" />
+                  <Spinner aria-hidden="true" />
                   Registrando...
                 </>
               ) : (

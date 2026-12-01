@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
-import { AlertTriangle, DoorOpen, Loader2 } from 'lucide-react'
+import { AlertTriangle, DoorOpen } from 'lucide-react'
 import { FormSelect } from '@/components/common/FormSelect'
 import type { ExamAssistant, ExamClassroom } from '../types/assistant.types'
+import { Spinner } from '@/components/ui/spinner'
 
 const MISSING_BADGE_CLASS =
   'inline-flex items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn-fg'
@@ -72,11 +73,7 @@ export function AssistantClassroomRow({
             />
 
             {saving && (
-              <Loader2
-                role="status"
-                aria-label="Guardando"
-                className="size-4 shrink-0 animate-spin text-muted-foreground"
-              />
+              <Spinner aria-label="Guardando" className="shrink-0 text-muted-foreground" />
             )}
           </div>
         ) : (

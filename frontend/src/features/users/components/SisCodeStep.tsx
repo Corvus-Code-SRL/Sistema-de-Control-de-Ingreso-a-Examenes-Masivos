@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle, Info, Loader2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle, Info } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import type { CodeCheck } from '../hooks/useSisCodeCheck'
 import type { RegistrationDraft } from '../lib/registrationDraft'
 import { FormField } from '@/components/common/FormField'
+import { Spinner } from '@/components/ui/spinner'
 
 export type GuestCodeStatus = 'loading' | 'ready' | 'error'
 
@@ -96,7 +97,7 @@ function CheckResult({ check }: { check: CodeCheck }) {
   if (check.status === 'checking') {
     return (
       <p role="status" className="-mt-3 flex items-center gap-1.5 text-sm text-muted-foreground">
-        <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+        <Spinner aria-hidden="true" />
         Verificando el código…
       </p>
     )

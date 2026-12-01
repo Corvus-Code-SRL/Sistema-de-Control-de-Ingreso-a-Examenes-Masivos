@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { LATE_ENTRY_MESSAGES } from './lateEntryMessages'
 
 interface LateEntryAnnouncementProps {
@@ -18,14 +19,16 @@ export function LateEntryAnnouncement({ message, error = null, onClose }: LateEn
         {message && (
           <div className="flex items-center justify-between gap-2 rounded-lg border border-ok/30 bg-ok-soft p-3 text-sm font-medium text-ok-fg">
             <span className="min-w-0 break-words">{message}</span>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={onClose}
               aria-label={LATE_ENTRY_MESSAGES.closeNotice}
-              className="flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-ok/10"
+              className="shrink-0 text-ok-fg hover:bg-ok/10 hover:text-ok-fg"
             >
-              <X className="size-4" aria-hidden="true" />
-            </button>
+              <X aria-hidden="true" />
+            </Button>
           </div>
         )}
       </div>

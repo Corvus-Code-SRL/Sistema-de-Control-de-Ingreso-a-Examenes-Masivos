@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { AlertTriangle, CheckCircle2, Download, FileUp, LoaderCircle, Upload, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Download, FileUp, Upload, XCircle } from 'lucide-react'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge'
 
 import { useEligibleListUpload } from '../hooks/useEligibleListUpload'
 import { STORED_REASON_LABELS } from '../types/eligibleList.types'
+import { Spinner } from '@/components/ui/spinner'
 
 interface EligibleListUploadFlowProps {
   open: boolean
@@ -140,7 +141,7 @@ export function EligibleListUploadFlow({
 
           {upload.step === 'previewing' && (
             <div className="flex flex-col items-center gap-3 py-12" role="status" aria-live="polite">
-              <LoaderCircle className="size-8 animate-spin text-brand-fg" aria-hidden="true" />
+              <Spinner aria-hidden="true" className="size-8 text-brand-fg" />
               <p className="sciem-label">Procesando archivo…</p>
               {upload.file && <p className="sciem-supporting text-muted-foreground truncate max-w-full">{upload.file.name}</p>}
             </div>
@@ -237,7 +238,7 @@ export function EligibleListUploadFlow({
 
           {upload.step === 'confirming' && (
             <div className="flex flex-col items-center gap-3 py-12" role="status" aria-live="polite">
-              <LoaderCircle className="size-8 animate-spin text-brand-fg" aria-hidden="true" />
+              <Spinner aria-hidden="true" className="size-8 text-brand-fg" />
               <p className="sciem-label">Reemplazando la lista…</p>
             </div>
           )}

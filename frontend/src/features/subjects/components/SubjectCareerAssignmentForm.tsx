@@ -3,9 +3,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Info,
-  Link2,
-  Loader2,
-} from 'lucide-react'
+  Link2 } from 'lucide-react'
 import { SearchableSelect } from '@/components/common/SearchableSelect'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -37,6 +35,7 @@ import { useAdminCareers } from '../hooks/useAdminCareers'
 import { useAssignableSubjects } from '../hooks/useAssignableSubjects'
 import { useSubjectCareerAssignment } from '../hooks/useSubjectCareerAssignment'
 import type { AcademicPeriod, SubjectCareerAssignment } from '../types/subject.types'
+import { Spinner } from '@/components/ui/spinner'
 
 interface SubjectCareerAssignmentFormProps {
   /** Período sobre el que se asigna: lo elige la vista, el formulario no lo cambia. */
@@ -432,10 +431,7 @@ export function SubjectCareerAssignmentForm({
             >
               {isSubmitting ? (
                 <>
-                  <Loader2
-                    className="size-4 animate-spin"
-                    aria-hidden="true"
-                  />
+                  <Spinner aria-hidden="true" />
                   Asignando...
                 </>
               ) : (
