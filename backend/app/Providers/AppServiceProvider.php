@@ -18,6 +18,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register()
     {
+        // El esquema único ya crea personal_access_tokens (con usuarios UUID): se omite la migración de Sanctum.
+        Sanctum::ignoreMigrations();
+
         /*
          * Cuando alguien pida SisGateway por inyección de dependencias,
          * Laravel entrega la implementación configurada.

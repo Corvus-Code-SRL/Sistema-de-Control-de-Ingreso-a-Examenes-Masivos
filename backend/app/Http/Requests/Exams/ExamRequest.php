@@ -21,8 +21,8 @@ use Illuminate\Validation\Validator;
 abstract class ExamRequest extends FormRequest
 {
     /**
-     * Categorías con las que se puede crear o editar un examen. El tipo de base de datos
-     * public.categoria_examen conserva ADMISION por los registros existentes, pero ya no se ofrece.
+     * Categorías con las que se puede crear o editar un examen: son todos los valores del tipo de base de
+     * datos public.categoria_examen.
      */
     private const CATEGORIES = ['REGULAR', 'MESA'];
 
