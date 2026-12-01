@@ -145,7 +145,7 @@ Nunca dejar `false` en el servidor real. Tras cambiarla, recrear los contenedore
 | 1 | `php artisan sciem:verificar-claves-ci` | **Aborta.** Faltan o son inválidas las claves del CI (`SCIEM_CI_HMAC_CLAVE`, `SCIEM_CI_CIFRADO_CLAVE`). |
 | 2 | `php artisan sciem:respaldar` | **Aborta.** No se migra sin un respaldo previo (queda en el volumen `backups`). |
 | 3 | `php artisan migrate --force` | **Aborta.** |
-| 4 | `php artisan db:seed --force` | **Aborta.** Carga catálogos y cuenta de sistema. `AcademicPeriodSeeder` crea los periodos 1 y 2 si `SCIEM_PERIODO_AUTOMATICO=true`. |
+| 4 | `php artisan db:seed --force` | **Aborta.** Carga catálogos y cuenta de sistema. `AcademicPeriodSeeder` crea los periodos 1, 2, 3 y 4 con sus fechas si `SCIEM_PERIODO_AUTOMATICO=true`. |
 | 5 | `bootstrap-admin.php --from-env` | **Aborta.** Crea el primer administrador humano; si ya existe uno, no hace nada. |
 | 6 | `php artisan sciem:limpiar-control-ingreso` | **Solo avisa** y el despliegue continúa. |
 | 7 | `php artisan migrate:status` | **Aborta.** |
@@ -161,7 +161,7 @@ Nunca dejar `false` en el servidor real. Tras cambiarla, recrear los contenedore
 
 Una base nueva no tiene ninguna gestión ni periodo. Sin un periodo **vigente**, el catálogo académico, los grupos y los exámenes responden HTTP 500 con «No hay un período académico vigente…». Todavía no hay pantalla para registrarlo.
 
-Para habilitar la automatización, configura `SCIEM_PERIODO_AUTOMATICO=true` en el `.env` de `app` y `scheduler`, y recrea esos contenedores para cargar la variable. `db:seed` crea de forma idempotente los períodos 1 y 2 del año actual y el siguiente; el scheduler ejecuta el comando diariamente a las 00:05 y actualiza la vigencia: período 1 de enero a junio y período 2 de julio a diciembre. La automatización no asigna fechas y no crea los períodos 0, 3 ni 4.
+Para habilitar la automatización, configura `SCIEM_PERIODO_AUTOMATICO=true` en el `.env` de `app` y `scheduler`, y recrea esos contenedores para cargar la variable. `db:seed` crea de forma idempotente los períodos 1, 2, 3 y 4 del año anterior, actual y siguiente, y asigna estas fechas anuales: 3 (Verano), 12 de enero–19 de febrero; 1 (Semestre 1), 20 de febrero–7 de julio; 4 (Invierno), 8 de julio–7 de agosto; 2 (Semestre 2), 8 de agosto–31 de diciembre. El scheduler ejecuta el comando diariamente a las 00:05 y mantiene vigente el período que corresponde a esas fechas. Del 1 al 11 de enero conserva vigente el período 2 del año anterior. El período 0 (Anual) no se crea automáticamente.
 
 Con la opción desactivada, se puede fijar el período vigente manualmente con el procedimiento siguiente.
 
