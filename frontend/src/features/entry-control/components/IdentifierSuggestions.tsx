@@ -74,7 +74,7 @@ export function IdentifierSuggestions({
             <li key={student.id_estudiante}>
               <button
                 type="button"
-                className="flex w-full flex-wrap items-center justify-between gap-1 px-3 py-2.5 text-left hover:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex w-full flex-wrap items-center justify-between gap-1 px-3 py-2.5 text-left text-base hover:bg-brand-soft md:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => {
                   setSelectedQuery(student.cod_sis)
                   setMatches([])
