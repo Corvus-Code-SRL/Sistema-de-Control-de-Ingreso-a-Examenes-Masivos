@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react'
 import { Loader2, Plus } from 'lucide-react'
 import { ApiError } from '@/lib/api-client'
+import { NumberInput } from '@/components/common/NumberInput'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -123,14 +124,14 @@ export function ClassroomForm({ onCreated }: ClassroomFormProps) {
           Capacidad <span aria-hidden="true">*</span>
         </Label>
 
-        <Input
+        <NumberInput
           id="capacidad"
           name="capacidad"
-          type="number"
-          min="1"
-          step="1"
+          label="capacidad"
+          suffix="lugares"
+          min={1}
           value={form.capacidad}
-          onChange={(event) => updateField('capacidad', event.target.value)}
+          onValueChange={(value) => updateField('capacidad', value)}
           placeholder="Ej. 30"
           disabled={isSubmitting}
           aria-invalid={Boolean(errors.capacidad)}

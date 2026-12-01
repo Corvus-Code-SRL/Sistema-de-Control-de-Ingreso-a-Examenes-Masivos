@@ -2,6 +2,7 @@ import type { CreateExamFormData, SubjectCareerOption } from '../types/exams.typ
 import { localToday, MAX_DURATION_MINUTES } from '../utils/examValidators'
 import { DateInput } from '@/components/common/DateInput'
 import { FormSelect, type FormSelectOption } from '@/components/common/FormSelect'
+import { NumberInput } from '@/components/common/NumberInput'
 import { Input } from '@/components/ui/input'
 
 interface Props {
@@ -89,16 +90,10 @@ export function ExamForm({ formData, subjects, errors, updateFormData }: Props) 
           </div>
           <div className="space-y-1">
             <label htmlFor="duracion" className="block text-sm font-medium text-foreground">Duración <span className="text-danger">*</span></label>
-            <div className="relative">
-              <Input id="duracion" type="number" min={1} max={MAX_DURATION_MINUTES} step={1}
-                placeholder="90" value={formData.duracion || ''}
-                onChange={(event) => {
-                  const value = event.target.value
-                  updateFormData({ duracion: value === '' ? 0 : parseInt(value, 10) || 0 })
-                }}
-                aria-invalid={Boolean(errors.duracion) || undefined} className="pr-12" />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">min</span>
-            </div>
+            <NumberInput id="duracion" label="duración" suffix="min" min={1} max={MAX_DURATION_MINUTES}
+              placeholder="90" value={formData.duracion || ''}
+              onValueChange={(value) => updateFormData({ duracion: value === '' ? 0 : parseInt(value, 10) || 0 })}
+              aria-invalid={Boolean(errors.duracion) || undefined} />
             {errors.duracion && <p className="text-xs font-medium text-danger">{errors.duracion}</p>}
           </div>
         </div>
@@ -114,15 +109,10 @@ export function ExamForm({ formData, subjects, errors, updateFormData }: Props) 
         </div>
         <div className="space-y-1">
           <label htmlFor="minutos_apertura" className="block text-sm font-medium text-foreground">Apertura del control de ingreso</label>
-          <div className="relative">
-              <Input id="minutos_apertura" type="number" min={0} max={120} step={1}
-                value={formData.minutos_apertura === null ? '' : formData.minutos_apertura ?? 10}
-                onChange={(event) => updateFormData({
-                  minutos_apertura: event.target.value === '' ? null : Number(event.target.value),
-                })}
-                aria-invalid={Boolean(errors.minutos_apertura) || undefined} className="pr-24" />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">min antes</span>
-          </div>
+          <NumberInput id="minutos_apertura" label="minutos de apertura" suffix="min antes" min={0} max={120}
+            value={formData.minutos_apertura === null ? '' : formData.minutos_apertura ?? 10}
+            onValueChange={(value) => updateFormData({ minutos_apertura: value === '' ? null : Number(value) })}
+            aria-invalid={Boolean(errors.minutos_apertura) || undefined} />
           {errors.minutos_apertura && <p className="text-xs font-medium text-danger">{errors.minutos_apertura}</p>}
         </div>
       </div>

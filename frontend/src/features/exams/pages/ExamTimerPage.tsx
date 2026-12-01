@@ -3,10 +3,10 @@ import { useSearchParams } from 'react-router-dom'
 import { Clock } from 'lucide-react'
 import { EmptyState } from '@/components/common/EmptyState'
 import { LoadingState } from '@/components/common/LoadingState'
+import { NumberInput } from '@/components/common/NumberInput'
 import { PageHeader } from '@/components/common/PageHeader'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ApiError } from '@/lib/api-client'
@@ -163,8 +163,8 @@ function ExamCountdown({ exam, onCancelStart }: { exam: ExamTimer; onCancelStart
           {(!timer || adjusting) && (
             <div className="mt-4 space-y-2">
               <Label htmlFor="exam-timer-minutes">{adjusting ? 'Duración total en minutos' : 'Minutos concedidos'}</Label>
-              <Input id="exam-timer-minutes" type="number" min={1} max={MAX_MINUTES} step={1} value={minutes} disabled={checking || expired}
-                onChange={(event) => setMinutes(event.target.value)} />
+              <NumberInput id="exam-timer-minutes" label="minutos" suffix="min" min={1} max={MAX_MINUTES} value={minutes}
+                disabled={checking || expired} onValueChange={setMinutes} />
               {adjusting && (
                 <p className="text-sm text-muted-foreground">
                   Se cuentan desde el inicio del cronómetro. El límite programado es {formatScheduleTime(exam.fin_permitido_en)}.
