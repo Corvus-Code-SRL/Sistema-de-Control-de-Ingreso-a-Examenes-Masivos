@@ -16,14 +16,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { AlertTriangle, Ban, DoorOpen, Loader2, Save, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, Ban, DoorOpen, Save, ShieldAlert } from 'lucide-react';
 import { useExamDetail } from '../hooks/useExamDetail';
 import { ExamForm } from '../components/ExamForm';
 import { ExamAmbientesForm } from '../components/ExamAmbientesForm';
 import { AssignGroupsForm } from '../components/AssignGroupsForm';
-import { ExamStatusBadge } from '../components/ExamStatusBadge';
+import { ExamStatusBadge } from '@/components/common/ExamStatusBadge';
 import { validateExamForm, validateGroupsStep } from '../utils/examValidators';
 import { examLockedMessage } from '../utils/examLockedMessage';
+import { Spinner } from '@/components/ui/spinner';
 
 /**
  * Detalle de un examen: edición de su información general, gestión de grupos
@@ -218,7 +219,7 @@ export function EditExamPage() {
                 <Button type="submit" disabled={savingInfo || infoWarnings.length > 0}>
                   {savingInfo ? (
                     <>
-                      <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Guardando...
+                      <Spinner aria-hidden="true" /> Guardando...
                     </>
                   ) : (
                     <>
@@ -254,7 +255,7 @@ export function EditExamPage() {
                 <Button type="button" disabled={savingGroups || !groupsValidation.isValid} onClick={() => saveGroups()}>
                   {savingGroups ? (
                     <>
-                      <Loader2 className="size-4 animate-spin" aria-hidden="true" /> Guardando...
+                      <Spinner aria-hidden="true" /> Guardando...
                     </>
                   ) : (
                     <>

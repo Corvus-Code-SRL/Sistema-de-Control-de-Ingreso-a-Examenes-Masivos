@@ -6,7 +6,6 @@ export * from './pages/FinalReportPage';
 export * from './pages/ExamReportsPage';
 export * from './components/CreateExamContainer';
 export * from './components/ExamForm';
-export * from './components/ExamStatusBadge';
 export * from './hooks/useCreateExam';
 export * from './hooks/useExams';
 export * from './hooks/useExamDetail';

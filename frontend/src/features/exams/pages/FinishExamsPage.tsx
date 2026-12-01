@@ -8,11 +8,12 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { ExamStatusBadge } from '../components/ExamStatusBadge'
+import { ExamStatusBadge } from '@/components/common/ExamStatusBadge'
 import { useExamSchedules } from '../hooks/useExamSchedules'
 import { EXAM_STATUS, type OfficialExamSchedule } from '../types/exams.types'
 import { formatDate } from '../utils/eligibleListUtils'
 import { canManageExamSchedule, examSchedulePhase, formatScheduleTime, getSelectedExam } from '../utils/officialExamSchedule'
+import { Label } from '@/components/ui/label'
 
 function SelectedExam({ exam }: { exam: OfficialExamSchedule }) {
   const { now, setAction } = useExamSchedules()
@@ -203,7 +204,7 @@ export function FinishExamsPage() {
         <div className="space-y-4">
           <Card className="p-4">
             <div className="w-full max-w-2xl space-y-2">
-              <label htmlFor="finish-exam-select" className="sciem-label">Examen</label>
+              <Label htmlFor="finish-exam-select">Examen</Label>
               <FormSelect id="finish-exam-select" ariaLabel="Examen" value={String(selected.id_examen)}
                 placeholder="Seleccione un examen" onValueChange={(value) => setSearch({ exam: value }, { replace: true })}
                 options={candidates.map((exam) => ({

@@ -1,6 +1,6 @@
 import { Ban, CalendarClock, CheckCircle2, DoorOpen, PlaySquare } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import type { ExamStatus } from '../types/exams.types'
+import type { ExamStatus } from '@/types/exam.types'
 
 const STATUS_STYLES: Record<ExamStatus, { label: string; icon: LucideIcon; className: string }> = {
   PROGRAMADO: { label: 'Programado', icon: CalendarClock, className: 'bg-ok-soft text-ok-fg' },
