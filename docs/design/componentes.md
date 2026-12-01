@@ -1,6 +1,6 @@
 # Componentes y tamaños de SCIEM
 
-Versión 1.0.0 · Requerimiento RNF-19 · Fuente de verdad: `frontend/src/components/ui/`
+Versión 1.1.0 · Requerimiento RNF-19 · Fuente de verdad: `frontend/src/components/ui/`
 
 ## 1. Propósito y alcance
 
@@ -49,6 +49,7 @@ La primitiva fija el tamaño del icono si el icono no trae uno: 16 px en `defaul
 |---|---|---|
 | Botón o enlace con forma de botón | `Button` (con `asChild` para un `Link`) | `components/ui/button.tsx` |
 | Campo de texto | `Input` | `components/ui/input.tsx` |
+| Buscar en un listado (con lupa) | `SearchInput` | `components/common/SearchInput.tsx` |
 | Número que se puede subir o bajar | `NumberInput` | `components/common/NumberInput.tsx` |
 | Casilla de verificación | `Checkbox` | `components/ui/checkbox.tsx` |
 | Fecha | `DatePicker` (`DD/MM/AAAA` y calendario propio) | `components/common/DatePicker.tsx` |
@@ -94,11 +95,35 @@ Es el comportamiento por defecto de `SelectContent`; no se configura por pantall
 
 | Ancho | Cómo se ve | Cómo se ajusta |
 |---|---|---|
-| Menos de 768 px | Botones − y + dentro del campo, con su alto; número al centro. | Botones o teclado numérico. |
-| 768 px o más | Campo normal, sin botones: número a la izquierda y sufijo a la derecha. | Escribiendo o con las flechas arriba y abajo. |
+| Menos de 768 px | Botones − y + dentro del campo, con su alto; el número y el sufijo juntos en el centro («30 lugares»). | Botones o teclado numérico. |
+| 768 px o más | Campo normal: número a la izquierda, sufijo a la derecha y, al final, un stepper vertical con ▲ y ▼. | Escribiendo, con el stepper o con las flechas arriba y abajo del teclado. |
 
-El cambio es solo de CSS (`md:hidden`); no se consulta el ancho desde JavaScript. El sufijo («min», «lugares») es
-opcional.
+El cambio es solo de CSS (`md:hidden` en los botones del celular, `hidden md:flex` en el stepper); no se consulta el
+ancho desde JavaScript. El sufijo («min», «lugares») es opcional. Los controles nativos del navegador (las flechitas
+de `type="number"`) quedan siempre ocultos: el único stepper es el del sistema.
+
+**Stepper de escritorio.** Es una cápsula fina de 20 × 28 px, con la forma del control nativo pero con los tokens
+del sistema: borde `border-input`, fondo `field`, radio `md`, ▲ arriba y ▼ abajo separados por una línea. Va dentro del
+campo, centrada en su alto y después del sufijo, a 6 px del borde derecho.
+
+Cada mitad mide 14 px de alto: menos que el mínimo de 24 px de WCAG 2.2 (2.5.8). Se acepta porque es un atajo de
+escritorio y lo mismo se logra con un control que sí cumple, el propio campo (se escribe el número o se usan las
+flechas del teclado). En el celular, donde el toque es la única vía, están − y + con la escala completa.
+
+| Estado | Cómo se ve |
+|---|---|
+| Reposo | Chevron de 12 px (trazo 2,5) en `text-muted-foreground`. |
+| Puntero encima | Fondo `muted` y el chevron en `foreground`. |
+| Foco con teclado | Fondo `muted` y anillo `focus` hacia adentro del botón. |
+| En el límite (`aria-disabled`) | Atenuado al 40 %, sin hover y con cursor «no permitido»; el botón sigue en el orden de tabulación. |
+| Campo deshabilitado o de solo lectura | Botones `disabled`; el campo entero se atenúa como los demás. |
+
+- Los botones se llaman «Aumentar <dato>» y «Disminuir <dato>» (propiedad `label`), igual que − y + en el celular.
+- **Mantener presionado** repite el paso: da uno al presionar, espera 400 ms y repite cada 80 ms hasta soltar, salir
+  del botón o llegar al límite.
+- Con el ratón, el foco se queda en el campo: las flechas del teclado siguen valiendo después de hacer clic. Con
+  teclado (Enter o Espacio sobre el botón) da un solo paso.
+- En el celular no hay stepper: se conservan − y + con la escala de los botones.
 
 - Ni los botones ni las flechas del teclado pasan de `min` ni de `max`; en el límite el botón queda atenuado.
 - Lo que se **escribe** no se corrige: fuera de rango, el campo se marca inválido y decide la validación del
@@ -176,21 +201,38 @@ Las fechas se calculan con `lib/calendarDate.ts`, sin zona horaria.
 2. usa un `<select>` crudo;
 3. usa un `<input>` crudo que no sea de archivo, casilla, radio, oculto o el control invisible de un campo compuesto;
 4. usa un campo `type="date"` o `datetime-local` en vez de `DatePicker`;
-5. abre un `Select` con `position="item-aligned"`.
+5. abre un `Select` con `position="item-aligned"`;
+6. pone una lupa con `absolute` sobre un campo en vez de usar `SearchInput`.
 
 El fallo indica archivo, línea y clase. Las pruebas no ven cómo se dibuja una lista: la revisión visual recorre
 las vistas del menú de los tres roles, en ancho de celular y de escritorio y en los temas claro y oscuro,
 **abriendo los selects**, no solo con la pantalla en reposo.
 
+### 3.5. Buscador (`SearchInput`)
+
+Un `InputGroup` con la lupa como addon: queda dentro del flujo, así que siempre está centrada en el campo, aunque la
+fila de filtros sea más alta (por ejemplo, junto a fechas con etiqueta visible). `className` va al grupo, donde se fija
+el ancho (`w-full sm:w-96`); el resto de las propiedades va al `input`. `type="search"` donde el campo filtra un
+listado. Todo campo con lupa usa este componente; no se dibuja la lupa con `absolute`.
+
+### 3.6. Filas de filtros
+
+- Si algunos campos llevan etiqueta visible y otros no, la fila alinea por abajo (`items-end`): los campos comparten
+  la misma línea aunque las etiquetas no.
+- **Desde** y **Hasta** van siempre juntas en la misma fila, también en el celular (dos columnas).
+- Con muchos filtros, la fila se parte en dos antes de recortar textos: un selector no muestra «Todas la…».
+
 ## 6. Pendientes
 
-Fase 3 (patrón de vistas):
+Fase 3 (patrón de vistas), vistos en la revisión visual del 01/12:
 
 - **`IncidentsPage`, «Ordenar por»:** en el celular, la etiqueta va arriba y el selector ocupa todo el ancho. Hoy
   van en la misma fila.
+- **Tablas sin versión de celular:** «Mis auxiliares» y «Catálogo de materias» cortan columnas a 390 px.
 
 ## 7. Historial de cambios
 
 | Versión | Fecha | Requerimiento | Cambio |
 |---|---|---|---|
 | 1.0.0 | 2026-11-30 | RNF-19 | Escala de controles 48/40 · 40/32 · 32/24 · 48 en las primitivas, `Select` abre debajo del campo con su mismo ancho, `DatePicker` con calendario propio, se agregan `NumberInput` y `Checkbox`, se quitan las alturas escritas a mano en las pantallas y se agrega `designSizes.test.ts`. |
+| 1.1.0 | 2026-12-01 | RNF-19 | `NumberInput`: stepper fino (▲ ▼) en escritorio con repetición al mantener presionado, y número y sufijo juntos en el celular. Se agrega `SearchInput` y lo usan los 13 buscadores; filas de filtros de Bitácora y su reporte alineadas y sin recortes; guardián de lupas. |
