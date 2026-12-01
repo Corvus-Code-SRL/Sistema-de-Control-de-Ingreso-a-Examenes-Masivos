@@ -97,7 +97,7 @@ export function MoveAssistantModal({
               }}
               disabled={isSubmitting}
             >
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Seleccione" />
               </SelectTrigger>
               <SelectContent>
@@ -119,7 +119,7 @@ export function MoveAssistantModal({
               onValueChange={(v) => setTargetId(Number(v))}
               disabled={isSubmitting || sourceId === null}
             >
-              <SelectTrigger>
+              <SelectTrigger className="w-full">
                 <SelectValue placeholder="Seleccione" />
               </SelectTrigger>
               <SelectContent>

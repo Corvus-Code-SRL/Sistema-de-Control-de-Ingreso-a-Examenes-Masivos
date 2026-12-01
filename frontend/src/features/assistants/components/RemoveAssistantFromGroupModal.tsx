@@ -83,7 +83,7 @@ export function RemoveAssistantFromGroupModal({
             }}
             disabled={isSubmitting}
           >
-            <SelectTrigger>
+            <SelectTrigger className="w-full">
               <SelectValue placeholder="Seleccione un grupo" />
             </SelectTrigger>
             <SelectContent>

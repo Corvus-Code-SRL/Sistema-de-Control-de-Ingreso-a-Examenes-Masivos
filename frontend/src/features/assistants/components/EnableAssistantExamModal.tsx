@@ -93,7 +93,7 @@ export function EnableAssistantExamModal({
             onValueChange={(v) => setExamId(Number(v))}
             disabled={isSubmitting || availableExams.length === 0}
           >
-            <SelectTrigger>
+            <SelectTrigger className="w-full">
               <SelectValue placeholder="Seleccione un examen" />
             </SelectTrigger>
             <SelectContent>

@@ -80,7 +80,7 @@ export function RemoveAssistantFromExamModal({
             onValueChange={(v) => setExamId(Number(v))}
             disabled={isSubmitting}
           >
-            <SelectTrigger>
+            <SelectTrigger className="w-full">
               <SelectValue placeholder="Seleccione un examen" />
             </SelectTrigger>
             <SelectContent>
