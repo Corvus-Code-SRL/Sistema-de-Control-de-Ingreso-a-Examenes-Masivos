@@ -28,7 +28,7 @@ y los principales llegan a 48 px; en escritorio se compactan.
 | `icon-xs` | 32 px | 24 px | Cerrar un chip o un aviso. |
 
 Los campos siguen la misma escala que el botón `default`: `Input`, `InputGroup`, `SelectTrigger`, `FormSelect`,
-`SearchableSelect`, `DateInput` y `NumberInput` miden 48 px en el celular y 40 px en escritorio. `SelectTrigger` acepta
+`SearchableSelect`, `DatePicker` y `NumberInput` miden 48 px en el celular y 40 px en escritorio. `SelectTrigger` acepta
 `size="sm"` (40/32 px) para filtros dentro de una tabla.
 
 ### 2.1. Texto dentro de los controles
@@ -51,7 +51,7 @@ La primitiva fija el tamaño del icono si el icono no trae uno: 16 px en `defaul
 | Campo de texto | `Input` | `components/ui/input.tsx` |
 | Número que se puede subir o bajar | `NumberInput` | `components/common/NumberInput.tsx` |
 | Casilla de verificación | `Checkbox` | `components/ui/checkbox.tsx` |
-| Fecha | `DateInput` (muestra `DD/MM/AAAA`) | `components/common/DateInput.tsx` |
+| Fecha | `DatePicker` (`DD/MM/AAAA` y calendario propio) | `components/common/DatePicker.tsx` |
 | Campo con icono o botón adentro | `InputGroup` | `components/ui/input-group.tsx` |
 | Contraseña | `PasswordInput` | `components/common/PasswordInput.tsx` |
 | Elegir de una lista corta en un formulario | `FormSelect` | `components/common/FormSelect.tsx` |
@@ -85,12 +85,10 @@ La flecha y el movimiento viven en `components/ui/dropdown.tsx` (`DropdownChevro
 Es el comportamiento por defecto de `SelectContent`; no se configura por pantalla ni se usa
 `position="item-aligned"`.
 
-### 3.2. Etiquetas y fecha
+### 3.2. Etiquetas
 
 - Etiqueta, control y ayuda o error van juntos con `FormField`. No se ponen sueltos dentro de una `Card`: la
   separación propia de la tarjeta (16 px) despega la etiqueta de su campo.
-- El calendario que se abre al tocar `DateInput` es el del navegador. Un calendario propio requiere una
-  dependencia nueva y se coordina aparte.
 
 ### 3.3. Campos numéricos (`NumberInput`)
 
@@ -109,12 +107,62 @@ opcional.
 - Propiedades: `value`, `onValueChange(texto)`, `label` (nombra los botones), `min`, `max`, `step` y `suffix`.
 - Para un número que no se ajusta de a pasos (código SIS, CI) se usa `Input` con `inputMode="numeric"`.
 
+### 3.4. Fecha (`DatePicker`)
+
+El valor es `AAAA-MM-DD`; en pantalla se lee `DD/MM/AAAA`. No se usa `type="date"`: su calendario es el del
+navegador y no sigue el diseño ni el tema.
+
+**Campo.** Es un campo de texto con el botón de calendario dentro. Se escribe con teclado numérico y las barras se
+ponen solas («1/» completa «01»); también acepta pegar `AAAA-MM-DD`. Mientras la fecha está incompleta o no existe,
+el valor es vacío. Se marca inválido si no existe (31/02/2026), si al salir quedó incompleta o si está fuera de
+`min` y `max`; en este último caso el valor se entrega igual y decide la validación del formulario.
+
+**Panel.** Se abre con el botón o con Alt + flecha abajo, debajo del campo y alineado a su borde derecho; se voltea
+si no cabe. Usa el mismo movimiento que los selects. Su ancho acompaña al del campo:
+
+| Ancho del campo | Escritorio | Celular |
+|---|---|---|
+| Menor que el mínimo | 240 px, alineado a la derecha | 260 px, alineado a la derecha |
+| Entre el mínimo y 280 px | El del campo | El del campo |
+| Mayor que 280 px | 280 px, pegado al borde derecho | El del campo |
+
+El tamaño por defecto, 280 px, es el del calendario del navegador. Por debajo de los mínimos no entran los siete días
+con un área cómoda de tocar.
+
+**Alto: el calendario nunca tiene barra de desplazamiento.** Con él abierto, la página tampoco se desplaza (como
+en los selects). Se adapta al alto de la ventana (clases `sciem-calendar*` en `index.css`):
+
+| Alto de la ventana | Comportamiento |
+|---|---|
+| 760 px o más | Junto al campo, con su aire normal. Los días se achican solo si falta espacio. |
+| 640 a 759 px | Junto al campo, con menos márgenes y días más bajos (nunca menos de 24 px). |
+| Menos de 640 px (celular apaisado) | Centrado en la pantalla, con velo: junto al campo no cabría. |
+
+**Años:** se pueden escribir y elegir fechas de 1900 a 2100 (`FIRST_DATE`, `LAST_DATE`); fuera de eso el campo se
+marca inválido. Una flecha se apaga solo si no queda ninguna fecha permitida en esa dirección.
+
+| Parte | Diseño | Medida (celular / escritorio) |
+|---|---|---|
+| Título «diciembre 2026» | Botón `ghost`; abre la elección de mes y año | `sm`: 40 / 32 px |
+| Flechas de mes (o de año) | Botón `ghost`; deshabilitadas si no hay fechas permitidas | `icon-sm`: 40 / 32 px |
+| Días | Seis semanas de lunes a domingo | Celda de 36 / 32 px de alto |
+| Día elegido | Fondo `primary` | — |
+| Hoy | Borde `primary` | — |
+| Otro mes · fuera de rango | Atenuado · atenuado y sin selección | — |
+| «Borrar» y «Hoy» | Botón `ghost`; «Hoy» se deshabilita si hoy está fuera de rango | `sm` |
+
+**Teclado en el calendario:** flechas por día y por semana; Inicio y Fin de la semana; RePág y AvPág por mes (con
+Mayús, por año); Enter o Espacio eligen; Esc cierra y devuelve el foco.
+
+**Propiedades:** `value`, `onChange(texto)`, `min`, `max`, `disabled`, `required`, `aria-invalid` y las del campo.
+Las fechas se calculan con `lib/calendarDate.ts`, sin zona horaria.
+
 ## 4. Casos especiales permitidos
 
 - **Botón con texto de dos líneas** (por ejemplo, la barra de acciones de la distribución en el celular): crece con
   el texto sin bajar de la escala, con `h-auto min-h-12 whitespace-normal md:min-h-10`.
-- **Campo compuesto** (texto visible más un control nativo invisible encima, como `DateInput`): el
-  contenedor usa las mismas medidas y el mismo foco que `Input`, y el control nativo lleva `opacity-0`.
+- **Control invisible**: si un control nativo va encima de un contenido propio, usa las mismas medidas y el mismo
+  foco que `Input`, y el control lleva `opacity-0`.
 - **Ancho**: la pantalla sí decide el ancho de un control (`w-full sm:w-64`), con la escala de Tailwind y
   ocupando todo el ancho en el celular. Un ancho fijo en píxeles sin prefijo (`w-[200px]`) desborda en pantallas
   chicas.
@@ -124,10 +172,10 @@ opcional.
 `frontend/src/designSizes.test.ts` falla si una pantalla:
 
 1. fija la altura de un `Button`, `Input`, `InputGroup`, `FormSelect`, `SelectTrigger`, `SearchableSelect` o
-   `DateInput` con una clase `h-*` o `min-h-*` (salvo el patrón de dos líneas de la sección 4);
+   `DatePicker` con una clase `h-*` o `min-h-*` (salvo el patrón de dos líneas de la sección 4);
 2. usa un `<select>` crudo;
 3. usa un `<input>` crudo que no sea de archivo, casilla, radio, oculto o el control invisible de un campo compuesto;
-4. usa un `Input` de tipo fecha en vez de `DateInput`;
+4. usa un campo `type="date"` o `datetime-local` en vez de `DatePicker`;
 5. abre un `Select` con `position="item-aligned"`.
 
 El fallo indica archivo, línea y clase. Las pruebas no ven cómo se dibuja una lista: la revisión visual recorre
@@ -145,4 +193,4 @@ Fase 3 (patrón de vistas):
 
 | Versión | Fecha | Requerimiento | Cambio |
 |---|---|---|---|
-| 1.0.0 | 2026-11-30 | RNF-19 | Escala de controles 48/40 · 40/32 · 32/24 · 48 en las primitivas, `Select` abre debajo del campo con su mismo ancho, `DateInput`, se agregan `NumberInput` y `Checkbox`, se quitan las alturas escritas a mano en las pantallas y se agrega `designSizes.test.ts`. |
+| 1.0.0 | 2026-11-30 | RNF-19 | Escala de controles 48/40 · 40/32 · 32/24 · 48 en las primitivas, `Select` abre debajo del campo con su mismo ancho, `DatePicker` con calendario propio, se agregan `NumberInput` y `Checkbox`, se quitan las alturas escritas a mano en las pantallas y se agrega `designSizes.test.ts`. |

@@ -1,4 +1,4 @@
-import { DateInput } from '@/components/common/DateInput'
+import { DatePicker } from '@/components/common/DatePicker'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { FormSelect } from '@/components/common/FormSelect'
@@ -38,11 +38,11 @@ export function AlienAttemptsFilters({
     <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="desde">Desde</Label>
-        <DateInput
+        <DatePicker
           id="desde"
           value={desde}
           max={hasta}
-          onChange={(event) => onDesdeChange(event.target.value)}
+          onChange={onDesdeChange}
           aria-invalid={rangeError !== null}
           className="w-full sm:w-44"
         />
@@ -50,11 +50,11 @@ export function AlienAttemptsFilters({
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="hasta">Hasta</Label>
-        <DateInput
+        <DatePicker
           id="hasta"
           value={hasta}
           min={desde}
-          onChange={(event) => onHastaChange(event.target.value)}
+          onChange={onHastaChange}
           aria-invalid={rangeError !== null}
           className="w-full sm:w-44"
         />

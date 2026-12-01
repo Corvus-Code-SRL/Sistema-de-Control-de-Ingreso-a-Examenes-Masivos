@@ -317,8 +317,8 @@ describe('AuditLogPage — filtros en la URL (CA-8)', () => {
     expect(screen.getByRole('searchbox', { name: /Buscar usuario/ })).toHaveValue('marcelo')
     expect(screen.getByRole('combobox', { name: 'Acción' })).toHaveTextContent('Modificar')
     expect(screen.getByRole('combobox', { name: 'Módulo' })).toHaveTextContent('Grupos')
-    expect(screen.getByLabelText('Desde')).toHaveValue('2026-10-01')
-    expect(screen.getByLabelText('Hasta')).toHaveValue('2026-10-31')
+    expect(screen.getByLabelText('Desde')).toHaveValue('01/10/2026')
+    expect(screen.getByLabelText('Hasta')).toHaveValue('31/10/2026')
   })
 
   it('una página inválida en la URL vuelve a la primera', async () => {

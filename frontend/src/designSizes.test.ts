@@ -30,7 +30,7 @@ const screens = sources.filter(({ file }) => !file.startsWith(UI))
 
 const lineOf = (text: string, index: number) => text.slice(0, index).split('\n').length
 
-const CONTROLS = 'Button|Input|InputGroup|FormSelect|SelectTrigger|SearchableSelect|DateInput|NumberInput'
+const CONTROLS = 'Button|Input|InputGroup|FormSelect|SelectTrigger|SearchableSelect|DatePicker|NumberInput'
 // La primera cadena de clases de la etiqueta: className="…", className={cn('…'…)} o className={`…`}.
 const CONTROL_CLASSES = new RegExp(
   `<(${CONTROLS})\\b[^<]*?className=(?:"([^"]*)"|\\{cn\\(\\s*'([^']*)'|\\{\`([^\`]*)\`)`,
@@ -74,9 +74,9 @@ describe('escala de controles en las pantallas', () => {
     expect(offenders).toEqual([])
   })
 
-  it('las fechas usan DateInput, no un Input de tipo fecha con el calendario genérico', () => {
+  it('las fechas usan DatePicker: ningún campo con el calendario del navegador', () => {
     const offenders = screens.flatMap(({ file, text }) =>
-      [...text.matchAll(/<Input\b[^<]*?type="date"/g)].map((match) => `${file}:${lineOf(text, match.index ?? 0)}`)
+      [...text.matchAll(/type="(?:date|datetime-local)"/g)].map((match) => `${file}:${lineOf(text, match.index ?? 0)}`)
     )
 
     expect(offenders).toEqual([])

@@ -1,6 +1,6 @@
 import type { CreateExamFormData, SubjectCareerOption } from '../types/exams.types'
 import { localToday, MAX_DURATION_MINUTES } from '../utils/examValidators'
-import { DateInput } from '@/components/common/DateInput'
+import { DatePicker } from '@/components/common/DatePicker'
 import { FormSelect, type FormSelectOption } from '@/components/common/FormSelect'
 import { NumberInput } from '@/components/common/NumberInput'
 import { Input } from '@/components/ui/input'
@@ -68,9 +68,9 @@ export function ExamForm({ formData, subjects, errors, updateFormData }: Props) 
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <div className="space-y-1">
             <label htmlFor="fecha" className="block text-sm font-medium text-foreground">Fecha <span className="text-danger">*</span></label>
-            <DateInput id="fecha" lang="es-BO" min={localToday()} value={formData.fecha}
+            <DatePicker id="fecha" lang="es-BO" min={localToday()} value={formData.fecha}
               placeholder="Seleccionar fecha" aria-invalid={Boolean(errors.fecha) || undefined}
-              onChange={(event) => updateFormData({ fecha: event.target.value })} />
+              onChange={(fecha) => updateFormData({ fecha })} />
             {errors.fecha && <p className="text-xs font-medium text-danger">{errors.fecha}</p>}
           </div>
           <div className="space-y-1">

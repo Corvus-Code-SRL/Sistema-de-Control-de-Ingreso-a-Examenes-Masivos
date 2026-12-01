@@ -1,5 +1,5 @@
 import { AlertCircle, Search } from 'lucide-react'
-import { DateInput } from '@/components/common/DateInput'
+import { DatePicker } from '@/components/common/DatePicker'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -51,7 +51,7 @@ export function AuditLogReportFilters({
             Desde *
           </Label>
 
-          <DateInput
+          <DatePicker
             id="audit-report-desde"
             required
             value={draft.desde}
@@ -60,10 +60,10 @@ export function AuditLogReportFilters({
             aria-describedby={
               rangeError ? 'audit-report-range-error' : undefined
             }
-            onChange={(event) =>
+            onChange={(value) =>
               onChange({
                 ...draft,
-                desde: event.target.value,
+                desde: value,
               })
             }
             className="w-full"
@@ -75,7 +75,7 @@ export function AuditLogReportFilters({
             Hasta *
           </Label>
 
-          <DateInput
+          <DatePicker
             id="audit-report-hasta"
             required
             value={draft.hasta}
@@ -84,10 +84,10 @@ export function AuditLogReportFilters({
             aria-describedby={
               rangeError ? 'audit-report-range-error' : undefined
             }
-            onChange={(event) =>
+            onChange={(value) =>
               onChange({
                 ...draft,
-                hasta: event.target.value,
+                hasta: value,
               })
             }
             className="w-full"

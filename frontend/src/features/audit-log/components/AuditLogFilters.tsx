@@ -1,5 +1,5 @@
 import { AlertCircle, Search } from 'lucide-react'
-import { DateInput } from '@/components/common/DateInput'
+import { DatePicker } from '@/components/common/DatePicker'
 import { FormSelect } from '@/components/common/FormSelect'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -101,12 +101,12 @@ export function AuditLogFilters({
           <Label htmlFor="audit-log-since" className="text-xs text-muted-foreground">
             Desde
           </Label>
-          <DateInput
+          <DatePicker
             id="audit-log-since"
             value={desde ?? ''}
             aria-invalid={rangeError !== null || undefined}
             aria-describedby={rangeError ? 'audit-log-range-error' : undefined}
-            onChange={(event) => onSinceChange(event.target.value || null)}
+            onChange={(value) => onSinceChange(value || null)}
           />
         </div>
 
@@ -114,12 +114,12 @@ export function AuditLogFilters({
           <Label htmlFor="audit-log-until" className="text-xs text-muted-foreground">
             Hasta
           </Label>
-          <DateInput
+          <DatePicker
             id="audit-log-until"
             value={hasta ?? ''}
             aria-invalid={rangeError !== null || undefined}
             aria-describedby={rangeError ? 'audit-log-range-error' : undefined}
-            onChange={(event) => onUntilChange(event.target.value || null)}
+            onChange={(value) => onUntilChange(value || null)}
           />
         </div>
       </div>
