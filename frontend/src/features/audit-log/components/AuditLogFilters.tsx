@@ -1,7 +1,7 @@
-import { AlertCircle, Search } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
+import { SearchInput } from '@/components/common/SearchInput'
 import { DatePicker } from '@/components/common/DatePicker'
 import { FormSelect } from '@/components/common/FormSelect'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { AuditLogOptions } from '../types/auditLog.types'
 import { MAX_SEARCH_LENGTH } from '../utils/filters'
@@ -44,24 +44,22 @@ export function AuditLogFilters({
 }: AuditLogFiltersProps) {
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto]">
-        <div className="relative">
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            type="search"
-            value={searchInput}
-            maxLength={MAX_SEARCH_LENGTH}
-            onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Buscar por nombre o código SIS"
-            aria-label="Buscar usuario por nombre o código SIS"
-            className="pl-8"
-          />
-        </div>
+      {/*
+        items-end: las fechas llevan etiqueta visible y el resto no; así todos los campos comparten la línea de abajo.
+        Desde y Hasta van siempre juntas; en dos columnas el buscador ocupa la fila entera.
+      */}
+      <div className="grid grid-cols-2 items-end gap-3 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(9.5rem,0.8fr)_minmax(9.5rem,0.8fr)]">
+        <SearchInput
+          className="col-span-2 xl:col-span-1"
+          type="search"
+          value={searchInput}
+          maxLength={MAX_SEARCH_LENGTH}
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder="Buscar por nombre o código SIS"
+          aria-label="Buscar usuario por nombre o código SIS"
+        />
 
-        <div>
+        <div className="col-span-2 sm:col-span-1">
           <Label htmlFor="audit-log-action" className="sr-only">
             Acción
           </Label>
@@ -79,7 +77,7 @@ export function AuditLogFilters({
           />
         </div>
 
-        <div>
+        <div className="col-span-2 sm:col-span-1">
           <Label htmlFor="audit-log-module" className="sr-only">
             Módulo
           </Label>
@@ -97,7 +95,7 @@ export function AuditLogFilters({
           />
         </div>
 
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           <Label htmlFor="audit-log-since" className="text-xs text-muted-foreground">
             Desde
           </Label>
@@ -110,7 +108,7 @@ export function AuditLogFilters({
           />
         </div>
 
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           <Label htmlFor="audit-log-until" className="text-xs text-muted-foreground">
             Hasta
           </Label>
