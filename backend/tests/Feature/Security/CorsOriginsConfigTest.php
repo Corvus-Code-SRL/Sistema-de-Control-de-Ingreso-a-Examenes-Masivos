@@ -18,6 +18,16 @@ class CorsOriginsConfigTest extends TestCase
         $this->assertFalse(config('cors.supports_credentials'));
     }
 
+    public function test_credenciales_cors_se_pueden_habilitar_para_subdominios(): void
+    {
+        config(['cors.supports_credentials' => true]);
+
+        $response = $this->preflight(self::ALLOWED);
+
+        $this->assertSame('true', $response->headers->get('Access-Control-Allow-Credentials'));
+        $this->assertSame(self::ALLOWED, $response->headers->get('Access-Control-Allow-Origin'));
+    }
+
     public function test_un_origen_configurado_recibe_las_cabeceras_cors(): void
     {
         config(['cors.allowed_origins' => [self::ALLOWED]]);
