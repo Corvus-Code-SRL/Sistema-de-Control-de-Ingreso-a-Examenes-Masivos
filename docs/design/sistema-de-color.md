@@ -117,7 +117,8 @@ Todas las barras, incluida la de la página, son finas en ambos temas: pulgar `-
 
 ### 3.12. Dimensiones
 
-`--sciem-topbar-height` fija la altura común de la barra superior del contenido y de la cabecera del sidebar (`h-topbar`), de modo que ambas forman una sola línea continua.
+`--sciem-topbar-height` fija la altura común de la barra superior del contenido y de la cabecera del sidebar (`h-topbar`), de modo que ambas forman una sola línea continua. La altura de botones, campos y selectores sigue la escala de
+[`componentes.md`](componentes.md).
 
 ### 3.13. Cómo agregar o cambiar un token
 

@@ -1,0 +1,112 @@
+# Componentes y tamaños de SCIEM
+
+Versión 1.0.0 · Requerimiento RNF-19 · Fuente de verdad: `frontend/src/components/ui/`
+
+## 1. Propósito y alcance
+
+Este documento fija la escala de tamaños de los controles (botones, campos y selectores) y qué componente usar en
+cada caso. Complementa a [`sistema-de-color.md`](sistema-de-color.md), que rige los colores. Aplica a toda la
+aplicación React (`frontend/`).
+
+La regla de fondo es una: **la altura de un control la decide su primitiva de `components/ui`, no la pantalla.**
+Una vista que necesita otro tamaño elige otra `size` de la primitiva; nunca escribe `h-11`, `!h-10` o similares.
+
+## 2. Escala de controles
+
+El punto de corte es `md` (768 px), el mismo de la pantalla de ingreso ([`rnf-02/cambios-al-diseno.md`](rnf-02/cambios-al-diseno.md)).
+En el celular los controles miden al menos 40 px, por encima del mínimo táctil de 24 px de WCAG 2.2 (criterio 2.5.8),
+y los principales llegan a 48 px; en escritorio se compactan.
+
+| `size` | Celular | Escritorio | Uso |
+|---|---|---|---|
+| `default` | 48 px | 40 px | Campos de texto, selectores y botones de formulario o de la acción principal de una tarjeta. |
+| `sm` | 40 px | 32 px | Acciones dentro de filas de tablas y tarjetas, «Actualizar», paginación, barra superior. |
+| `xs` | 32 px | 24 px | Chips y cierre de avisos. |
+| `lg` | 48 px | 48 px | La acción destacada de una pantalla (registrar un ingreso, rectificar, finalizar un examen). Negrita e icono de 20 px. |
+| `icon` | 48 px | 40 px | Botón solo con icono al lado de un campo. |
+| `icon-sm` | 40 px | 32 px | Botón solo con icono en filas, encabezados, barra superior (`h-topbar` mide 40 px) y diálogos. |
+| `icon-xs` | 32 px | 24 px | Cerrar un chip o un aviso. |
+
+Los campos siguen la misma escala que el botón `default`: `Input`, `InputGroup`, `SelectTrigger`, `FormSelect`,
+`SearchableSelect` y `DateInput` miden 48 px en el celular y 40 px en escritorio. `SelectTrigger` acepta
+`size="sm"` (40/32 px) para filtros dentro de una tabla.
+
+### 2.1. Texto dentro de los controles
+
+- Campos y selectores: 16 px en el celular y 14 px en escritorio (`text-base md:text-sm`). Con menos de 16 px,
+  Safari en iPhone acerca la página al tocar el campo.
+- Botones: 14 px (`text-sm`); `xs` usa 12 px. Un botón no baja a `text-xs` para entrar en un espacio: se usa una
+  `size` menor o se deja que el texto pase a dos líneas (sección 4).
+
+### 2.2. Iconos dentro de los controles
+
+La primitiva fija el tamaño del icono si el icono no trae uno: 16 px en `default` y `sm`, 12 px en `xs`, 20 px en
+`lg`. No hace falta escribir `size-4` en cada icono de un botón.
+
+## 3. Qué componente usar
+
+| Necesidad | Componente | Dónde |
+|---|---|---|
+| Botón o enlace con forma de botón | `Button` (con `asChild` para un `Link`) | `components/ui/button.tsx` |
+| Campo de texto o número | `Input` | `components/ui/input.tsx` |
+| Fecha | `DateInput` (muestra `DD/MM/AAAA`) | `components/common/DateInput.tsx` |
+| Campo con icono o botón adentro | `InputGroup` | `components/ui/input-group.tsx` |
+| Contraseña | `PasswordInput` | `components/common/PasswordInput.tsx` |
+| Elegir de una lista corta en un formulario | `FormSelect` | `components/common/FormSelect.tsx` |
+| Elegir de una lista larga, con búsqueda | `SearchableSelect` | `components/common/SearchableSelect.tsx` |
+| Selector armado a mano (grupos, ítems deshabilitados) | `Select` + `SelectTrigger` + `SelectContent` | `components/ui/select.tsx` |
+| Valor que se muestra con forma de campo pero no se edita | `ReadOnlyField` | `components/common/ReadOnlyField.tsx` |
+
+`FormSelect` es el selector por defecto. No se usa `<select>` del navegador: su lista no sigue el diseño ni el tema.
+La hora se elige con tres `FormSelect` (hora, minutos y AM/PM).
+
+### 3.1. Cómo se abre una lista
+
+Igual en celular y escritorio: un desplegable **debajo del campo** (`position="popper"`, alineado al inicio).
+
+- **Ancho:** el del campo.
+- **Alto:** hasta el 60 % de la pantalla, sin pasar del espacio disponible; el resto se recorre con desplazamiento.
+- **Sin lugar abajo:** si la lista no cabe debajo del campo, se abre hacia arriba.
+- **Opciones:** miden al menos 44 px en el celular y su texto pasa a otra línea en vez de cortarse o salirse.
+
+Es el comportamiento por defecto de `SelectContent`; no se configura por pantalla ni se usa
+`position="item-aligned"`.
+
+### 3.2. Etiquetas y campos numéricos
+
+- Etiqueta, control y ayuda o error van juntos con `FormField`. No se ponen sueltos dentro de una `Card`: la
+  separación propia de la tarjeta (16 px) despega la etiqueta de su campo.
+- `Input` oculta las flechas nativas de los campos numéricos; el número se escribe.
+- El calendario que se abre al tocar `DateInput` es el del navegador. Un calendario propio requiere una
+  dependencia nueva y se coordina aparte.
+
+## 4. Casos especiales permitidos
+
+- **Botón con texto de dos líneas** (por ejemplo, la barra de acciones de la distribución en el celular): crece con
+  el texto sin bajar de la escala, con `h-auto min-h-12 whitespace-normal md:min-h-10`.
+- **Campo compuesto** (texto visible más un control nativo invisible encima, como `DateInput`): el
+  contenedor usa las mismas medidas y el mismo foco que `Input`, y el control nativo lleva `opacity-0`.
+- **Ancho**: la pantalla sí decide el ancho de un control (`w-full sm:w-64`), con la escala de Tailwind y
+  ocupando todo el ancho en el celular. Un ancho fijo en píxeles sin prefijo (`w-[200px]`) desborda en pantallas
+  chicas.
+
+## 5. Verificación
+
+`frontend/src/designSizes.test.ts` falla si una pantalla:
+
+1. fija la altura de un `Button`, `Input`, `InputGroup`, `FormSelect`, `SelectTrigger`, `SearchableSelect` o
+   `DateInput` con una clase `h-*` o `min-h-*` (salvo el patrón de dos líneas de la sección 4);
+2. usa un `<select>` crudo;
+3. usa un `<input>` crudo que no sea de archivo, casilla, radio, oculto o el control invisible de un campo compuesto;
+4. usa un `Input` de tipo fecha en vez de `DateInput`;
+5. abre un `Select` con `position="item-aligned"`.
+
+El fallo indica archivo, línea y clase. Las pruebas no ven cómo se dibuja una lista: la revisión visual recorre
+las vistas del menú de los tres roles, en ancho de celular y de escritorio y en los temas claro y oscuro,
+**abriendo los selects**, no solo con la pantalla en reposo.
+
+## 6. Historial de cambios
+
+| Versión | Fecha | Requerimiento | Cambio |
+|---|---|---|---|
+| 1.0.0 | 2026-11-30 | RNF-19 | Escala de controles 48/40 · 40/32 · 32/24 · 48 en las primitivas, `Select` abre debajo del campo con su mismo ancho, `DateInput`, se quitan las alturas escritas a mano en las pantallas y se agrega `designSizes.test.ts`. |
