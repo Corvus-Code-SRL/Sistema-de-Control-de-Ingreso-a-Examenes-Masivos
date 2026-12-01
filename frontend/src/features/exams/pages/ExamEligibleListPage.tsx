@@ -102,7 +102,6 @@ export function ExamEligibleListPage() {
             options={examOptions}
             onValueChange={(v) => eligible.selectExam(Number(v))}
             ariaLabel="Examen"
-            className="h-12 text-base"
           />
         </div>
 

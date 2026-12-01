@@ -32,7 +32,7 @@ export function CollaboratorResults({ results, onInvite }: CollaboratorResultsPr
               Ya invitado
             </span>
           ) : (
-            <Button type="button" variant="outline" className="h-11" onClick={() => onInvite(candidate)}>
+            <Button type="button" variant="outline" onClick={() => onInvite(candidate)}>
               <UserRoundPlus className="size-4" aria-hidden="true" />
               Invitar
               <span className="sr-only"> a {candidate.nombre_completo}</span>

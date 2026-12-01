@@ -180,7 +180,7 @@ export function LoginForm({ form, keyboardOpen }: LoginFormProps) {
           </Label>
 
           <InputGroup
-            className={cn('h-12 scroll-mb-32 rounded-lg md:h-10', isReadOnly && READ_ONLY_CLASSNAME)}
+            className={cn('scroll-mb-32 rounded-lg', isReadOnly && READ_ONLY_CLASSNAME)}
           >
             <InputGroupAddon>
               <UserRound aria-hidden="true" />
@@ -274,7 +274,7 @@ export function LoginForm({ form, keyboardOpen }: LoginFormProps) {
           type="submit"
           disabled={isSubmitting || isThrottled}
           className={cn(
-            'h-12 w-full text-base font-semibold md:h-10 md:text-sm',
+            'w-full text-base font-semibold md:text-sm',
             isSubmitting && 'disabled:opacity-70',
             isThrottled && 'disabled:border-dis-border disabled:bg-dis-bg disabled:text-dis-text disabled:opacity-100'
           )}

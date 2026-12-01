@@ -27,11 +27,11 @@ export function EntryConfirmDialog({
           <DialogDescription asChild><div>{description}</div></DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex-col gap-2 sm:flex-row">
-          <Button type="button" variant="outline" className="h-11 w-full sm:w-auto" disabled={busy}
+          <Button type="button" variant="outline" className="w-full sm:w-auto" disabled={busy}
             onClick={() => onOpenChange(false)}>
             {cancelLabel}
           </Button>
-          <Button type="button" className="h-11 w-full sm:w-auto" disabled={busy} onClick={onConfirm}>
+          <Button type="button" className="w-full sm:w-auto" disabled={busy} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </DialogFooter>

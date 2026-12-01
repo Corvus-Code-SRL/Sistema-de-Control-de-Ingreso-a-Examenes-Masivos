@@ -53,7 +53,7 @@ export function SisCodeStep({
           aria-invalid={Boolean(shownError) || undefined}
           aria-describedby="registro-cod-sis-ayuda"
           onChange={(event) => onCodeChange(event.target.value)}
-          className="h-11 font-mono sm:max-w-sm"
+          className="font-mono sm:max-w-sm"
         />
       </FormField>
 

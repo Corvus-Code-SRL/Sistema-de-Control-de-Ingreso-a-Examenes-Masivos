@@ -1,5 +1,5 @@
+import { DateInput } from '@/components/common/DateInput'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { FormSelect } from '@/components/common/FormSelect'
 import type { Faculty } from '../types/alienAttempts.types'
@@ -38,27 +38,25 @@ export function AlienAttemptsFilters({
     <div className="flex flex-col gap-3 lg:flex-row lg:items-end">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="desde">Desde</Label>
-        <Input
+        <DateInput
           id="desde"
-          type="date"
           value={desde}
           max={hasta}
           onChange={(event) => onDesdeChange(event.target.value)}
           aria-invalid={rangeError !== null}
-          className="h-10 w-full sm:w-44"
+          className="w-full sm:w-44"
         />
       </div>
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="hasta">Hasta</Label>
-        <Input
+        <DateInput
           id="hasta"
-          type="date"
           value={hasta}
           min={desde}
           onChange={(event) => onHastaChange(event.target.value)}
           aria-invalid={rangeError !== null}
-          className="h-10 w-full sm:w-44"
+          className="w-full sm:w-44"
         />
       </div>
 
@@ -67,7 +65,6 @@ export function AlienAttemptsFilters({
         <FormSelect
           id="facultad"
           ariaLabel="Facultad"
-          className="!h-10"
           value={faculty === null ? ALL_FACULTIES : String(faculty)}
           placeholder={facultiesUnavailable ? 'Facultades no disponibles' : 'Todas'}
           disabled={facultiesUnavailable}
@@ -86,7 +83,6 @@ export function AlienAttemptsFilters({
         <Button
           onClick={onGenerate}
           disabled={rangeError !== null || generating}
-          className="h-10"
         >
           Generar
         </Button>

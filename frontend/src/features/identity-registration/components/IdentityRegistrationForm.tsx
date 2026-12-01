@@ -188,7 +188,7 @@ export function IdentityRegistrationForm({
 
       <p className="text-xs text-muted-foreground">Enlace personal de un solo uso. Vence el {formatExpiry(expiresAt)}.</p>
 
-      <Button type="submit" size="xl">
+      <Button type="submit" size="lg">
         Continuar
       </Button>
     </form>

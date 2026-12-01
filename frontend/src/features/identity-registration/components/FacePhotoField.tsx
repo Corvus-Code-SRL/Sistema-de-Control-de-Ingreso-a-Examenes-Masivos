@@ -98,7 +98,7 @@ export function FacePhotoField({ file, error, disabled = false, onChange }: Face
         <Button
           type="button"
           variant="outline"
-          size="xl"
+          size="lg"
           className={error ? 'border-danger text-danger-fg' : undefined}
           disabled={disabled}
           onClick={() => cameraRef.current?.click()}
@@ -109,7 +109,7 @@ export function FacePhotoField({ file, error, disabled = false, onChange }: Face
         <Button
           type="button"
           variant="outline"
-          size="xl"
+          size="lg"
           className={error ? 'border-danger text-danger-fg' : undefined}
           disabled={disabled}
           onClick={() => galleryRef.current?.click()}

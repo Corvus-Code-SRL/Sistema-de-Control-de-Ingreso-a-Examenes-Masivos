@@ -1,6 +1,6 @@
 
 import { useState } from 'react'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
@@ -78,12 +78,19 @@ describe('ExamForm - hora', () => {
     const user = userEvent.setup()
     render(<ExamFormHarness />)
 
-    await user.click(screen.getByRole('button', { name: 'Hora de inicio' }))
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Hora' }), '9')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Minutos' }), '30')
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Período' }), 'PM')
+    const time = screen.getByRole('group', { name: /Hora de inicio/ })
+    const pick = async (field: string, option: string) => {
+      await user.click(within(time).getByRole('combobox', { name: field }))
+      await user.click(screen.getByRole('option', { name: option }))
+    }
 
-    expect(screen.getByRole('button', { name: 'Hora de inicio' })).toHaveTextContent('9:30 PM')
+    await pick('Hora', '09')
+    await pick('Minutos', '30')
+    await pick('Período', 'PM')
+
+    expect(within(time).getByRole('combobox', { name: 'Hora' })).toHaveTextContent('09')
+    expect(within(time).getByRole('combobox', { name: 'Minutos' })).toHaveTextContent('30')
+    expect(within(time).getByRole('combobox', { name: 'Período' })).toHaveTextContent('PM')
   })
 })
 

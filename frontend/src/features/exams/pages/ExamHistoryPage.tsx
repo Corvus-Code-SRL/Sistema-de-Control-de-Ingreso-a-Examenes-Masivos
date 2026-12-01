@@ -61,7 +61,7 @@ export function ExamHistoryPage() {
     <PageHeader title="Historial" subtitle="Sus exámenes finalizados. Solo lectura." />
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
       <Select value={materia || 'todas'} onValueChange={(value) => updateParam('materia', value === 'todas' ? '' : value)}>
-        <SelectTrigger aria-label="Filtrar por materia" className="w-full sm:w-[260px]"><SelectValue placeholder="Todas las materias" /></SelectTrigger>
+        <SelectTrigger aria-label="Filtrar por materia" className="w-full sm:w-64"><SelectValue placeholder="Todas las materias" /></SelectTrigger>
         <SelectContent position="popper" align="start" sideOffset={4}><SelectItem value="todas">Todas las materias</SelectItem>
           {(data?.materias ?? []).map((subject) => <SelectItem key={subject.id_materia} value={String(subject.id_materia)}>{subject.nombre}</SelectItem>)}
         </SelectContent>

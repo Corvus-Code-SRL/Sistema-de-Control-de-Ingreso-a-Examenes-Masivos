@@ -335,7 +335,7 @@ export function UnassignSubjectCareerPage() {
                   value={searchInput}
                   onChange={(event) => setSearchInput(event.target.value)}
                   placeholder="Nombre o código"
-                  className="h-11 pl-9"
+                  className="pl-9"
                 />
               </div>
             </div>

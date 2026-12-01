@@ -29,7 +29,7 @@ export interface ConfirmDialogProps {
   onConfirm: () => void
 }
 
-const ACTION_CLASSNAME = 'h-12 w-full text-base font-semibold md:h-9 md:w-auto md:text-sm'
+const ACTION_CLASSNAME = 'w-full text-base font-semibold md:w-auto md:text-sm'
 
 /**
  * Confirmación de una acción con dos pasos, para que un toque accidental no la dispare.

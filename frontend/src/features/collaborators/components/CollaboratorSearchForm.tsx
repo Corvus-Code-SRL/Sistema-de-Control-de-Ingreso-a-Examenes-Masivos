@@ -35,9 +35,8 @@ export function CollaboratorSearchForm({ onSearch, disabled, searching }: Collab
           placeholder="Buscar por nombre o código SIS"
           disabled={disabled}
           autoComplete="off"
-          className="h-11"
         />
-        <Button type="submit" disabled={!canSearch} className="h-11 gap-1.5">
+        <Button type="submit" disabled={!canSearch} className="gap-1.5">
           <Search className="size-4" aria-hidden="true" />
           Buscar
         </Button>

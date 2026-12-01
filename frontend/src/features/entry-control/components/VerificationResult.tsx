@@ -41,8 +41,8 @@ interface Props {
 }
 
 const ACTION_LAYOUT = {
-  viewport: { row: 'flex flex-col gap-2 sm:flex-row', button: 'h-11 w-full sm:w-auto sm:flex-1' },
-  card: { row: 'flex flex-col gap-2 @xl:flex-row', button: 'h-11 w-full @xl:w-auto @xl:flex-1' },
+  viewport: { row: 'flex flex-col gap-2 sm:flex-row', button: 'w-full sm:w-auto sm:flex-1' },
+  card: { row: 'flex flex-col gap-2 @xl:flex-row', button: 'w-full @xl:w-auto @xl:flex-1' },
 } as const
 
 function verdictLabel(value: string): string {

@@ -91,7 +91,7 @@ export function AppFrame({ mode, header, mainRef, children }: AppFrameProps) {
               el ref de Radix no llegaría al botón. El estilo se toma de buttonVariants.
             */}
             <SheetTrigger
-              className={cn(buttonVariants({ variant: 'ghost', size: 'icon' }), '-ml-2 lg:hidden')}
+              className={cn(buttonVariants({ variant: 'ghost', size: 'icon-sm' }), '-ml-2 lg:hidden')}
               aria-label="Abrir menú"
             >
               <Menu className="size-4" strokeWidth={1.75} />
@@ -114,7 +114,7 @@ export function AppFrame({ mode, header, mainRef, children }: AppFrameProps) {
             <Button
               type="button"
               variant="ghost"
-              size="icon"
+              size="icon-sm"
               aria-label="Mostrar menú"
               aria-expanded={false}
               aria-controls={asideId}

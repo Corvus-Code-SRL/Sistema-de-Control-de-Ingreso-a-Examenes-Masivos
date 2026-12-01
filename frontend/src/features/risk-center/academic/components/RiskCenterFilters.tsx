@@ -41,7 +41,7 @@ export function RiskCenterFilters({
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder="Buscar por nombre o código SIS"
           aria-label="Buscar por nombre o código SIS"
-          className="h-11 pl-8"
+          className="pl-8"
         />
       </div>
 

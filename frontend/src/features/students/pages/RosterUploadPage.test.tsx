@@ -80,12 +80,12 @@ describe('RosterUploadPage (HU-021, independiente)', () => {
     const picker = await screen.findByRole('combobox', { name: 'Grupo' })
     expect(screen.queryByText('Carga de nómina')).not.toBeInTheDocument()
 
-    await user.selectOptions(picker, '101')
+    await user.click(picker)
+    await user.click(screen.getByRole('option', { name: `${subject.nombre} · Grupo 4 · ${subject.carrera.nombre}` }))
 
     expect(await screen.findByText('Carga de nómina')).toBeInTheDocument()
     expect(location()).toBe('/cargar-nomina?grupo=101')
-    expect(screen.getByRole('option', { name: `${subject.nombre} · Grupo 4 · ${subject.carrera.nombre}` }))
-      .toBeInTheDocument()
+    expect(picker).toHaveTextContent(`${subject.nombre} · Grupo 4 · ${subject.carrera.nombre}`)
   })
 
   it('si el docente dicta un solo grupo, viene elegido', async () => {
@@ -95,7 +95,7 @@ describe('RosterUploadPage (HU-021, independiente)', () => {
 
     expect(await screen.findByText('Carga de nómina')).toBeInTheDocument()
     await waitFor(() => expect(location()).toBe('/cargar-nomina?grupo=300'))
-    expect(screen.getByRole('combobox', { name: 'Grupo' })).toHaveValue('300')
+    expect(screen.getByRole('combobox', { name: 'Grupo' })).toHaveTextContent(subject.nombre)
   })
 
   it('?grupo= deja el grupo preseleccionado', async () => {
@@ -104,7 +104,7 @@ describe('RosterUploadPage (HU-021, independiente)', () => {
     renderPage('/cargar-nomina?grupo=101')
 
     expect(await screen.findByText('Carga de nómina')).toBeInTheDocument()
-    expect(screen.getByRole('combobox', { name: 'Grupo' })).toHaveValue('101')
+    expect(screen.getByRole('combobox', { name: 'Grupo' })).toHaveTextContent('Grupo 4')
   })
 
   it('al cambiar de grupo la carga empieza de nuevo para el grupo elegido', async () => {
@@ -114,7 +114,8 @@ describe('RosterUploadPage (HU-021, independiente)', () => {
     renderPage('/cargar-nomina?grupo=300')
     await screen.findByText('Carga de nómina')
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Grupo' }), '101')
+    await user.click(screen.getByRole('combobox', { name: 'Grupo' }))
+    await user.click(screen.getByRole('option', { name: `${subject.nombre} · Grupo 4 · ${subject.carrera.nombre}` }))
 
     await waitFor(() => expect(location()).toBe('/cargar-nomina?grupo=101'))
     await waitFor(() => expect(api.calls.some((call) => call.url.endsWith('/grupos/101'))).toBe(true))
@@ -132,10 +133,10 @@ describe('RosterUploadPage (HU-021, independiente)', () => {
 
     renderPage()
 
-    await screen.findByRole('combobox', { name: 'Grupo' })
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Grupo' }))
 
-    // «Seleccione un grupo» y los dos grupos activos propios.
-    expect(screen.getAllByRole('option')).toHaveLength(3)
+    // Solo los dos grupos activos propios («Seleccione un grupo» es el texto de ayuda, no una opción).
+    expect(screen.getAllByRole('option')).toHaveLength(2)
   })
 
   it('sin grupos para cargar lo dice', async () => {

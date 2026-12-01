@@ -171,7 +171,6 @@ export function RectificationRequestItem({ request, onResponded }: Rectification
           <Button
             type="button"
             variant="outline"
-            size="lg"
             onClick={() => {
               respond.clearError()
               setRejecting(true)
@@ -183,7 +182,6 @@ export function RectificationRequestItem({ request, onResponded }: Rectification
           <Button
             type="button"
             variant="success"
-            size="lg"
             onClick={() => {
               respond.clearError()
               setPending({ kind: 'accept' })

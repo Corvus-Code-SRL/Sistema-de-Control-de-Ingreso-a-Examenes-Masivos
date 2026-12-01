@@ -45,11 +45,11 @@ export function RectifyStudentSearch({ onSearch, isSearching }: RectifyStudentSe
             placeholder="Ej.: 202312345, 7654321 o Pérez"
             aria-invalid={error !== null || undefined}
             aria-describedby={error === null ? undefined : 'rectify-student-search-error'}
-            className="h-11 pl-9"
+            className="pl-9"
           />
         </div>
 
-        <Button type="submit" className="h-11 sm:w-32" disabled={isSearching}>
+        <Button type="submit" className="sm:w-32" disabled={isSearching}>
           {isSearching ? 'Buscando…' : 'Buscar'}
         </Button>
       </div>

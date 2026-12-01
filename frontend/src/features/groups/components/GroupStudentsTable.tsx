@@ -2,6 +2,7 @@ import { Search, SearchX, Users } from 'lucide-react'
 import { DataPagination } from '@/components/common/DataPagination'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
+import { FormSelect } from '@/components/common/FormSelect'
 import { LoadingState } from '@/components/common/LoadingState'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -19,6 +20,9 @@ import type { ApiError } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
 import type { GroupCareer, GroupStudent, GroupStudentsPage } from '../types/group.types'
 import { MAX_SEARCH_LENGTH } from '../utils/studentFilters'
+
+/** Opción «todas»: Radix Select no admite un valor vacío. */
+const ALL_CAREERS = 'todas'
 
 interface GroupStudentsTableProps {
   searchInput: string
@@ -94,21 +98,21 @@ export function GroupStudentsTable({
         {!isEmptyGroup && (
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             {hasCareers && onCareerChange && (
-              <select
-                value={careerId ?? ''}
-                onChange={(event) =>
-                  onCareerChange(event.target.value === '' ? null : Number(event.target.value))
-                }
-                aria-label="Filtrar por carrera"
-                className="h-11 rounded-md border border-input bg-field px-3 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:w-64"
-              >
-                <option value="">Todas las carreras</option>
-                {careers.map((career) => (
-                  <option key={career.id_carrera} value={career.id_carrera}>
-                    {careerOptionLabel(career.nombre, totalsByCareer.get(career.id_carrera))}
-                  </option>
-                ))}
-              </select>
+              <FormSelect
+                id="group-students-career"
+                ariaLabel="Filtrar por carrera"
+                placeholder="Todas las carreras"
+                value={careerId === null || careerId === undefined ? ALL_CAREERS : String(careerId)}
+                onValueChange={(value) => onCareerChange(value === ALL_CAREERS ? null : Number(value))}
+                options={[
+                  { value: ALL_CAREERS, label: 'Todas las carreras' },
+                  ...careers.map((career) => ({
+                    value: String(career.id_carrera),
+                    label: careerOptionLabel(career.nombre, totalsByCareer.get(career.id_carrera)),
+                  })),
+                ]}
+                className="sm:w-64"
+              />
             )}
 
             <div className="relative sm:w-96">
@@ -123,7 +127,7 @@ export function GroupStudentsTable({
                 onChange={(event) => onSearchChange(event.target.value)}
                 placeholder="Buscar por nombre o código SIS"
                 aria-label="Buscar por apellido, nombre o código SIS"
-                className="h-11 pl-8"
+                className="pl-8"
               />
             </div>
           </div>

@@ -36,7 +36,7 @@ export function GroupListItem({ group, onEdit }: GroupListItemProps) {
         {group.es_mio && onEdit && (
           <Button
             variant="ghost"
-            size="icon"
+            size="icon-sm"
             aria-label={`Editar grupo ${groupLabel(group)}`}
             onClick={() => onEdit(group)}
           >

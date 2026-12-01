@@ -103,7 +103,7 @@ export function IncidentsPage() {
             Ordenar por
           </label>
           <Select value={orden} onValueChange={(value) => setOrden(value as Orden)}>
-            <SelectTrigger id="orden" className="h-9 w-[200px]">
+            <SelectTrigger id="orden" className="w-full sm:w-52">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

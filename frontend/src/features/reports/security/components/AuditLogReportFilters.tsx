@@ -1,4 +1,5 @@
 import { AlertCircle, Search } from 'lucide-react'
+import { DateInput } from '@/components/common/DateInput'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -50,9 +51,8 @@ export function AuditLogReportFilters({
             Desde *
           </Label>
 
-          <Input
+          <DateInput
             id="audit-report-desde"
-            type="date"
             required
             value={draft.desde}
             max={draft.hasta || undefined}
@@ -66,7 +66,7 @@ export function AuditLogReportFilters({
                 desde: event.target.value,
               })
             }
-            className="h-10 w-full"
+            className="w-full"
           />
         </div>
 
@@ -75,9 +75,8 @@ export function AuditLogReportFilters({
             Hasta *
           </Label>
 
-          <Input
+          <DateInput
             id="audit-report-hasta"
-            type="date"
             required
             value={draft.hasta}
             min={draft.desde || undefined}
@@ -91,7 +90,7 @@ export function AuditLogReportFilters({
                 hasta: event.target.value,
               })
             }
-            className="h-10 w-full"
+            className="w-full"
           />
         </div>
 
@@ -118,7 +117,7 @@ export function AuditLogReportFilters({
                   q: event.target.value,
                 })
               }
-              className="h-10 pl-8"
+              className="pl-8"
             />
           </div>
         </div>
@@ -131,7 +130,6 @@ export function AuditLogReportFilters({
           <FormSelect
             id="audit-report-action"
             ariaLabel="Acción"
-            className="!h-10"
             value={draft.accion ?? ALL}
             placeholder={
               optionsUnavailable
@@ -166,7 +164,6 @@ export function AuditLogReportFilters({
           <FormSelect
             id="audit-report-module"
             ariaLabel="Módulo"
-            className="!h-10"
             value={draft.modulo ?? ALL}
             placeholder={
               optionsUnavailable
@@ -224,7 +221,6 @@ export function AuditLogReportFilters({
           variant="outline"
           onClick={onClear}
           disabled={generating}
-          className="h-10"
         >
           Limpiar filtros
         </Button>
@@ -232,7 +228,6 @@ export function AuditLogReportFilters({
         <Button
           type="submit"
           disabled={rangeError !== null || generating}
-          className="h-10"
         >
           {generating ? 'Generando...' : 'Generar reporte'}
         </Button>

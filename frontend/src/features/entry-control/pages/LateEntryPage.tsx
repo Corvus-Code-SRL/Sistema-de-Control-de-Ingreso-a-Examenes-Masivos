@@ -306,7 +306,7 @@ function LateEntryWorkspace({ exam, onConflict }: { exam: ExamInProgress; onConf
         <StatePanel tone="neutral" icon={Clock} title={LATE_ENTRY_MESSAGES.timeOverTitle}>
           {LATE_ENTRY_MESSAGES.timeOver}
         </StatePanel>
-        <Button asChild className="h-11 w-full sm:w-auto">
+        <Button asChild className="w-full sm:w-auto">
           <Link to={LATE_ENTRY_EXAMS_PATH}>{LATE_ENTRY_MESSAGES.backToListShort}</Link>
         </Button>
         {list}

@@ -1,4 +1,5 @@
 import { AlertCircle, Search } from 'lucide-react'
+import { DateInput } from '@/components/common/DateInput'
 import { FormSelect } from '@/components/common/FormSelect'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -56,7 +57,7 @@ export function AuditLogFilters({
             onChange={(event) => onSearchChange(event.target.value)}
             placeholder="Buscar por nombre o código SIS"
             aria-label="Buscar usuario por nombre o código SIS"
-            className="h-11 pl-8"
+            className="pl-8"
           />
         </div>
 
@@ -100,14 +101,12 @@ export function AuditLogFilters({
           <Label htmlFor="audit-log-since" className="text-xs text-muted-foreground">
             Desde
           </Label>
-          <Input
+          <DateInput
             id="audit-log-since"
-            type="date"
             value={desde ?? ''}
             aria-invalid={rangeError !== null || undefined}
             aria-describedby={rangeError ? 'audit-log-range-error' : undefined}
             onChange={(event) => onSinceChange(event.target.value || null)}
-            className="h-11"
           />
         </div>
 
@@ -115,14 +114,12 @@ export function AuditLogFilters({
           <Label htmlFor="audit-log-until" className="text-xs text-muted-foreground">
             Hasta
           </Label>
-          <Input
+          <DateInput
             id="audit-log-until"
-            type="date"
             value={hasta ?? ''}
             aria-invalid={rangeError !== null || undefined}
             aria-describedby={rangeError ? 'audit-log-range-error' : undefined}
             onChange={(event) => onUntilChange(event.target.value || null)}
-            className="h-11"
           />
         </div>
       </div>

@@ -4,6 +4,7 @@ import { AppShell } from '@/components/layout/AppShell';
 import { usePolling } from '@/hooks/usePolling';
 import { ExceptionalMark } from '@/components/common/ExceptionalMark';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { ApiError } from '@/lib/api-client';
 import { normalizeSearch } from '@/lib/text';
 import { throttleNotice, throttleWaitSeconds } from '@/lib/throttle';
@@ -381,9 +382,9 @@ export function ExamInProgressPage({ extensions }: ExamInProgressPageProps) {
                 </p>
               </div>
 
-              <input
+              <Input
                 aria-label="Buscar estudiante"
-                className="h-9 w-full rounded-lg border border-input bg-field px-3 text-sm sm:w-56"
+                className="w-full sm:w-56"
                 placeholder="Nombre o SIS"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}

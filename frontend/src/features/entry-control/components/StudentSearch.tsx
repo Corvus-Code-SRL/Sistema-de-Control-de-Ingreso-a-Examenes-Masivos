@@ -53,7 +53,7 @@ export function StudentSearch({ examId, onSelect, disabled, searchSource = ENTRY
       <label htmlFor="student-name" className="block text-sm font-medium">Buscar estudiante por nombre</label>
       <div className="relative">
         <Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" aria-hidden="true" />
-        <Input id="student-name" value={query} onChange={(event) => { setQuery(event.target.value); setSearchedQuery(null); setMatches([]); setError(null) }} placeholder="Escriba al menos 2 caracteres" className="h-11 pl-9" autoComplete="off" aria-describedby="student-search-hint" disabled={disabled} />
+        <Input id="student-name" value={query} onChange={(event) => { setQuery(event.target.value); setSearchedQuery(null); setMatches([]); setError(null) }} placeholder="Escriba al menos 2 caracteres" className="pl-9" autoComplete="off" aria-describedby="student-search-hint" disabled={disabled} />
       </div>
       {!disabled && loading && <p role="status" className="text-sm text-muted-foreground">Buscando…</p>}
       {!disabled && error && <p role="alert" className="text-sm text-danger-fg">{error}</p>}
