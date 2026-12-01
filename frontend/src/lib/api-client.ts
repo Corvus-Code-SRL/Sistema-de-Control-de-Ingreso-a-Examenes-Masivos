@@ -13,6 +13,9 @@ import type { ApiErrorBody } from '@/types/api.types'
  */
 export type ApiErrorKind = 'network' | 'timeout' | 'server' | 'http'
 
+/** `motivo` con el que el servidor avisa que falta el período académico vigente. */
+const NO_CURRENT_PERIOD_REASON = 'sin_periodo_vigente'
+
 interface ApiErrorExtras {
   kind?: ApiErrorKind
   retryAfter?: number
@@ -106,6 +109,11 @@ export class ApiError extends Error {
 
   get isNotFound(): boolean {
     return this.status === 404
+  }
+
+  /** El servidor no tiene un período académico vigente (409, `motivo` `sin_periodo_vigente`). */
+  get isNoCurrentPeriod(): boolean {
+    return this.status === 409 && this.motivo === NO_CURRENT_PERIOD_REASON
   }
 
   /** Regla de negocio rechazada, como el par materia-carrera inactivo o una duplicidad. */
