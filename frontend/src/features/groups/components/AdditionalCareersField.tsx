@@ -1,4 +1,5 @@
 import { AlertOctagon } from 'lucide-react'
+import { Checkbox } from '@/components/ui/checkbox'
 import type { GroupCareer } from '../types/group.types'
 
 interface AdditionalCareersFieldProps {
@@ -53,12 +54,10 @@ export function AdditionalCareersField({
               htmlFor={checkboxId}
               className="flex cursor-pointer items-center gap-2 rounded-md border border-input bg-card px-3 py-2 text-xs text-foreground"
             >
-              <input
+              <Checkbox
                 id={checkboxId}
-                type="checkbox"
-                className="size-4 accent-brand"
                 checked={selected.includes(career.id_carrera)}
-                onChange={(event) => toggle(career.id_carrera, event.target.checked)}
+                onCheckedChange={(checked) => toggle(career.id_carrera, checked === true)}
               />
               <span>{career.nombre}</span>
             </label>

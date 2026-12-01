@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useReportIncident } from '../hooks/useReportIncident'
@@ -165,8 +166,8 @@ export function ReportIncidentDialog({ context, onClose, onReported, readOnly = 
             </div>
             {duringExam && <div className="space-y-2 rounded-lg border p-3">
               <label className="flex items-start gap-2 text-sm" htmlFor={`${fieldId}-retire`}>
-                <input id={`${fieldId}-retire`} type="checkbox" checked={retire} disabled={disabled}
-                  onChange={(event) => setRetire(event.target.checked)} className="mt-1" />
+                <Checkbox id={`${fieldId}-retire`} checked={retire} disabled={disabled}
+                  onCheckedChange={(checked) => setRetire(checked === true)} className="mt-0.5" />
                 Retirar al estudiante del examen
               </label>
               <p className="text-xs text-muted-foreground">

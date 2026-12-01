@@ -4,6 +4,7 @@ import { ErrorState } from '@/components/common/ErrorState'
 import { LoadingState } from '@/components/common/LoadingState'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
 import { cn } from '@/lib/utils'
 import {
@@ -319,12 +320,10 @@ function MyGroups({ invitation, selectedIds, editable, error, onToggle }: MyGrou
                 !disabled && 'cursor-pointer hover:bg-muted'
               )}
             >
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={checked}
                 disabled={disabled}
-                onChange={(event) => onToggle(group, event.target.checked)}
-                className="size-4 rounded border-border-strong accent-brand"
+                onCheckedChange={(next) => onToggle(group, next === true)}
               />
               <span className="flex-1 text-sm font-semibold">{groupLabel(group)}</span>
               <span className="text-sm text-muted-foreground">

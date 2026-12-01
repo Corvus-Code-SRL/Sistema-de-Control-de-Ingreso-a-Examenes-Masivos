@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle, Info, Loader2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import type { CodeCheck } from '../hooks/useSisCodeCheck'
 import type { RegistrationDraft } from '../lib/registrationDraft'
@@ -75,11 +76,10 @@ export function SisCodeStep({
       {!draft.isGuest && <CheckResult check={check} />}
 
       <label className="flex items-start gap-3 rounded-lg border border-border-soft bg-sunken p-3 text-sm">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={draft.isGuest}
-          onChange={(event) => onGuestChange(event.target.checked)}
-          className="mt-0.5 accent-brand"
+          onCheckedChange={(checked) => onGuestChange(checked === true)}
+          className="mt-0.5"
         />
         <span>
           <span className="font-semibold text-foreground">Registrar sin código SIS (docente invitado)</span>

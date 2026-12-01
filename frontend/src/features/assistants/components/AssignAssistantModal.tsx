@@ -8,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { assistantsService } from '../services/assistantsService'
@@ -198,12 +199,10 @@ export function AssignAssistantModal({
                         isAssigned ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
                       }`}
                     >
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={isAssigned || isSelected}
                         disabled={isAssigned || isSubmitting}
-                        onChange={() => !isAssigned && toggleGroup(g.id_grupo)}
-                        className="size-4 rounded border-input"
+                        onCheckedChange={() => !isAssigned && toggleGroup(g.id_grupo)}
                       />
                       <span className="text-sm">{g.label}</span>
                       {isAssigned && (

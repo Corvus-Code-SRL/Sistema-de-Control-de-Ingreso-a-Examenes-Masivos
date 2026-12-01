@@ -147,7 +147,7 @@ export function RegistrarGrupoForm({
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div className="flex flex-col gap-1">
-            <Label htmlFor="num_grupo" className="text-xs font-medium text-foreground">
+            <Label htmlFor="num_grupo" className="sciem-label text-foreground">
               N° de grupo <span className="text-destructive" aria-hidden="true">*</span>
             </Label>
             <Input
@@ -177,7 +177,7 @@ export function RegistrarGrupoForm({
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label htmlFor="id_periodo" className="text-xs font-medium text-foreground">
+            <Label htmlFor="id_periodo" className="sciem-label text-foreground">
               Período académico <span className="text-destructive" aria-hidden="true">*</span>
             </Label>
             <Select

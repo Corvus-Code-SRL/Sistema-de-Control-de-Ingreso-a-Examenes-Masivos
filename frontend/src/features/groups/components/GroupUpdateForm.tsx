@@ -152,7 +152,7 @@ export function ActualizarGrupoForm({
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div className="flex flex-col gap-1">
-            <Label htmlFor="num_grupo" className="text-xs font-medium text-foreground">
+            <Label htmlFor="num_grupo" className="sciem-label text-foreground">
               N° de grupo <span className="text-destructive" aria-hidden="true">*</span>
             </Label>
             <Input

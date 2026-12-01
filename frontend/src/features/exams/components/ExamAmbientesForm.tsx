@@ -1,4 +1,5 @@
 import { DoorOpen } from 'lucide-react'
+import { Checkbox } from '@/components/ui/checkbox'
 import type { Classroom, CreateExamFormData } from '../types/exams.types'
 
 interface Props {
@@ -34,15 +35,13 @@ export function ExamAmbientesForm({ classrooms, selectedRoomIds, error, updateFo
                 <label key={room.id_ambiente} className={`flex h-16 min-w-0 cursor-pointer items-center gap-2 rounded-lg border-2 p-2 transition-colors ${
                   selected ? 'border-primary bg-brand-soft' : 'border-border hover:border-primary hover:bg-muted'
                 }`}>
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={selected}
-                    onChange={(event) => updateFormData({
-                      ambientes: event.target.checked
+                    onCheckedChange={(checked) => updateFormData({
+                      ambientes: checked === true
                         ? [...selectedRoomIds, room.id_ambiente]
                         : selectedRoomIds.filter((id) => id !== room.id_ambiente),
                     })}
-                    className="size-4 shrink-0 rounded border-border-strong accent-brand"
                   />
                   <DoorOpen aria-hidden="true" className="size-7 shrink-0 rounded-lg bg-brand-soft p-1.5 text-brand-fg" />
                   <span className="min-w-0 flex-1">
