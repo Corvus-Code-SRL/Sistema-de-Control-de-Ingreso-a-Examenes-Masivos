@@ -14,6 +14,7 @@ import { LATE_ENTRY_MESSAGES } from '../components/lateEntryMessages'
 import { MAX_TIMEOUT_MS } from '../constants'
 import { lateEntryPath } from '../paths'
 import { openForLateEntry, scheduledEndOf } from '../utils/lateEntryExamWindow'
+import { Alert } from '@/components/ui/alert'
 
 /**
  * Exámenes EN_CURSO cuyo fin programado no pasó; siempre en lista, también con uno solo. Un examen
@@ -77,9 +78,9 @@ export function LateEntryExamsPage() {
       {status === 'loading' && <LoadingState rows={3} label={LATE_ENTRY_MESSAGES.loadingExams} />}
 
       {throttleSeconds !== null && (
-        <p role="status" className="rounded-lg border border-warn-border bg-warn-soft p-3 text-sm text-warn-fg">
+        <Alert variant="warning" role="status">
           {throttleNotice(throttleSeconds)}
-        </p>
+        </Alert>
       )}
       {throttleSeconds === null && status === 'error' && error && <ErrorState error={error} onRetry={refresh} />}
 

@@ -16,6 +16,7 @@ import { useExamTimers } from '../hooks/useExamTimers'
 import { examTimerService, type ExamTimer } from '../services/examTimerService'
 import { EXAM_STATUS } from '../types/exams.types'
 import { formatScheduleTime } from '../utils/officialExamSchedule'
+import { Alert } from '@/components/ui/alert'
 
 const TITLE = 'Controlar tiempo del examen'
 const MINUTE_MS = 60_000
@@ -201,9 +202,9 @@ export function ExamTimerPage() {
   return (
     <AppShell mobileTitle={TITLE} breadcrumbs={[{ label: TITLE }]}>
       <PageHeader title={TITLE} subtitle="Seleccione un examen para controlar su tiempo de resolución." />
-      {closedExam && <p role="alert" className="rounded-lg border border-warn-border bg-warn-soft p-3 text-sm text-warn-fg">
+      {closedExam && <Alert variant="warning">
         El examen «{closedExam.nombre_examen}» ya no está disponible para controlar el tiempo.
-      </p>}
+      </Alert>}
       {pollError && <p role="alert" className="text-sm text-warn-fg">{pollError}</p>}
       {!ready && !pollError && <LoadingState rows={1} label="Recuperando cronómetros" />}
       {ready && exams.length === 0 && (

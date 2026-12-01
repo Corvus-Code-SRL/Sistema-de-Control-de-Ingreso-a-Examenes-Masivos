@@ -25,6 +25,7 @@ import { ExamStatusBadge } from '@/components/common/ExamStatusBadge';
 import { validateExamForm, validateGroupsStep } from '../utils/examValidators';
 import { examLockedMessage } from '../utils/examLockedMessage';
 import { Spinner } from '@/components/ui/spinner';
+import { Alert } from '@/components/ui/alert';
 
 /**
  * Detalle de un examen: edición de su información general, gestión de grupos
@@ -178,9 +179,9 @@ export function EditExamPage() {
           ) : (
             <form onSubmit={handleSaveInfo} className="space-y-4">
               {infoError && (
-                <div role="alert" className="rounded-xl border border-danger/20 bg-danger-soft p-4 text-sm font-medium text-danger-fg">
+                <Alert variant="destructive" className="font-medium">
                   {infoError}
-                </div>
+                </Alert>
               )}
 
               <ExamForm
@@ -197,7 +198,7 @@ export function EditExamPage() {
               />
 
               {infoWarnings.length > 0 && (
-                <div role="alert" className="space-y-3 rounded-xl border border-warn-border bg-warn-soft p-4 text-sm text-warn-fg">
+                <Alert variant="warning" className="space-y-3">
                   <p className="flex items-center gap-2 font-bold">
                     <AlertTriangle className="size-4" aria-hidden="true" /> Revise antes de confirmar
                   </p>
@@ -209,7 +210,7 @@ export function EditExamPage() {
                   <Button type="button" disabled={savingInfo} onClick={() => saveGeneralInfo(true)}>
                     Guardar de todos modos
                   </Button>
-                </div>
+                </Alert>
               )}
 
               <div className="flex flex-wrap items-center justify-end gap-3">
@@ -234,9 +235,9 @@ export function EditExamPage() {
           {isProgramado ? (
             <div className="space-y-4">
               {groupsError && (
-                <div role="alert" className="rounded-xl border border-danger/20 bg-danger-soft p-4 text-sm font-medium text-danger-fg">
+                <Alert variant="destructive" className="font-medium">
                   {groupsError}
-                </div>
+                </Alert>
               )}
 
               <AssignGroupsForm

@@ -36,6 +36,7 @@ import { LATE_ENTRY_SEARCH } from '../services/lateEntryService'
 import { LATE_ENTRY_EXAMS_PATH } from '../paths'
 import type { CurrentRejectedAttempt } from '../types/entry-control.types'
 import { CONTROLLER_ROLE } from '../types/late-entry.types'
+import { Alert } from '@/components/ui/alert'
 
 /** Campo SIS de IdentificationForm, al que vuelve el foco con «Siguiente estudiante». */
 const SIS_INPUT_ID = 'entry-sis'
@@ -323,9 +324,9 @@ function LateEntryWorkspace({ exam, onConflict }: { exam: ExamInProgress; onConf
     <div className="space-y-5">
       {announcement}
       {missingRoom && (
-        <p role="alert" className="rounded-lg border border-danger/30 bg-danger-soft p-4 text-sm text-danger-fg">
+        <Alert variant="destructive">
           {LATE_ENTRY_MESSAGES.noRoom}
-        </p>
+        </Alert>
       )}
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
         <div className={`space-y-5${result ? ' hidden lg:block' : ''}`}>

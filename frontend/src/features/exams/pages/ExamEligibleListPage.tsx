@@ -147,7 +147,7 @@ export function ExamEligibleListPage() {
       {!eligible.isLoadingList && eligible.listData && (
         <>
           {readOnly && (
-            <Alert className="border-info-border bg-info-soft text-info">
+            <Alert variant="info">
               <Lock aria-hidden="true" />
               <AlertTitle>{readOnly.title}</AlertTitle>
               <AlertDescription>{readOnly.description}</AlertDescription>

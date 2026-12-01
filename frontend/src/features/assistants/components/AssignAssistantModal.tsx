@@ -215,7 +215,7 @@ export function AssignAssistantModal({
         )}
 
         {hasSearched && result === null && !isSearching && !error && (
-          <Alert className="border-info-border bg-info-soft text-info">
+          <Alert variant="info">
             <AlertCircle className="size-4" />
             <AlertTitle>No hay un auxiliar registrado con ese código</AlertTitle>
             <AlertDescription>

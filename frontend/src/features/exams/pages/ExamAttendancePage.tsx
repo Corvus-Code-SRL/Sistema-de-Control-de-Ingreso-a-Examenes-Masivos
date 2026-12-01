@@ -14,6 +14,7 @@ import { EXAM_ATTENDANCE_CATALOG_PATH } from '../examAttendancePaths'
 import { isAttendanceUnavailable, useExamAttendancePolling } from '../hooks/useExamAttendancePolling'
 import { examAttendanceService } from '../services/examAttendanceService'
 import { attendanceFilters, boundedAttendanceId } from '../utils/attendanceFilters'
+import { Alert } from '@/components/ui/alert'
 
 const TITLE = 'Seguimiento de ingreso'
 
@@ -82,9 +83,9 @@ function ExamAttendanceDetail({ examId }: { examId: number }) {
       />
 
       {(notice || (data && error)) && (
-        <p role="status" className="rounded-lg border border-warn-border bg-warn-soft p-3 text-sm text-warn-fg">
+        <Alert variant="warning" role="status">
           {notice ?? 'No se pudo actualizar la nómina. Se reintentará automáticamente.'}
-        </p>
+        </Alert>
       )}
       {unavailable ? (
         <StatePanel role="status" tone="neutral" icon={ClipboardList} title="La consulta del examen ha terminado">

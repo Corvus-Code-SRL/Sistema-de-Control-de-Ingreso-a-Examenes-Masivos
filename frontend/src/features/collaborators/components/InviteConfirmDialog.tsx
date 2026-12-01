@@ -13,6 +13,7 @@ import { Label } from '@/components/ui/label'
 import type { ApiError } from '@/lib/api-client'
 import { formatExamDate, formatTimeRange } from '../lib/collaboratorFormat'
 import type { CollaboratorCandidate, InvitableExam } from '../types/collaborator.types'
+import { Alert } from '@/components/ui/alert'
 
 interface InviteConfirmDialogProps {
   /** El docente a invitar; null mantiene el diálogo cerrado. */
@@ -132,9 +133,9 @@ function InviteForm({ teacher, exam, sending, error, onConfirm, onCancel }: Invi
       </p>
 
       {error && (
-        <p role="alert" className="rounded-lg border border-danger-border bg-danger-soft p-3 text-sm text-danger-fg">
+        <Alert variant="destructive">
           {error.message}
-        </p>
+        </Alert>
       )}
 
       <DialogFooter>

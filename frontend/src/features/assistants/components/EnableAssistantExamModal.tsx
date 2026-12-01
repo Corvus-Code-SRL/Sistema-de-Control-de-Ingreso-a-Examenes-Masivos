@@ -106,7 +106,7 @@ export function EnableAssistantExamModal({
           </Select>
 
           {availableExams.length === 0 && (
-            <Alert className="border-info-border bg-info-soft text-info py-2 px-3">
+            <Alert variant="info" className="py-2">
               <AlertCircle className="size-4" />
               <AlertTitle>No hay exámenes disponibles</AlertTitle>
               <AlertDescription>
@@ -118,7 +118,7 @@ export function EnableAssistantExamModal({
           )}
 
           {error && (
-            <Alert className="border-danger-border bg-danger-soft text-danger-fg py-2 px-3">
+            <Alert variant="destructive" className="py-2">
               <AlertDescription className="text-xs font-medium">
                 {error}
               </AlertDescription>

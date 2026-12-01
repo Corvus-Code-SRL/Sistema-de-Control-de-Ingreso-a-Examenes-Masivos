@@ -27,6 +27,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { Alert } from '@/components/ui/alert'
 
 const CAMPUS_TIME_ZONE = 'America/La_Paz'
 
@@ -190,7 +191,7 @@ function EntryControlContent({ examId }: { examId: number }) {
     )}
 
     {loading && <div role="status" className="rounded-xl border bg-card p-8 text-sm text-muted-foreground">Cargando examen y estado del ingreso…</div>}
-    {!loading && error && !(ordinaryClosed || finalized) && <div role="alert" className="rounded-xl border border-danger/30 bg-danger-soft p-5"><p className="font-medium text-danger-fg">Datos sin actualizar desde {timeLabel(lastUpdatedAt ?? Date.now())}</p><p className="mt-1 text-sm">No se pudo abrir el control de ingreso. {error}</p><Button variant="outline" className="mt-4" onClick={() => { setRejectionsVersion((value) => value + 1); void reload() }}>Reintentar</Button></div>}
+    {!loading && error && !(ordinaryClosed || finalized) && <Alert variant="destructive"><p className="font-medium text-danger-fg">Datos sin actualizar desde {timeLabel(lastUpdatedAt ?? Date.now())}</p><p className="mt-1 text-sm">No se pudo abrir el control de ingreso. {error}</p><Button variant="outline" className="mt-4" onClick={() => { setRejectionsVersion((value) => value + 1); void reload() }}>Reintentar</Button></Alert>}
 
     {!loading && context && <>
       {!(ordinaryClosed || finalized) && (
@@ -200,11 +201,11 @@ function EntryControlContent({ examId }: { examId: number }) {
           />
         </div>
       )}
-      {!open && !(ordinaryClosed || finalized) && <div role="status" className="rounded-lg border border-warn-border bg-warn-soft p-4 text-sm text-warn-fg">{ended ? 'El control de ingreso ha terminado.' : openingFailure?.mensaje ?? `El control de ingreso no está abierto. Estado del examen: ${context.estado.replace(/_/g, ' ')}.`}</div>}
-      {!hasRoom && !openingFailure && <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft p-4 text-sm text-danger-fg">No hay un ambiente de control asignado. Solicite al docente que asigne uno.</div>}
-      {statusError && <div role="alert" className="rounded-lg border border-warn-border bg-warn-soft p-3 text-sm text-warn-fg">Datos sin actualizar desde {timeLabel(lastUpdatedAt ?? Date.now())}. {statusError}</div>}
-      {verification.notice && <div role="status" className="flex items-center justify-between gap-2 rounded-lg border border-ok/30 bg-ok-soft p-3 text-sm font-medium text-ok-fg"><span>{verification.notice}</span><Button type="button" variant="ghost" size="icon-xs" onClick={() => verification.setNotice(null)} aria-label="Cerrar aviso" className="shrink-0 text-ok-fg hover:bg-ok/10 hover:text-ok-fg"><X aria-hidden="true" /></Button></div>}
-      {verification.error && <div role="alert" className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger-fg">{verification.error}</div>}
+      {!open && !(ordinaryClosed || finalized) && <Alert variant="warning" role="status">{ended ? 'El control de ingreso ha terminado.' : openingFailure?.mensaje ?? `El control de ingreso no está abierto. Estado del examen: ${context.estado.replace(/_/g, ' ')}.`}</Alert>}
+      {!hasRoom && !openingFailure && <Alert variant="destructive">No hay un ambiente de control asignado. Solicite al docente que asigne uno.</Alert>}
+      {statusError && <Alert variant="warning">Datos sin actualizar desde {timeLabel(lastUpdatedAt ?? Date.now())}. {statusError}</Alert>}
+      {verification.notice && <Alert variant="success" role="status" className="flex items-center justify-between gap-2 font-medium"><span>{verification.notice}</span><Button type="button" variant="ghost" size="icon-xs" onClick={() => verification.setNotice(null)} aria-label="Cerrar aviso" className="shrink-0 text-ok-fg hover:bg-ok/10 hover:text-ok-fg"><X aria-hidden="true" /></Button></Alert>}
+      {verification.error && <Alert variant="destructive">{verification.error}</Alert>}
       {open && <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
         <div className={verification.result ? 'hidden lg:block' : ''}>
           <IdentificationForm examId={examId} sis={verification.sis} ci={verification.ci} disabled={!open || !hasRoom || verification.busy !== null} busy={verification.busy === 'verify'} onSisChange={verification.changeSis} onCiChange={verification.changeCi} onSelect={verification.choose} onVerify={() => void verification.verify()} />

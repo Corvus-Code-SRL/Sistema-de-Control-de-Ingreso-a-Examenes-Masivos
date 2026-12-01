@@ -10,6 +10,7 @@ import { useExamSchedules } from '../hooks/useExamSchedules'
 import { examsService } from '../services/examsService'
 import type { OfficialExamSchedule } from '../types/exams.types'
 import { examSchedulePhase, formatScheduleTime } from '../utils/officialExamSchedule'
+import { Alert } from '@/components/ui/alert'
 
 interface FinishExamActionProps {
   exam: OfficialExamSchedule
@@ -79,11 +80,11 @@ export function FinishExamAction({ exam, onClose, restoreFocus, onFinished, onRe
             Esta acción es irreversible.
           </DialogDescription>
           {endsEarly && (
-            <p role="status" className="rounded-lg border border-warn-border bg-warn-soft p-3 text-sm text-warn-fg">
+            <Alert variant="warning" role="status">
               El examen aún no llega a su hora de finalización
               ({formatScheduleTime(exam.fin_efectivo_en, exam.inicio_programado)}). Si lo termina ahora,
               se cerrará antes de lo previsto.
-            </p>
+            </Alert>
           )}
         </DialogHeader>
         {error && <p role="alert" className="text-sm text-danger-fg">{error}</p>}
