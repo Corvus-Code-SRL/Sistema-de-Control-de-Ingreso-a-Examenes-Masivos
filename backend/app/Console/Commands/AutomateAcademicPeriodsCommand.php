@@ -5,12 +5,12 @@ namespace App\Console\Commands;
 use App\Services\Academic\AcademicPeriodAutomationService;
 use Illuminate\Console\Command;
 
-/** Crea los periodos semestrales del año actual y el siguiente. */
+/** Crea los períodos anuales y activa el que corresponde a la fecha. */
 class AutomateAcademicPeriodsCommand extends Command
 {
     protected $signature = 'sciem:automatizar-periodos';
 
-    protected $description = 'Crea los periodos 1 y 2 del año actual y el siguiente';
+    protected $description = 'Crea los períodos 1, 2, 3 y 4 y actualiza su vigencia';
 
     public function handle(AcademicPeriodAutomationService $automation): int
     {
