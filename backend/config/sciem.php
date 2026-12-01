@@ -36,8 +36,9 @@ return [
     | Automatización del período vigente
     |--------------------------------------------------------------------------
     |
-    | Cuando se activa, crea de forma idempotente los periodos 1 y 2 para el
-    | año actual y el siguiente. No asigna fechas ni modifica la vigencia.
+    | Cuando se activa, crea de forma idempotente los periodos 1, 2, 3 y 4
+    | para el año anterior, actual y siguiente; asigna fechas y actualiza la
+    | vigencia según el calendario anual definido en AcademicPeriodAutomationService.
     |
     */
 
