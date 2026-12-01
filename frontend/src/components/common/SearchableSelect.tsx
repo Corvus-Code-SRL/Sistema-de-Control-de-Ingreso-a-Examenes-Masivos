@@ -120,15 +120,17 @@ export function SearchableSelect({
                   <CommandItem
                     key={option.value}
                     value={option.value}
+                    // `CommandItem` agrega un check propio al final; aquí se usa el de abajo.
+                    className="items-start [&>svg:last-child]:hidden"
                     onSelect={() => {
                       onValueChange(option.value)
                       handleOpenChange(false)
                     }}
                   >
-                    <span className="truncate">{option.label}</span>
+                    <span className="min-w-0 break-words whitespace-normal">{option.label}</span>
                     <Check
                       className={cn(
-                        'ml-auto size-4',
+                        'mt-0.5 ml-auto size-4',
                         option.value === value ? 'opacity-100' : 'opacity-0'
                       )}
                       aria-hidden="true"

@@ -66,11 +66,12 @@ La hora se elige con tres `FormSelect` (hora, minutos y AM/PM).
 
 Igual en celular y escritorio: un desplegable **debajo del campo** (`position="popper"`, alineado al inicio).
 
-- **Ancho:** como mínimo el del campo; si una opción es más larga, la lista crece hasta el espacio disponible en
-  la pantalla y desde ahí el texto salta de línea. En un formulario el campo ocupa todo el ancho (`w-full`).
+- **Ancho:** exactamente el del campo. Por eso en un formulario el campo ocupa todo el ancho (`w-full`); un campo
+  angosto da una lista angosta. `SearchableSelect` sigue la misma regla.
 - **Alto:** hasta el 60 % de la pantalla, sin pasar del espacio disponible; el resto se recorre con desplazamiento.
 - **Sin lugar abajo:** si la lista no cabe debajo del campo, se abre hacia arriba.
-- **Opciones:** miden al menos 44 px en el celular y su texto pasa a otra línea en vez de cortarse o salirse.
+- **Opciones:** miden al menos 44 px en el celular. Un texto largo salta de línea, sin cortarse ni salirse, y el
+  check queda junto a la primera línea.
 
 Es el comportamiento por defecto de `SelectContent`; no se configura por pantalla ni se usa
 `position="item-aligned"`.
@@ -84,9 +85,15 @@ Es el comportamiento por defecto de `SelectContent`; no se configura por pantall
 
 ### 3.3. Campos numéricos (`NumberInput`)
 
-- Botones − y + a los lados del número, dentro del campo y con su mismo alto. El sufijo («min», «lugares») es
-  opcional.
-- Los botones nunca pasan de `min` ni de `max`; en el límite quedan atenuados.
+| Ancho | Cómo se ve | Cómo se ajusta |
+|---|---|---|
+| Menos de 768 px | Botones − y + dentro del campo, con su alto; número al centro. | Botones o teclado numérico. |
+| 768 px o más | Campo normal, sin botones: número a la izquierda y sufijo a la derecha. | Escribiendo o con las flechas arriba y abajo. |
+
+El cambio es solo de CSS (`md:hidden`); no se consulta el ancho desde JavaScript. El sufijo («min», «lugares») es
+opcional.
+
+- Ni los botones ni las flechas del teclado pasan de `min` ni de `max`; en el límite el botón queda atenuado.
 - Lo que se **escribe** no se corrige: fuera de rango, el campo se marca inválido y decide la validación del
   formulario. Vacío se queda vacío.
 - En el celular abre el teclado numérico (`inputMode="numeric"`).
@@ -118,7 +125,14 @@ El fallo indica archivo, línea y clase. Las pruebas no ven cómo se dibuja una 
 las vistas del menú de los tres roles, en ancho de celular y de escritorio y en los temas claro y oscuro,
 **abriendo los selects**, no solo con la pantalla en reposo.
 
-## 6. Historial de cambios
+## 6. Pendientes
+
+Fase 3 (patrón de vistas):
+
+- **`IncidentsPage`, «Ordenar por»:** en el celular, la etiqueta va arriba y el selector ocupa todo el ancho. Hoy
+  van en la misma fila.
+
+## 7. Historial de cambios
 
 | Versión | Fecha | Requerimiento | Cambio |
 |---|---|---|---|

@@ -22,13 +22,16 @@ type NumberInputProps = Omit<ComponentProps<'input'>, 'type' | 'value' | 'onChan
   suffix?: string
 }
 
-const ADDON_CLASSES = 'h-full self-stretch p-0 has-[>button]:mx-0'
+// Los botones son para el celular: desde `md` se ocultan solo con CSS y quedan las flechas del teclado.
+const STEP_ADDON_CLASSES = 'h-full self-stretch p-0 has-[>button]:mx-0 md:hidden'
 // Ocupa el alto del grupo, que ya sigue la escala (48 px en el celular y 40 px en escritorio).
 const STEP_CLASSES =
   'aspect-square h-full px-0 text-muted-foreground md:h-full aria-disabled:cursor-not-allowed aria-disabled:opacity-40 aria-disabled:hover:bg-transparent'
 
 /**
- * Campo numérico del sistema (docs/design/componentes.md): botones − y + a los lados del número.
+ * Campo numérico del sistema (docs/design/componentes.md). En el celular lleva botones − y + a los lados del
+ * número; desde `md` es un campo normal, con el número a la izquierda y el sufijo a la derecha, y se ajusta con
+ * las flechas arriba y abajo del teclado.
  *
  * Los botones nunca pasan de `min` ni de `max`. Lo que se escribe no se corrige: un valor fuera de rango
  * marca el campo como inválido y lo resuelve la validación de cada formulario. En el límite los botones usan
@@ -65,7 +68,7 @@ export function NumberInput({
 
   return (
     <InputGroup className={cn(className)}>
-      <InputGroupAddon align="inline-start" className={ADDON_CLASSES}>
+      <InputGroupAddon align="inline-start" className={STEP_ADDON_CLASSES}>
         <InputGroupButton
           size="sm"
           className={STEP_CLASSES}
@@ -92,16 +95,16 @@ export function NumberInput({
         readOnly={readOnly}
         aria-invalid={invalid || undefined}
         onChange={(event) => onValueChange(event.target.value)}
-        className="sciem-tnum text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="sciem-tnum text-center md:pl-3! md:text-left [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
 
       {suffix && (
-        <InputGroupAddon align="inline-end" className="pr-2">
+        <InputGroupAddon align="inline-end" className="pr-2 md:pr-3">
           <InputGroupText>{suffix}</InputGroupText>
         </InputGroupAddon>
       )}
 
-      <InputGroupAddon align="inline-end" className={ADDON_CLASSES}>
+      <InputGroupAddon align="inline-end" className={STEP_ADDON_CLASSES}>
         <InputGroupButton
           size="sm"
           className={STEP_CLASSES}
