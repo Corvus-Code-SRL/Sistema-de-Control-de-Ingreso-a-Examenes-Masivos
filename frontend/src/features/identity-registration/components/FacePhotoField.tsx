@@ -86,7 +86,7 @@ export function FacePhotoField({ file, error, disabled = false, onChange }: Face
       />
 
       {file && previewUrl ? (
-        <div className="flex items-center gap-3 rounded-lg border border-border bg-subtle p-3">
+        <div className="flex items-center gap-3 rounded-lg border border-border bg-sunken p-3">
           <img src={previewUrl} alt="Vista previa de su foto" className="h-24 w-20 flex-none rounded-md object-cover" />
           <p className="min-w-0 flex-1 truncate text-sm text-foreground">
             {file.name} · {formatFileSize(file.size)}

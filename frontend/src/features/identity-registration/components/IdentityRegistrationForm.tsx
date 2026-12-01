@@ -79,7 +79,7 @@ export function IdentityRegistrationForm({
         </p>
       </div>
 
-      <section aria-labelledby="registro-identidad-datos" className="flex flex-col gap-3 rounded-lg border border-border bg-subtle p-4">
+      <section aria-labelledby="registro-identidad-datos" className="flex flex-col gap-3 rounded-lg border border-border bg-sunken p-4">
         <h2 id="registro-identidad-datos" className="text-sm font-semibold text-foreground">
           Sus datos
         </h2>
@@ -118,7 +118,7 @@ export function IdentityRegistrationForm({
       </section>
 
       <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-[1fr_7rem] gap-3">
+        <div className="grid grid-cols-[1fr_7rem] items-end gap-3">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={IDS.number}>
               Número de CI <span aria-hidden="true">*</span>
@@ -139,7 +139,11 @@ export function IdentityRegistrationForm({
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor={IDS.complement}>Compl. (opcional)</Label>
+            {/* «(opcional)» solo para lectores de pantalla: a la vista ya lo dice la ayuda de abajo y así la etiqueta
+                cabe en una línea, alineada con «Número de CI». */}
+            <Label htmlFor={IDS.complement}>
+              Compl.<span className="sr-only"> (opcional)</span>
+            </Label>
             <Input
               id={IDS.complement}
               autoComplete="off"

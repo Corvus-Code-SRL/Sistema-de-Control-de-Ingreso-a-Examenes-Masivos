@@ -26,7 +26,7 @@ export function IdentityReview({ title, description, student, period, ci, photoU
         {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
       </div>
 
-      <div className="flex gap-4 rounded-lg border border-border bg-subtle p-4">
+      <div className="flex gap-4 rounded-lg border border-border bg-sunken p-4">
         {photoUrl ? (
           <img src={photoUrl} alt="Su fotografía" className="h-32 w-[6.4rem] flex-none rounded-md object-cover" />
         ) : (
