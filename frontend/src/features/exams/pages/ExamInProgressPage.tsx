@@ -20,6 +20,7 @@ import {
   remainingExamSeconds,
   type ExamClockSync,
 } from '../utils/examClock';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 
 type Filter = 'presentes' | 'retraso' | 'ausentes' | 'no_habilitados' | 'expulsados' | 'todos';
 
@@ -194,25 +195,25 @@ export function ExamInProgressPage({ extensions }: ExamInProgressPageProps) {
 
   function renderStudentRow(student: InProgressStudent) {
     return (
-      <tr
+      <TableRow
         key={student.id_estudiante}
         className="border-b last:border-0"
       >
-        <td className="px-3 py-3">{student.cod_sis}</td>
-        <td className="px-3 py-3">
+        <TableCell className="px-3 py-3 whitespace-normal">{student.cod_sis}</TableCell>
+        <TableCell className="px-3 py-3 whitespace-normal">
           {student.nombre_completo}
           {student.es_excepcional && <ExceptionalMark reason={student.motivo_excepcional} />}
-        </td>
-        <td className="px-3 py-3">{student.ambiente ?? '—'}</td>
-        <td className="px-3 py-3">{student.hora_ingreso ?? '—'}</td>
-        <td className="px-3 py-3">{entryLabel(student)}</td>
+        </TableCell>
+        <TableCell className="px-3 py-3 whitespace-normal">{student.ambiente ?? '—'}</TableCell>
+        <TableCell className="px-3 py-3 whitespace-normal">{student.hora_ingreso ?? '—'}</TableCell>
+        <TableCell className="px-3 py-3 whitespace-normal">{entryLabel(student)}</TableCell>
         {extensions?.studentActions && data && (
-          <td className="px-3 py-3">
+          <TableCell className="px-3 py-3 whitespace-normal">
             {/* HU-042 y HU-057: acciones por estudiante */}
             {extensions.studentActions(student, data)}
-          </td>
+          </TableCell>
         )}
-      </tr>
+      </TableRow>
     );
   }
 
@@ -419,42 +420,40 @@ export function ExamInProgressPage({ extensions }: ExamInProgressPageProps) {
               })}
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b text-muted-foreground">
-                  <tr>
-                    <th className="px-3 py-3">Código SIS</th>
-                    <th className="px-3 py-3">Estudiante</th>
-                    <th className="px-3 py-3">Ambiente</th>
-                    <th className="px-3 py-3">Hora ingreso</th>
-                    <th className="px-3 py-3">Estado</th>
+              <Table className="text-left">
+                <TableHeader className="border-b text-muted-foreground">
+                  <TableRow>
+                    <TableHead className="px-3 py-3 h-auto whitespace-normal text-muted-foreground">Código SIS</TableHead>
+                    <TableHead className="px-3 py-3 h-auto whitespace-normal text-muted-foreground">Estudiante</TableHead>
+                    <TableHead className="px-3 py-3 h-auto whitespace-normal text-muted-foreground">Ambiente</TableHead>
+                    <TableHead className="px-3 py-3 h-auto whitespace-normal text-muted-foreground">Hora ingreso</TableHead>
+                    <TableHead className="px-3 py-3 h-auto whitespace-normal text-muted-foreground">Estado</TableHead>
                     {extensions?.studentActions && (
-                      <th className="px-3 py-3">Acciones</th>
+                      <TableHead className="px-3 py-3 h-auto whitespace-normal text-muted-foreground">Acciones</TableHead>
                     )}
-                  </tr>
-                </thead>
+                  </TableRow>
+                </TableHeader>
 
                 {groupSections ? (
                   // HU-027: lista separada por grupo, con su docente. Mismos estudiantes y filtros.
                   groupSections.map((section) => (
-                    <tbody key={section.key} aria-label={section.title}>
-                      <tr className="border-b bg-muted/40">
-                        <th
+                    <TableBody key={section.key} aria-label={section.title}>
+                      <TableRow className="border-b bg-muted/40">
+                        <TableHead
                           scope="rowgroup"
                           colSpan={extensions?.studentActions ? 6 : 5}
-                          className="px-3 py-2 text-xs font-semibold text-muted-foreground"
+                          className="px-3 py-2 text-xs font-semibold text-muted-foreground h-auto whitespace-normal"
                         >
                           {section.title} · {section.items.length}
-                        </th>
-                      </tr>
+                        </TableHead>
+                      </TableRow>
                       {section.items.map(renderStudentRow)}
-                    </tbody>
+                    </TableBody>
                   ))
                 ) : (
-                  <tbody>{students.map(renderStudentRow)}</tbody>
+                  <TableBody>{students.map(renderStudentRow)}</TableBody>
                 )}
-              </table>
-            </div>
+              </Table>
 
             {students.length === 0 && (
               <p className="py-6 text-center text-sm text-muted-foreground">
