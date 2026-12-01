@@ -309,7 +309,7 @@ El vencimiento **no** se registra. Los registros rectificados antes de este camb
 
 ## Notas de modelo de datos
 
-- Tres columnas en `central_riesgo` (`docs/database/creation-script.sql`, versión 14): `rectificado_en`, `id_usuario_rectificador` y `motivo_rectificacion`; todas nulas (activo) o todas con valor (rectificado). Esta historia no agrega columnas a esa tabla.
+- Tres columnas en `central_riesgo` (`backend/database/schema/sciem_creacion.sql`): `rectificado_en`, `id_usuario_rectificador` y `motivo_rectificacion`; todas nulas (activo) o todas con valor (rectificado). Esta historia no agrega columnas a esa tabla.
 - `solicitud_rectificacion` (versión 20): una fila por solicitud, con `estado` (`PENDIENTE`, `ACEPTADA`, `RECHAZADA`, `VENCIDA`) y CHECK por estado. Índice único parcial: una sola `PENDIENTE` por registro. `id_usuario_docente` guarda al aprobador al momento de enviar.
 - `docente_inactivo_deteccion` (versión 20): la primera detección de un docente inactivo (ver «De dónde sale la fecha de inactividad»).
 - Configuración (`config/sciem.php`): `rectificacion.dias_vencimiento` (`SCIEM_RECTIFICACION_DIAS_VENCIMIENTO`, 7) y `rectificacion.dias_docente_inactivo` (`SCIEM_RECTIFICACION_DIAS_DOCENTE_INACTIVO`, 180).

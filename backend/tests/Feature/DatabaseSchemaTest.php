@@ -72,7 +72,7 @@ class DatabaseSchemaTest extends TestCase
         ]);
     }
 
-    public function testExamStateEnumHasExactlyTheFiveLifecycleValues(): void
+    public function testExamStateEnumHasExactlyTheFourLifecycleValues(): void
     {
         $values = DB::selectOne(
             "select string_agg(e.enumlabel, ',' order by e.enumsortorder) as valores
@@ -80,7 +80,18 @@ class DatabaseSchemaTest extends TestCase
              where t.typname = 'estado_examen'"
         )->valores;
 
-        $this->assertSame('PROGRAMADO,EN_INGRESO,EN_CURSO,FINALIZADO,CANCELADO', $values);
+        $this->assertSame('PROGRAMADO,EN_CURSO,FINALIZADO,CANCELADO', $values);
+    }
+
+    public function testExamCategoryEnumHasOnlyRegularAndMesa(): void
+    {
+        $values = DB::selectOne(
+            "select string_agg(e.enumlabel, ',' order by e.enumsortorder) as valores
+             from pg_enum e join pg_type t on t.oid = e.enumtypid
+             where t.typname = 'categoria_examen'"
+        )->valores;
+
+        $this->assertSame('REGULAR,MESA', $values);
     }
 
     public function testExamRequiresATeacherAndOpensTenMinutesEarlierByDefault(): void
@@ -253,15 +264,19 @@ class DatabaseSchemaTest extends TestCase
         $this->assertSame('EN_CURSO', DB::table('examen')->where('id_examen', $opened)->value('estado'));
     }
 
-    public function testTheRetiredEntryStateCannotBeStored(): void
+    public function testTheRetiredEntryStateAndCategoryAreNotInTheEnums(): void
     {
         $teacher = $this->insertUser('docente');
-
-        $this->assertRejected(fn () => $this->insertExam($teacher, ['estado' => 'EN_INGRESO']));
-
         $scheduled = $this->insertExam($teacher);
-        $this->assertRejected(
-            fn () => DB::table('examen')->where('id_examen', $scheduled)->update(['estado' => 'EN_INGRESO'])
+
+        $this->assertEnumValueRejected(fn () => $this->insertExam($teacher, ['estado' => 'EN_INGRESO']), 'EN_INGRESO');
+        $this->assertEnumValueRejected(
+            fn () => DB::table('examen')->where('id_examen', $scheduled)->update(['estado' => 'EN_INGRESO']),
+            'EN_INGRESO'
+        );
+        $this->assertEnumValueRejected(
+            fn () => DB::table('tipo_examen')->insert(['nombre' => 'Admision', 'categoria' => 'ADMISION']),
+            'ADMISION'
         );
         $this->assertSame('PROGRAMADO', DB::table('examen')->where('id_examen', $scheduled)->value('estado'));
     }
@@ -368,15 +383,6 @@ class DatabaseSchemaTest extends TestCase
         $index = DB::table('pg_indexes')->where('schemaname', 'public')
             ->where('indexname', 'idx_distribucion_ambiente_examen_ambiente')->value('indexdef');
         $this->assertStringContainsString('(id_examen, id_ambiente)', $index);
-
-        $script = file_get_contents(base_path('../docs/database/creation-script.sql'));
-
-        foreach (array_keys($definitions) as $name) {
-            $this->assertStringContainsString($name, $script);
-        }
-
-        $this->assertStringContainsString('idx_distribucion_ambiente_examen_ambiente', $script);
-        $this->assertMatchesRegularExpression('/asignado_en\s+timestamp\(6\) with time zone NOT NULL/', $script);
     }
 
     public function testDistributionVersionDistinguishesSavesWithinTheSameSecond(): void
@@ -465,28 +471,8 @@ class DatabaseSchemaTest extends TestCase
         $this->assertRejected(fn () => DB::table('grupo_auxiliar')->insert($row));
     }
 
-    public function testCreationScriptStartsWithTheUntouchedBaseline(): void
+    public function testEntryAttemptsTableAndRosterTrackingColumnsExist(): void
     {
-        $normalize = fn (string $path) => str_replace("\r\n", "\n", file_get_contents($path));
-        $baseline = $normalize(database_path('schema/baseline.sql'));
-        $script = $normalize(base_path('../docs/database/creation-script.sql'));
-
-        $this->assertStringStartsWith(
-            $baseline,
-            $script,
-            'docs/database/creation-script.sql debe empezar con una copia exacta de '
-            . 'database/schema/baseline.sql; los cambios posteriores se agregan al final.'
-        );
-    }
-
-    /**
-     * El script es el esquema final: lo que agregan las migraciones posteriores a la base debe
-     * estar en él. Se comprueba contra la base que acaban de armar las migraciones.
-     */
-    public function testCreationScriptDeclaresWhatLaterMigrationsAdd(): void
-    {
-        $script = file_get_contents(base_path('../docs/database/creation-script.sql'));
-
         $this->assertTrue(Schema::hasTable('intento_ingreso'));
         $this->assertTrue(Schema::hasColumns('examen_estudiante', [
             'id_ambiente',
@@ -494,67 +480,14 @@ class DatabaseSchemaTest extends TestCase
             'registrado_en',
         ]));
 
-        $constraints = collect(DB::select(
-            "select conname from pg_constraint
-             where conrelid in ('public.examen_estudiante'::regclass, 'public.intento_ingreso'::regclass)
-               and conname !~ '^(pk_|examen_estudiante_)'"
-        ))->pluck('conname');
-        $indexes = collect(DB::select(
-            "select indexname from pg_indexes
-             where schemaname = 'public' and indexname in ('idx_ingreso_examen_registrado', 'idx_intento_examen_registrado')"
-        ))->pluck('indexname');
+        $indexes = DB::table('pg_indexes')
+            ->where('schemaname', 'public')
+            ->whereIn('indexname', ['idx_ingreso_examen_registrado', 'idx_intento_examen_registrado'])
+            ->orderBy('indexname')
+            ->pluck('indexname')
+            ->all();
 
-        $objects = $constraints->merge($indexes)->merge(['intento_ingreso', 'registrado_en', 'id_usuario_controlador']);
-
-        $this->assertGreaterThanOrEqual(8, $objects->count());
-
-        foreach ($objects as $name) {
-            $this->assertStringContainsString($name, $script, "El script no declara {$name}.");
-        }
-    }
-
-    /** El esquema final de gestión, período y oferta académica está descrito en el script. */
-    public function testCreationScriptDeclaresTheGestionPeriodoModel(): void
-    {
-        $script = file_get_contents(base_path('../docs/database/creation-script.sql'));
-
-        $constraints = collect(DB::select(
-            "select conname from pg_constraint
-             where conrelid in (
-                 'public.gestion'::regclass,
-                 'public.periodo'::regclass,
-                 'public.gestion_periodo'::regclass,
-                 'public.oferta_academica'::regclass
-             ) and contype in ('p', 'f', 'u', 'c')"
-        ))->pluck('conname');
-
-        $indexes = collect(DB::select(
-            "select indexname from pg_indexes
-             where schemaname = 'public'
-               and indexname in (
-                   'unq_gestion_periodo_vigente', 'idx_gestion_periodo_gestion', 'idx_gestion_periodo_periodo',
-                   'idx_oferta_academica_gestion_periodo', 'idx_oferta_academica_materia_carrera',
-                   'idx_grupo_gestion_periodo', 'idx_convocatoria_admision_gestion_periodo'
-               )"
-        ))->pluck('indexname');
-
-        $grupoConstraints = collect(DB::select(
-            "select conname from pg_constraint
-             where conrelid = 'public.grupo'::regclass
-               and conname in ('unq_grupo', 'fk_grupo_oferta_academica', 'fk_grupo_gestion_periodo')"
-        ))->pluck('conname');
-
-        $objects = $constraints->merge($indexes)->merge($grupoConstraints);
-
-        $this->assertGreaterThanOrEqual(15, $objects->count());
-
-        foreach ($objects as $name) {
-            $this->assertStringContainsString($name, $script, "El script no declara {$name}.");
-        }
-
-        foreach (['gestion_periodo', 'oferta_academica', 'id_gestion_periodo', 'Invierno', 'Semestre 1', 'vigente'] as $word) {
-            $this->assertStringContainsString($word, $script);
-        }
+        $this->assertSame(['idx_ingreso_examen_registrado', 'idx_intento_examen_registrado'], $indexes);
     }
 
     public function testUsuarioTracksPendingPasswordChangeAndDefaultsToFalse(): void
@@ -596,18 +529,6 @@ class DatabaseSchemaTest extends TestCase
         }
 
         $this->assertCount(4, $widths);
-    }
-
-    public function testCreationScriptDeclaresTheUsuarioChangesOfHu001(): void
-    {
-        $script = file_get_contents(base_path('../docs/database/creation-script.sql'));
-
-        $this->assertStringContainsString(
-            'ADD COLUMN debe_cambiar_contrasenia boolean NOT NULL DEFAULT false',
-            $script
-        );
-        $this->assertStringContainsString('ALTER COLUMN apellido_paterno TYPE varchar(60)', $script);
-        $this->assertStringContainsString('ALTER COLUMN apellido_materno TYPE varchar(60)', $script);
     }
 
     public function testReporteEstudianteEvidenceColumnsAreNullable(): void
@@ -673,32 +594,22 @@ class DatabaseSchemaTest extends TestCase
         ]));
     }
 
-    public function testCreationScriptDeclaresTheRiskCenterFoundation(): void
+    /** Corre la operación en un savepoint: la base debe rechazarla sin abortar la transacción del test. */
+    private function assertEnumValueRejected(callable $operation, string $value): void
     {
-        $script = file_get_contents(base_path('../docs/database/creation-script.sql'));
+        try {
+            DB::transaction($operation);
+        } catch (QueryException $exception) {
+            $this->assertSame('22P02', (string) $exception->getCode());
+            $this->assertStringContainsString('invalid input value for enum', $exception->getMessage());
+            $this->assertStringContainsString("\"{$value}\"", $exception->getMessage());
 
-        $constraints = collect(DB::select(
-            "select conname from pg_constraint
-             where conrelid = 'public.reporte_estudiante'::regclass
-               and conname in (
-                   'unq_reporte_estudiante_id_intento',
-                   'fk_reporte_estudiante_intento',
-                   'chk_reporte_estudiante_evidencia'
-               )"
-        ))->pluck('conname');
-
-        $this->assertCount(3, $constraints);
-
-        foreach ($constraints as $name) {
-            $this->assertStringContainsString($name, $script, "El script no declara {$name}.");
+            return;
         }
 
-        $this->assertStringContainsString('ADD COLUMN id_intento bigint', $script);
-        $this->assertStringContainsString('ALTER COLUMN evidencia_url DROP NOT NULL', $script);
-        $this->assertStringContainsString('ALTER COLUMN evidencia_public_id DROP NOT NULL', $script);
+        $this->fail("La base debía rechazar el valor de enum {$value}.");
     }
 
-    /** Corre la operación en un savepoint: la base debe rechazarla sin abortar la transacción del test. */
     private function assertRejected(callable $operation): void
     {
         try {

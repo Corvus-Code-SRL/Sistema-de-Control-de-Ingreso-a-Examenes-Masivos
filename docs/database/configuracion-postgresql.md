@@ -20,7 +20,7 @@ DC="docker compose --env-file .env -f docker-compose.yml -p sciem-prod"
 | Nombre `sciem-web` / `sciem-consola` en cada sesión | backend | No | Laravel, al conectarse (código) |
 | Límites de sesión: `statement_timeout`, `lock_timeout`, `idle_in_transaction_session_timeout` | backend | No | Laravel, al conectarse, con los valores del `.env` |
 | Respuesta 503 «El sistema está ocupado…» si la base corta por tiempo o por lock | — | No | Laravel (código) |
-| Autovacuum más frecuente en `examen_estudiante`, `intento_ingreso` y `log` | autovacuum | No: basta ser **dueño de las tablas** | `app-init` al aplicar la migración `2026_11_19_000000` (o la versión 20 del script de creación) |
+| Autovacuum más frecuente en `examen_estudiante`, `intento_ingreso` y `log` | autovacuum | No: basta ser **dueño de las tablas** | El esquema único (`reloptions` de las tres tablas en `sciem_creacion.sql`) |
 | Monitoreo con `php artisan sciem:salud-bd` | stats | No | Equipo, con `$DC exec` |
 | Log de consultas lentas (`log_min_duration_statement = 500ms`, `log_lock_waits = on`) | logger | Sí, pero **ya está resuelto** | `command` del servicio `postgres` en `docker-compose.yml` |
 | Recuperación tras un corte de luz (`fsync` y `synchronous_commit` en `on`) | WAL writer | No | Nadie: configuración por defecto. **No desactivarla** |
@@ -66,8 +66,8 @@ DB_IDLE_IN_TRANSACTION_TIMEOUT=60000       # 60 s: cierra una transacción olvid
 
 ## 2. Comprobaciones del deploy (sin superusuario)
 
-1. **Autovacuum:** `app-init` corre `php artisan migrate --force` en cada `up`, así que la migración
-   `2026_11_19_000000` se aplica sola. Comprobarlo con la consulta de la sección 5.
+1. **Autovacuum:** `app-init` corre `php artisan migrate --force` en cada `up`, así que el ajuste
+   viene con el esquema. Comprobarlo con la consulta de la sección 5.
 2. **Arranque automático:** el servicio de Docker del servidor debe iniciar con el sistema. Con eso, tras un
    corte de luz `postgres`, `redis`, `web` y `scheduler` vuelven solos (`restart: unless-stopped`) y
    PostgreSQL se recupera con el WAL.

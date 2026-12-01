@@ -6,22 +6,25 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use RuntimeException;
 use Tests\Concerns\SeedsRectifications;
 use Tests\Concerns\SeedsRiskCenterRecords;
 use Tests\Concerns\SeedsSecurityAccounts;
 use Tests\TestCase;
 
 /**
- * HU-062: la migración que agrega a central_riesgo las columnas de rectificación y registra la acción
- * RECTIFICAR_REGISTRO es aditiva, se puede repetir y no se deja revertir si perdería historial.
+ * HU-062: columnas de rectificación de central_riesgo (las tres juntas o ninguna), sus índices de registros
+ * activos y la acción de bitácora RECTIFICAR_REGISTRO.
  */
-class CentralRiesgoRectificationMigrationTest extends TestCase
+class CentralRiesgoRectificationSchemaTest extends TestCase
 {
     use DatabaseTransactions;
     use SeedsRectifications;
     use SeedsRiskCenterRecords;
     use SeedsSecurityAccounts;
+
+    private const FOREIGN_KEY_VIOLATION = '23503';
+
+    private const CHECK_VIOLATION = '23514';
 
     private array $context;
 
@@ -31,16 +34,22 @@ class CentralRiesgoRectificationMigrationTest extends TestCase
     {
         parent::setUp();
 
-        require_once database_path('migrations/2026_11_14_000000_add_rectification_to_central_riesgo.php');
-
         $this->seedSecurityAccounts();
         $this->context = $this->createReportingContext();
         $this->recordId = $this->insertApprovedRecord($this->context)['id_cr_estudiante'];
     }
 
-    private function migration(): \AddRectificationToCentralRiesgo
+    /** @param array<string, mixed> $values */
+    private function assertUpdateRejected(array $values, string $sqlState): void
     {
-        return new \AddRectificationToCentralRiesgo();
+        try {
+            DB::transaction(
+                fn () => DB::table('central_riesgo')->where('id_cr_estudiante', $this->recordId)->update($values)
+            );
+            $this->fail('La base debía rechazar la actualización.');
+        } catch (QueryException $exception) {
+            $this->assertSame($sqlState, (string) $exception->getCode());
+        }
     }
 
     public function test_agrega_las_tres_columnas_nulas_y_no_crea_otra_tabla(): void
@@ -106,73 +115,24 @@ class CentralRiesgoRectificationMigrationTest extends TestCase
             $values['id_usuario_rectificador'] = $this->administratorId;
         }
 
-        $this->expectException(QueryException::class);
-
-        DB::table('central_riesgo')->where('id_cr_estudiante', $this->recordId)->update($values);
+        $this->assertUpdateRejected($values, self::CHECK_VIOLATION);
     }
 
     public function test_el_administrador_debe_ser_un_usuario_existente(): void
     {
-        $this->expectException(QueryException::class);
-
-        DB::table('central_riesgo')->where('id_cr_estudiante', $this->recordId)->update([
+        $this->assertUpdateRejected([
             'rectificado_en' => '2026-10-20 15:00:00+00',
             'id_usuario_rectificador' => '00000000-0000-0000-0000-000000000000',
             'motivo_rectificacion' => 'Motivo suficiente.',
-        ]);
+        ], self::FOREIGN_KEY_VIOLATION);
     }
 
-    public function test_registra_la_accion_una_sola_vez_aunque_se_repita(): void
+    public function test_la_accion_de_bitacora_existe_una_sola_vez(): void
     {
-        $this->migration()->up();
-        $this->migration()->up();
-
         $this->assertSame(1, DB::table('accion')->where('operacion', 'RECTIFICAR_REGISTRO')->count());
         $this->assertSame(
             'UPDATE',
             DB::table('accion')->where('operacion', 'RECTIFICAR_REGISTRO')->value('tipo_operacion')
         );
-    }
-
-    public function test_repetir_la_migracion_no_borra_ni_cambia_registros_rectificados(): void
-    {
-        $this->voidRecord($this->recordId);
-        $before = $this->recordRow($this->recordId);
-
-        $this->migration()->up();
-
-        $this->assertSame($before, $this->recordRow($this->recordId));
-    }
-
-    public function test_el_down_aborta_sin_tocar_nada_si_hay_registros_rectificados(): void
-    {
-        $this->voidRecord($this->recordId);
-        $before = $this->recordRow($this->recordId);
-
-        try {
-            $this->migration()->down();
-            $this->fail('El down debía abortar porque hay registros rectificados.');
-        } catch (RuntimeException $exception) {
-            $this->assertStringContainsString('No se modificó nada', $exception->getMessage());
-        }
-
-        $this->assertTrue(Schema::hasColumn('central_riesgo', 'rectificado_en'));
-        $this->assertSame($before, $this->recordRow($this->recordId));
-        $this->assertSame(1, DB::table('accion')->where('operacion', 'RECTIFICAR_REGISTRO')->count());
-    }
-
-    public function test_el_down_aborta_si_la_bitacora_usa_la_accion(): void
-    {
-        app(\App\Services\Security\AuditLogService::class)->registrar(
-            'RECTIFICAR_REGISTRO',
-            'central_riesgo',
-            ['id_cr_estudiante' => $this->recordId, 'estado' => 'ACTIVO'],
-            ['id_cr_estudiante' => $this->recordId, 'estado' => 'RECTIFICADO'],
-            $this->administratorId
-        );
-
-        $this->expectException(RuntimeException::class);
-
-        $this->migration()->down();
     }
 }

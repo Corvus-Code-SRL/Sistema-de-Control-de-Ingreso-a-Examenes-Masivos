@@ -20,7 +20,7 @@ abstract class TestCase extends BaseTestCase
     // «postgres» es el nombre del servicio de Docker del equipo.
     private const TEST_HOSTS = ['127.0.0.1', 'localhost', '::1', 'postgres'];
 
-    /** El esquema de pruebas se reconstruye desde la migración base y las posteriores. */
+    /** El esquema de pruebas se reconstruye con las migraciones (esquema único y las posteriores). */
     private static bool $schemaLoaded = false;
 
     protected function setUp(): void

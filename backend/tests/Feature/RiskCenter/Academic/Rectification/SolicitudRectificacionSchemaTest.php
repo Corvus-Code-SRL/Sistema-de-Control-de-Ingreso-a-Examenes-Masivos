@@ -7,17 +7,16 @@ use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use RuntimeException;
 use Tests\Concerns\SeedsRectifications;
 use Tests\Concerns\SeedsRiskCenterRecords;
 use Tests\Concerns\SeedsSecurityAccounts;
 use Tests\TestCase;
 
 /**
- * HU-062: la migración de la doble confirmación crea solicitud_rectificacion y docente_inactivo_deteccion,
- * registra las cuatro acciones de bitácora, se puede repetir y no se deja revertir si perdería historial.
+ * HU-062: las tablas de la doble confirmación (solicitud_rectificacion y docente_inactivo_deteccion), sus
+ * restricciones, las cuatro acciones de bitácora y los valores por defecto de la configuración.
  */
-class SolicitudRectificacionMigrationTest extends TestCase
+class SolicitudRectificacionSchemaTest extends TestCase
 {
     use DatabaseTransactions;
     use SeedsRectifications;
@@ -39,17 +38,10 @@ class SolicitudRectificacionMigrationTest extends TestCase
     {
         parent::setUp();
 
-        require_once database_path('migrations/2026_11_21_000000_create_solicitud_rectificacion.php');
-
         $this->seedSecurityAccounts();
         $this->context = $this->createReportingContext();
         $this->recordId = $this->insertApprovedRecord($this->context)['id_cr_estudiante'];
         $this->makeApproverActive($this->recordId);
-    }
-
-    private function migration(): \CreateSolicitudRectificacion
-    {
-        return new \CreateSolicitudRectificacion();
     }
 
     private function assertRejected(callable $insert, string $message): void
@@ -92,24 +84,12 @@ class SolicitudRectificacionMigrationTest extends TestCase
         );
     }
 
-    public function test_registra_las_cuatro_acciones_una_sola_vez_aunque_se_repita(): void
+    public function test_las_cuatro_acciones_de_bitacora_existen_una_sola_vez(): void
     {
-        $this->migration()->up();
-        $this->migration()->up();
-
         foreach (self::ACTIONS as $operation => $type) {
             $this->assertSame(1, DB::table('accion')->where('operacion', $operation)->count(), $operation);
             $this->assertSame($type, DB::table('accion')->where('operacion', $operation)->value('tipo_operacion'));
         }
-    }
-
-    public function test_repetir_la_migracion_conserva_las_solicitudes(): void
-    {
-        $id = $this->insertRectificationRequest($this->recordId);
-
-        $this->migration()->up();
-
-        $this->assertSame(1, DB::table('solicitud_rectificacion')->where('id_solicitud_rect', $id)->count());
     }
 
     public function test_crea_el_indice_unico_parcial_de_una_pendiente_por_registro(): void
@@ -201,54 +181,6 @@ class SolicitudRectificacionMigrationTest extends TestCase
         } catch (QueryException $exception) {
             $this->assertSame('23505', (string) $exception->getCode());
         }
-    }
-
-    public function test_el_down_aborta_sin_tocar_nada_si_hay_solicitudes(): void
-    {
-        $this->insertRectificationRequest($this->recordId);
-
-        try {
-            $this->migration()->down();
-            $this->fail('El down debía abortar porque hay solicitudes.');
-        } catch (RuntimeException $exception) {
-            $this->assertStringContainsString('No se modificó nada', $exception->getMessage());
-        }
-
-        $this->assertTrue(Schema::hasTable('solicitud_rectificacion'));
-        $this->assertSame(1, DB::table('accion')->where('operacion', 'SOLICITAR_RECTIFICACION')->count());
-    }
-
-    public function test_el_down_aborta_si_hay_detecciones(): void
-    {
-        DB::table('docente_inactivo_deteccion')->insert(['id_usuario' => $this->approverId($this->recordId)]);
-
-        $this->expectException(RuntimeException::class);
-
-        $this->migration()->down();
-    }
-
-    public function test_el_down_aborta_si_la_bitacora_usa_alguna_de_las_acciones(): void
-    {
-        app(\App\Services\Security\AuditLogService::class)->registrar(
-            'SOLICITAR_RECTIFICACION',
-            'solicitud_rectificacion',
-            null,
-            ['id_cr_estudiante' => $this->recordId],
-            $this->administratorId
-        );
-
-        $this->expectException(RuntimeException::class);
-
-        $this->migration()->down();
-    }
-
-    public function test_el_down_sin_historial_quita_las_tablas_y_las_acciones(): void
-    {
-        $this->migration()->down();
-
-        $this->assertFalse(Schema::hasTable('solicitud_rectificacion'));
-        $this->assertFalse(Schema::hasTable('docente_inactivo_deteccion'));
-        $this->assertSame(0, DB::table('accion')->whereIn('operacion', array_keys(self::ACTIONS))->count());
     }
 
     public function test_los_valores_por_defecto_de_la_configuracion(): void

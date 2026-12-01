@@ -426,5 +426,5 @@ A una cuenta con código SIS tampoco se le puede asignar `Invitado` (el mismo 42
 
 ## Esquema y puesta en marcha
 
-- `personal_access_tokens` no está en `creation-script.sql`; la crea la migración de Laravel/Sanctum. Su `tokenable_id` era `bigint` y `usuario.id_usuario` es `uuid`, así que la migración `2026_10_02_000000_adapt_personal_access_tokens_for_uuid_users` lo pasa a `uuid` (descartando los tokens previos, que no podían apuntar a nadie) y agrega `password_confirmado_en`.
-- En la base compartida: `php artisan migrate` (crea la tabla y aplica el ajuste) y `php artisan db:seed --class=ActionSeeder` (idempotente; agrega la acción `INICIO_SESION_FALLIDO`). Coordinar con el equipo antes de migrar.
+- `personal_access_tokens` la crea el esquema único (`backend/database/schema/sciem_creacion.sql`) con `tokenable_id` de tipo `uuid` (como `usuario.id_usuario`) y la columna `password_confirmado_en`; la migración propia de Sanctum no se ejecuta (`Sanctum::ignoreMigrations()`).
+- En la base compartida: `php artisan migrate` y `php artisan db:seed --class=ActionSeeder` (idempotente; agrega la acción `INICIO_SESION_FALLIDO`). Coordinar con el equipo antes de migrar.

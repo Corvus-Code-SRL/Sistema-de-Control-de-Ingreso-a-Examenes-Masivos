@@ -35,11 +35,10 @@ La base guarda **desde y hasta cuándo** valió cada asignación, para poder res
 
 ## Reversión y respaldo
 
-La migración `2026_11_26_000001_add_vigencia_to_permiso_rol` es reversible en estructura, pero **no en
-datos**. Su `down()` conserva una sola fila por par permiso–rol (la más reciente) y elimina las
-columnas `fecha_inicio` y `fecha_fin`: **revertir descarta el historial de vigencia**.
+Quitar las columnas `fecha_inicio` y `fecha_fin` de `permiso_rol` (con una migración nueva) descartaría
+el historial de vigencia: dejaría una sola fila por par permiso–rol (la más reciente).
 
-Por eso se respalda `permiso_rol` **antes de aplicar y antes de revertir** la migración. Los valores entre
+Por eso se respalda `permiso_rol` **antes de cualquier migración que lo modifique**. Los valores entre
 `<>` son placeholders; la contraseña no va en el comando (usar `PGPASSWORD` o `~/.pgpass`):
 
 ```bash

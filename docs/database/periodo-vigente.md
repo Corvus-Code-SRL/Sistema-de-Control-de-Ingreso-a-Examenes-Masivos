@@ -1,14 +1,13 @@
 # Gestión, período vigente y oferta académica
 
-Desde las migraciones `2026_10_12_000001_normalize_gestion_and_periodo`,
-`2026_10_12_000002_create_oferta_academica` y `2026_10_12_000003_rename_activo_to_vigente` el año
-académico, el período y lo que se dicta en cada uno están normalizados:
+El año académico, el período y lo que se dicta en cada uno están normalizados (esquema único,
+`backend/database/schema/sciem_creacion.sql`; ver `migracion-base.md`):
 
 | Tabla | Qué es | Notas |
 |---|---|---|
 | `gestion` | El año académico (`anio`) | Único, entre 2000 y 2100. |
-| `periodo` | Catálogo fijo: `0` Anual, `1` Semestre 1, `2` Semestre 2, `3` Verano, `4` Invierno | `codigo` es el número con el que la UMSS escribe el período. No se edita desde la aplicación. |
-| `gestion_periodo` | La instancia (**1/2026**, **2/2026**, **3/2026**…) | Es la antigua tabla `periodo`, renombrada: conserva filas e ids. `vigente` marca el período en curso; un índice parcial permite **a lo sumo uno**. |
+| `periodo` | Catálogo fijo, cargado por `sciem_datos_catalogo.sql`: `0` Anual, `1` Semestre 1, `2` Semestre 2, `3` Verano, `4` Invierno | `codigo` es el número con el que la UMSS escribe el período. No se edita desde la aplicación. |
+| `gestion_periodo` | La instancia (**1/2026**, **2/2026**, **3/2026**…) | `vigente` marca el período en curso; un índice parcial permite **a lo sumo uno**. |
 | `oferta_academica` | Los pares materia-carrera que se dictan en un período | Clave `(id_carrera, id_materia, id_gestion_periodo)`. El catálogo (`materia`, `materia_carrera`) es permanente; una materia que no se ofrece un período no tiene fila ahí y puede ofertarse de nuevo después. |
 | `grupo` | Pasa a `id_gestion_periodo` y **pierde** `gestion` | Una clave compuesta a `oferta_academica` impide registrar un grupo en un período donde su materia no se ofrece. |
 | `convocatoria_admision` | Pasa a `id_gestion_periodo` y pierde `gestion` | Módulo Admisiones, independiente del Académico. |
@@ -43,16 +42,11 @@ El frontend **no construye etiquetas**: muestra `etiqueta` y, como mucho, `nombr
 > renombrarlas a `…_vigente` / `etiqueta_periodo_vigente` junto con el frontend. Mientras tanto
 > `SubjectCatalogService::activePeriodId()` y `ActivePeriodNotConfiguredException` mantienen su nombre.
 
-## El período vigente ya no se configura por entorno
+## El período vigente no se configura por entorno
 
-`SCIEM_PERIODO_ACTIVO_ID` **desaparece** de `.env.example` y de `config/sciem.php`. El período vigente
-es la fila de `gestion_periodo` con `vigente = true`, que lee `SubjectCatalogService::activePeriodId()`.
-Si ninguna lo es, la API responde 500 con *«No hay un período académico vigente…»*
-(`GET /api/periodos` sigue funcionando y devuelve `meta.id_periodo_activo = null`).
-
-La migración `2026_10_12_000003` **no depende** de esa variable ni de ninguna otra: solo renombra una
-columna y un índice, y no modifica `gestion_periodo` ni `oferta_academica`. La variable solo la leyó,
-una única vez, la migración `…000001` para fijar el período vigente de una base que ya tenía datos.
+El período vigente es la fila de `gestion_periodo` con `vigente = true`, que lee
+`SubjectCatalogService::activePeriodId()`. Si ninguna lo es, la API responde 500 con *«No hay un período
+académico vigente…»* (`GET /api/periodos` sigue funcionando y devuelve `meta.id_periodo_activo = null`).
 
 Todavía no hay una pantalla para administrar gestiones y períodos (será una historia aparte). Mientras
 tanto se gestionan con SQL, `tinker` o un seeder.
@@ -116,45 +110,18 @@ ON CONFLICT DO NOTHING;
 Una materia que deja de dictarse simplemente no recibe oferta en el período siguiente; los grupos que
 ya tuvo siguen ligados a la oferta de su período.
 
-## Migrar una base que ya tiene datos
-
-Antes de empezar, respaldar la base (`pg_dump`). La base compartida ya tiene aplicadas las tres
-migraciones; esta sección es para otra base con la forma anterior.
-
-1. Si todavía no tiene la `…000001`: quien migra define en **su** `backend/.env`
-   `SCIEM_PERIODO_ACTIVO_ID=<id del período en curso>` y corre `php artisan config:clear` (con la
-   configuración en caché `env()` no ve el `.env`). Es la única migración que lo lee.
-2. `php artisan migrate --pretend` para ver las sentencias sin ejecutarlas.
-3. `php artisan migrate`. Cada migración corre en una transacción: si algo no encaja, **no se modifica
-   nada** y el mensaje lista las filas culpables (nombre de período que no es `N-AAAA` ni `AAAA-N`,
-   año del nombre distinto de `gestion`, año fuera de 2000-2100, dos períodos que resuelven al mismo
-   `(año, período)`, o grupos que chocarían en `unq_grupo` al quitar `grupo.gestion`).
-4. Verificar (ver abajo) y **borrar `SCIEM_PERIODO_ACTIVO_ID` del `.env`**.
-
-### Qué hace cada migración
-
-| Migración | Efecto |
-|---|---|
-| `2026_10_12_000001_normalize_gestion_and_periodo` | Verifica los datos (aborta si algo no encaja). Renombra `periodo` → `gestion_periodo` y `id_periodo` → `id_gestion_periodo` (sus ids y las FK de `grupo` y `convocatoria_admision` se conservan). Crea `gestion` con los años distintos y el catálogo `periodo` (5 filas). Rellena `id_gestion` e `id_periodo` de cada fila a partir de `nombre_periodo` y elimina `nombre_periodo` y `gestion`. Agrega `fecha_inicio`, `fecha_fin`, `activo`, `estado` y el índice parcial de un solo período. Fija como `activo` el período de `SCIEM_PERIODO_ACTIVO_ID`. Renombra `grupo.id_periodo` y `convocatoria_admision.id_periodo` a `id_gestion_periodo` y elimina `convocatoria_admision.gestion`. |
-| `2026_10_12_000002_create_oferta_academica` | Crea `oferta_academica`. Rellena una oferta ACTIVA en el período activo por cada par `materia_carrera` ACTIVO, y una oferta por cada par ya usado por un grupo en el período de ese grupo (con el estado del par). Elimina `grupo.gestion` y `fk_grupo_materia_carrera`; `unq_grupo` pasa a `(id_carrera, id_materia, num_grupo, id_gestion_periodo)` y se agrega la clave compuesta de `grupo` a `oferta_academica`. |
-| `2026_10_12_000003_rename_activo_to_vigente` | Renombra `gestion_periodo.activo` → `vigente` y su índice parcial `unq_gestion_periodo_activo` → `unq_gestion_periodo_vigente`; los valores se conservan. Actualiza `periodo.nombre`: `1` → `Semestre 1`, `2` → `Semestre 2` (por `codigo`). Idempotente. No toca `gestion_periodo` ni `oferta_academica` ni depende de variables de entorno. |
-
-Las tres tienen `down()`: restauran la forma anterior. Lo único que se pierde al revertir `…000001` y
-`…000002` son las ofertas, las fechas y el indicador de período vigente.
-
-### Verificación
+## Verificación
 
 ```sql
 SELECT gp.id_gestion_periodo, g.anio, p.codigo, p.nombre, gp.vigente, gp.estado
 FROM gestion_periodo gp
 JOIN gestion g ON g.id_gestion = gp.id_gestion
 JOIN periodo p ON p.id_periodo = gp.id_periodo
-ORDER BY gp.id_gestion_periodo;                          -- ids conservados; un solo vigente
+ORDER BY gp.id_gestion_periodo;                          -- a lo sumo un vigente
 
-SELECT count(*) FROM grupo;                              -- igual que antes de migrar
-SELECT count(*) FROM oferta_academica;                   -- pares activos + pares con grupos
+SELECT count(*) FROM oferta_academica;                   -- una fila por par ofertado
 ```
 
-Después, `GET /api/periodos` debe listar los períodos con `etiqueta` (`1/2026`, `2/2026`),
+`GET /api/periodos` debe listar los períodos con `etiqueta` (`1/2026`, `2/2026`),
 `nombre_periodo` (`Semestre 1`, `Semestre 2`) y `vigente`, y «Materias» del docente debe mostrar los
 pares ofertados en el período vigente.
