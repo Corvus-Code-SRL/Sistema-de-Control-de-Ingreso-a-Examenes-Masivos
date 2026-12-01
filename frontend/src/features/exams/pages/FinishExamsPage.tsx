@@ -138,7 +138,7 @@ function SelectedExam({ exam }: { exam: OfficialExamSchedule }) {
                   type="button"
                   variant="outline"
                   size="lg"
-                  className="w-full sm:w-auto sm:min-w-64"
+                  className="w-full text-base sm:w-auto sm:min-w-64"
                   onClick={(event) =>
                     setAction({
                       examId: exam.id_examen,
@@ -156,7 +156,7 @@ function SelectedExam({ exam }: { exam: OfficialExamSchedule }) {
                 type="button"
                 variant="danger"
                 size="lg"
-                className="w-full sm:w-auto sm:min-w-64"
+                className="w-full text-base sm:w-auto sm:min-w-64"
                 onClick={(event) =>
                   setAction({
                     examId: exam.id_examen,

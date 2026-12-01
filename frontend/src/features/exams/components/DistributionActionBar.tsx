@@ -17,11 +17,11 @@ export function DistributionActionBar(props: Props) {
   return (
     <div className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-2 gap-2 border-t border-border bg-background p-3 shadow-sm sm:static sm:flex sm:flex-wrap sm:justify-end sm:rounded-xl sm:border sm:shadow-none"
       role="group" aria-label="Acciones de distribución">
-      <Button variant="outline" className="h-auto min-h-12 whitespace-normal text-xs sm:text-sm md:min-h-10"
+      <Button variant="outline" className="h-auto min-h-12 whitespace-normal md:min-h-10"
         disabled={!props.canPropose || props.busy} onClick={props.onPropose}>
         <Shuffle aria-hidden="true" />{props.proposing ? 'Distribuyendo…' : 'Distribuir por apellido'}
       </Button>
-      <Button className="h-auto min-h-12 whitespace-normal text-xs sm:order-last sm:text-sm md:min-h-10"
+      <Button className="h-auto min-h-12 whitespace-normal sm:order-last md:min-h-10"
         disabled={!props.canSave || props.busy} onClick={props.onSave}>
         <Save aria-hidden="true" />{props.saving ? 'Guardando…' : 'Guardar distribución'}
       </Button>
