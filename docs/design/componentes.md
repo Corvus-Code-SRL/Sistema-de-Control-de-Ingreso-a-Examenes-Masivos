@@ -70,8 +70,17 @@ Igual en celular y escritorio: un desplegable **debajo del campo** (`position="p
   angosto da una lista angosta. `SearchableSelect` sigue la misma regla.
 - **Alto:** hasta el 60 % de la pantalla, sin pasar del espacio disponible; el resto se recorre con desplazamiento.
 - **Sin lugar abajo:** si la lista no cabe debajo del campo, se abre hacia arriba.
-- **Opciones:** miden al menos 44 px en el celular. Un texto largo salta de línea, sin cortarse ni salirse, y el
-  check queda junto a la primera línea.
+- **Opciones:** 36 px de alto en el celular y 32 px en escritorio, por encima del mínimo táctil de 24 px de
+  WCAG 2.2. Un texto largo salta de línea, sin cortarse ni salirse, y el check queda junto a la primera línea.
+- **Desplazamiento:** el nativo, con la barra fina `sciem-scroll-thin` (6 px, o `thin` en Firefox) y los colores
+  de los tokens en ambos temas. No hay botones de desplazamiento. En el celular, el sistema puede mostrar la barra
+  solo mientras se desliza.
+- **Flecha:** cerrado apunta hacia abajo; al abrir gira hacia arriba (200 ms), se abra la lista hacia abajo o hacia
+  arriba.
+- **Movimiento:** fundido y un desplazamiento corto desde el campo. Con «reducir movimiento» no hay animación ni
+  giro animado.
+
+La flecha y el movimiento viven en `components/ui/dropdown.tsx` (`DropdownChevron`, `DROPDOWN_MOTION`). Un desplegable nuevo los usa en vez de definir los suyos.
 
 Es el comportamiento por defecto de `SelectContent`; no se configura por pantalla ni se usa
 `position="item-aligned"`.

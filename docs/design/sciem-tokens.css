@@ -563,6 +563,41 @@
   .sciem-h1 { font-size: 22px; line-height: 28px; }
 }
 
+/* Barra fina para listas desplegables y columnas (docs/design/componentes.md). Va fuera de las capas y con la
+   clase repetida a propósito: Radix oculta la barra de su lista con un estilo propio sin capa, y `no-scrollbar`
+   hace lo mismo en la de cmdk. Chromium y Safari usan los pseudoelementos (6 px); si recibieran
+   `scrollbar-width`, los ignorarían, así que `thin` queda para donde no existen (Firefox). */
+.sciem-scroll-thin.sciem-scroll-thin {
+  overflow-y: auto;
+  scrollbar-width: auto;
+  -ms-overflow-style: auto;
+}
+
+.sciem-scroll-thin.sciem-scroll-thin::-webkit-scrollbar {
+  display: block;
+  width: 6px;
+}
+
+.sciem-scroll-thin.sciem-scroll-thin::-webkit-scrollbar-track {
+  background: var(--sciem-scrollbar-track);
+}
+
+.sciem-scroll-thin.sciem-scroll-thin::-webkit-scrollbar-thumb {
+  background-color: var(--sciem-scrollbar-thumb);
+  border-radius: var(--sciem-radius-pill);
+}
+
+.sciem-scroll-thin.sciem-scroll-thin::-webkit-scrollbar-thumb:hover {
+  background-color: var(--sciem-scrollbar-thumb-hover);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .sciem-scroll-thin.sciem-scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--sciem-scrollbar-thumb) var(--sciem-scrollbar-track);
+  }
+}
+
 /* Cifras tabulares: obligatorio en códigos SIS, números de grupo,
    conteos y cualquier columna numérica alineada. */
 .sciem-tnum { font-variant-numeric: tabular-nums; }
