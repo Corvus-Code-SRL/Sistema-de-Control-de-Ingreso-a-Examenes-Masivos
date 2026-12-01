@@ -1,5 +1,5 @@
 /** Valores de public.categoria_examen. */
-export type ExamCategory = 'REGULAR' | 'MESA' | 'ADMISION';
+export type ExamCategory = 'REGULAR' | 'MESA';
 
 /** Valores de public.estado_examen. */
 export type ExamStatus = 'PROGRAMADO' | 'EN_CURSO' | 'FINALIZADO' | 'CANCELADO';

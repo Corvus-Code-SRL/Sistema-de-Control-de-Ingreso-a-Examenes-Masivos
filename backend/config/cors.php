@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\Http\CorsOrigins;
+
 return [
 
     /*
@@ -19,7 +21,12 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    // Solo los orígenes de SCIEM_CORS_ORIGENES (por defecto, el frontend de SCIEM_FRONTEND_URL), nunca '*'.
+    // Con Apache sirviendo la SPA y la API desde el mismo origen, el navegador no necesita CORS.
+    'allowed_origins' => CorsOrigins::parse(
+        env('SCIEM_CORS_ORIGENES'),
+        (string) env('SCIEM_FRONTEND_URL', 'http://localhost:5173')
+    ),
 
     'allowed_origins_patterns' => [],
 

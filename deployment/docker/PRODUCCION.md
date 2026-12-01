@@ -1,0 +1,164 @@
+# SCIEM: despliegue automatizado con Docker Compose
+
+Esta configuración produce una imagen con React compilado, Laravel/PHP 8.0.30 y Apache. Compose ejecuta PostgreSQL 15.0, Redis 7.4.3, `web`, `scheduler` y dos servicios temporales de instalación. No usa `php artisan serve` en producción ni cambia `composer.lock` o `package-lock.json`.
+
+## Archivos y responsabilidad
+
+| Archivo | Función |
+| --- | --- |
+| `.dockerignore` en la raíz del repositorio | Excluye `.env`, dependencias y datos locales del build. |
+| `deployment/docker/apache/Dockerfile` | Compila frontend con Node 22.23.2/npm 10.9.8; instala backend con Composer 2.9.6 y PHP 8.0.30; incorpora Apache 2.4.62, phpredis 6.0.2 y cliente PostgreSQL 15.0. |
+| `deployment/docker/apache/sciem.conf` | Sirve React en `/` y Laravel en `/api`, conservando `Authorization`. Marca `/assets/*` como inmutable (un año), `index.html` como `no-cache` y responde 404 real a un archivo inexistente de `/assets/`; las rutas de la aplicación (por ejemplo `/registro-identidad/:token`) siguen cayendo en `index.html`. |
+| `deployment/docker/apache/php-production.ini` | Configura errores, subida de archivos y OPcache. |
+| `deployment/docker/apache/mpm-prefork.conf` | Limita Apache a 30 procesos en paralelo, por debajo de `max_connections` (100) de PostgreSQL. |
+| `deployment/docker/postgres/init/01-sciem.sh` | Al crear un volumen PostgreSQL vacío, crea `pgcrypto`, el rol `sciem_app` y sus permisos iniciales. |
+| `deployment/docker/scripts/entrypoint.sh` | Prepara directorios y ejecuta `config:cache`, `route:cache` y `view:cache` en cada contenedor Laravel. |
+| `deployment/docker/scripts/init-app.sh` | Pasos de cada despliegue, en orden: verifica las claves del CI, respalda, migra, ejecuta los seeders normales, crea el primer administrador humano y limpia el control de ingreso en Redis. Ver «Qué hace cada despliegue». |
+| `deployment/docker/scripts/db-state.php` | Dice si la base está vacía (primera instalación) o ya tiene datos, para decidir si hay algo que respaldar antes de migrar. |
+| `deployment/docker/scripts/bootstrap-admin.php` | Alta inicial no interactiva desde variables; usa `UserService` y omite el alta si ya hay administrador humano activo. |
+| `deployment/docker/scripts/finalize-db.sh` | Revoca `CREATE` sobre la base después de las migraciones. |
+| `docker-compose.yml` | Ordena infraestructura, inicialización y servicios permanentes. |
+| `.env.example` | Plantilla pública del **único** `.env` privado de despliegue. |
+| `.gitattributes` en la raíz del repositorio | Fuerza fin de línea LF en los scripts, el Dockerfile y la configuración, aunque el repositorio se clone en Windows. |
+
+La configuración de desarrollo `docker-compose.dev.yml` no cambia. El build de producción usa el `.dockerignore` de la **raíz**, porque su contexto es la raíz del repositorio. `backend/.env` queda para desarrollo y no se copia en la imagen.
+
+## Primera instalación, en una base vacía
+
+1. Instalar Docker Engine y Docker Compose con soporte de **contenedores Linux**: todas las imágenes (PHP, PostgreSQL, Redis) son Linux. En Linux funciona directo; en Windows Server hace falta WSL 2 o una máquina virtual Linux (Docker Desktop no está pensado para Windows Server). Confirmarlo con infraestructura antes del deploy. Preparar dominio, TLS y proxy inverso. El ejemplo publica Apache solo en `127.0.0.1:18080`, por lo que supone un proxy en el mismo host; sin proxy, ver «Red, proxy y límites».
+   Si el repositorio se clonó en Windows, comprobar que los scripts tienen fin de línea LF: `git ls-files --eol deployment/docker/scripts deployment/docker/postgres/init` debe mostrar `w/lf` en todos. Con `w/crlf`, los scripts no arrancan dentro del contenedor; volver a clonar el repositorio después de integrar `.gitattributes`.
+2. Desde la raíz del repositorio, crear `.env` copiando `.env.example`, completar todas las variables y protegerlo con `chmod 600 .env`. **No subir `.env` a Git.**
+3. Usar contraseñas diferentes para `POSTGRES_PASSWORD`, `DB_PASSWORD` y `BOOTSTRAP_ADMIN_PASSWORD`. Reemplazar todos los marcadores de ejemplo. `BOOTSTRAP_ADMIN_CODE` debe ser el código real de la persona autorizada, no una cuenta de prueba. Para HU-069/RNF-08, configurar `SCIEM_CI_HMAC_CLAVE` y `SCIEM_CI_CIFRADO_CLAVE` con claves propias de producción. Para HU-070, configurar `MAIL_*` con el SMTP real y `SCIEM_FRONTEND_URL` con la URL pública del frontend; con `MAIL_MAILER=log` no se envían correos. Dejar `SESSION_SECURE_COOKIE=true` (ver «Cookie de sesión y HTTPS»), definir `SCIEM_CORS_ORIGENES` solo si algún cliente llama a la API desde otro origen y revisar el resto de variables `SCIEM_*` del `.env.example`: traen los valores por defecto del sistema.
+4. Generar `APP_KEY` una sola vez y guardarla fuera del servidor junto con los respaldos. Si hay PHP local: `php -r 'echo "base64:".base64_encode(random_bytes(32)).PHP_EOL;'`.
+5. Para simulación local: `APP_URL=http://localhost:18080`, `VITE_API_URL=http://localhost:18080/api` y **`SESSION_SECURE_COOKIE=false`**, porque la prueba usa HTTP (ver «Cookie de sesión y HTTPS»). En el servidor usar `https://dominio-real` y `https://dominio-real/api` **antes de construir**; Vite incorpora la URL al JavaScript. Los intervalos de consulta y el correo de soporte (`VITE_ATTENDANCE_POLL_INTERVAL_MS`, `VITE_EXAM_SCHEDULE_POLL_ACTIVE_MS`, `VITE_EXAM_SCHEDULE_POLL_INACTIVE_MS`, `VITE_SUPPORT_EMAIL`) se incorporan igual: cambiarlos exige reconstruir la imagen con `up --build`.
+6. Validar sin imprimir secretos y ejecutar el despliegue:
+
+```bash
+docker compose --env-file .env \
+  -f docker-compose.yml -p sciem-prod config --quiet
+
+docker compose --env-file .env \
+  -f docker-compose.yml -p sciem-prod up --build -d
+```
+
+`postgres` y `redis` deben pasar sus healthchecks. PostgreSQL ejecuta `01-sciem.sh` solo cuando `pg_data` está vacío. `app-init` espera a ambos y ejecuta los pasos de «Qué hace cada despliegue»: verifica las claves del CI, respalda (se omite en la primera instalación), aplica las migraciones y seeders normales, crea el administrador inicial si aún no existe y limpia el control de ingreso en Redis. `db-finalize` espera a `app-init`, revoca el permiso temporal y termina. Solo después arrancan `web` y `scheduler`. Si falla un paso, `web` no debe publicarse.
+
+Verificar:
+
+```bash
+docker compose --env-file .env \
+  -f docker-compose.yml -p sciem-prod ps -a
+
+docker compose --env-file .env \
+  -f docker-compose.yml -p sciem-prod logs --tail=80 app-init db-finalize web scheduler
+
+curl -I http://localhost:18080/
+```
+
+`app-init` y `db-finalize` deben figurar como `Exited (0)`, `web` y `scheduler` como activos. El login con un cuerpo vacío debe devolver JSON de validación (HTTP 422), no HTML. Iniciar sesión con el administrador inicial, cambiar su contraseña temporal, verificar permisos, una ruta interna de React, API, archivos y scheduler.
+
+Comprobar el soporte de imagen que requiere HU-069 y la tarea programada que requiere HU-067/HU-070:
+
+```bash
+docker compose --env-file .env -f docker-compose.yml -p sciem-prod exec web \
+  php -r 'var_dump(gd_info()["JPEG Support"] ?? false);'
+docker compose --env-file .env -f docker-compose.yml -p sciem-prod ps scheduler
+```
+
+El primer comando debe mostrar `bool(true)`. `scheduler` debe seguir activo; en este Compose ejecuta `schedule:work`, que atiende las tareas programadas cada minuto. El volumen `app_storage` conserva las fotos bajo `storage/app/identidad`.
+
+**Después del primer inicio de sesión:** retirar `BOOTSTRAP_ADMIN_PASSWORD` del `.env` privado. El bootstrap detecta que ya existe un administrador humano y no exige esa variable en arranques posteriores. Recrear `app-init` si cambia el `.env`; no usar solo `restart`. El contenedor temporal terminado conserva su antiguo entorno hasta que se elimine o recree, por lo que debe retirarse después de la rotación. No se imprime la contraseña en logs.
+
+## Cookie de sesión y HTTPS
+
+El token de sesión viaja en una cookie `HttpOnly` con `SameSite=Strict`. La variable **`SESSION_SECURE_COOKIE`** decide si además lleva el atributo `Secure` (el navegador solo la envía por HTTPS):
+
+| Entorno | Valor | Motivo |
+| --- | --- | --- |
+| Servidor con HTTPS (producción) | `true` (valor de `.env.example`) | Sin `Secure`, el token podría viajar en claro si alguna vez se llega por HTTP. |
+| Prueba local por HTTP (`http://localhost:18080`) | `false`, **solo en esa prueba** | Con `true` el navegador descarta la cookie por HTTP y no se puede iniciar sesión. |
+
+Nunca dejar `false` en el servidor real. Tras cambiarla, recrear los contenedores (`up -d`) para que `config:cache` la tome. Para comprobarla sin iniciar sesión: `docker compose ... exec -u www-data web php -r 'chdir("/var/www/sciem/backend"); require "vendor/autoload.php"; $a = require "bootstrap/app.php"; $a->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); var_dump(config("sciem.sesion_cookie.secure"));'` debe mostrar `bool(true)`. El proxy inverso debe enviar `X-Forwarded-Proto: https` (ver «Red, proxy y límites»).
+
+## Qué hace cada despliegue (`app-init`)
+
+`up --build -d` recrea el servicio temporal `app-init`, que ejecuta `deployment/docker/scripts/init-app.sh`. Los pasos, **en este orden**:
+
+| Paso | Comando | Si falla |
+| --- | --- | --- |
+| 1 | `php artisan sciem:verificar-claves-ci` | **Aborta.** Faltan o son inválidas las claves del CI (`SCIEM_CI_HMAC_CLAVE`, `SCIEM_CI_CIFRADO_CLAVE`). |
+| 2 | `php artisan sciem:respaldar` | **Aborta.** No se migra sin un respaldo previo (queda en el volumen `backups`). |
+| 3 | `php artisan migrate --force` | **Aborta.** |
+| 4 | `php artisan db:seed --force` | **Aborta.** Solo catálogos y la cuenta de sistema, todos reutilizables. |
+| 5 | `bootstrap-admin.php --from-env` | **Aborta.** Crea el primer administrador humano; si ya existe uno, no hace nada. |
+| 6 | `php artisan sciem:limpiar-control-ingreso` | **Solo avisa** y el despliegue continúa. |
+| 7 | `php artisan migrate:status` | **Aborta.** |
+
+- **Cuando un paso obligatorio falla**, `app-init` termina con error, `db-finalize` no corre y `web` y `scheduler` no arrancan (dependen de que `app-init` termine bien): el sitio no se publica con una base a medias. Revisar el motivo con `logs app-init`, corregirlo y repetir `up --build -d`.
+- **Respaldo (paso 2).** En la primera instalación (la base no tiene ninguna tabla) se omite, con la línea «Primera instalación (la base no tiene tablas): se omite el respaldo» en el log. Se omite **solo** si `db-state.php` confirma que la base está vacía; si no puede consultarla (por ejemplo, sin conexión), el paso falla en vez de saltarse el respaldo. Si la base tiene tablas pero no la tabla de migraciones, se respalda igual.
+- **Limpieza de Redis (paso 6).** Redis conserva sus datos entre despliegues; este paso borra únicamente las claves `entry-control:*` (snapshots del control de ingreso de la versión anterior) con `SCAN`, respetando el prefijo de la aplicación. No usa `KEYS` ni `FLUSHALL`: las sesiones, los límites de peticiones y los locks no se tocan. Es **no fatal** a propósito: si Redis falla en ese momento, las migraciones ya terminaron bien y un problema de Redis no debe dejar el sitio caído. El log muestra `AVISO: no se pudo limpiar Redis; el despliegue continúa`; cuando Redis responda, ejecutar `docker compose ... exec -u www-data web php artisan sciem:limpiar-control-ingreso`.
+- **No se ejecuta `queue:restart`** porque `QUEUE_CONNECTION=sync`: no hay un worker que reiniciar. Si algún día se activa una cola real, hay que agregar ese paso.
+- **Desplegar fuera de los horarios de examen.** La limpieza elimina los snapshots del control de ingreso de los exámenes abiertos: el sistema los reconstruye, pero durante ese momento el control de ingreso de un examen en curso puede tardar o fallar. Además, `web` y `scheduler` se recrean y se corta el servicio unos instantes. Programar el despliegue cuando no haya exámenes en curso ni próximos a abrirse.
+- Los seeders de datos de prueba (`TestData*`, `Sprint*QaSeeder`, `GroupTestDataSeeder`, `RiskCenterTestDataSeeder`) no forman parte de `DatabaseSeeder` ni de ningún script de este directorio, y no deben ejecutarse en producción. Tampoco `migrate:fresh`, `migrate:refresh` ni `db:wipe`.
+
+## Periodo académico vigente (obligatorio tras la primera instalación)
+
+Una base nueva no tiene ninguna gestión ni periodo. Sin un periodo **vigente**, el catálogo académico, los grupos y los exámenes responden HTTP 500 con «No hay un período académico vigente…». `app-init` lo avisa en su log (`SCIEM_PERIODO_ACTIVO_ID no está definida`). Todavía no hay pantalla para registrarlo.
+
+Después de que `app-init` y `db-finalize` terminen en `Exited (0)`, crear el periodo vigente. El ejemplo crea la gestión 2026, el periodo 2 y lo marca como vigente; se puede repetir sin duplicar datos:
+
+```bash
+docker compose --env-file .env \
+  -f docker-compose.yml -p sciem-prod \
+  exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1' <<'SQL'
+BEGIN;
+INSERT INTO gestion (anio) VALUES (2026) ON CONFLICT (anio) DO NOTHING;
+INSERT INTO gestion_periodo (id_gestion, id_periodo, vigente, estado)
+SELECT g.id_gestion, p.id_periodo, false, 'ACTIVO'
+  FROM gestion g JOIN periodo p ON p.codigo = 2
+ WHERE g.anio = 2026
+   AND NOT EXISTS (SELECT 1 FROM gestion_periodo gp
+                    WHERE gp.id_gestion = g.id_gestion AND gp.id_periodo = p.id_periodo);
+UPDATE gestion_periodo SET vigente = false WHERE vigente;
+UPDATE gestion_periodo gp SET vigente = true
+  FROM gestion g, periodo p
+ WHERE gp.id_gestion = g.id_gestion AND gp.id_periodo = p.id_periodo
+   AND g.anio = 2026 AND p.codigo = 2;
+COMMIT;
+SELECT p.codigo || '/' || g.anio AS periodo_vigente
+  FROM gestion_periodo gp JOIN gestion g USING (id_gestion) JOIN periodo p USING (id_periodo)
+ WHERE gp.vigente;
+SQL
+```
+
+Debe mostrar `periodo_vigente = 2/2026`. Para otro periodo, cambiar `2026` y `codigo = 2` (por ejemplo `2027` y `codigo = 1` para el 1/2027). Al cambiar de periodo se ejecuta lo mismo con los valores nuevos: queda vigente solo el último.
+
+## Actualizaciones y datos existentes
+
+`up --build -d` puede repetirse: `migrate` aplica solo migraciones pendientes, los seeders normales son reutilizables, el bootstrap no duplica administradores y `REVOKE` admite repetición. En una actualización real, `app-init` ya respalda la base antes de migrar (paso 2 de «Qué hace cada despliegue»); además hay que copiar fuera del servidor las evidencias y `APP_KEY`, revisar las nuevas migraciones y cerrar o poner en mantenimiento el tráfico antes de aplicar cambios de esquema. Una migración futura que cree esquemas o extensiones puede requerir permisos adicionales; comprobarlo antes de actualizar.
+
+Los volúmenes `pg_data`, `redis_data`, `app_storage` y `backups` conservan datos. **No ejecutar `docker compose down -v`** con datos importantes. El script de `/docker-entrypoint-initdb.d` no se vuelve a ejecutar sobre un volumen existente: una base anterior necesita un procedimiento de migración y permisos propio, no esta instalación inicial. `TestDataSeeder` y `docs/database/creation-script.sql` no se cargan en esta instalación; la base empieza vacía y Laravel la crea con migraciones.
+
+Los respaldos dentro del volumen `backups` no protegen contra la pérdida del servidor. Copiar externamente la base, las evidencias y `APP_KEY`; ensayar una restauración en otra instancia.
+
+## Red, proxy y límites
+
+Compose crea una red interna: `DB_HOST=postgres` y `REDIS_HOST=redis`. Redis no publica puertos. PostgreSQL publica `5433` solo en `127.0.0.1` para administración local o mediante túnel SSH; no queda accesible directamente desde otras PC. Apache expone `127.0.0.1:18080`; el proxy institucional debe ofrecer HTTPS, conservar `Host` y `Authorization`, reenviar `X-Forwarded-Proto`, `X-Forwarded-For` y `X-Forwarded-Port`, y aceptar cargas de al menos 16 MB. Si el proxy está en otro servidor o contenedor, adaptar red y firewall antes de desplegar.
+
+Detrás del proxy, Laravel tiene que saber que puede confiar en él para tomar la IP real del cliente (límites por IP del RNF-03, bitácora) y el esquema HTTPS. Se declara con `SCIEM_PROXIES_CONFIABLES` en el `.env`:
+
+| Situación | `WEB_BIND_IP` / `WEB_PORT` | `SCIEM_PROXIES_CONFIABLES` |
+| --- | --- | --- |
+| Proxy en el mismo servidor (ejemplo por defecto) | `127.0.0.1` / `18080` | `*` (nadie más llega a Apache) |
+| Proxy en otro servidor | IP de la interfaz que ve el proxy / `18080` | IP del proxy, p. ej. `10.0.0.5` (varias separadas por coma) |
+| Sin proxy, acceso directo por HTTP | `0.0.0.0` / `80` | vacío |
+
+Nunca usar `*` si Apache es accesible directamente desde la red: un cliente podría falsificar su IP con `X-Forwarded-For`. Antes de publicar, verificar desde clientes distintos la IP que registra la bitácora y que los límites por IP funcionen.
+
+## Rendimiento
+
+- Apache atiende hasta 30 peticiones en paralelo (`apache/mpm-prefork.conf`). Un ingreso masivo de ~1.500 postulantes son unas 10 peticiones por segundo de pocos milisegundos. Subirlo solo si se ven peticiones en espera, siempre por debajo de `max_connections` (100).
+- PostgreSQL anota toda consulta de más de 500 ms y toda espera larga de lock (`command` del servicio `postgres`): revisar con `logs postgres` después de un examen. Es evidencia del RNF de rendimiento.
+- `web` tiene healthcheck: Apache sirve la SPA y Laravel responde en `/api`. `ps` lo muestra como `healthy`.
+
+Mantener las versiones fijadas en el Dockerfile y los lockfiles; no ejecutar `composer update` ni `npm update` durante el despliegue. `apt-get` se ejecuta **dentro** de la imagen PHP Debian Bullseye, no en el sistema operativo del servidor.

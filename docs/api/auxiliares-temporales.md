@@ -66,11 +66,9 @@ otra sección. La fuente única es `config/sciem.php` (`access`, `capacidades`),
    de sistema (`sciem.usuario_prueba`, sembrada por `UserSeeder`), así que esa cuenta debe existir. Además, el
    planificador (`php artisan schedule:run` cada minuto, o `schedule:work`) debe estar corriendo; sin él las cuentas
    no se cierran por tarea (aunque el middleware sigue rechazándolas pasada la hora de vencimiento).
-3. **Orden tras el merge**, a cargo de una sola persona:
-   1. `php artisan migrate`
-   2. `php artisan db:seed --class=ActionSeeder`
-   3. `php artisan db:seed --class=RoleSeeder`
-   4. `php artisan db:seed --class=RolePermissionSeeder`
+3. **Despliegue con Docker Compose:** el servicio `app-init` ejecuta `php artisan migrate --force` y `php artisan db:seed --force`; `DatabaseSeeder` ya incluye `ActionSeeder`, `RoleSeeder` y `RolePermissionSeeder`. No es necesario correrlos manualmente después de `app-init`. Antes de producción, hacer el respaldo y dejar que el encargado del deploy aplique el flujo de actualización documentado en `deployment/docker/PRODUCCION.md`.
+
+   En un despliegue que no use Compose, ejecutar migraciones y seeders una sola vez, en este orden: `php artisan migrate --force` y `php artisan db:seed --force`.
 
 ## Respuestas con credenciales
 
