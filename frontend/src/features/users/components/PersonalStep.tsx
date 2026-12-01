@@ -11,7 +11,7 @@ import {
   type DraftField,
   type RegistrationDraft,
 } from '../lib/registrationDraft'
-import { FormField } from './FormField'
+import { FormField } from '@/components/common/FormField'
 
 interface PersonalStepProps {
   draft: RegistrationDraft

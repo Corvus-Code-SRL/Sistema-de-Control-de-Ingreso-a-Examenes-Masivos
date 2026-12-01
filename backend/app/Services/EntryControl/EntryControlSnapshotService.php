@@ -4,12 +4,15 @@ namespace App\Services\EntryControl;
 
 use App\Models\Exam;
 use App\Models\User;
+use App\Services\Exams\Distribution\RoomDistributionReader;
+use App\Services\Exams\ExamCollaboratorService;
 use App\Services\Exams\ExamTimingService;
 use App\Services\RiskCenter\Academic\RiskCenterQueryService;
 use App\Support\Database\AccentInsensitiveSearch;
 use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Cache\Repository;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -20,14 +23,28 @@ class EntryControlSnapshotService
     private const PREFIX = 'entry-control';
 
     public const UNASSIGNED_ROOM_MESSAGE = 'Asigne un ambiente a este auxiliar antes de abrir el control.';
+    public const CONTROL_DENIED_MESSAGE = 'No tiene permiso para controlar este examen.';
+    public const ROOM_NOT_IN_EXAM_MESSAGE = 'El ambiente no pertenece a este examen.';
+    public const FOREIGN_ROOM_MESSAGE = 'No está habilitado para controlar en este ambiente.';
 
     private ExamTimingService $timing;
     private RiskCenterQueryService $riskCenter;
+    private ExamCollaboratorService $collaborators;
+    private RoomDistributionReader $distribution;
+    private StudentCiRegistry $ciRegistry;
 
-    public function __construct(ExamTimingService $timing, RiskCenterQueryService $riskCenter)
-    {
+    public function __construct(
+        ExamTimingService $timing,
+        RiskCenterQueryService $riskCenter,
+        ExamCollaboratorService $collaborators,
+        RoomDistributionReader $distribution,
+        StudentCiRegistry $ciRegistry
+    ) {
         $this->timing = $timing;
         $this->riskCenter = $riskCenter;
+        $this->collaborators = $collaborators;
+        $this->distribution = $distribution;
+        $this->ciRegistry = $ciRegistry;
     }
 
     public function stage(Exam $exam): string
@@ -36,40 +53,30 @@ class EntryControlSnapshotService
         $token = (string) Str::uuid();
         $expiresAt = $this->expirationFor($exam);
 
-        $rooms = DB::table('examen_ambiente as ea')
-            ->join('ambiente as a', 'a.id_ambiente', '=', 'ea.id_ambiente')
-            ->where('ea.id_examen', $examId)
-            ->orderBy('ea.id_ambiente')
-            ->get(['ea.id_ambiente', 'a.nro_aula', 'a.capacidad'])
-            ->map(fn ($room) => [
-                'id_ambiente' => (int) $room->id_ambiente,
-                'nro_aula' => $room->nro_aula,
-                'capacidad' => (int) $room->capacidad,
-            ])->all();
-
-        $memberships = DB::table('grupo_estudiante as gs')
-            ->join('grupo_examen as gx', 'gx.id_grupo', '=', 'gs.id_grupo')
-            ->join('grupo as g', 'g.id_grupo', '=', 'gs.id_grupo')
-            ->where('gx.id_examen', $examId)
-            ->orderBy('gs.id_estudiante')
-            ->orderBy('gs.id_grupo')
-            ->get(['gs.id_estudiante', 'gs.id_grupo', 'g.num_grupo']);
-
-        $membersByStudent = [];
-        foreach ($memberships as $membership) {
-            $studentId = (int) $membership->id_estudiante;
-            if (! isset($membersByStudent[$studentId])) {
-                $membersByStudent[$studentId] = [
-                    'id_grupo' => (int) $membership->id_grupo,
-                    'num_grupo' => $membership->num_grupo,
-                ];
+        $rooms = $this->rooms($examId);
+        $membersByStudent = $this->memberships($examId);
+        // HU-027: si el docente que invitó pidió la lista separada por grupo, cada grupo lleva su docente y el
+        // estado del control cuenta los ingresos por grupo. La nómina es la misma.
+        $groupsWithTeacher = $this->collaborators->listsByGroup($examId)
+            ? $this->collaborators->examGroups($examId)
+            : null;
+        if ($groupsWithTeacher !== null) {
+            $teacherByGroup = array_column($groupsWithTeacher, 'docente', 'id_grupo');
+            foreach ($membersByStudent as &$membership) {
+                $membership['docente'] = $teacherByGroup[$membership['id_grupo']] ?? null;
             }
+            unset($membership);
         }
-
-        $assignedRooms = self::assignRooms(array_keys($membersByStudent), $rooms);
+        $assignedRooms = $this->distribution->assignedRooms($examId);
         $entries = $this->entries($examId);
+        $pendingReports = DB::table('reporte_estudiante')
+            ->where('id_examen', $examId)
+            ->where('origen', 'CONTROL_INGRESO')
+            ->where('estado', 'PENDIENTE')
+            ->get(['id_reporte_est', 'id_estudiante'])
+            ->groupBy('id_estudiante');
         $risks = $this->riskCenter->summariesForSnapshot(array_keys($membersByStudent));
-        $career = DB::table('carrera')->where('id_carrera', $exam->id_carrera)->value('nombre');
+        $career = $this->careerName($exam);
 
         $controllers = [
             (string) $exam->id_usuario_docente => [
@@ -77,6 +84,19 @@ class EntryControlSnapshotService
                 'ambientes' => array_column($rooms, 'id_ambiente'),
             ],
         ];
+        // HU-027: el colaborador que aceptó la invitación controla todos los ambientes, como el creador.
+        $collaborators = DB::table('invitacion_examen as ie')
+            ->join('usuario as u', 'u.id_usuario', '=', 'ie.id_docente_invitado')
+            ->where('ie.id_examen', $examId)
+            ->where('ie.estado', 'ACEPTADA')
+            ->where('u.estado', User::ESTADO_ACTIVO)
+            ->pluck('ie.id_docente_invitado');
+        foreach ($collaborators as $collaboratorId) {
+            $controllers[(string) $collaboratorId] = [
+                'rol' => 'DOCENTE',
+                'ambientes' => array_column($rooms, 'id_ambiente'),
+            ];
+        }
         $auxiliaries = DB::table('examen_auxiliar as ea')
             ->join('usuario as u', 'u.id_usuario', '=', 'ea.id_usuario')
             ->where('ea.id_examen', $examId)
@@ -109,8 +129,8 @@ class EntryControlSnapshotService
 
         $meta = [
             'id_examen' => $examId,
-            'estado' => Exam::EN_INGRESO,
             'carrera' => $career,
+            'lista_por_grupo' => $groupsWithTeacher !== null,
             'ambientes' => $rooms,
             'controladores' => $controllers,
             'auxiliares_sin_ambiente' => $unassigned,
@@ -118,12 +138,13 @@ class EntryControlSnapshotService
             'expira_en' => $expiresAt->toIso8601String(),
         ];
 
-        $students = DB::table('estudiante')
-            ->whereIn('id_estudiante', array_keys($membersByStudent))
-            ->orderBy('id_estudiante')
-            ->get();
+        $students = $this->students(array_keys($membersByStudent));
         $search = [];
         $values = [$this->key($examId, $token, 'meta') => $meta];
+        foreach ($pendingReports as $studentId => $reports) {
+            $values[$this->key($examId, $token, 'pending-report', (int) $studentId)] =
+                $reports->pluck('id_reporte_est')->map(fn ($id) => (int) $id)->all();
+        }
         foreach ($assistantRecords as $sisHash => $assistant) {
             $values[$this->key($examId, $token, 'assistant', $sisHash)] = $assistant;
         }
@@ -131,41 +152,23 @@ class EntryControlSnapshotService
         foreach ($students as $student) {
             $studentId = (int) $student->id_estudiante;
             $group = $membersByStudent[$studentId] ?? null;
-            $entry = $entries[$studentId] ?? null;
-            $fullName = trim(
-                $student->nombre . ' ' . $student->apellido_paterno . ' ' . $student->apellido_materno
+            $payload = $this->studentRecord(
+                $student,
+                $group,
+                $entries[$studentId] ?? null,
+                $this->displayRoom($rooms, $group, $entries[$studentId] ?? null, $assignedRooms[$studentId] ?? null),
+                $risks[$studentId] ?? ['total' => 0, 'latest' => null],
+                $group['carrera'] ?? $career
             );
-            $payload = [
-                'estudiante' => [
-                    'id_estudiante' => $studentId,
-                    'cod_sis' => $student->cod_sis,
-                    'ci' => $student->ci,
-                    'ci_pendiente' => $student->ci === null,
-                    'nombre_completo' => $fullName,
-                    'carrera' => $career,
-                    'foto_url' => $student->foto_url,
-                ],
-                'nombre' => $student->nombre,
-                'apellido_paterno' => $student->apellido_paterno,
-                'apellido_materno' => $student->apellido_materno,
-                'grupo' => $group,
-                'estado_habilitacion' => $entry['estado_habilitacion'] ?? null,
-                'ambiente_asignado' => $assignedRooms[$studentId] ?? null,
-                'antecedentes' => $risks[$studentId] ?? ['total' => 0, 'latest' => null],
-                'ingreso_previo' => $entry['ingreso_previo'] ?? null,
-            ];
+            $fullName = $payload['estudiante']['nombre_completo'];
 
             $values[$this->key($examId, $token, 'student', $studentId)] = $payload;
             $values[$this->key($examId, $token, 'sis', sha1((string) $student->cod_sis))] = $studentId;
-            if ($student->ci !== null) {
-                $values[$this->key($examId, $token, 'ci', sha1((string) $student->ci))] = $studentId;
-            }
 
             if ($group !== null) {
                 $search[] = [
                     'id_estudiante' => $studentId,
                     'cod_sis' => $student->cod_sis,
-                    'ci' => $student->ci,
                     'nombre_completo' => $fullName,
                     'nombre_busqueda' => $this->normalizeName($fullName),
                 ];
@@ -179,7 +182,9 @@ class EntryControlSnapshotService
         $values[$this->key($examId, $token, 'search')] = $search;
         $values[$this->key($examId, $token, 'status')] = $this->initialStatus(
             count($membersByStudent),
-            $entries
+            $entries,
+            $groupsWithTeacher,
+            $membersByStudent
         );
 
         foreach (array_chunk($values, 500, true) as $chunk) {
@@ -229,7 +234,7 @@ class EntryControlSnapshotService
     public function roomFor(int $examId, User $actor, int $requestedRoomId): int
     {
         if ($actor->estado !== User::ESTADO_ACTIVO) {
-            throw new AuthorizationException('No tiene permiso para controlar este examen.');
+            throw new AuthorizationException(self::CONTROL_DENIED_MESSAGE);
         }
 
         $meta = $this->meta($examId);
@@ -241,8 +246,8 @@ class EntryControlSnapshotService
         if (! in_array($requestedRoomId, $controller['ambientes'], true)) {
             throw new AuthorizationException(
                 $controller['rol'] === 'DOCENTE'
-                    ? 'El ambiente no pertenece a este examen.'
-                    : 'No está habilitado para controlar en este ambiente.'
+                    ? self::ROOM_NOT_IN_EXAM_MESSAGE
+                    : self::FOREIGN_ROOM_MESSAGE
             );
         }
 
@@ -252,7 +257,7 @@ class EntryControlSnapshotService
     public function assertCanControl(int $examId, User $actor): void
     {
         if ($actor->estado !== User::ESTADO_ACTIVO) {
-            throw new AuthorizationException('No tiene permiso para controlar este examen.');
+            throw new AuthorizationException(self::CONTROL_DENIED_MESSAGE);
         }
 
         $meta = $this->meta($examId);
@@ -283,21 +288,13 @@ class EntryControlSnapshotService
             return new AuthorizationException(self::UNASSIGNED_ROOM_MESSAGE);
         }
 
-        return new AuthorizationException('No tiene permiso para controlar este examen.');
+        return new AuthorizationException(self::CONTROL_DENIED_MESSAGE);
     }
 
     public function studentBySis(int $examId, string $sis): ?array
     {
         $token = $this->activeTokenOrFail($examId);
         $studentId = $this->cache()->get($this->key($examId, $token, 'sis', sha1($sis)));
-
-        return $studentId === null ? null : $this->studentById($examId, (int) $studentId, $token);
-    }
-
-    public function studentByCi(int $examId, string $ci): ?array
-    {
-        $token = $this->activeTokenOrFail($examId);
-        $studentId = $this->cache()->get($this->key($examId, $token, 'ci', sha1($ci)));
 
         return $studentId === null ? null : $this->studentById($examId, (int) $studentId, $token);
     }
@@ -318,6 +315,36 @@ class EntryControlSnapshotService
         return is_array($student) ? $student : null;
     }
 
+    public function hasPendingReport(int $examId, int $studentId): bool
+    {
+        $token = $this->activeTokenOrFail($examId);
+
+        return $this->cache()->get($this->key($examId, $token, 'pending-report', $studentId), []) !== [];
+    }
+
+    public function setPendingReport(int $examId, int $studentId, int $reportId, bool $pending): void
+    {
+        $token = $this->activeToken($examId);
+        if ($token === null) {
+            return;
+        }
+
+        $this->cache()->lock($this->key($examId, $token, 'update-lock'), 5)->block(3, function () use (
+            $examId, $token, $studentId, $reportId, $pending
+        ): void {
+            $key = $this->key($examId, $token, 'pending-report', $studentId);
+            $reports = $this->cache()->get($key, []);
+            $reports = array_values(array_diff($reports, [$reportId]));
+            if ($pending) {
+                $reports[] = $reportId;
+            }
+            $meta = $this->cache()->get($this->key($examId, $token, 'meta'));
+            if (is_array($meta)) {
+                $this->cache()->put($key, $reports, Carbon::parse($meta['expira_en']));
+            }
+        });
+    }
+
     public function search(int $examId, User $actor, string $name): array
     {
         $this->assertCanControl($examId, $actor);
@@ -329,7 +356,7 @@ class EntryControlSnapshotService
             if (mb_strpos($student['nombre_busqueda'], $needle) === false) {
                 continue;
             }
-            unset($student['nombre_busqueda'], $student['ci']);
+            unset($student['nombre_busqueda']);
             $matches[] = $student;
             if (count($matches) === 5) {
                 break;
@@ -339,22 +366,19 @@ class EntryControlSnapshotService
         return $matches;
     }
 
-    public function searchByNumberPrefix(int $examId, User $actor, string $field, string $prefix): array
+    /** Sugerencias por prefijo del código SIS. El CI no se busca por prefijo: solo se compara de forma exacta. */
+    public function searchBySisPrefix(int $examId, User $actor, string $prefix): array
     {
         $this->assertCanControl($examId, $actor);
         $token = $this->activeTokenOrFail($examId);
-        $column = $field === 'sis' ? 'cod_sis' : 'ci';
         $matches = array_values(array_filter(
             $this->cache()->get($this->key($examId, $token, 'search'), []),
-            fn (array $student): bool => str_starts_with((string) ($student[$column] ?? ''), $prefix)
+            fn (array $student): bool => str_starts_with((string) $student['cod_sis'], $prefix)
         ));
-        usort($matches, fn (array $left, array $right): int => strcmp($left[$column], $right[$column]));
+        usort($matches, fn (array $left, array $right): int => strcmp($left['cod_sis'], $right['cod_sis']));
 
-        return array_map(function (array $student) use ($field): array {
+        return array_map(function (array $student): array {
             unset($student['nombre_busqueda']);
-            if ($field !== 'ci') {
-                unset($student['ci']);
-            }
 
             return $student;
         }, array_slice($matches, 0, 5));
@@ -420,8 +444,10 @@ class EntryControlSnapshotService
                 'controlador' => $controllerName,
             ];
 
+            $groupId = $student['grupo']['id_grupo'] ?? null;
             $recent = [
                 'id_estudiante' => $studentId,
+                'id_grupo' => $groupId,
                 'cod_sis' => $student['estudiante']['cod_sis'],
                 'nombre' => $student['nombre'],
                 'apellido_paterno' => $student['apellido_paterno'],
@@ -435,6 +461,14 @@ class EntryControlSnapshotService
 
             $status['ingresados']++;
             $status['pendientes'] = max(0, $status['pendientes'] - 1);
+            if (isset($status['por_grupo'])) {
+                foreach ($status['por_grupo'] as &$groupStatus) {
+                    if ($groupStatus['id_grupo'] === $groupId) {
+                        $groupStatus['ingresados']++;
+                    }
+                }
+                unset($groupStatus);
+            }
             array_unshift($status['ultimos_ingresos'], $recent);
             $status['ultimos_ingresos'] = array_slice($status['ultimos_ingresos'], 0, 10);
             $status['version'] = (string) Str::uuid();
@@ -449,11 +483,149 @@ class EntryControlSnapshotService
         });
     }
 
+    /**
+     * Refleja un cambio de aula de un estudiante que ya ingresó, para que ambos controladores
+     * vean el aula nueva. No altera los contadores: el estudiante sigue contando una sola vez.
+     * Sin snapshot activo no hace nada; el siguiente se reconstruye desde PostgreSQL.
+     */
+    public function markRoomChanged(int $examId, int $studentId, int $roomId): void
+    {
+        $token = $this->activeToken($examId);
+        if ($token === null) {
+            return;
+        }
+
+        $this->cache()->lock($this->key($examId, $token, 'update-lock'), 5)->block(3, function () use (
+            $examId, $token, $studentId, $roomId
+        ): void {
+            $meta = $this->cache()->get($this->key($examId, $token, 'meta'));
+            $student = $this->studentById($examId, $studentId, $token);
+            $status = $this->cache()->get($this->key($examId, $token, 'status'));
+            $room = is_array($meta) ? collect($meta['ambientes'])->firstWhere('id_ambiente', $roomId) : null;
+            if ($room === null || $student === null || ! is_array($status) || $student['ingreso_previo'] === null) {
+                throw new \RuntimeException('El estado operativo del examen está incompleto.');
+            }
+
+            $student['ingreso_previo']['id_ambiente'] = $roomId;
+            $student['ingreso_previo']['nro_aula'] = $room['nro_aula'];
+            $status['ultimos_ingresos'] = array_map(
+                fn (array $recent): array => (int) $recent['id_estudiante'] === $studentId
+                    ? array_merge($recent, ['nro_aula' => $room['nro_aula']])
+                    : $recent,
+                $status['ultimos_ingresos']
+            );
+            $status['version'] = (string) Str::uuid();
+
+            if (! $this->cache()->putMany([
+                $this->key($examId, $token, 'student', $studentId) => $student,
+                $this->key($examId, $token, 'status') => $status,
+            ], Carbon::parse($meta['expira_en']))) {
+                throw new \RuntimeException('No se pudo actualizar el estado del ingreso en Redis.');
+            }
+        });
+    }
+
+    /**
+     * Actualiza los antecedentes de un estudiante en los snapshots activos donde figura (HU-062): una
+     * rectificación de la Central de Riesgo cambia el tipo de falta que se le muestra al controlador.
+     * Sin snapshot activo no hace nada: el siguiente se reconstruye desde PostgreSQL.
+     *
+     * @return int cuántos snapshots se actualizaron
+     */
+    public function refreshBackground(int $studentId): int
+    {
+        return $this->updateStudentRecords($studentId, function (array $student) use ($studentId): array {
+            $student['antecedentes'] = $this->riskCenter->summariesForSnapshot([$studentId])[$studentId]
+                ?? ['total' => 0, 'latest' => null];
+
+            return $student;
+        });
+    }
+
+    /**
+     * Actualiza si el estudiante tiene CI registrado (ci_pendiente) en los snapshots activos donde figura
+     * (HU-069): al registrar su identidad, el control de ingreso lo ve sin esperar a reabrir el control. Solo
+     * cambia el indicador; la huella nunca entra al snapshot.
+     *
+     * @return int cuántos snapshots se actualizaron
+     */
+    public function refreshIdentity(int $studentId): int
+    {
+        $pending = $this->ciRegistry->fingerprintOf($studentId) === null;
+
+        return $this->updateStudentRecords($studentId, function (array $student) use ($pending): array {
+            $student['estudiante']['ci_pendiente'] = $pending;
+
+            return $student;
+        });
+    }
+
+    /**
+     * Aplica un cambio al registro de un estudiante en cada snapshot activo de un examen abierto donde figura
+     * (por grupo o como excepcional). Conserva la expiración del snapshot y renueva la versión del estado para
+     * que los clientes lo relean.
+     *
+     * @param callable(array): array $change recibe el registro del snapshot y devuelve el nuevo
+     * @return int cuántos snapshots se actualizaron
+     */
+    private function updateStudentRecords(int $studentId, callable $change): int
+    {
+        $rosterExamIds = CloseOrdinaryEntryService::constrainToOpen(
+            DB::table('grupo_estudiante as gs')
+                ->join('grupo_examen as gx', 'gx.id_grupo', '=', 'gs.id_grupo')
+                ->join('examen as e', 'e.id_examen', '=', 'gx.id_examen')
+                ->where('gs.id_estudiante', $studentId),
+            'e.'
+        )->distinct()->pluck('gx.id_examen');
+        $exceptionalExamIds = CloseOrdinaryEntryService::constrainToOpen(
+            DB::table('examen_estudiante as ee')
+                ->join('examen as e', 'e.id_examen', '=', 'ee.id_examen')
+                ->where('ee.id_estudiante', $studentId)
+                ->where('ee.es_excepcional', true),
+            'e.'
+        )->distinct()->pluck('ee.id_examen');
+        $examIds = $rosterExamIds->merge($exceptionalExamIds)->unique()->values();
+
+        $refreshed = 0;
+        foreach ($examIds as $examId) {
+            $examId = (int) $examId;
+            $token = $this->activeToken($examId);
+            if ($token === null) {
+                continue;
+            }
+
+            $this->cache()->lock($this->key($examId, $token, 'update-lock'), 5)->block(3, function () use (
+                $examId, $token, $studentId, $change, &$refreshed
+            ): void {
+                $meta = $this->cache()->get($this->key($examId, $token, 'meta'));
+                $student = $this->studentById($examId, $studentId, $token);
+                if (! is_array($meta) || $student === null) {
+                    return;
+                }
+
+                $values = [$this->key($examId, $token, 'student', $studentId) => $change($student)];
+
+                $status = $this->cache()->get($this->key($examId, $token, 'status'));
+                if (is_array($status)) {
+                    $status['version'] = (string) Str::uuid();
+                    $values[$this->key($examId, $token, 'status')] = $status;
+                }
+
+                if (! $this->cache()->putMany($values, Carbon::parse($meta['expira_en']))) {
+                    throw new \RuntimeException('No se pudo actualizar el registro del estudiante en Redis.');
+                }
+                $refreshed++;
+            });
+        }
+
+        return $refreshed;
+    }
+
     private function meta(int $examId): array
     {
         $token = $this->activeTokenOrFail($examId);
         $meta = $this->cache()->get($this->key($examId, $token, 'meta'));
-        if (! is_array($meta) || $meta['estado'] !== Exam::EN_INGRESO) {
+        if (! is_array($meta)) {
             abort(409, 'El control de ingreso del examen no está abierto.');
         }
 
@@ -483,35 +655,385 @@ class EntryControlSnapshotService
         return is_string($token) && $token !== '' ? $token : null;
     }
 
-    private function initialStatus(int $total, array $entries): array
-    {
+    /**
+     * @param array<int, array{id_grupo: int, num_grupo: string, docente: string|null}>|null $groups grupos con su
+     *     docente si la lista va separada por grupo (HU-027); null si va junta
+     * @param array<int, array{id_grupo: int}> $membersByStudent
+     */
+    private function initialStatus(
+        int $total,
+        array $entries,
+        ?array $groups = null,
+        array $membersByStudent = []
+    ): array {
         $entered = collect($entries)
             ->filter(fn (array $entry) => $entry['ingreso_previo'] !== null)
             ->sortByDesc(fn (array $entry) => $entry['ingreso_previo']['registrado_en'] ?? '')
             ->values();
 
-        return [
+        $recent = $entered->take(10)->map(function (array $entry) use ($membersByStudent) {
+            $line = $entry['reciente'];
+            $line['id_grupo'] = $membersByStudent[(int) $line['id_estudiante']]['id_grupo'] ?? null;
+
+            return $line;
+        });
+
+        $status = [
             'ingresados' => $entered->count(),
             'pendientes' => max(0, $total - $entered->count()),
             'total' => $total,
-            'ultimos_ingresos' => $entered->take(10)->pluck('reciente')->values()->all(),
+            'ultimos_ingresos' => $recent->values()->all(),
             'version' => (string) Str::uuid(),
+        ];
+
+        if ($groups !== null) {
+            $status['por_grupo'] = array_map(function (array $group) use ($entries, $membersByStudent) {
+                $members = array_keys(array_filter(
+                    $membersByStudent,
+                    fn (array $membership) => $membership['id_grupo'] === $group['id_grupo']
+                ));
+                $enteredCount = count(array_filter(
+                    $members,
+                    fn (int $studentId) => ($entries[$studentId]['ingreso_previo'] ?? null) !== null
+                ));
+
+                return $group + ['total' => count($members), 'ingresados' => $enteredCount];
+            }, $groups);
+        }
+
+        return $status;
+    }
+
+    /**
+     * Registro de verificación de un estudiante de la nómina, armado desde PostgreSQL con
+     * las mismas piezas que stage() guarda en Redis. Lo usa el ingreso con retraso
+     * (HU-037), cuando el snapshot ya no está activo. Null si no pertenece al examen.
+     *
+     * @return array{
+     *     estudiante: array{id_estudiante: int, cod_sis: string, ci_pendiente: bool,
+     *         nombre_completo: string, carrera: string|null, foto_url: string|null},
+     *     nombre: string, apellido_paterno: string|null, apellido_materno: string|null,
+     *     grupo: array{id_grupo: int, num_grupo: string},
+     *     estado_habilitacion: string|null,
+     *     ambiente_asignado: array{id_ambiente: int, nro_aula: string}|null,
+     *     antecedentes: array{total: int, latest: array{tipo_falta: string, fecha_registro: string}|null},
+     *     ingreso_previo: array{registrado_en: string|null, hora_ingreso: string|null,
+     *         id_ambiente: int|null, nro_aula: string|null, controlador: string}|null
+     * }|null
+     */
+    public function recordFor(Exam $exam, int $studentId): ?array
+    {
+        $examId = (int) $exam->id_examen;
+        $membersByStudent = $this->memberships($examId);
+        $student = isset($membersByStudent[$studentId]) ? $this->students([$studentId])->first() : null;
+
+        if ($student === null) {
+            return null;
+        }
+
+        $rooms = $this->rooms($examId);
+        $assignedRooms = $this->distribution->assignedRooms($examId);
+        $entry = $this->entries($examId, $studentId)[$studentId] ?? null;
+
+        return $this->studentRecord(
+            $student,
+            $membersByStudent[$studentId],
+            $entry,
+            $this->displayRoom($rooms, $membersByStudent[$studentId], $entry, $assignedRooms[$studentId] ?? null),
+            $this->riskCenter->summariesForSnapshot([$studentId])[$studentId] ?? ['total' => 0, 'latest' => null],
+            $membersByStudent[$studentId]['carrera'] ?? $this->careerName($exam)
+        );
+    }
+
+    /**
+     * HU-023: suma a un estudiante excepcional al snapshot activo sin reconstruirlo, igual que markEntered()
+     * actualiza uno ya existente. Sin snapshot activo no hace nada: el siguiente se arma desde PostgreSQL.
+     * Es idempotente: si el estudiante ya está en el snapshot, no lo cuenta otra vez.
+     */
+    public function addStudent(Exam $exam, int $studentId): void
+    {
+        $examId = (int) $exam->id_examen;
+        $token = $this->activeToken($examId);
+        if ($token === null) {
+            return;
+        }
+
+        $this->cache()->lock($this->key($examId, $token, 'update-lock'), 5)->block(3, function () use (
+            $exam, $examId, $token, $studentId
+        ): void {
+            $meta = $this->cache()->get($this->key($examId, $token, 'meta'));
+            $status = $this->cache()->get($this->key($examId, $token, 'status'));
+            $search = $this->cache()->get($this->key($examId, $token, 'search'));
+            $record = $this->recordFor($exam, $studentId);
+            $student = $this->students([$studentId])->first();
+            if (! is_array($meta) || ! is_array($status) || ! is_array($search) || $record === null
+                || $student === null) {
+                throw new \RuntimeException('El estado operativo del examen está incompleto.');
+            }
+
+            if ($this->cache()->has($this->key($examId, $token, 'student', $studentId))) {
+                return;
+            }
+
+            $groupId = $record['grupo']['id_grupo'] ?? null;
+            $status['total']++;
+            $status['pendientes']++;
+            if (isset($status['por_grupo'])) {
+                foreach ($status['por_grupo'] as &$groupStatus) {
+                    if ($groupStatus['id_grupo'] === $groupId) {
+                        $groupStatus['total']++;
+                    }
+                }
+                unset($groupStatus);
+            }
+            $status['version'] = (string) Str::uuid();
+
+            $search[] = [
+                'id_estudiante' => $studentId,
+                'cod_sis' => $student->cod_sis,
+                'nombre_completo' => $record['estudiante']['nombre_completo'],
+                'nombre_busqueda' => $this->normalizeName($record['estudiante']['nombre_completo']),
+            ];
+            usort($search, fn (array $left, array $right) => strcmp(
+                $left['nombre_busqueda'],
+                $right['nombre_busqueda']
+            ));
+
+            $values = [
+                $this->key($examId, $token, 'student', $studentId) => $record,
+                $this->key($examId, $token, 'sis', sha1((string) $student->cod_sis)) => $studentId,
+                $this->key($examId, $token, 'search') => $search,
+                $this->key($examId, $token, 'status') => $status,
+            ];
+
+            if (! $this->cache()->putMany($values, Carbon::parse($meta['expira_en']))) {
+                throw new \RuntimeException('No se pudo agregar al estudiante al estado del ingreso en Redis.');
+            }
+        });
+    }
+
+    /**
+     * Aula con la que se muestra a un estudiante. Al excepcional se le respeta el aula que eligió el docente
+     * al registrarlo; a los demás, la de la distribución guardada, si existe.
+     *
+     * @param array<int, array{id_ambiente: int, nro_aula: string, capacidad: int}> $rooms
+     * @param array<string, mixed>|null $group
+     * @param array<string, mixed>|null $entry
+     * @param array{id_ambiente: int, nro_aula: string}|null $assigned
+     */
+    private function displayRoom(array $rooms, ?array $group, ?array $entry, ?array $assigned): ?array
+    {
+        $roomId = ($group['motivo_excepcional'] ?? null) === null ? null : ($entry['id_ambiente_asignado'] ?? null);
+        if ($roomId !== null) {
+            foreach ($rooms as $room) {
+                if ((int) $room['id_ambiente'] === (int) $roomId) {
+                    return $room;
+                }
+            }
+        }
+
+        return $assigned;
+    }
+
+    /** @return array<int, array{id_ambiente: int, nro_aula: string, capacidad: int}> */
+    private function rooms(int $examId): array
+    {
+        return DB::table('examen_ambiente as ea')
+            ->join('ambiente as a', 'a.id_ambiente', '=', 'ea.id_ambiente')
+            ->where('ea.id_examen', $examId)
+            ->orderBy('ea.id_ambiente')
+            ->get(['ea.id_ambiente', 'a.nro_aula', 'a.capacidad'])
+            ->map(fn ($room) => [
+                'id_ambiente' => (int) $room->id_ambiente,
+                'nro_aula' => $room->nro_aula,
+                'capacidad' => (int) $room->capacidad,
+            ])->all();
+    }
+
+    /**
+     * Grupo de cada estudiante de la nómina: el menor de los grupos del examen en que está inscrito.
+     *
+     * @return array<int, array{id_grupo: int, num_grupo: string, carrera: string}>
+     */
+    private function memberships(int $examId): array
+    {
+        $memberships = DB::table('grupo_estudiante as gs')
+            ->join('grupo_examen as gx', 'gx.id_grupo', '=', 'gs.id_grupo')
+            ->join('grupo as g', 'g.id_grupo', '=', 'gs.id_grupo')
+            ->join('carrera as c', 'c.id_carrera', '=', DB::raw('COALESCE(gs.id_carrera, g.id_carrera)'))
+            ->where('gx.id_examen', $examId)
+            ->orderBy('gs.id_estudiante')
+            ->orderBy('gs.id_grupo')
+            ->get(['gs.id_estudiante', 'gs.id_grupo', 'g.num_grupo', 'c.nombre as carrera']);
+
+        $membersByStudent = [];
+        foreach ($memberships as $membership) {
+            $studentId = (int) $membership->id_estudiante;
+            if (! isset($membersByStudent[$studentId])) {
+                $membersByStudent[$studentId] = [
+                    'id_grupo' => (int) $membership->id_grupo,
+                    'num_grupo' => $membership->num_grupo,
+                    'carrera' => $membership->carrera,
+                ];
+            }
+        }
+
+        // HU-023: los excepcionales solo existen en la lista de este examen; si ya figuran en la nómina, esta
+        // prevalece.
+        $exceptionals = DB::table('examen_estudiante as ee')
+            ->join('grupo as g', 'g.id_grupo', '=', 'ee.id_grupo_excepcional')
+            ->join('carrera as c', 'c.id_carrera', '=', 'ee.id_carrera_excepcional')
+            ->where('ee.id_examen', $examId)
+            ->where('ee.es_excepcional', true)
+            ->orderBy('ee.id_estudiante')
+            ->get([
+                'ee.id_estudiante',
+                'ee.id_grupo_excepcional as id_grupo',
+                'g.num_grupo',
+                'c.nombre as carrera',
+                'ee.motivo_excepcional',
+            ]);
+
+        foreach ($exceptionals as $exceptional) {
+            $studentId = (int) $exceptional->id_estudiante;
+            if (! isset($membersByStudent[$studentId])) {
+                $membersByStudent[$studentId] = [
+                    'id_grupo' => (int) $exceptional->id_grupo,
+                    'num_grupo' => $exceptional->num_grupo,
+                    'carrera' => $exceptional->carrera,
+                    'motivo_excepcional' => $exceptional->motivo_excepcional,
+                ];
+            }
+        }
+
+        return $membersByStudent;
+    }
+
+    /** @param array<int, int> $studentIds */
+    private function students(array $studentIds): Collection
+    {
+        $fingerprints = $this->ciRegistry->fingerprintsOf($studentIds);
+
+        return DB::table('estudiante')
+            ->whereIn('id_estudiante', $studentIds)
+            ->orderBy('id_estudiante')
+            ->get()
+            ->each(function (object $student) use ($fingerprints): void {
+                $student->ci_pendiente = ! isset($fingerprints[(int) $student->id_estudiante]);
+            });
+    }
+
+    private function careerName(Exam $exam): ?string
+    {
+        return DB::table('carrera')->where('id_carrera', $exam->id_carrera)->value('nombre');
+    }
+
+    /**
+     * @param array{id_grupo: int, num_grupo: string}|null $group
+     * @param array{
+     *     estado_habilitacion: string,
+     *     ingreso_previo: array{registrado_en: string|null, hora_ingreso: string|null,
+     *         id_ambiente: int|null, nro_aula: string|null, controlador: string}|null,
+     *     reciente: array{id_estudiante: int, cod_sis: string, nombre: string, apellido_paterno: string|null,
+     *         apellido_materno: string|null, hora_ingreso: string|null, registrado_en: string|null,
+     *         nro_aula: string|null, controlador_nombre: string|null, controlador_apellido: string|null}|null
+     * }|null $entry
+     * @param array{id_ambiente: int, nro_aula: string}|null $assignedRoom
+     * @param array{total: int, latest: array{tipo_falta: string, fecha_registro: string}|null} $risk
+     */
+    private function studentRecord(
+        object $student,
+        ?array $group,
+        ?array $entry,
+        ?array $assignedRoom,
+        array $risk,
+        ?string $career
+    ): array {
+        return [
+            'estudiante' => [
+                'id_estudiante' => (int) $student->id_estudiante,
+                'cod_sis' => $student->cod_sis,
+                'ci_pendiente' => $student->ci_pendiente,
+                'nombre_completo' => trim(
+                    $student->nombre . ' ' . $student->apellido_paterno . ' ' . $student->apellido_materno
+                ),
+                'carrera' => $career,
+                'foto_url' => $student->foto_url,
+            ],
+            'nombre' => $student->nombre,
+            'apellido_paterno' => $student->apellido_paterno,
+            'apellido_materno' => $student->apellido_materno,
+            'grupo' => $group === null ? null : array_diff_key($group, ['motivo_excepcional' => true]),
+            'es_excepcional' => ($group['motivo_excepcional'] ?? null) !== null,
+            'motivo_excepcional' => $group['motivo_excepcional'] ?? null,
+            'estado_habilitacion' => $entry['estado_habilitacion'] ?? null,
+            'observacion' => $entry['observacion'] ?? null,
+            'ambiente_asignado' => $assignedRoom,
+            'antecedentes' => $risk,
+            'ingreso_previo' => $entry['ingreso_previo'] ?? null,
         ];
     }
 
-    private function entries(int $examId): array
+    private function entries(int $examId, ?int $studentId = null): array
     {
-        return DB::table('examen_estudiante as ee')
+        // Un estudiante puede estar en varios grupos del examen. Tomamos el
+        // de menor id_grupo (misma semántica que memberships() y expected()).
+        // distinctOn() no existe en el Query Builder de Laravel 8, así que
+        // lo resolvemos con una subquery de MIN(id_grupo) por estudiante.
+        $minGroupPerStudent = DB::table('grupo_estudiante as gs2')
+            ->join('grupo_examen as gx2', 'gx2.id_grupo', '=', 'gs2.id_grupo')
+            ->where('gx2.id_examen', $examId)
+            ->groupBy('gs2.id_estudiante')
+            ->selectRaw('gs2.id_estudiante, MIN(gs2.id_grupo) AS id_grupo');
+
+        // La nómina parte de grupo_estudiante: ee puede no existir, así que el id sale de la tabla de origen.
+        $entryColumns = fn (string $studentColumn): array => [
+            $studentColumn,
+            DB::raw("COALESCE(ee.estado_habilitacion, 'HABILITADO') as estado_habilitacion"),
+            'ee.observacion',
+            DB::raw("COALESCE(ee.estado_ingreso, 'NO_INGRESO') as estado_ingreso"),
+            'ee.hora_ingreso',
+            'ee.registrado_en',
+            'ee.id_ambiente',
+            'a.nro_aula',
+            'est.cod_sis',
+            'est.nombre',
+            'est.apellido_paterno',
+            'est.apellido_materno',
+            'u.nombre as controlador_nombre',
+            'u.apellido_paterno as controlador_apellido',
+        ];
+
+        $rosterEntries = DB::table('grupo_estudiante as gs')
+            ->join('grupo_examen as gx', 'gx.id_grupo', '=', 'gs.id_grupo')
+            ->join('estudiante as est', 'est.id_estudiante', '=', 'gs.id_estudiante')
+            ->joinSub($minGroupPerStudent, 'mg', function ($join): void {
+                $join->on('mg.id_estudiante', '=', 'gs.id_estudiante')
+                    ->on('mg.id_grupo', '=', 'gs.id_grupo');
+            })
+            ->leftJoin('examen_estudiante as ee', function ($join) use ($examId): void {
+                $join->on('ee.id_estudiante', '=', 'gs.id_estudiante')
+                    ->where('ee.id_examen', '=', $examId);
+            })
+            ->leftJoin('ambiente as a', 'a.id_ambiente', '=', 'ee.id_ambiente')
+            ->leftJoin('usuario as u', 'u.id_usuario', '=', 'ee.id_usuario_controlador')
+            ->where('gx.id_examen', $examId)
+            ->when($studentId !== null, fn ($query) => $query->where('gs.id_estudiante', $studentId))
+            ->orderBy('gs.id_estudiante')
+            ->get($entryColumns('gs.id_estudiante'));
+
+        $exceptionalEntries = DB::table('examen_estudiante as ee')
             ->join('estudiante as est', 'est.id_estudiante', '=', 'ee.id_estudiante')
             ->leftJoin('ambiente as a', 'a.id_ambiente', '=', 'ee.id_ambiente')
             ->leftJoin('usuario as u', 'u.id_usuario', '=', 'ee.id_usuario_controlador')
             ->where('ee.id_examen', $examId)
-            ->get([
-                'ee.id_estudiante', 'ee.estado_habilitacion', 'ee.estado_ingreso',
-                'ee.hora_ingreso', 'ee.registrado_en', 'ee.id_ambiente', 'a.nro_aula',
-                'est.cod_sis', 'est.nombre', 'est.apellido_paterno', 'est.apellido_materno',
-                'u.nombre as controlador_nombre', 'u.apellido_paterno as controlador_apellido',
-            ])->mapWithKeys(function ($entry): array {
+            ->where('ee.es_excepcional', true)
+            ->when($studentId !== null, fn ($query) => $query->where('ee.id_estudiante', $studentId))
+            ->get($entryColumns('ee.id_estudiante'));
+
+        // La nómina se agrega al final para que prevalezca si el estudiante figura en ambas.
+        return $exceptionalEntries->concat($rosterEntries)
+            ->mapWithKeys(function ($entry): array {
                 $realEntry = in_array($entry->estado_ingreso, ['INGRESO', 'CON_RETRASO'], true);
                 $previous = $realEntry ? [
                     'registrado_en' => $entry->registrado_en,
@@ -524,7 +1046,9 @@ class EntryControlSnapshotService
                 ] : null;
 
                 return [(int) $entry->id_estudiante => [
+                    'id_ambiente_asignado' => $entry->id_ambiente === null ? null : (int) $entry->id_ambiente,
                     'estado_habilitacion' => $entry->estado_habilitacion,
+                    'observacion' => $entry->observacion,
                     'ingreso_previo' => $previous,
                     'reciente' => $realEntry ? [
                         'id_estudiante' => (int) $entry->id_estudiante,
@@ -540,29 +1064,6 @@ class EntryControlSnapshotService
                     ] : null,
                 ]];
             })->all();
-    }
-
-    public static function assignRooms(array $studentIds, array $rooms): array
-    {
-        sort($studentIds, SORT_NUMERIC);
-        $assigned = [];
-        $roomIndex = 0;
-        $limit = $rooms[0]['capacidad'] ?? 0;
-
-        foreach (array_values($studentIds) as $position => $studentId) {
-            while ($position + 1 > $limit && isset($rooms[$roomIndex + 1])) {
-                $roomIndex++;
-                $limit += $rooms[$roomIndex]['capacidad'];
-            }
-            if (isset($rooms[$roomIndex]) && $position + 1 <= $limit) {
-                $assigned[$studentId] = [
-                    'id_ambiente' => $rooms[$roomIndex]['id_ambiente'],
-                    'nro_aula' => $rooms[$roomIndex]['nro_aula'],
-                ];
-            }
-        }
-
-        return $assigned;
     }
 
     private function expirationFor(Exam $exam): Carbon

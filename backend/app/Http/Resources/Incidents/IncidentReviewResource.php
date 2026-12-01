@@ -18,6 +18,8 @@ class IncidentReviewResource extends JsonResource
             'id'                => $r['id'],
             'tipo'              => $r['tipo'],
             'estado'            => $r['estado'],
+            'origen'            => $r['origen'],
+            'retiro_examen'     => $r['retiro_examen'],
             'persona'           => $r['persona'],
             'examen'            => $r['examen'],
             'tipo_falta'        => $r['tipo_falta'],
@@ -26,6 +28,7 @@ class IncidentReviewResource extends JsonResource
             'hora_reporte'      => $r['hora_reporte'],
             'ambiente'          => $r['ambiente'],
             'en_central_riesgo' => $r['en_central_riesgo'],
+            'retirado_de_central_riesgo' => $r['retirado_de_central_riesgo'],
         ];
     }
 }

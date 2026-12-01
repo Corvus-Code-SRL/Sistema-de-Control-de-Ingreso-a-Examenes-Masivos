@@ -2,6 +2,7 @@
 
 namespace Database\Seeders\TestData;
 
+use App\Support\Identity\CiFingerprint;
 use App\Support\ReportStatus;
 use App\Support\SisCode;
 use Database\Seeders\IncidentTypeSeeder;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
  * Intentos de ingreso rechazados, reportes de estudiantes y central de riesgo de prueba (HU-042, HU-045
  * y HU-046). Corre después de ExamTestDataSeeder.
  *
- * Los exámenes 9807 (finalizado) y 9805 (en ingreso) son del docente fijo, que revisa todos los
+ * Los exámenes 9807 (finalizado) y 9805 (con el ingreso abierto) son del docente fijo, que revisa todos los
  * reportes; los controla ASSISTANT_1/2 y ellos son quienes reportan. Para que los estudiantes
  * pertenezcan a esos exámenes se suma a José Pérez a los grupos 9401 y 9407 y se habilita a los
  * auxiliares en ambos: todo eso vive aquí, no en GroupTestDataSeeder ni en ExamTestDataSeeder.
@@ -74,7 +75,7 @@ class RiskCenterTestDataSeeder extends Seeder
         DB::table('estudiante')->upsert([[
             'id_estudiante' => Ids::STUDENT_JOSE_PEREZ,
             'cod_sis' => SisCode::normalize('202150025'),
-            'ci' => '7100025',
+            'ci_hmac' => app(CiFingerprint::class)->ofText('7100025'),
             'nombre' => 'José',
             'apellido_paterno' => 'Pérez',
             'apellido_materno' => 'Mamani',
@@ -170,13 +171,17 @@ class RiskCenterTestDataSeeder extends Seeder
         ?string $presentedCi = null
     ): array {
         $student = $studentId === null ? null : DB::table('estudiante')->where('id_estudiante', $studentId)->first();
+        $presented = $presentedCi === null ? ($student->ci_hmac ?? null) : app(CiFingerprint::class)->ofText($presentedCi);
 
         return [
             'id_intento' => $id,
             'id_examen' => $examAndClassroom[0],
             'id_estudiante' => $studentId,
             'cod_sis' => $sisCode ?? ($student->cod_sis ?? null),
-            'ci_presentado' => $presentedCi ?? ($student->ci ?? null),
+            'ci_hmac_presentado' => $presented,
+            'ci_coincide' => $presented !== null && ($student->ci_hmac ?? null) !== null
+                ? $presented === $student->ci_hmac
+                : null,
             'id_ambiente' => $examAndClassroom[1],
             'id_usuario_controlador' => $controllerId,
             'motivo' => $reason,

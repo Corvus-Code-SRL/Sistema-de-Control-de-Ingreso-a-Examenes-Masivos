@@ -163,7 +163,8 @@ class StudentRosterAuthorizationTest extends TestCase
 
         $response = $this->previewRoster($this->csvFile($this->rosterRows(1)), $this->grupoPropioId);
 
-        $response->assertStatus(500);
+        $response->assertStatus(409);
+        $response->assertJsonPath('motivo', 'sin_periodo_vigente');
         $this->assertStringContainsString('período académico vigente', (string) $response->json('message'));
         $this->assertNull($response->json('exception'));
     }

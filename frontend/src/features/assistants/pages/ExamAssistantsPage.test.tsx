@@ -1,8 +1,11 @@
 
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { ApiError } from '@/lib/api-client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderWithRouter } from '@/test/render'
 import { assistantsService } from '../services/assistantsService'
+import { temporaryAssistantService } from '../services/temporaryAssistantService'
 import type {
   Assistant,
   ExamAssistant,
@@ -18,14 +21,31 @@ vi.mock('../services/assistantsService', () => ({
     search: vi.fn(),
     enableForExam: vi.fn(),
     removeFromExam: vi.fn(),
+    assignClassroom: vi.fn(),
+  },
+}))
+
+// La sección de auxiliares temporales (HU-067) pide su lista al montarse: sin este mock haría una llamada real.
+vi.mock('../services/temporaryAssistantService', () => ({
+  temporaryAssistantService: {
+    list: vi.fn(),
+    create: vi.fn(),
+    regeneratePassword: vi.fn(),
+    deactivate: vi.fn(),
   },
 }))
 
 const listExamAssistants = vi.mocked(assistantsService.listExamAssistants)
 const suggestedForExam = vi.mocked(assistantsService.suggestedForExam)
 const search = vi.mocked(assistantsService.search)
+const listTemporary = vi.mocked(temporaryAssistantService.list)
 const enableForExam = vi.mocked(assistantsService.enableForExam)
 const removeFromExam = vi.mocked(assistantsService.removeFromExam)
+const assignClassroom = vi.mocked(assistantsService.assignClassroom)
+
+const roomA = { id_ambiente: 1, nro_aula: '691A', capacidad: 40 }
+const roomB = { id_ambiente: 2, nro_aula: '691B', capacidad: 40 }
+const ROOM_LABEL = 'Ambiente de Iván Choque'
 
 const assistant: Assistant = {
   id_usuario: '00000000-0000-4000-8000-000000000093',
@@ -83,6 +103,12 @@ describe('ExamAssistantsPage', () => {
     search.mockResolvedValue([])
     enableForExam.mockResolvedValue(undefined)
     removeFromExam.mockResolvedValue(undefined)
+    listTemporary.mockResolvedValue({
+      estado: 'PROGRAMADO',
+      editable: true,
+      ambientes: [],
+      auxiliares: [],
+    })
   })
 
   it('sin auxiliares sugeridos (un Invitado no tiene grupos con auxiliares) muestra el aviso y sigue permitiendo buscar', async () => {
@@ -159,7 +185,7 @@ describe('ExamAssistantsPage', () => {
       .closest('section')
 
     expect(section).not.toBeNull()
-    expect(within(section!).getByText('Iván Choque')).toBeVisible()
+    expect(await within(section!).findByText('Iván Choque')).toBeVisible()
   })
 
   it('muestra Habilitado y desactiva el botón de un auxiliar existente', async () => {
@@ -243,20 +269,20 @@ describe('ExamAssistantsPage', () => {
     )
 
     expect(
-      await screen.findByRole('alert')
-    ).toHaveTextContent(
-      'El auxiliar ya está asignado a otro examen en un ambiente diferente durante un horario que se superpone.'
-    )
+      await screen.findByText(
+        'El auxiliar ya está asignado a otro examen en un ambiente diferente durante un horario que se superpone.'
+      )
+    ).toHaveAttribute('role', 'alert')
 
     expect(
       screen.getByText('Todavía no hay auxiliares habilitados.')
     ).toBeVisible()
   })
 
-  it('permite consultar pero no modificar auxiliares en EN_INGRESO', async () => {
+  it('permite consultar pero no modificar auxiliares con el control de ingreso abierto', async () => {
     listExamAssistants.mockResolvedValue(
       examData({
-        estado: 'EN_INGRESO',
+        estado: 'PROGRAMADO',
         editable: false,
         auxiliares: [enabledAssistant],
       })
@@ -296,9 +322,127 @@ describe('ExamAssistantsPage', () => {
       screen.queryByRole('button', { name: 'Habilitar' })
     ).not.toBeInTheDocument()
 
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
     expect(enableForExam).not.toHaveBeenCalled()
     expect(removeFromExam).not.toHaveBeenCalled()
   })
+
+  it('con un solo ambiente el selector aparece preseleccionado y bloqueado', async () => {
+    listExamAssistants.mockResolvedValue(examData({ auxiliares: [enabledAssistant] }))
+
+    renderPage()
+
+    const select = await screen.findByRole('combobox', { name: ROOM_LABEL })
+
+    expect(select).toBeDisabled()
+    expect(select).toHaveTextContent('691A')
+    expect(screen.queryByText('Sin ambiente')).not.toBeInTheDocument()
+    expect(assignClassroom).not.toHaveBeenCalled()
+  })
+
+  it('con varios ambientes guarda al elegir, bloquea el selector mientras guarda y avisa', async () => {
+    const user = userEvent.setup()
+    let finish: () => void = () => undefined
+    assignClassroom.mockReturnValue(
+      new Promise((resolve) => {
+        finish = () => resolve({ ...enabledAssistant, id_ambiente: 2, ambiente: roomB })
+      })
+    )
+    listExamAssistants
+      .mockResolvedValueOnce(examData({ ambientes: [roomA, roomB], auxiliares: [enabledAssistant] }))
+      .mockResolvedValue(
+        examData({ ambientes: [roomA, roomB], auxiliares: [{ ...enabledAssistant, id_ambiente: 2, ambiente: roomB }] })
+      )
+
+    renderPage()
+
+    expect(await screen.findByText('1 auxiliar sin ambiente')).toBeVisible()
+    await user.click(await screen.findByRole('combobox', { name: ROOM_LABEL }))
+    await user.click(await screen.findByRole('option', { name: '691B' }))
+
+    expect(assignClassroom).toHaveBeenCalledExactlyOnceWith(9, assistant.id_usuario, 2)
+    expect(screen.getByRole('combobox', { name: ROOM_LABEL })).toBeDisabled()
+
+    finish()
+
+    expect(await screen.findByText('Ambiente asignado')).toBeVisible()
+    await waitFor(() => expect(screen.getByRole('combobox', { name: ROOM_LABEL })).toHaveTextContent('691B'))
+    expect(screen.getByRole('combobox', { name: ROOM_LABEL })).toBeEnabled()
+    expect(listExamAssistants).toHaveBeenCalledTimes(2)
+    expect(screen.queryByText('1 auxiliar sin ambiente')).not.toBeInTheDocument()
+  })
+
+  it('si el control de ingreso ya se abrió (409) muestra el mensaje y restaura el valor anterior', async () => {
+    const user = userEvent.setup()
+    const message = 'El control de ingreso del examen ya se inició: los ambientes de los auxiliares quedaron fijos.'
+    assignClassroom.mockRejectedValue(new ApiError(409, message))
+    listExamAssistants
+      .mockResolvedValueOnce(
+        examData({ ambientes: [roomA, roomB], auxiliares: [{ ...enabledAssistant, id_ambiente: 1, ambiente: roomA }] })
+      )
+      .mockResolvedValue(
+        examData({
+          editable: false,
+          ambientes: [roomA, roomB],
+          auxiliares: [{ ...enabledAssistant, id_ambiente: 1, ambiente: roomA }],
+        })
+      )
+
+    renderPage()
+
+    await user.click(await screen.findByRole('combobox', { name: ROOM_LABEL }))
+    await user.click(await screen.findByRole('option', { name: '691B' }))
+
+    expect(await screen.findByText(message)).toBeVisible()
+    await waitFor(() => expect(screen.queryByRole('combobox', { name: ROOM_LABEL })).not.toBeInTheDocument())
+    expect(screen.getByText('691A')).toBeVisible()
+  })
+
+  it('un error distinto de 409 conserva el ambiente anterior y muestra el motivo', async () => {
+    const user = userEvent.setup()
+    assignClassroom.mockRejectedValue(new ApiError(500, 'No se pudo asignar el ambiente.'))
+    listExamAssistants.mockResolvedValue(
+      examData({ ambientes: [roomA, roomB], auxiliares: [{ ...enabledAssistant, id_ambiente: 1, ambiente: roomA }] })
+    )
+
+    renderPage()
+
+    await user.click(await screen.findByRole('combobox', { name: ROOM_LABEL }))
+    await user.click(await screen.findByRole('option', { name: '691B' }))
+
+    expect(await screen.findByText('No se pudo asignar el ambiente.')).toBeVisible()
+    await waitFor(() => expect(screen.getByRole('combobox', { name: ROOM_LABEL })).toBeEnabled())
+    expect(screen.getByRole('combobox', { name: ROOM_LABEL })).toHaveTextContent('691A')
+  })
+
+  it('apila nombre, selector y «Quitar» en móvil con clases responsivas', async () => {
+    listExamAssistants.mockResolvedValue(
+      examData({ ambientes: [roomA, roomB], auxiliares: [{ ...enabledAssistant, id_ambiente: 1, ambiente: roomA }] })
+    )
+
+    renderPage()
+
+    const row = (await screen.findByRole('combobox', { name: ROOM_LABEL })).closest('li')
+
+    expect(row).toHaveClass('flex-col', 'sm:flex-row')
+    expect(screen.getByRole('button', { name: 'Quitar' })).toHaveClass('w-full', 'sm:w-auto')
+  })
+
+  it('con el examen no editable muestra el ambiente como texto, sin selector', async () => {
+    listExamAssistants.mockResolvedValue(
+      examData({
+        editable: false,
+        ambientes: [roomA, roomB],
+        auxiliares: [{ ...enabledAssistant, id_ambiente: 2, ambiente: roomB }],
+      })
+    )
+
+    renderPage()
+
+    expect(await screen.findByText('691B')).toBeVisible()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
 
   it('rechaza un identificador de examen inválido', async () => {
     renderPage('abc')

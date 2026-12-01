@@ -50,7 +50,7 @@ class InactiveAccountSessionTest extends TestCase
     /** @dataProvider protectedRoutes */
     public function test_una_cuenta_activa_conserva_el_acceso(string $uri): void
     {
-        $token = $this->login(self::TEACHER_SIS)->json('data.token');
+        $token = $this->login(self::TEACHER_SIS)->sessionToken();
 
         $this->asToken($token)->getJson($uri)->assertOk();
     }
@@ -58,7 +58,7 @@ class InactiveAccountSessionTest extends TestCase
     /** @dataProvider protectedRoutes */
     public function test_una_cuenta_inactiva_con_token_vigente_recibe_403_y_el_token_se_revoca(string $uri): void
     {
-        $token = $this->login(self::TEACHER_SIS)->json('data.token');
+        $token = $this->login(self::TEACHER_SIS)->sessionToken();
         $this->asToken($token)->getJson($uri)->assertOk();
 
         $this->deactivate(self::TEACHER_SIS);
@@ -77,8 +77,8 @@ class InactiveAccountSessionTest extends TestCase
 
     public function test_el_rechazo_solo_revoca_el_token_usado_y_no_las_demas_sesiones_de_otra_cuenta(): void
     {
-        $inactive = $this->login(self::TEACHER_SIS)->json('data.token');
-        $other = $this->login('10487')->json('data.token');
+        $inactive = $this->login(self::TEACHER_SIS)->sessionToken();
+        $other = $this->login('10487')->sessionToken();
 
         $this->deactivate(self::TEACHER_SIS);
 
@@ -103,7 +103,7 @@ class InactiveAccountSessionTest extends TestCase
 
     public function test_logout_sigue_funcionando_para_una_cuenta_activa(): void
     {
-        $token = $this->login(self::TEACHER_SIS)->json('data.token');
+        $token = $this->login(self::TEACHER_SIS)->sessionToken();
 
         $this->asToken($token)->postJson('/api/auth/logout')
             ->assertOk()
@@ -114,7 +114,7 @@ class InactiveAccountSessionTest extends TestCase
 
     public function test_una_cuenta_inactiva_puede_cerrar_su_sesion(): void
     {
-        $token = $this->login(self::TEACHER_SIS)->json('data.token');
+        $token = $this->login(self::TEACHER_SIS)->sessionToken();
         $this->deactivate(self::TEACHER_SIS);
 
         $this->asToken($token)->postJson('/api/auth/logout')

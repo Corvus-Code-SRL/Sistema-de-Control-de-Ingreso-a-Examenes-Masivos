@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Ban, DoorOpen, Pencil, Users } from 'lucide-react'
+import { Ban, DoorOpen, FileText, Pencil } from 'lucide-react'
 import { groupExamsPath, groupIdFrom } from '@/features/groups'
 import { ApiError } from '@/lib/api-client'
 import { AppShell } from '@/components/layout/AppShell'
@@ -21,8 +21,8 @@ import { ShieldAlert } from 'lucide-react'
 import { examsService } from '../services/examsService'
 import { ExamStatusBadge } from '../components/ExamStatusBadge'
 import { examLockedMessage } from '../utils/examLockedMessage'
+import { examFinalReportPath } from '../utils/paths'
 import type { Exam } from '../types/exams.types'
-import { AssistantClassroomManager } from '@/features/assistants/components/AssistantClassroomManager'
 
 function formatExamDate(date: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)
@@ -109,7 +109,7 @@ export function ExamDetailPage() {
   }, [load])
 
   const handleCancelExam = async () => {
-    if (!exam || exam.estado !== 'PROGRAMADO') return
+    if (!exam || exam.estado !== 'PROGRAMADO' || exam.ingreso_abierto_en) return
 
     setCancelling(true)
     setCancelError(null)
@@ -129,7 +129,7 @@ export function ExamDetailPage() {
     }
   }
 
-  const isProgramado = exam?.estado === 'PROGRAMADO'
+  const isProgramado = exam?.estado === 'PROGRAMADO' && !exam.ingreso_abierto_en
   const groups = exam?.grupos ?? []
   const classrooms = exam?.ambientes ?? []
 
@@ -186,9 +186,10 @@ export function ExamDetailPage() {
         title={exam?.nombre_examen ?? 'Detalle del examen'}
         backTo={backTo}
         backLabel={backLabel}
-        subtitle={exam && <ExamStatusBadge status={exam.estado} />}
+        subtitle={exam && <ExamStatusBadge status={exam.estado} entryOpen={exam.control_ingreso_abierto} />}
         actions={
           exam && isProgramado ? (
+            exam.es_creador ? (
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
@@ -209,7 +210,8 @@ export function ExamDetailPage() {
                 Cancelar examen
               </Button>
             </div>
-          ) : exam?.estado === 'EN_INGRESO' ? (
+            ) : null
+          ) : exam?.estado === 'PROGRAMADO' && exam.control_ingreso_abierto ? (
             <Button
               type="button"
               onClick={() => navigate(`/examenes/${id}/control-ingreso`)}
@@ -218,11 +220,31 @@ export function ExamDetailPage() {
               Controlar ingreso
             </Button>
           ) : exam?.estado === 'EN_CURSO' ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {exam.control_ingreso_abierto && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => navigate(`/examenes/${id}/control-ingreso`)}
+                >
+                  <DoorOpen className="size-4" aria-hidden="true" />
+                  Controlar ingreso
+                </Button>
+              )}
+              <Button
+                type="button"
+                onClick={() => navigate(`/examenes/${id}/en-curso`)}
+              >
+                Ver examen en curso
+              </Button>
+            </div>
+          ) : exam?.estado === 'FINALIZADO' ? (
             <Button
               type="button"
-              onClick={() => navigate(`/examenes/${id}/en-curso`)}
+              onClick={() => navigate(examFinalReportPath(id))}
             >
-              Ver examen en curso
+              <FileText className="size-4" aria-hidden="true" />
+              Generar reporte
             </Button>
           ) : null
         }
@@ -238,12 +260,22 @@ export function ExamDetailPage() {
 
       {!loading && !loadError && exam && (
         <div className="mx-auto max-w-5xl space-y-6">
-          {exam.estado !== 'PROGRAMADO' && (
+          {!exam.es_creador && (
             <div
               role="status"
               className="rounded-xl border border-border-soft bg-surface p-4 text-sm text-muted-foreground"
             >
-              {examLockedMessage(exam.estado)}
+              Usted colabora en este examen: puede consultarlo y controlar el ingreso, pero solo el docente que lo
+              creó puede modificarlo, cancelarlo o habilitar auxiliares.
+            </div>
+          )}
+
+          {!isProgramado && (
+            <div
+              role="status"
+              className="rounded-xl border border-border-soft bg-surface p-4 text-sm text-muted-foreground"
+            >
+              {examLockedMessage(exam.estado, Boolean(exam.ingreso_abierto_en))}
             </div>
           )}
 
@@ -343,42 +375,10 @@ export function ExamDetailPage() {
               )}
             </dl>
           </section>
-
-          <section
-            aria-label="Personal del control de ingreso"
-            className="space-y-4 rounded-xl border border-border-soft bg-surface p-6"
-          >
-            <div className="space-y-1">
-              <h2 className="sciem-h3">
-                Personal del control de ingreso
-              </h2>
-
-              <p className="text-sm text-muted-foreground">
-                Gestión de auxiliares del examen
-              </p>
-            </div>
-
-            {exam && (
-              <AssistantClassroomManager
-                examId={id}
-                isProgramado={isProgramado}
-                actions={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => navigate(`/examenes/${id}/auxiliares${groupId === null ? '' : `?grupo=${groupId}`}`)}
-                  >
-                    <Users className="size-4" aria-hidden="true" />
-                    {isProgramado ? 'Habilitar auxiliares' : 'Ver auxiliares'}
-                  </Button>
-                }
-              />
-            )}
-          </section>
         </div>
       )}
 
-      {exam && (
+      {exam && exam.es_creador && (
         <Dialog
           open={showCancelDialog}
           onOpenChange={setShowCancelDialog}

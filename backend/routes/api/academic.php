@@ -4,11 +4,14 @@ use App\Http\Controllers\Academic\AssistantController;
 use App\Http\Controllers\Academic\MyGroupsController;
 use App\Http\Controllers\Academic\GroupController;
 use App\Http\Controllers\Academic\GroupStudentController;
+use App\Http\Controllers\Academic\IdentityLinkRequestController;
 use App\Http\Controllers\Academic\PeriodController;
 use App\Http\Controllers\Academic\StudentRosterController;
 use App\Http\Controllers\Academic\SubjectController;
 use App\Http\Controllers\Academic\SubjectGroupController;
 use App\Http\Controllers\Academic\SubjectCareerAssignmentController;
+use App\Http\Controllers\Academic\FacultyController;
+use App\Http\Controllers\Academic\UnassignSubjectCareerController;
 use Illuminate\Support\Facades\Route;
 
 // Rutas del módulo: academic
@@ -18,6 +21,8 @@ Route::get('materias', [SubjectController::class, 'index']);
 Route::get('materias/administracion', [SubjectController::class, 'adminIndex']);
 
 Route::get('periodos', [PeriodController::class, 'index']);
+
+Route::get('facultades', [FacultyController::class, 'index']);
 
 Route::get(
     'carreras/{id_carrera}/materias/{id_materia}/grupos',
@@ -75,6 +80,13 @@ Route::post(
     [StudentRosterController::class, 'confirm']
 );
 
+// HU-070: solicitar registro previo. El POST solo deja los enlaces en cola; los envía el planificador.
+Route::get('registro-previo/grupos', [IdentityLinkRequestController::class, 'groups']);
+Route::get('grupos/{id_grupo}/registro-identidad', [IdentityLinkRequestController::class, 'show'])
+    ->where('id_grupo', '[0-9]{1,9}');
+Route::post('grupos/{id_grupo}/registro-identidad/enlaces', [IdentityLinkRequestController::class, 'store'])
+    ->where('id_grupo', '[0-9]{1,9}');
+
 // HU-029: auxiliares del docente. Hasta 9 dígitos para evitar desbordar int4; usuarios con UUID.
 Route::prefix('docente')->group(function () {
     Route::get('auxiliares', [AssistantController::class, 'index']);
@@ -102,3 +114,10 @@ Route::prefix('docente')->group(function () {
         ->where('id_examen', '[0-9]{1,9}')
         ->whereUuid('id_usuario');
 });
+
+// HU-008: desvincular una materia de una carrera en el período vigente.
+// GET lista ofertas del período con conteo de grupos; POST cambia estado a INACTIVO.
+Route::get('catalogo/desvincular-materia', [UnassignSubjectCareerController::class, 'index'])
+    ->where(['carrera' => '[0-9]{1,9}', 'periodo' => '[0-9]{1,9}']);
+Route::post('catalogo/desvincular-materia', [UnassignSubjectCareerController::class, 'unassign']);
+Route::post('catalogo/reactivar-materia', [UnassignSubjectCareerController::class, 'reactivate']);

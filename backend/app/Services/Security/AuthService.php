@@ -5,7 +5,10 @@ namespace App\Services\Security;
 use App\Exceptions\Security\InactiveAccountException;
 use App\Exceptions\Security\InvalidCredentialsException;
 use App\Exceptions\Security\NoCurrentRoleException;
+use App\Exceptions\Security\TemporaryAccountEndedException;
 use App\Models\Role;
+use App\Models\Session;
+use App\Models\TemporaryAssistant;
 use App\Models\User;
 use App\Support\RecordStatus;
 use App\Support\SisCode;
@@ -30,16 +33,25 @@ class AuthService
     private const DUMMY_HASH = '$2y$10$P58tp9.8/TaCQEV2DsgZ5OqXr76VkWWafQ79u7mAZ7brbjKUhw5M.';
 
     private AuditLogService $auditLog;
+    private TemporaryAssistantLifetime $temporaryLifetime;
+    private SessionRegistry $sessions;
 
-    public function __construct(AuditLogService $auditLog)
-    {
+    public function __construct(
+        AuditLogService $auditLog,
+        TemporaryAssistantLifetime $temporaryLifetime,
+        SessionRegistry $sessions
+    ) {
         $this->auditLog = $auditLog;
+        $this->temporaryLifetime = $temporaryLifetime;
+        $this->sessions = $sessions;
     }
 
     /**
+     * Cada inicio correcto abre una fila de `sesion` con la IP y el navegador (User-Agent) del dispositivo.
+     *
      * @return array{usuario: User, rol: Role, token: string, expira_en: ?Carbon}
      */
-    public function iniciarSesion(string $codSis, string $password, string $ip): array
+    public function iniciarSesion(string $codSis, string $password, string $ip, ?string $agent = null): array
     {
         $codSis = SisCode::normalize($codSis);
         $user = User::where('cod_sis', $codSis)->first();
@@ -66,6 +78,13 @@ class AuthService
         }
 
         // El estado y el rol solo se revelan con la contraseña correcta.
+        if ($this->temporaryLifetime->hasEnded($user)) {
+            $this->temporaryLifetime->close($user->id_usuario, TemporaryAssistant::END_EXPIRED, $user->id_usuario);
+            $this->registrarIntentoFallido($codSis, $ip, 'cuenta_temporal_vencida', $user);
+
+            throw new TemporaryAccountEndedException();
+        }
+
         if ($user->estado !== RecordStatus::ACTIVE) {
             $this->registrarIntentoFallido($codSis, $ip, 'cuenta_inactiva', $user);
 
@@ -80,8 +99,13 @@ class AuthService
             throw new NoCurrentRoleException();
         }
 
-        $newToken = $user->createToken(self::TOKEN_NAME);
-        $newToken->accessToken->forceFill(['password_confirmado_en' => now()])->save();
+        $newToken = DB::transaction(function () use ($user, $ip, $agent) {
+            $created = $user->createToken(self::TOKEN_NAME);
+            $created->accessToken->forceFill(['password_confirmado_en' => now()])->save();
+            $this->sessions->open($user, $created->accessToken, $ip, $agent);
+
+            return $created;
+        });
 
         $minutes = config('sanctum.expiration');
 
@@ -93,12 +117,21 @@ class AuthService
         ];
     }
 
-    /** Revoca solo el token en uso; las demás sesiones de la cuenta siguen abiertas. */
-    public function cerrarSesion($token): void
+    /**
+     * Revoca solo el token en uso y cierra su sesión; las demás sesiones de la cuenta siguen abiertas.
+     *
+     * CIERRE cuando la persona sale; REVOCADA cuando la cuenta fue deshabilitada.
+     */
+    public function cerrarSesion($token, string $reason = Session::CLOSED): void
     {
-        if ($token instanceof Model) {
-            $token->delete();
+        if (! $token instanceof Model) {
+            return;
         }
+
+        DB::transaction(function () use ($token, $reason) {
+            $this->sessions->close($token, $reason);
+            $token->delete();
+        });
     }
 
     /**
@@ -148,7 +181,7 @@ class AuthService
      * Cambia la contraseña propia (HU-001: cierre de la contraseña temporal).
      *
      * La actual debe coincidir. Al terminar se apaga `debe_cambiar_contrasenia` y se revocan las
-     * demás sesiones de la cuenta, conservando la que hizo el cambio.
+     * demás sesiones de la cuenta (REVOCADA), conservando la que hizo el cambio.
      */
     public function changePassword(User $user, string $currentPassword, string $newPassword, $token): void
     {
@@ -165,6 +198,8 @@ class AuthService
                 'contrasenia' => Hash::make($newPassword),
                 'debe_cambiar_contrasenia' => false,
             ])->save();
+
+            $this->sessions->closeOthers($user, $token instanceof Model ? $token : null, Session::REVOKED);
 
             $otherTokens = $user->tokens();
 
@@ -197,8 +232,9 @@ class AuthService
     }
 
     /**
-     * Permisos del rol y las pantallas (ui) que habilitan, en una sola consulta.
-     * Una fila de permiso_rol, permiso o ui_permiso INACTIVA no concede nada.
+     * Permisos vigentes del rol y las pantallas (ui) que habilitan, en una sola consulta.
+     * Solo cuenta el tramo abierto de permiso_rol (fecha_fin nula, RNF-01); una fila de permiso_rol,
+     * permiso o ui_permiso INACTIVA tampoco concede nada.
      *
      * @return array{permisos: array<int, string>, interfaces: array<int, string>}
      */
@@ -215,6 +251,7 @@ class AuthService
                     ->whereRaw('ui.estado::text = ?', [RecordStatus::ACTIVE]);
             })
             ->where('pr.id_rol', $role->id_rol)
+            ->whereNull('pr.fecha_fin')
             ->whereRaw('pr.estado::text = ?', [RecordStatus::ACTIVE])
             ->whereRaw('p.estado::text = ?', [RecordStatus::ACTIVE])
             ->orderBy('p.nombre_permiso')

@@ -10,6 +10,39 @@ function activeItemId(role: RoleName, pathname: string): string | null {
   return findActiveItem(visibleSections(capabilitiesOf(role)), pathname)?.itemId ?? null
 }
 
+describe('menú del Auxiliar temporal (HU-067)', () => {
+  it('ve sus exámenes, seguimiento y las operaciones de puerta autorizadas', () => {
+    const items = visibleSections(capabilitiesOf('Auxiliar temporal')).flatMap((section) =>
+      section.items.map((item) => item.label)
+    )
+
+    expect(items).toEqual([
+      'Mis exámenes',
+      'Control de ingreso',
+      'Seguimiento de ingreso',
+      'En curso',
+      'Registrar estudiante con retraso'
+    ])
+  })
+
+  it('el Auxiliar conserva «Mis grupos» y las secciones de incidencias, que el temporal no ve', () => {
+    const items = visibleSections(capabilitiesOf('Auxiliar')).flatMap((section) =>
+      section.items.map((item) => item.label)
+    )
+
+    expect(items).toEqual(
+      expect.arrayContaining(['Mis grupos', 'Registrar situación excepcional', 'Reportar incidencia'])
+    )
+  })
+
+  it('el Docente no ve las secciones del Auxiliar', () => {
+    const ids = visibleSections(capabilitiesOf('Docente')).map((section) => section.id)
+
+    expect(ids).not.toContain('assistant-exams')
+    expect(ids).not.toContain('assistant-entry-and-reports')
+  })
+})
+
 describe('findActiveItem', () => {
   it.each([
     ['/materias', 'teacher-subjects'],
@@ -19,13 +52,16 @@ describe('findActiveItem', () => {
     ['/grupos/5', 'teacher-my-groups'],
     ['/grupos/5/editar', 'teacher-my-groups'],
     ['/grupos/5/nomina', 'teacher-my-groups'],
+    ['/cargar-nomina', 'teacher-upload-roster'],
     ['/grupos/5/examenes', 'teacher-my-groups'],
     ['/grupos/5/auxiliares', 'teacher-my-groups'],
     ['/mis-auxiliares', 'teacher-my-assistants'],
     ['/examenes/programados', 'teacher-scheduled-exams'],
     ['/examenes/12', 'teacher-scheduled-exams'],
-    ['/examenes/12/editar', 'teacher-scheduled-exams'],
-    ['/examenes/12/auxiliares', 'teacher-scheduled-exams'],
+    ['/examenes/editar', 'teacher-edit-exam'],
+    ['/examenes/12/editar', 'teacher-edit-exam'],
+    ['/examenes/auxiliares', 'teacher-enable-assistant'],
+    ['/examenes/12/auxiliares', 'teacher-enable-assistant'],
     ['/examenes/nuevo', 'teacher-create-exam'],
     ['/control-ingreso', 'teacher-entry-control'],
     ['/examenes/12/control-ingreso', 'teacher-entry-control'],
@@ -46,7 +82,9 @@ describe('findActiveItem', () => {
     ['/materias/asignaciones', 'admin-assign-subject'],
     ['/ambientes', 'admin-register-classroom'],
     ['/central-riesgo', 'admin-risk-query'],
-    ['/central-riesgo/9941', 'admin-risk-query']
+    ['/central-riesgo/9941', 'admin-risk-query'],
+    ['/rectificar-registro', 'admin-risk-rectify'],
+    ['/rectificar-registro/9941', 'admin-risk-rectify']
   ])('administrador: %s resalta %s', (pathname, expected) => {
     expect(activeItemId('Administrador', pathname)).toBe(expected)
   })

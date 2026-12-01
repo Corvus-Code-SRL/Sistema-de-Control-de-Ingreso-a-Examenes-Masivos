@@ -4,15 +4,16 @@ namespace App\Services\Exams;
 
 use App\Exceptions\Exams\ExamOwnershipException;
 use App\Exceptions\Exams\ExamStateException;
-use App\Exceptions\Exams\ExamWarningsException;
 use App\Models\Classroom;
 use App\Models\Exam;
+use App\Models\ExamAssistant;
+use App\Services\EntryControl\CloseOrdinaryEntryService;
 use App\Models\ExamType;
 use App\Models\Group;
+use App\Models\TemporaryAssistant;
 use App\Services\Academic\SubjectCatalogService;
 use App\Services\Security\AuditLogService;
 use App\Support\RecordStatus;
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -40,18 +41,30 @@ class ExamService
 
     private ExamParticipantService $participants;
 
+    private ExamCollaboratorService $collaborators;
+
+    private TemporaryAssistantService $temporaryAssistants;
+
+    private ExamScheduleConflictService $conflicts;
+
     public function __construct(
         SubjectCatalogService $subjectCatalog,
         AuditLogService $auditLog,
         ExamGroupService $groupService,
         AssistantAvailabilityService $assistantAvailability,
-        ExamParticipantService $participants
+        ExamParticipantService $participants,
+        ExamCollaboratorService $collaborators,
+        TemporaryAssistantService $temporaryAssistants,
+        ExamScheduleConflictService $conflicts
     ) {
         $this->subjectCatalog = $subjectCatalog;
         $this->auditLog = $auditLog;
         $this->groupService = $groupService;
         $this->assistantAvailability = $assistantAvailability;
         $this->participants = $participants;
+        $this->collaborators = $collaborators;
+        $this->temporaryAssistants = $temporaryAssistants;
+        $this->conflicts = $conflicts;
     }
 
     /**
@@ -95,14 +108,16 @@ class ExamService
 
     /**
      * Exámenes del docente indicado, del más próximo al más lejano (vista Programados).
+     *
+     * @param  bool  $withCollaborations  Suma los exámenes donde el docente es colaborador aceptado (HU-027).
      */
-    public function listForTeacher(string $teacherId): Collection
+    public function listForTeacher(string $teacherId, bool $withCollaborations = false): Collection
     {
         $this->assertTeacherGiven($teacherId);
 
         $exams = Exam::query()
             ->with($this->listRelations())
-            ->where('id_usuario_docente', $teacherId)
+            ->where(fn (Builder $query) => $this->whereOwnOrCollaborating($query, $teacherId, $withCollaborations))
             ->orderBy('fecha')
             ->orderBy('hora_inicio')
             ->get();
@@ -126,23 +141,30 @@ class ExamService
     }
 
     /**
-     * Exámenes vigentes del docente (vista Programados): PROGRAMADO o EN_INGRESO, del más
-     * próximo al más lejano.
+     * Exámenes vigentes del docente (vista Programados): PROGRAMADO, del más próximo al más lejano.
+     * Con el control de ingreso abierto siguen aquí hasta que llega su hora de inicio.
      *
      * El examen no guarda su período: lo da el período de sus grupos. Entra el que tiene al
      * menos un grupo del período activo y también el que aún no tiene grupos asignados, para que
      * un examen recién creado aparezca en la vista antes de vincularle sus grupos.
+     *
+     * @param  array<int, string>  $states  Estados que se incluyen; por omisión solo PROGRAMADO.
+     * @param  bool  $withCollaborations  Suma los exámenes donde el docente es colaborador aceptado (HU-027). Solo
+     *     la vista Programados lo pide: lo que se administra (invitar docentes) sigue siendo del creador.
      */
-    public function listScheduledForTeacher(string $teacherId): Collection
-    {
+    public function listScheduledForTeacher(
+        string $teacherId,
+        array $states = [Exam::PROGRAMADO],
+        bool $withCollaborations = false
+    ): Collection {
         $this->assertTeacherGiven($teacherId);
 
         $activePeriodId = $this->subjectCatalog->activePeriodId();
 
         $exams = Exam::query()
             ->with($this->listRelations())
-            ->where('id_usuario_docente', $teacherId)
-            ->whereIn('estado', [Exam::PROGRAMADO, Exam::EN_INGRESO])
+            ->where(fn (Builder $query) => $this->whereOwnOrCollaborating($query, $teacherId, $withCollaborations))
+            ->whereIn('estado', $states)
             ->where(function (Builder $query) use ($activePeriodId) {
                 $query->whereDoesntHave('groups')
                     ->orWhereHas('groups', function (Builder $groups) use ($activePeriodId) {
@@ -168,6 +190,29 @@ class ExamService
         return $this->loadDetail($exam);
     }
 
+    /** Detalle de solo lectura: el del creador y el de un colaborador que aceptó la invitación (HU-027). */
+    public function findReadable(Exam $exam, string $teacherId): Exam
+    {
+        $this->assertTeacherGiven($teacherId);
+
+        if (! $this->collaborators->isTeacherOf($exam, $teacherId)) {
+            throw new ExamOwnershipException();
+        }
+
+        return $this->loadDetail($exam);
+    }
+
+    private function whereOwnOrCollaborating(Builder $query, string $teacherId, bool $withCollaborations): void
+    {
+        if ($withCollaborations) {
+            $this->collaborators->whereTaughtBy($query, $teacherId);
+
+            return;
+        }
+
+        $query->where('id_usuario_docente', $teacherId);
+    }
+
     public function create(array $data, string $teacherId): Exam
     {
         $this->assertTeacherGiven($teacherId);
@@ -175,8 +220,8 @@ class ExamService
         $exam = DB::transaction(function () use ($data, $teacherId) {
             $attributes = $this->prepareAttributes($data, $teacherId);
 
-            $this->lockSchedules($teacherId, $data['ambientes']);
-            $this->assertNoUnconfirmedWarnings($data, $teacherId, null);
+            $this->conflicts->lockSchedules($teacherId, $data['ambientes']);
+            $this->conflicts->assertNoUnconfirmedWarnings($data, $teacherId, null);
 
             $exam = Exam::create($attributes + [
                 'id_usuario_docente' => $teacherId,
@@ -211,7 +256,7 @@ class ExamService
 
     /**
      * Criterios 10 y 11: la información general solo cambia mientras el examen está
-     * PROGRAMADO. Desde EN_INGRESO nombre, fecha, hora, duración y materia quedan fijos.
+     * PROGRAMADO y sin abrir el control de ingreso: después, nombre, fecha, hora, duración y materia quedan fijos.
      */
     public function update(Exam $exam, array $data, string $teacherId): Exam
     {
@@ -227,7 +272,7 @@ class ExamService
 
             $this->assertOwnedBy($exam, $teacherId);
 
-            if ($exam->estado !== Exam::PROGRAMADO) {
+            if ($exam->estado !== Exam::PROGRAMADO || CloseOrdinaryEntryService::hasOpened((int) $exam->id_examen)) {
                 throw new ExamStateException($this->notEditableMessage($exam->estado));
             }
 
@@ -253,8 +298,8 @@ class ExamService
 
             $attributes = $this->prepareAttributes($data, $teacherId);
 
-            $this->lockSchedules($teacherId, $data['ambientes']);
-            $this->assertNoUnconfirmedWarnings(
+            $this->conflicts->lockSchedules($teacherId, $data['ambientes']);
+            $this->conflicts->assertNoUnconfirmedWarnings(
                 $data,
                 $teacherId,
                 $exam->id_examen
@@ -331,6 +376,27 @@ class ExamService
      */
     private function releaseRemovedClassrooms(Exam $exam, array $classroomIds): void
     {
+        $removedTemporary = $exam->assistants()
+            ->where('tipo', ExamAssistant::TYPE_TEMPORARY)
+            ->whereNotNull('id_ambiente')
+            ->whereNotIn('id_ambiente', $classroomIds)
+            ->pluck('id_usuario');
+
+        // HU-067: un auxiliar temporal vigente no se queda sin ambiente; el docente lo desactiva antes de quitarlo.
+        $stillActive = TemporaryAssistant::query()
+            ->whereIn('id_usuario', $removedTemporary)
+            ->whereNull('fecha_fin')
+            ->exists();
+
+        if ($stillActive) {
+            throw ValidationException::withMessages([
+                'ambientes' => [
+                    'Hay auxiliares temporales vigentes en un ambiente que quiere quitar. '
+                    . 'Desactívelos antes de quitar el ambiente.',
+                ],
+            ]);
+        }
+
         $exam->assistants()
             ->whereNotNull('id_ambiente')
             ->whereNotIn('id_ambiente', $classroomIds)
@@ -350,11 +416,13 @@ class ExamService
 
             $this->assertOwnedBy($exam, $teacherId);
 
-            if ($exam->estado !== Exam::PROGRAMADO) {
+            if ($exam->estado !== Exam::PROGRAMADO || CloseOrdinaryEntryService::hasOpened((int) $exam->id_examen)) {
                 throw new ExamStateException($this->notCancellableMessage($exam->estado));
             }
 
             $exam->update(['estado' => Exam::CANCELADO]);
+            app(ExamInvitationExpiryService::class)->voidPendingForExam((int) $exam->id_examen);
+            $this->temporaryAssistants->closeForExam($exam, $teacherId);
 
             $this->auditLog->registrar(
                 'CANCELAR',
@@ -389,9 +457,9 @@ class ExamService
             $teacherId
         );
 
-        $startsAt = $this->startsAt($data);
+        $startsAt = $this->conflicts->startsAt($data);
 
-        return [
+        $attributes = [
             'nombre_examen'  => $data['nombre_examen'],
             'fecha'          => $data['fecha'],
             'hora_inicio'    => $data['hora_inicio'],
@@ -403,6 +471,12 @@ class ExamService
             'id_carrera'     => (int) $data['id_carrera'],
             'id_materia'     => (int) $data['id_materia'],
         ];
+
+        if (array_key_exists('minutos_apertura', $data)) {
+            $attributes['minutos_apertura'] = (int) $data['minutos_apertura'];
+        }
+
+        return $attributes;
     }
 
     /**
@@ -424,22 +498,6 @@ class ExamService
         return (int) $typeId;
     }
 
-    /**
-     * Serializa las altas y cambios que compiten por el mismo docente o los mismos
-     * ambientes, para que dos peticiones simultáneas no pasen ambas la revisión de
-     * superposición.
-     */
-    private function lockSchedules(string $teacherId, array $classroomIds): void
-    {
-        DB::table('usuario')->where('id_usuario', $teacherId)->lockForUpdate()->first();
-
-        Classroom::query()
-            ->whereIn('id_ambiente', $classroomIds)
-            ->orderBy('id_ambiente')
-            ->lockForUpdate()
-            ->get();
-    }
-
     private function lockExam(Exam $exam): Exam
     {
         return Exam::query()->whereKey($exam->id_examen)->lockForUpdate()->firstOrFail();
@@ -450,171 +508,6 @@ class ExamService
         if ((string) $exam->id_usuario_docente !== $teacherId) {
             throw new ExamOwnershipException();
         }
-    }
-
-    /**
-     * Criterios 6, 8 y 9: nombre duplicado en la fecha y superposición con otro examen
-     * del docente o de un ambiente. Son advertencias: el examen se guarda si el docente
-     * las confirma.
-     */
-    private function assertNoUnconfirmedWarnings(array $data, string $teacherId, ?int $ignoredExamId): void
-    {
-        $this->assertNoForeignClassroomConflicts($data, $teacherId, $ignoredExamId);
-
-        if (! empty($data['confirmar_advertencias'])) {
-            return;
-        }
-
-        $warnings = $this->detectWarnings($data, $teacherId, $ignoredExamId);
-
-        if ($warnings !== []) {
-            throw new ExamWarningsException($warnings);
-        }
-    }
-
-    /**
-     * Un ambiente reservado por otro docente no puede confirmarse
-     * como una simple advertencia.
-     */
-    private function assertNoForeignClassroomConflicts(
-        array $data,
-        string $teacherId,
-        ?int $ignoredExamId
-    ): void {
-        $startsAt = $this->startsAt($data);
-        $endsAt = $startsAt->copy()->addMinutes((int) $data['duracion']);
-
-        $occupied = $this->overlapping($startsAt, $endsAt, $ignoredExamId)
-            ->join(
-                'examen_ambiente',
-                'examen_ambiente.id_examen',
-                '=',
-                'examen.id_examen'
-            )
-            ->join(
-                'ambiente',
-                'ambiente.id_ambiente',
-                '=',
-                'examen_ambiente.id_ambiente'
-            )
-            ->where('examen.id_usuario_docente', '<>', $teacherId)
-            ->whereIn('examen_ambiente.id_ambiente', $data['ambientes'])
-            ->orderBy('ambiente.nro_aula')
-            ->pluck('ambiente.nro_aula')
-            ->unique()
-            ->values();
-
-        if ($occupied->isNotEmpty()) {
-            throw ValidationException::withMessages([
-                'ambientes' => [
-                    'Los ambientes ' . $occupied->implode(', ')
-                    . ' ya están reservados por otro docente en ese horario. '
-                    . 'Seleccione otro ambiente u horario.',
-                ],
-            ]);
-        }
-    }
-
-    private function detectWarnings(array $data, string $teacherId, ?int $ignoredExamId): array
-    {
-        $startsAt = $this->startsAt($data);
-        $endsAt = $startsAt->copy()->addMinutes((int) $data['duracion']);
-
-        $warnings = [];
-
-        $sameName = $this->activeExams($ignoredExamId)
-            ->where('id_usuario_docente', $teacherId)
-            ->whereDate('fecha', $data['fecha'])
-            ->whereRaw('lower(nombre_examen) = lower(?)', [$data['nombre_examen']])
-            ->exists();
-
-        if ($sameName) {
-            $warnings['nombre_duplicado'] = [
-                "Ya tiene un examen llamado «{$data['nombre_examen']}» en la misma fecha.",
-            ];
-        }
-
-        $teacherOverlaps = $this->overlapping($startsAt, $endsAt, $ignoredExamId)
-            ->where('id_usuario_docente', $teacherId)
-            ->orderBy('fecha')
-            ->orderBy('hora_inicio')
-            ->pluck('nombre_examen');
-
-        if ($teacherOverlaps->isNotEmpty()) {
-            $warnings['superposicion_horario'] = $teacherOverlaps
-                ->map(fn (string $name) => "Ya tiene el examen «{$name}» en un horario que se superpone.")
-                ->all();
-        }
-
-        $classroomOverlaps = $this->overlapping($startsAt, $endsAt, $ignoredExamId)
-            ->join('examen_ambiente', 'examen_ambiente.id_examen', '=', 'examen.id_examen')
-            ->join('ambiente', 'ambiente.id_ambiente', '=', 'examen_ambiente.id_ambiente')
-            ->where('examen.id_usuario_docente', $teacherId)
-            ->whereIn('examen_ambiente.id_ambiente', $data['ambientes'])
-            ->orderBy('ambiente.nro_aula')
-            ->get(['ambiente.nro_aula', 'examen.nombre_examen']);
-
-        if ($classroomOverlaps->isNotEmpty()) {
-            $warnings['superposicion_ambiente'] = $classroomOverlaps
-                ->map(fn ($row) => "El ambiente {$row->nro_aula} ya está reservado para "
-                    . "«{$row->nombre_examen}» en ese horario.")
-                ->all();
-        }
-
-        if ($ignoredExamId === null) {
-            $totalStudents = DB::table('grupo_estudiante')
-                ->whereIn('id_grupo', $data['grupos'])
-                ->count();
-
-            $totalCapacity = Classroom::query()
-                ->whereIn('id_ambiente', $data['ambientes'])
-                ->sum('capacidad');
-
-            if ($totalCapacity < $totalStudents) {
-                $warnings['capacidad_insuficiente'] = [
-                    "La capacidad ({$totalCapacity}) es menor que los estudiantes de los grupos ({$totalStudents})",
-                ];
-            }
-        }
-
-        return $warnings;
-    }
-
-    /**
-     * Exámenes cuyo intervalo [inicio, fin) se cruza con el dado.
-     *
-     * Se compara fecha + hora como timestamp, no la hora sola: así un examen de 23:00
-     * a 01:00 choca con otro a las 00:30 del día siguiente. Como ninguno dura un día,
-     * basta buscar desde la víspera del inicio hasta la fecha del fin.
-     */
-    private function overlapping(Carbon $startsAt, Carbon $endsAt, ?int $ignoredExamId): Builder
-    {
-        return $this->activeExams($ignoredExamId)
-            ->whereBetween('examen.fecha', [
-                $startsAt->copy()->subDay()->toDateString(),
-                $endsAt->toDateString(),
-            ])
-            ->whereRaw('(examen.fecha + examen.hora_inicio) < ?::timestamp', [$endsAt->format('Y-m-d H:i:s')])
-            ->whereRaw(
-                '(examen.fecha + examen.hora_inicio + make_interval(mins => coalesce(examen.duracion, 0)))'
-                . ' > ?::timestamp',
-                [$startsAt->format('Y-m-d H:i:s')]
-            );
-    }
-
-    /** Un examen cancelado ya no ocupa horario ni ambientes. */
-    private function activeExams(?int $ignoredExamId): Builder
-    {
-        return Exam::query()
-            ->where('examen.estado', '<>', Exam::CANCELADO)
-            ->when($ignoredExamId !== null, function (Builder $query) use ($ignoredExamId) {
-                $query->where('examen.id_examen', '<>', $ignoredExamId);
-            });
-    }
-
-    private function startsAt(array $data): Carbon
-    {
-        return Carbon::createFromFormat('Y-m-d H:i', $data['fecha'] . ' ' . $data['hora_inicio']);
     }
 
     private function loadDetail(Exam $exam): Exam

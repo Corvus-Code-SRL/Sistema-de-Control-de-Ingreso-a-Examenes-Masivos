@@ -20,6 +20,10 @@ class Role extends Model
     public const DOCENTE       = 'Docente';
     public const AUXILIAR      = 'Auxiliar';
     public const INVITADO      = 'Invitado';
+    public const AUXILIAR_TEMPORAL = 'Auxiliar temporal';
+
+    /** Roles que controlan el ingreso en la puerta de un examen (HU-067): el de grupo y el temporal. */
+    public const ENTRY_ASSISTANTS = [self::AUXILIAR, self::AUXILIAR_TEMPORAL];
 
     protected $table = 'rol';
     protected $primaryKey = 'id_rol';
@@ -48,6 +52,6 @@ class Role extends Model
     {
         return $this->belongsToMany(Permission::class, 'permiso_rol', 'id_rol', 'id_permiso')
                     ->using(RolePermission::class)
-                    ->withPivot('estado');
+                    ->withPivot('estado', 'fecha_inicio', 'fecha_fin');
     }
 }

@@ -4,9 +4,14 @@ namespace Tests\Feature\EntryControl;
 
 use App\Jobs\OpenEntryControlJob;
 use App\Models\Exam;
+use App\Models\Group;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\EntryControl\EntryControlSnapshotService;
 use App\Services\EntryControl\RoomAssignmentService;
+use App\Services\Exams\ExamLifecycleService;
+use App\Services\Incidents\IncidentReviewService;
+use App\Support\RecordStatus;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
@@ -45,6 +50,60 @@ class StudentVerificationTest extends TestCase
         $this->actingAs(User::query()->findOrFail($this->docenteId));
     }
 
+    public function test_muestra_la_carrera_de_inscripcion_de_cada_estudiante(): void
+    {
+        $group = Group::create([
+            'id_carrera' => $this->informaticaId,
+            'id_materia' => $this->calculoId,
+            'num_grupo' => '9',
+            'estado' => RecordStatus::ACTIVE,
+            'id_usuario_docente' => $this->docenteId,
+            'id_gestion_periodo' => $this->periodoActivoId,
+        ]);
+        $this->enrollStudents($group->id_grupo, 1);
+        DB::table('grupo_examen')->insert([
+            'id_examen' => $this->exam->id_examen,
+            'id_grupo' => $group->id_grupo,
+        ]);
+
+        $studentId = (int) DB::table('grupo_estudiante')
+            ->where('id_grupo', $group->id_grupo)
+            ->value('id_estudiante');
+        $career = DB::table('carrera')->where('id_carrera', $this->informaticaId)->value('nombre');
+        $record = app(EntryControlSnapshotService::class)->recordFor($this->exam, $studentId);
+
+        $this->assertSame($career, $record['estudiante']['carrera']);
+    }
+
+    public function test_muestra_la_carrera_con_la_que_se_inscribio_en_un_grupo_multicarrera(): void
+    {
+        // El grupo propio (principal: Sistemas) también atiende a Informática.
+        DB::table('grupo_oferta')->insert([
+            'id_grupo' => $this->grupoPropioId,
+            'id_carrera' => $this->informaticaId,
+            'id_materia' => $this->calculoId,
+            'id_gestion_periodo' => $this->periodoActivoId,
+        ]);
+        $ids = DB::table('grupo_estudiante')->where('id_grupo', $this->grupoPropioId)
+            ->orderBy('id_estudiante')->pluck('id_estudiante')->all();
+        DB::table('grupo_estudiante')->where('id_grupo', $this->grupoPropioId)
+            ->where('id_estudiante', $ids[0])->update(['id_carrera' => $this->sistemasId]);
+        DB::table('grupo_estudiante')->where('id_grupo', $this->grupoPropioId)
+            ->where('id_estudiante', $ids[1])->update(['id_carrera' => $this->informaticaId]);
+
+        $service = app(EntryControlSnapshotService::class);
+        $names = DB::table('carrera')->pluck('nombre', 'id_carrera');
+
+        $this->assertSame(
+            $names[$this->sistemasId],
+            $service->recordFor($this->exam, $ids[0])['estudiante']['carrera']
+        );
+        $this->assertSame(
+            $names[$this->informaticaId],
+            $service->recordFor($this->exam, $ids[1])['estudiante']['carrera']
+        );
+    }
+
     public function testDeniedVerificationReturnsPersistedAttemptId(): void
     {
         $response = $this->postJson($this->url('verificar'), $this->input(['cod_sis' => '999999999']))
@@ -62,7 +121,6 @@ class StudentVerificationTest extends TestCase
     {
         foreach ([
             ['CI_NO_COINCIDE', $this->input(['ci' => '9999999999'])],
-            ['AULA_INCORRECTA', $this->input(['id_ambiente' => $this->otraAulaId])],
         ] as [$verdict, $input]) {
             $response = $this->postJson($this->url('verificar'), $input)
                 ->assertOk()->assertJsonPath('data.veredicto', $verdict);
@@ -96,6 +154,17 @@ class StudentVerificationTest extends TestCase
         app(RoomAssignmentService::class)->prepare($this->exam->id_examen);
     }
 
+    /** El CI de estos estudiantes de prueba es su código SIS (SeedsAcademicCatalog); la base solo guarda la huella. */
+    private function ciOf(Student $student): string
+    {
+        return $student->cod_sis;
+    }
+
+    private function setCi(Student $student, ?string $ci): void
+    {
+        $student->update(['ci_hmac' => $ci === null ? null : $this->ciHash($ci)]);
+    }
+
     private function url(string $action): string
     {
         return "/api/control-ingreso/examenes/{$this->exam->id_examen}/{$action}";
@@ -105,7 +174,7 @@ class StudentVerificationTest extends TestCase
     {
         return array_merge([
             'cod_sis' => $this->student->cod_sis,
-            'ci' => $this->student->ci,
+            'ci' => $this->ciOf($this->student),
             'id_ambiente' => $this->aulaId,
         ], $overrides);
     }
@@ -124,6 +193,34 @@ class StudentVerificationTest extends TestCase
 
         $this->assertSame(0, DB::table('examen_estudiante')->count());
         $this->assertSame(0, DB::table('intento_ingreso')->count());
+    }
+
+    public function test_reverificar_advierte_reporte_pendiente_hasta_su_revision(): void
+    {
+        $attemptId = $this->postJson($this->url('rechazar-ingreso'), [
+            'id_estudiante' => $this->student->id_estudiante,
+            'id_ambiente' => $this->aulaId,
+            'motivo' => 'IDENTIDAD_DUDOSA',
+        ])->assertCreated()->json('data.id_intento');
+        $reasonId = DB::table('tipo_falta')->insertGetId(['nombre' => 'Identidad dudosa'], 'id_falta');
+        $reportId = $this->postJson($this->url("intentos/{$attemptId}/reporte"), [
+            'id_tipo_falta' => $reasonId,
+            'descripcion' => 'La identidad requiere revisión.',
+        ])->assertCreated()->json('data.id_reporte_est');
+
+        $this->postJson($this->url('verificar'), $this->input())
+            ->assertOk()
+            ->assertJsonPath('data.veredicto', 'AUTORIZADO')
+            ->assertJsonPath('data.reporte_pendiente', true);
+        $this->rebuildSnapshot();
+        $this->postJson($this->url('verificar'), $this->input())
+            ->assertOk()
+            ->assertJsonPath('data.reporte_pendiente', true);
+
+        app(IncidentReviewService::class)->reject($this->docenteId, "estudiante-{$reportId}", 'No se confirmó la falta.');
+        $this->postJson($this->url('verificar'), $this->input())
+            ->assertOk()
+            ->assertJsonPath('data.reporte_pendiente', false);
     }
 
     public function test_sis_de_auxiliar_del_examen_muestra_su_ficha_sin_registrar_intento_ni_ingreso(): void
@@ -236,7 +333,7 @@ class StudentVerificationTest extends TestCase
     {
         $outsideId = DB::table('estudiante')->insertGetId([
             'cod_sis' => '199912543',
-            'ci' => '0012345',
+            'ci_hmac' => $this->ciHash('0012345'),
             'nombre' => 'María',
             'apellido_paterno' => 'Fuera',
             'apellido_materno' => 'Nómina',
@@ -252,27 +349,18 @@ class StudentVerificationTest extends TestCase
         $this->assertFalse($cache->has($prefix . ':sis:' . sha1('199912543')));
         $this->assertFalse($cache->has($prefix . ':ci:' . sha1('0012345')));
 
-        foreach (['sis' => '1999', 'ci' => '0012', 'nombre' => 'María Fuera'] as $field => $prefix) {
+        foreach (['sis' => '1999', 'nombre' => 'María Fuera'] as $field => $prefix) {
             $this->getJson($this->url('buscar') . '?' . http_build_query([$field => $prefix]))
                 ->assertOk()
                 ->assertJsonCount(0, 'data');
         }
 
-        foreach (['sis' => substr($this->student->cod_sis, 0, 4), 'ci' => substr($this->student->ci, 0, 4)] as $field => $prefix) {
-            $matches = $this->getJson($this->url('buscar') . '?' . http_build_query([$field => $prefix]))
-                ->assertOk()
-                ->json('data');
-            $this->assertContains($this->student->id_estudiante, array_column($matches, 'id_estudiante'));
-            foreach ($matches as $match) {
-                if ($field === 'ci') {
-                    $this->assertStringStartsWith($prefix, $match['ci']);
-                    if ($match['id_estudiante'] === $this->student->id_estudiante) {
-                        $this->assertSame($this->student->ci, $match['ci']);
-                    }
-                } else {
-                    $this->assertArrayNotHasKey('ci', $match);
-                }
-            }
+        $matches = $this->getJson($this->url('buscar') . '?' . http_build_query(['sis' => substr($this->student->cod_sis, 0, 4)]))
+            ->assertOk()
+            ->json('data');
+        $this->assertContains($this->student->id_estudiante, array_column($matches, 'id_estudiante'));
+        foreach ($matches as $match) {
+            $this->assertArrayNotHasKey('ci', $match);
         }
 
         $this->postJson($this->url('verificar'), $this->input(['cod_sis' => '199912543', 'ci' => '9999999']))
@@ -281,7 +369,8 @@ class StudentVerificationTest extends TestCase
             ->assertJsonPath('data.motivo', 'No pertenece a los grupos de este examen')
             ->assertJsonPath('data.estudiante.id_estudiante', $outsideId)
             ->assertJsonPath('data.estudiante.nombre_completo', 'María Fuera Nómina')
-            ->assertJsonPath('data.estudiante.ci', '0012345')
+            ->assertJsonPath('data.estudiante.ci_estado', 'NO_COINCIDE')
+            ->assertJsonMissingPath('data.estudiante.ci')
             ->assertJsonPath('data.estudiante.foto_url', 'https://example.test/foto-ajena.jpg');
 
         $this->assertFalse($cache->has("{$prefix}:student:{$outsideId}"));
@@ -299,14 +388,12 @@ class StudentVerificationTest extends TestCase
             ->firstOrFail();
         $this->rebuildSnapshot();
 
-        foreach (['sis' => $outside->cod_sis, 'ci' => $outside->ci] as $field => $prefix) {
-            $matches = $this->getJson($this->url('buscar') . '?' . http_build_query([$field => $prefix]))
-                ->assertOk()
-                ->json('data');
-            $this->assertNotContains($outside->id_estudiante, array_column($matches, 'id_estudiante'));
-        }
+        $matches = $this->getJson($this->url('buscar') . '?' . http_build_query(['sis' => $outside->cod_sis]))
+            ->assertOk()
+            ->json('data');
+        $this->assertNotContains($outside->id_estudiante, array_column($matches, 'id_estudiante'));
 
-        $this->postJson($this->url('verificar'), $this->input(['cod_sis' => $outside->cod_sis, 'ci' => $outside->ci]))
+        $this->postJson($this->url('verificar'), $this->input(['cod_sis' => $outside->cod_sis, 'ci' => $this->ciOf($outside)]))
             ->assertOk()
             ->assertJsonPath('data.veredicto', 'NO_PERTENECE')
             ->assertJsonPath('data.estudiante.id_estudiante', $outside->id_estudiante);
@@ -326,12 +413,10 @@ class StudentVerificationTest extends TestCase
         ]);
         $this->rebuildSnapshot();
 
-        foreach (['sis' => $this->student->cod_sis, 'ci' => $this->student->ci] as $field => $value) {
-            $this->getJson($this->url('buscar') . '?' . http_build_query([$field => $value]))
-                ->assertOk()
-                ->assertJsonCount(1, 'data')
-                ->assertJsonPath('data.0.id_estudiante', $this->student->id_estudiante);
-        }
+        $this->getJson($this->url('buscar') . '?' . http_build_query(['sis' => $this->student->cod_sis]))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id_estudiante', $this->student->id_estudiante);
     }
 
     public function test_busqueda_por_identificador_exige_un_solo_prefijo_numerico(): void
@@ -340,8 +425,8 @@ class StudentVerificationTest extends TestCase
             ['sis' => '12'],
             ['sis' => '123x'],
             ['ci' => '123'],
-            ['ci' => '123a'],
-            ['sis' => '123', 'ci' => '1234'],
+            ['ci' => $this->student->cod_sis],
+            ['sis' => '123', 'nombre' => 'Ana'],
         ] as $query) {
             $this->getJson($this->url('buscar') . '?' . http_build_query($query))
                 ->assertUnprocessable();
@@ -349,20 +434,23 @@ class StudentVerificationTest extends TestCase
 
         $this->actingAs(User::query()->findOrFail($this->otroDocenteId));
         $this->getJson($this->url('buscar') . '?sis=200')->assertForbidden();
-        $this->getJson($this->url('buscar') . '?ci=1234')->assertForbidden();
+        $this->getJson($this->url('buscar') . '?nombre=Estudiante')->assertForbidden();
     }
 
-    public function test_busqueda_por_sis_y_ci_limita_los_resultados_a_cinco(): void
+    public function test_busqueda_por_sis_limita_los_resultados_a_cinco(): void
     {
         $this->enrollStudents($this->grupoPropioId, 9);
         $this->rebuildSnapshot();
 
-        foreach (['sis' => $this->student->cod_sis, 'ci' => $this->student->ci] as $field => $value) {
-            $prefix = substr($value, 0, 4);
-            $this->getJson($this->url('buscar') . '?' . http_build_query([$field => $prefix]))
-                ->assertOk()
-                ->assertJsonCount(5, 'data');
-        }
+        $this->getJson($this->url('buscar') . '?' . http_build_query(['sis' => substr($this->student->cod_sis, 0, 4)]))
+            ->assertOk()
+            ->assertJsonCount(5, 'data');
+    }
+
+    public function test_el_ci_no_se_puede_buscar_por_prefijo(): void
+    {
+        $this->getJson($this->url('buscar') . '?ci=' . substr($this->ciOf($this->student), 0, 4))
+            ->assertUnprocessable();
     }
 
     public function test_busqueda_por_nombre_limita_los_resultados_a_cinco(): void
@@ -412,26 +500,28 @@ class StudentVerificationTest extends TestCase
         }
     }
 
-    public function test_verificacion_autorizada_no_consulta_postgresql(): void
+    public function test_verificacion_autorizada_solo_consulta_la_huella_del_ci_en_postgresql(): void
     {
         $queries = [];
         DB::listen(function ($query) use (&$queries): void {
             $queries[] = $query->sql;
         });
 
-        foreach ([
-            $this->input(),
-            ['ci' => $this->student->ci, 'id_ambiente' => $this->aulaId],
-        ] as $input) {
-            $this->postJson($this->url('verificar'), $input)
-                ->assertOk()
-                ->assertJsonPath('data.veredicto', 'AUTORIZADO');
-        }
-        $this->getJson($this->url('buscar') . '?ci=' . $this->student->ci)
-            ->assertOk()
-            ->assertJsonCount(1, 'data');
+        $this->postJson($this->url('verificar'), [
+            'cod_sis' => $this->student->cod_sis,
+            'id_ambiente' => $this->aulaId,
+        ])->assertOk()->assertJsonPath('data.veredicto', 'AUTORIZADO');
+        $this->getJson($this->url('buscar') . '?sis=' . substr($this->student->cod_sis, 0, 4))->assertOk();
 
-        $this->assertSame([], $queries);
+        $this->assertSame([], $queries, 'Sin CI escrito no hay consulta a PostgreSQL.');
+
+        $this->postJson($this->url('verificar'), $this->input())
+            ->assertOk()
+            ->assertJsonPath('data.veredicto', 'AUTORIZADO')
+            ->assertJsonPath('data.estudiante.ci_estado', 'COINCIDE');
+
+        $this->assertCount(1, $queries, 'Con CI escrito solo se lee la huella del estudiante.');
+        $this->assertStringContainsString('ci_hmac', $queries[0]);
     }
 
     public function test_snapshot_anterior_sin_antecedentes_no_rompe_la_verificacion(): void
@@ -461,7 +551,7 @@ class StudentVerificationTest extends TestCase
 
     public function test_ci_diferente_bloquea_la_verificacion_y_registra_el_intento(): void
     {
-        $originalCi = $this->student->ci;
+        $originalHash = $this->student->ci_hmac;
         $before = $this->getJson($this->url('estado'))->assertOk()->json('data');
 
         $this->postJson($this->url('verificar'), $this->input(['ci' => '999999999']))
@@ -469,12 +559,14 @@ class StudentVerificationTest extends TestCase
             ->assertJsonPath('data.veredicto', 'CI_NO_COINCIDE')
             ->assertJsonPath('data.motivo', 'El CI no coincide con el registrado')
             ->assertJsonPath('data.autorizado', false)
-            ->assertJsonPath('data.estudiante.ci', $originalCi);
+            ->assertJsonPath('data.estudiante.ci_estado', 'NO_COINCIDE')
+            ->assertJsonMissingPath('data.estudiante.ci');
 
         $this->assertDatabaseHas('intento_ingreso', [
             'id_examen' => $this->exam->id_examen,
             'id_estudiante' => $this->student->id_estudiante,
-            'ci_presentado' => '999999999',
+            'ci_hmac_presentado' => $this->ciHash('999999999'),
+            'ci_coincide' => false,
             'motivo' => 'CI_NO_COINCIDE',
         ]);
         $this->assertSame('CREAR', DB::table('log')
@@ -482,7 +574,7 @@ class StudentVerificationTest extends TestCase
             ->where('log.tabla_afectada', 'intento_ingreso')
             ->where('log.id_usuario', $this->docenteId)
             ->value('accion.operacion'));
-        $this->assertSame($originalCi, $this->student->fresh()->ci);
+        $this->assertSame($originalHash, $this->student->fresh()->ci_hmac);
         $this->assertSame(0, DB::table('examen_estudiante')->count());
         $after = $this->getJson($this->url('estado'))->assertOk()->json('data');
         $this->assertSame($before['version'], $after['version']);
@@ -492,26 +584,28 @@ class StudentVerificationTest extends TestCase
 
     public function test_ci_coincidente_conserva_ceros_iniciales_y_autoriza(): void
     {
-        $this->student->update(['ci' => '0012345']);
+        $this->setCi($this->student, '0012345');
         $this->rebuildSnapshot();
 
         $this->postJson($this->url('verificar'), $this->input(['ci' => ' 0012345 ']))
             ->assertOk()
             ->assertJsonPath('data.veredicto', 'AUTORIZADO')
-            ->assertJsonPath('data.autorizado', true);
+            ->assertJsonPath('data.autorizado', true)
+            ->assertJsonPath('data.estudiante.ci_estado', 'COINCIDE');
 
         $this->assertSame(0, DB::table('intento_ingreso')->count());
     }
 
     public function test_ci_presentado_no_bloquea_si_la_ficha_no_tiene_ci(): void
     {
-        $this->student->update(['ci' => null]);
+        $this->setCi($this->student, null);
         $this->rebuildSnapshot();
 
         $this->postJson($this->url('verificar'), $this->input(['ci' => '999999999']))
             ->assertOk()
             ->assertJsonPath('data.veredicto', 'AUTORIZADO')
-            ->assertJsonPath('data.estudiante.ci_pendiente', true);
+            ->assertJsonPath('data.estudiante.ci_pendiente', true)
+            ->assertJsonPath('data.estudiante.ci_estado', 'NO_REGISTRADO');
 
         $this->postJson($this->url('confirmar-ingreso'), [
             'id_estudiante' => $this->student->id_estudiante,
@@ -560,7 +654,7 @@ class StudentVerificationTest extends TestCase
 
     public function test_solo_ci_permite_verificar_y_confirmar_sin_conocer_el_sis(): void
     {
-        $this->student->update(['ci' => '0012345']);
+        $this->setCi($this->student, '0012345');
         $this->rebuildSnapshot();
 
         $this->postJson($this->url('verificar'), [
@@ -569,7 +663,7 @@ class StudentVerificationTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('data.veredicto', 'AUTORIZADO')
             ->assertJsonPath('data.estudiante.id_estudiante', $this->student->id_estudiante)
-            ->assertJsonPath('data.estudiante.ci', '0012345');
+            ->assertJsonPath('data.estudiante.ci_estado', 'COINCIDE');
 
         $this->postJson($this->url('confirmar-ingreso'), [
             'id_estudiante' => $this->student->id_estudiante,
@@ -588,7 +682,7 @@ class StudentVerificationTest extends TestCase
     {
         $outsideId = DB::table('estudiante')->insertGetId([
             'cod_sis' => '199912543',
-            'ci' => '0098765',
+            'ci_hmac' => $this->ciHash('0098765'),
             'nombre' => 'María',
             'apellido_paterno' => 'Fuera',
             'apellido_materno' => 'Nómina',
@@ -596,7 +690,6 @@ class StudentVerificationTest extends TestCase
         ], 'id_estudiante');
         $this->rebuildSnapshot();
 
-        $this->getJson($this->url('buscar') . '?ci=0098')->assertOk()->assertJsonCount(0, 'data');
         $this->postJson($this->url('verificar'), [
             'ci' => '0098765',
             'id_ambiente' => $this->aulaId,
@@ -608,7 +701,7 @@ class StudentVerificationTest extends TestCase
         $this->assertDatabaseHas('intento_ingreso', [
             'id_estudiante' => $outsideId,
             'cod_sis' => '199912543',
-            'ci_presentado' => '0098765',
+            'ci_hmac_presentado' => $this->ciHash('0098765'),
             'motivo' => 'NO_PERTENECE',
         ]);
         $this->assertSame(0, DB::table('examen_estudiante')->count());
@@ -627,7 +720,7 @@ class StudentVerificationTest extends TestCase
         $this->assertDatabaseHas('intento_ingreso', [
             'id_estudiante' => null,
             'cod_sis' => null,
-            'ci_presentado' => '9876543210',
+            'ci_hmac_presentado' => $this->ciHash('9876543210'),
             'motivo' => 'NO_ENCONTRADO',
         ]);
     }
@@ -635,7 +728,7 @@ class StudentVerificationTest extends TestCase
     public function test_ci_parcial_no_identifica_a_un_estudiante(): void
     {
         $this->postJson($this->url('verificar'), [
-            'ci' => substr($this->student->ci, 0, 4),
+            'ci' => substr($this->ciOf($this->student), 0, 4),
             'id_ambiente' => $this->aulaId,
         ])->assertOk()
             ->assertJsonPath('data.veredicto', 'NO_ENCONTRADO')
@@ -653,7 +746,7 @@ class StudentVerificationTest extends TestCase
 
         $this->postJson($this->url('verificar'), [
             'cod_sis' => $this->student->cod_sis,
-            'ci' => $other->ci,
+            'ci' => $this->ciOf($other),
             'id_ambiente' => $this->aulaId,
         ])->assertOk()
             ->assertJsonPath('data.veredicto', 'CI_NO_COINCIDE')
@@ -673,18 +766,18 @@ class StudentVerificationTest extends TestCase
 
         $this->postJson($this->url('verificar'), [
             'cod_sis' => $other->cod_sis,
-            'ci' => $other->ci,
+            'ci' => $this->ciOf($other),
             'id_ambiente' => $this->aulaId,
         ])->assertOk()->assertJsonPath('data.veredicto', 'NO_PERTENECE');
     }
 
-    public function test_aula_incorrecta_se_distingue_del_duplicado(): void
+    public function test_sin_distribucion_autoriza_en_cualquier_ambiente_sin_aviso(): void
     {
         $this->postJson($this->url('verificar'), $this->input(['id_ambiente' => $this->otraAulaId]))
             ->assertOk()
-            ->assertJsonPath('data.veredicto', 'AULA_INCORRECTA')
-            ->assertJsonPath('data.motivo', 'Corresponde al ambiente 691A')
-            ->assertJsonPath('data.ambiente_asignado.id_ambiente', $this->aulaId);
+            ->assertJsonPath('data.veredicto', 'AUTORIZADO')
+            ->assertJsonPath('data.ambiente_asignado', null)
+            ->assertJsonPath('data.avisos_ambiente', []);
     }
 
     public function test_confirma_una_vez_y_actualiza_estado_incluso_en_el_mismo_segundo(): void
@@ -695,7 +788,7 @@ class StudentVerificationTest extends TestCase
 
         $input = [
             'id_estudiante' => $this->student->id_estudiante,
-            'ci' => $this->student->ci,
+            'ci' => $this->ciOf($this->student),
             'id_ambiente' => $this->aulaId,
         ];
         $this->postJson($this->url('confirmar-ingreso'), $input)
@@ -751,14 +844,14 @@ class StudentVerificationTest extends TestCase
         $second = $students[1];
         $this->postJson($this->url('confirmar-ingreso'), [
             'id_estudiante' => $first->id_estudiante,
-            'ci' => $first->ci,
+            'ci' => $this->ciOf($first),
             'id_ambiente' => $this->aulaId,
         ])->assertCreated();
         $version = $this->getJson($this->url('estado'))->json('data.version');
 
         $this->postJson($this->url('confirmar-ingreso'), [
             'id_estudiante' => $second->id_estudiante,
-            'ci' => $second->ci,
+            'ci' => $this->ciOf($second),
             'id_ambiente' => $this->aulaId,
         ])->assertCreated();
         $after = $this->getJson($this->url('estado') . '?desde=' . $version)->json('data');
@@ -789,7 +882,7 @@ class StudentVerificationTest extends TestCase
         $this->assertDatabaseHas('intento_ingreso', [
             'id_examen' => $this->exam->id_examen,
             'cod_sis' => '999999999',
-            'ci_presentado' => null,
+            'ci_hmac_presentado' => null,
             'motivo' => 'NO_ENCONTRADO',
         ]);
     }
@@ -812,7 +905,7 @@ class StudentVerificationTest extends TestCase
             ->assertJsonPath('data.estudiante.id_estudiante', $this->student->id_estudiante);
         $this->postJson($this->url('confirmar-ingreso'), [
             'id_estudiante' => $this->student->id_estudiante,
-            'ci' => $this->student->ci,
+            'ci' => $this->ciOf($this->student),
             'id_ambiente' => $this->aulaId,
         ])->assertUnprocessable()->assertJsonPath('veredicto', 'NO_HABILITADO');
 
@@ -834,7 +927,7 @@ class StudentVerificationTest extends TestCase
 
     public function test_ci_pendiente_no_se_captura_al_confirmar(): void
     {
-        $this->student->update(['ci' => null]);
+        $this->setCi($this->student, null);
         $this->rebuildSnapshot();
         $input = [
             'id_estudiante' => $this->student->id_estudiante,
@@ -847,14 +940,14 @@ class StudentVerificationTest extends TestCase
             'id_ambiente' => $this->aulaId,
         ])->assertOk()
             ->assertJsonPath('data.veredicto', 'AUTORIZADO')
-            ->assertJsonPath('data.estudiante.ci', null)
+            ->assertJsonPath('data.estudiante.ci_estado', 'NO_PRESENTADO')
             ->assertJsonPath('data.estudiante.ci_pendiente', true);
 
         $this->postJson($this->url('confirmar-ingreso'), $input)->assertCreated();
-        $this->assertNull($this->student->fresh()->ci);
+        $this->assertNull($this->student->fresh()->ci_hmac);
     }
 
-    public function test_rechazo_sin_ci_guarda_el_intento_sin_ci_presentado(): void
+    public function test_rechazo_sin_ci_guarda_el_intento_sin_huella_presentada(): void
     {
         $this->postJson($this->url('rechazar-ingreso'), [
             'id_estudiante' => $this->student->id_estudiante,
@@ -865,7 +958,8 @@ class StudentVerificationTest extends TestCase
         $this->assertDatabaseHas('intento_ingreso', [
             'id_examen' => $this->exam->id_examen,
             'id_estudiante' => $this->student->id_estudiante,
-            'ci_presentado' => null,
+            'ci_hmac_presentado' => null,
+            'ci_coincide' => null,
         ]);
     }
 
@@ -873,7 +967,7 @@ class StudentVerificationTest extends TestCase
     {
         $this->postJson($this->url('rechazar-ingreso'), [
             'id_estudiante' => $this->student->id_estudiante,
-            'ci' => $this->student->ci,
+            'ci' => $this->ciOf($this->student),
             'id_ambiente' => $this->aulaId,
             'motivo' => 'IDENTIDAD_DUDOSA',
             'observacion' => 'Foto no coincide.',
@@ -949,7 +1043,7 @@ class StudentVerificationTest extends TestCase
     {
         $outsideId = DB::table('estudiante')->insertGetId([
             'cod_sis' => '199912543',
-            'ci' => '0012345',
+            'ci_hmac' => $this->ciHash('0012345'),
             'nombre' => 'María',
             'apellido_paterno' => 'Fuera',
             'estado' => 'ACTIVO',
@@ -1048,13 +1142,13 @@ class StudentVerificationTest extends TestCase
             $this->student->update(['cod_sis' => $code]);
             $this->rebuildSnapshot();
 
-            $this->postJson($this->url('verificar'), $this->input(['cod_sis' => $code]))
+            $this->postJson($this->url('verificar'), ['cod_sis' => $code, 'id_ambiente' => $this->aulaId])
                 ->assertOk()
                 ->assertJsonPath('data.veredicto', 'AUTORIZADO');
         }
     }
 
-    public function test_sis_y_ci_deben_contener_solo_digitos_con_las_longitudes_permitidas(): void
+    public function test_sis_y_ci_deben_cumplir_el_formato_permitido(): void
     {
         foreach (['12345678', '1234567890', '2023A9201', '20230920_'] as $code) {
             $this->postJson($this->url('verificar'), $this->input(['cod_sis' => $code]))
@@ -1063,11 +1157,11 @@ class StudentVerificationTest extends TestCase
                 ->assertJsonPath('errors.cod_sis.0', 'El código SIS debe tener exactamente 9 dígitos.');
         }
 
-        foreach (['12A45', '12345678901'] as $ci) {
+        foreach (['AB123', '1234567890123', '7894561-1BC', '7894#561'] as $ci) {
             $this->postJson($this->url('verificar'), $this->input(['ci' => $ci]))
                 ->assertUnprocessable()
                 ->assertJsonValidationErrors('ci')
-                ->assertJsonPath('errors.ci.0', 'El CI solo puede contener hasta 10 dígitos.');
+                ->assertJsonPath('errors.ci.0', 'El CI no tiene un formato válido. Ejemplos: 7894561 o 7894561-1B.');
 
             foreach (['confirmar-ingreso', 'rechazar-ingreso'] as $action) {
                 $this->postJson($this->url($action), [
@@ -1081,6 +1175,36 @@ class StudentVerificationTest extends TestCase
 
         $this->assertSame(0, DB::table('intento_ingreso')->count());
         $this->assertSame(0, DB::table('examen_estudiante')->count());
+    }
+
+    public function test_un_ci_con_complemento_se_compara_igual_con_o_sin_guion(): void
+    {
+        $this->setCi($this->student, '7894561-1B');
+        $this->rebuildSnapshot();
+
+        foreach (['7894561-1B', '7894561 - 1b', '7894561-1b'] as $ci) {
+            $this->postJson($this->url('verificar'), $this->input(['ci' => $ci]))
+                ->assertOk()
+                ->assertJsonPath('data.estudiante.ci_estado', 'COINCIDE');
+        }
+
+        $this->postJson($this->url('verificar'), $this->input(['ci' => '7894561-1C']))
+            ->assertOk()
+            ->assertJsonPath('data.veredicto', 'CI_NO_COINCIDE');
+    }
+
+    public function test_el_ci_nunca_se_guarda_ni_se_registra_en_claro(): void
+    {
+        $this->postJson($this->url('verificar'), $this->input(['ci' => '5551234']))
+            ->assertOk()
+            ->assertJsonPath('data.veredicto', 'CI_NO_COINCIDE');
+
+        $stored = json_encode(DB::table('intento_ingreso')->get()->all());
+        $this->assertStringNotContainsString('5551234', $stored);
+        $this->assertSame(
+            64,
+            strlen((string) DB::table('intento_ingreso')->value('ci_hmac_presentado'))
+        );
     }
 
     public function test_solicitud_mal_formada_no_crea_intento(): void
@@ -1097,7 +1221,7 @@ class StudentVerificationTest extends TestCase
         $this->assertSame(0, DB::table('intento_ingreso')->count());
     }
 
-    public function test_apertura_falla_sin_capacidad_y_conserva_programado(): void
+    public function test_apertura_no_falla_por_capacidad_y_conserva_programado(): void
     {
         $other = $this->createExam(['nombre_examen' => 'Sin capacidad'], [$this->aulaId]);
         DB::table('grupo_examen')->insert([
@@ -1106,13 +1230,9 @@ class StudentVerificationTest extends TestCase
         ]);
         DB::table('ambiente')->where('id_ambiente', $this->aulaId)->update(['capacidad' => 1]);
 
-        try {
-            app(RoomAssignmentService::class)->prepare($other->id_examen);
-            $this->fail('La apertura debía fallar.');
-        } catch (\DomainException $exception) {
-            $this->assertStringContainsString('Capacidad', $exception->getMessage());
-        }
+        app(RoomAssignmentService::class)->prepare($other->id_examen);
 
+        $this->assertTrue(app(RoomAssignmentService::class)->hasPreparedSnapshot($other->id_examen));
         $this->assertSame(Exam::PROGRAMADO, $other->fresh()->estado);
         $this->assertFalse(Schema::hasTable('examen_estudiante_ambiente'));
     }
@@ -1140,13 +1260,83 @@ class StudentVerificationTest extends TestCase
 
             Carbon::setTestNow(Carbon::parse('2026-09-29 12:01:00', config('sciem.zona_horaria')));
             app()->call([app(OpenEntryControlJob::class), 'handle']);
-            $this->assertSame(Exam::EN_INGRESO, $exam->fresh()->estado);
+            $this->assertSame(Exam::PROGRAMADO, $exam->fresh()->estado);
         } finally {
             Carbon::setTestNow();
         }
     }
 
-    public function test_job_abre_en_la_ventana_configurada_y_calcula_el_aula_estable(): void
+    public function test_apertura_automatica_admite_120_minutos_de_anticipacion(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-09-29 10:30:00', config('sciem.zona_horaria')));
+        try {
+            $exam = $this->createExam([
+                'fecha' => '2026-09-29',
+                'hora_inicio' => '12:31',
+                'hora_fin' => '14:01',
+            ], [$this->aulaId]);
+            DB::table('examen')->where('id_examen', $exam->id_examen)
+                ->update(['minutos_apertura' => 120]);
+            DB::table('grupo_examen')->insert([
+                'id_examen' => $exam->id_examen,
+                'id_grupo' => $this->grupoPropioId,
+            ]);
+
+            app()->call([app(OpenEntryControlJob::class), 'handle']);
+            $this->assertSame(Exam::PROGRAMADO, $exam->fresh()->estado);
+
+            Carbon::setTestNow(Carbon::parse('2026-09-29 10:31:00', config('sciem.zona_horaria')));
+            app()->call([app(OpenEntryControlJob::class), 'handle']);
+            $this->assertTrue(app(EntryControlSnapshotService::class)->ready((int) $exam->id_examen));
+            $this->assertSame(Exam::PROGRAMADO, $exam->fresh()->estado);
+            app(ExamLifecycleService::class)->startExpired();
+            $this->assertSame(Exam::PROGRAMADO, $exam->fresh()->estado);
+
+            Carbon::setTestNow(Carbon::parse('2026-09-29 12:31:00', config('sciem.zona_horaria')));
+            app(ExamLifecycleService::class)->startExpired();
+            $this->assertSame(Exam::EN_CURSO, $exam->fresh()->estado);
+            $this->assertTrue(app(EntryControlSnapshotService::class)->ready((int) $exam->id_examen));
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_apertura_automatica_de_120_minutos_cruza_la_medianoche(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-09-29 22:29:00', config('sciem.zona_horaria')));
+        try {
+            $exam = $this->createExam([
+                'fecha' => '2026-09-30',
+                'hora_inicio' => '00:30',
+                'hora_fin' => '02:00',
+            ], [$this->aulaId]);
+            DB::table('examen')->where('id_examen', $exam->id_examen)
+                ->update(['minutos_apertura' => 120]);
+            DB::table('grupo_examen')->insert([
+                'id_examen' => $exam->id_examen,
+                'id_grupo' => $this->grupoPropioId,
+            ]);
+
+            app()->call([app(OpenEntryControlJob::class), 'handle']);
+            $this->assertSame(Exam::PROGRAMADO, $exam->fresh()->estado);
+
+            Carbon::setTestNow(Carbon::parse('2026-09-29 22:30:00', config('sciem.zona_horaria')));
+            app()->call([app(OpenEntryControlJob::class), 'handle']);
+            $this->assertTrue(app(EntryControlSnapshotService::class)->ready((int) $exam->id_examen));
+            $this->assertSame(Exam::PROGRAMADO, $exam->fresh()->estado);
+            app(ExamLifecycleService::class)->startExpired();
+            $this->assertSame(Exam::PROGRAMADO, $exam->fresh()->estado);
+
+            Carbon::setTestNow(Carbon::parse('2026-09-30 00:30:00', config('sciem.zona_horaria')));
+            app(ExamLifecycleService::class)->startExpired();
+            $this->assertSame(Exam::EN_CURSO, $exam->fresh()->estado);
+            $this->assertTrue(app(EntryControlSnapshotService::class)->ready((int) $exam->id_examen));
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
+    public function test_job_abre_en_la_ventana_configurada_sin_aula_implicita(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-09-29 12:05:00', config('sciem.zona_horaria')));
         try {
@@ -1162,44 +1352,20 @@ class StudentVerificationTest extends TestCase
             ]);
 
             app()->call([app(OpenEntryControlJob::class), 'handle']);
-            $this->assertSame(Exam::EN_INGRESO, $other->fresh()->estado);
-            $firstRoom = app(RoomAssignmentService::class)->assignedRoomFor(
-                $other->id_examen,
-                $this->student->id_estudiante
+            $this->assertSame(Exam::PROGRAMADO, $other->fresh()->estado);
+            $this->assertTrue(app(RoomAssignmentService::class)->hasPreparedSnapshot($other->id_examen));
+            $this->assertNull(
+                app(RoomAssignmentService::class)->assignedRoomFor($other->id_examen, $this->student->id_estudiante)
             );
-            $this->assertSame($this->aulaId, (int) $firstRoom->id_ambiente);
 
             app(RoomAssignmentService::class)->prepare($other->id_examen);
-            $this->assertSame(
-                $firstRoom->id_ambiente,
-                app(RoomAssignmentService::class)
-                    ->assignedRoomFor($other->id_examen, $this->student->id_estudiante)
-                    ->id_ambiente
+            $this->assertNull(
+                app(RoomAssignmentService::class)->assignedRoomFor($other->id_examen, $this->student->id_estudiante)
             );
             $this->assertFalse(Schema::hasTable('examen_estudiante_ambiente'));
         } finally {
             Carbon::setTestNow();
         }
-    }
-
-    public function test_aulas_derivadas_respetan_capacidades_y_orden_de_estudiantes(): void
-    {
-        $other = $this->createExam(['nombre_examen' => 'Dos ambientes'], [$this->aulaId, $this->otraAulaId]);
-        DB::table('grupo_examen')->insert([
-            'id_examen' => $other->id_examen,
-            'id_grupo' => $this->grupoPropioId,
-        ]);
-        DB::table('ambiente')->where('id_ambiente', $this->aulaId)->update(['capacidad' => 1]);
-        app(RoomAssignmentService::class)->prepare($other->id_examen);
-
-        $ids = DB::table('grupo_estudiante')
-            ->where('id_grupo', $this->grupoPropioId)
-            ->orderBy('id_estudiante')
-            ->pluck('id_estudiante');
-        $rooms = app(RoomAssignmentService::class);
-
-        $this->assertSame($this->aulaId, (int) $rooms->assignedRoomFor($other->id_examen, $ids[0])->id_ambiente);
-        $this->assertSame($this->otraAulaId, (int) $rooms->assignedRoomFor($other->id_examen, $ids[1])->id_ambiente);
     }
 
     public function test_otro_docente_no_tiene_acceso(): void
@@ -1209,5 +1375,164 @@ class StudentVerificationTest extends TestCase
         $this->postJson($this->url('verificar'), $this->input())->assertForbidden();
         $this->getJson($this->url('buscar') . '?nombre=Estudiante')->assertForbidden();
         $this->getJson($this->url('estado'))->assertForbidden();
+    }
+
+    public function test_rechaza_no_habilitado(): void
+    {
+        DB::table('examen_estudiante')->insert([
+            'id_examen' => $this->exam->id_examen,
+            'id_estudiante' => $this->student->id_estudiante,
+            'id_grupo' => $this->grupoPropioId,
+            'estado_habilitacion' => 'NO_HABILITADO',
+            'observacion' => 'ASISTENCIA_INSUFICIENTE',
+            'estado_ingreso' => 'NO_INGRESO',
+        ]);
+        $this->rebuildSnapshot();
+
+        $this->postJson($this->url('verificar'), $this->input())
+            ->assertOk()
+            ->assertJsonPath('data.veredicto', 'NO_HABILITADO')
+            ->assertJsonPath('data.autorizado', false)
+            ->assertJsonPath(
+                'data.motivo',
+                'El estudiante no está habilitado para este examen. Motivo: Asistencia insuficiente.'
+            );
+
+        $this->assertDatabaseHas('intento_ingreso', [
+            'id_examen' => $this->exam->id_examen,
+            'id_estudiante' => $this->student->id_estudiante,
+            'motivo' => 'NO_HABILITADO',
+            'observacion' => null,
+        ]);
+    }
+
+    public function test_rechaza_no_habilitado_con_detalle_otro(): void
+    {
+        DB::table('examen_estudiante')->insert([
+            'id_examen' => $this->exam->id_examen,
+            'id_estudiante' => $this->student->id_estudiante,
+            'id_grupo' => $this->grupoPropioId,
+            'estado_habilitacion' => 'NO_HABILITADO',
+            'observacion' => 'OTRO: Documento pendiente',
+            'estado_ingreso' => 'NO_INGRESO',
+        ]);
+        $this->rebuildSnapshot();
+
+        $this->postJson($this->url('verificar'), $this->input())
+            ->assertOk()
+            ->assertJsonPath('data.veredicto', 'NO_HABILITADO')
+            ->assertJsonPath('data.autorizado', false)
+            ->assertJsonPath(
+                'data.motivo',
+                'El estudiante no está habilitado para este examen. Motivo: Documento pendiente.'
+            );
+    }
+
+    public function test_sin_lista_todos_habilitados_ingresan(): void
+    {
+        // Sin fila en examen_estudiante, el estado por defecto es HABILITADO.
+        $this->assertSame(0, DB::table('examen_estudiante')->count());
+
+        $this->postJson($this->url('verificar'), $this->input())
+            ->assertOk()
+            ->assertJsonPath('data.veredicto', 'AUTORIZADO')
+            ->assertJsonPath('data.autorizado', true);
+
+        $this->postJson($this->url('confirmar-ingreso'), [
+            'id_estudiante' => $this->student->id_estudiante,
+            'id_ambiente' => $this->aulaId,
+        ])->assertCreated()->assertJsonPath('data.veredicto', 'INGRESO_REGISTRADO');
+
+        $this->assertDatabaseHas('examen_estudiante', [
+            'id_examen' => $this->exam->id_examen,
+            'id_estudiante' => $this->student->id_estudiante,
+            'estado_ingreso' => 'INGRESO',
+        ]);
+    }
+
+    public function test_habilitado_ingresa_normal(): void
+    {
+        DB::table('examen_estudiante')->insert([
+            'id_examen' => $this->exam->id_examen,
+            'id_estudiante' => $this->student->id_estudiante,
+            'id_grupo' => $this->grupoPropioId,
+            'estado_habilitacion' => 'HABILITADO',
+            'estado_ingreso' => 'NO_INGRESO',
+        ]);
+        $this->rebuildSnapshot();
+
+        $this->postJson($this->url('verificar'), $this->input())
+            ->assertOk()
+            ->assertJsonPath('data.veredicto', 'AUTORIZADO')
+            ->assertJsonPath('data.autorizado', true);
+
+        $this->postJson($this->url('confirmar-ingreso'), [
+            'id_estudiante' => $this->student->id_estudiante,
+            'id_ambiente' => $this->aulaId,
+        ])->assertCreated()->assertJsonPath('data.veredicto', 'INGRESO_REGISTRADO');
+    }
+
+    public function test_caso_especial_ingresa(): void
+    {
+        DB::table('examen_estudiante')->insert([
+            'id_examen' => $this->exam->id_examen,
+            'id_estudiante' => $this->student->id_estudiante,
+            'id_grupo' => $this->grupoPropioId,
+            'estado_habilitacion' => 'CASO ESPECIAL',
+            'estado_ingreso' => 'NO_INGRESO',
+        ]);
+        $this->rebuildSnapshot();
+
+        $this->postJson($this->url('verificar'), $this->input())
+            ->assertOk()
+            ->assertJsonPath('data.veredicto', 'AUTORIZADO')
+            ->assertJsonPath('data.autorizado', true);
+
+        $this->postJson($this->url('confirmar-ingreso'), [
+            'id_estudiante' => $this->student->id_estudiante,
+            'id_ambiente' => $this->aulaId,
+        ])->assertCreated()->assertJsonPath('data.veredicto', 'INGRESO_REGISTRADO');
+    }
+
+    public function test_no_habilitado_no_se_confirma(): void
+    {
+        DB::table('examen_estudiante')->insert([
+            'id_examen' => $this->exam->id_examen,
+            'id_estudiante' => $this->student->id_estudiante,
+            'id_grupo' => $this->grupoPropioId,
+            'estado_habilitacion' => 'NO_HABILITADO',
+            'observacion' => 'ASISTENCIA_INSUFICIENTE',
+            'estado_ingreso' => 'NO_INGRESO',
+        ]);
+        $this->rebuildSnapshot();
+
+        // El flujo de verificación sí registra el intento.
+        $this->postJson($this->url('verificar'), $this->input())
+            ->assertOk()
+            ->assertJsonPath('data.veredicto', 'NO_HABILITADO');
+
+        $this->assertDatabaseHas('intento_ingreso', [
+            'id_examen' => $this->exam->id_examen,
+            'id_estudiante' => $this->student->id_estudiante,
+            'motivo' => 'NO_HABILITADO',
+        ]);
+
+        // La confirmación no debe registrar ingreso ni duplicar el intento.
+        $this->postJson($this->url('confirmar-ingreso'), [
+            'id_estudiante' => $this->student->id_estudiante,
+            'ci' => $this->ciOf($this->student),
+            'id_ambiente' => $this->aulaId,
+        ])->assertUnprocessable()->assertJsonPath('veredicto', 'NO_HABILITADO');
+
+        $this->assertDatabaseHas('examen_estudiante', [
+            'id_examen' => $this->exam->id_examen,
+            'id_estudiante' => $this->student->id_estudiante,
+            'estado_ingreso' => 'NO_INGRESO',
+        ]);
+        $this->assertSame(1, DB::table('intento_ingreso')
+            ->where('id_examen', $this->exam->id_examen)
+            ->where('id_estudiante', $this->student->id_estudiante)
+            ->where('motivo', 'NO_HABILITADO')
+            ->count());
     }
 }

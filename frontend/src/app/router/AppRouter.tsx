@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import { Navigate, Route, Routes, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { LoadingState } from '@/components/common/LoadingState'
+import { AppLayout } from '@/components/layout/AppLayout'
 import { MyAssignmentsPage, MyAssistantsPage } from '@/features/assistants'
 import { ExamAssistantsPage } from '@/features/assistants/pages/ExamAssistantsPage'
 import {
@@ -14,16 +15,42 @@ import {
   useCurrentUser,
   type Capability,
 } from '@/features/auth'
-import { EntryControlPage, OpenEntryControlsPage } from '@/features/entry-control'
+import {
+  EntryControlPage,
+  LATE_ENTRY_EXAMS_PATH,
+  LATE_ENTRY_PATH,
+  LateEntryExamsPage,
+  LateEntryPage,
+  OpenEntryControlsPage,
+} from '@/features/entry-control'
 import {
   CreateExamPage,
   EditExamPage,
+  ExamAttendanceCatalogPage,
+  ExamAttendancePage,
   ExamDetailPage,
   ExamInProgressPage,
+  FinishExamsPage,
+  ExamTimerPage,
+  ExamTimerCard,
+  ExamTimersProvider,
+  ExamScheduleNotices,
+  ExamSchedulesProvider,
   ExamsPage,
+  FinalReportPage,
   InProgressExamsPage,
-  type ExamInProgressExtensions,
+  EXAM_ATTENDANCE_CATALOG_PATH,
+  EXAM_ATTENDANCE_DETAIL_PATH,
+  ExamHistoryPage,
+  ExamReportsPage,
+  ExamHistorySummaryPage,
+  ExamEligibleListPage,
+  RoomDistributionPage,
+  ExamPickerPage,
+  ASSISTANTS_EXAM_PICKER,
+  EDIT_EXAM_PICKER,
 } from '@/features/exams'
+
 import {
   GroupAssistantsPage,
   GroupDetailPage,
@@ -33,23 +60,68 @@ import {
   SubjectGroupsPage,
 } from '@/features/groups'
 import { ClassroomsPage } from '@/features/classrooms'
-import { RiskCenterPage } from '@/features/risk-center/academic'
+import { COLLABORATOR_INVITATIONS_PATH, CollaboratorInvitationsPage } from '@/features/collaborators'
+import {
+  RectificationRequestsPage,
+  RectifyRiskRecordPage,
+  RiskCenterPage,
+} from '@/features/risk-center/academic'
+import { ExceptionalStudentPage } from '@/features/exceptional-students'
 import { RosterUploadPage } from '@/features/students'
 import {
   AdminSubjectAssignmentsPage,
   AdminSubjectCatalogPage,
   SubjectsPage,
+  UnassignSubjectCareerPage,
 } from '@/features/subjects'
 import { CuentaDetallePage, ModificarRolPage, RegistrarCuentaPage } from '@/features/users'
-import { IncidentsPage } from '@/features/incidents'
-
-// Punto de composición de HU-037, HU-038-B, HU-042 y HU-057.
-// Cada feature puede aportar componentes aquí sin editar ExamInProgressPage.
-const examInProgressExtensions: ExamInProgressExtensions = {}
+import {
+  ExamSituationsPage,
+  IncidentsPage,
+  ReportIncidentPage,
+} from '@/features/incidents'
+import { examInProgressExtensions } from './examInProgressExtensions'
+import { AlienAttemptsReportPage } from '@/features/reports/academic'
+import { AuditLogReportPage } from '@/features/reports/security'
+import { AuditLogPage } from '@/features/audit-log'
+import { IDENTITY_LINK_REQUESTS_PATH, IdentityLinkRequestsPage } from '@/features/identity-link-requests'
+import {
+  IDENTITY_REGISTRATION_BASE_PATH,
+  IDENTITY_REGISTRATION_PATH,
+  IdentityRegistrationPage,
+} from '@/features/identity-registration'
+import { INVITATIONS_PATH, InvitationsPage } from '@/features/invitations'
 
 /** Envuelve una pantalla con la capacidad que exige. Sin sesión redirige al login (ver ProtectedRoute). */
 function guarded(capability: Capability, element: ReactElement) {
   return <ProtectedRoute capability={capability}>{element}</ProtectedRoute>
+}
+
+const examAttendanceRoutes = (
+  <>
+    <Route
+      path={EXAM_ATTENDANCE_CATALOG_PATH}
+      element={guarded('examenes.consultar-seguimiento-ingreso', <ExamAttendanceCatalogPage />)}
+    />
+    <Route
+      path={EXAM_ATTENDANCE_DETAIL_PATH}
+      element={guarded('examenes.consultar-seguimiento-ingreso', <ExamAttendancePage />)}
+    />
+  </>
+)
+
+function TeacherLayout() {
+  const { estado, usuario } = useAuth()
+  const { capabilities } = useCurrentUser()
+  const { pathname } = useLocation()
+
+  if (estado !== 'autenticado' || !usuario || !capabilities.includes('examenes.controlar-tiempo')) return <AppLayout />
+
+  return (
+    <ExamTimersProvider key={usuario.id_usuario}>
+      <AppLayout outsideOutlet={pathname === '/examenes/controlar-tiempo' ? null : <ExamTimerCard />} />
+    </ExamTimersProvider>
+  )
 }
 
 /**
@@ -61,96 +133,176 @@ function guarded(capability: Capability, element: ReactElement) {
 function DocenteRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/materias" replace />} />
-      <Route path="/materias" element={guarded('grupos.gestionar', <SubjectsPage />)} />
-      <Route
-        path="/carreras/:idCarrera/materias/:idMateria/grupos"
-        element={guarded('grupos.gestionar', <SubjectGroupsPage />)}
-      />
-      <Route path="/mis-cursos" element={guarded('grupos.gestionar', <MyCoursesPage />)} />
-      <Route
-        path="/mis-auxiliares"
-        element={guarded('auxiliares.gestionar', <MyAssistantsPage />)}
-      />
-      <Route
-        path="/grupos/:idGrupo"
-        element={guarded('grupos.gestionar', <GroupDetailPage />)}
-      />
+      <Route element={<TeacherLayout />}>
+        <Route path="/" element={<Navigate to="/materias" replace />} />
+        <Route path="/materias" element={guarded('grupos.gestionar', <SubjectsPage />)} />
+        <Route
+          path="/carreras/:idCarrera/materias/:idMateria/grupos"
+          element={guarded('grupos.gestionar', <SubjectGroupsPage />)}
+        />
+        <Route path="/mis-cursos" element={guarded('grupos.gestionar', <MyCoursesPage />)} />
+        <Route
+          path="/mis-auxiliares"
+          element={guarded('auxiliares.gestionar', <MyAssistantsPage />)}
+        />
+        <Route
+          path={IDENTITY_LINK_REQUESTS_PATH}
+          element={guarded('grupos.gestionar', <IdentityLinkRequestsPage />)}
+        />
+        <Route
+          path="/grupos/:idGrupo"
+          element={guarded('grupos.gestionar', <GroupDetailPage />)}
+        />
 
-      <Route
-        path="/grupos/:idGrupo/examenes"
-        element={guarded('examenes.gestionar', <GroupExamsPage />)}
-      />
-      <Route
-        path="/grupos/:idGrupo/auxiliares"
-        element={guarded('auxiliares.gestionar', <GroupAssistantsPage />)}
-      />
-      <Route
-        path="/grupos/:idGrupo/editar"
-        element={guarded('grupos.gestionar', <GroupEditPage />)}
-      />
+        <Route
+          path="/grupos/:idGrupo/examenes"
+          element={guarded('examenes.gestionar', <GroupExamsPage />)}
+        />
+        <Route
+          path="/grupos/:idGrupo/auxiliares"
+          element={guarded('auxiliares.gestionar', <GroupAssistantsPage />)}
+        />
+        <Route
+          path="/grupos/:idGrupo/editar"
+          element={guarded('grupos.gestionar', <GroupEditPage />)}
+        />
 
-      <Route
-        path="/grupos/:idGrupo/nomina"
-        element={guarded('grupos.gestionar', <RosterUploadPage />)}
-      />
+        <Route
+          path="/cargar-nomina"
+          element={guarded('grupos.gestionar', <RosterUploadPage />)}
+        />
+        <Route
+          path="/estudiante-excepcional"
+          element={guarded('casos-especiales.gestionar', <ExceptionalStudentPage />)}
+        />
+        <Route path="/grupos/:idGrupo/nomina" element={<RosterUploadRedirect />} />
 
-      <Route
-        path="/cursos/:idGrupo"
-        element={<CourseDetailRedirect />}
-      />
+        <Route
+          path="/cursos/:idGrupo"
+          element={<CourseDetailRedirect />}
+        />
 
-      <Route
-        path="/examenes/nuevo"
-        element={guarded('examenes.gestionar', <CreateExamPage />)}
-      />
+        <Route
+          path="/examenes/nuevo"
+          element={guarded('examenes.gestionar', <CreateExamPage />)}
+        />
 
-      <Route
-        path="/examenes/programados"
-        element={guarded('examenes.gestionar', <ExamsPage />)}
-      />
+        <Route
+          path="/examenes/programados"
+          element={guarded('examenes.gestionar', <ExamsPage />)}
+        />
 
-      <Route
-        path="/examenes/:examId/auxiliares"
-        element={guarded('auxiliares.examen', <ExamAssistantsPage />)}
-      />
+        <Route
+          path="/examenes/reportes"
+          element={guarded('examenes.gestionar', <ExamReportsPage />)}
+        />
 
-      <Route
-        path="/examenes/:examId/editar"
-        element={guarded('examenes.gestionar', <EditExamPage />)}
-      />
+        <Route
+          path={COLLABORATOR_INVITATIONS_PATH}
+          element={guarded('docentes.invitar', <CollaboratorInvitationsPage />)}
+        />
 
-      <Route
-        path="/examenes/:examId"
-        element={guarded('examenes.gestionar', <ExamDetailPage />)}
-      />
+        <Route
+          path="/examenes/auxiliares"
+          element={guarded('auxiliares.examen', <ExamPickerPage config={ASSISTANTS_EXAM_PICKER} />)}
+        />
 
-      <Route path="/control-ingreso" element={guarded('ingreso.operar', <OpenEntryControlsPage />)} />
+        <Route
+          path="/examenes/editar"
+          element={guarded('examenes.gestionar', <ExamPickerPage config={EDIT_EXAM_PICKER} />)}
+        />
 
-      <Route
-        path="/examenes/:examId/control-ingreso"
-        element={guarded('ingreso.operar', <EntryControlPage />)}
-      />
+        <Route
+          path="/examenes/:examId/auxiliares"
+          element={guarded('auxiliares.examen', <ExamAssistantsPage />)}
+        />
 
-      <Route
-        path="/examenes/en-curso"
-        element={guarded('ingreso.operar', <InProgressExamsPage />)}
-      />
+        <Route
+          path="/examenes/:examId/editar"
+          element={guarded('examenes.gestionar', <EditExamPage />)}
+        />
 
-      <Route
-        path="/examenes/:examId/en-curso"
-        element={guarded('ingreso.operar', <ExamInProgressPage extensions={examInProgressExtensions} />)}
-      />
+        <Route
+          path="/examenes/:examId"
+          element={guarded('examenes.gestionar', <ExamDetailPage />)}
+        />
 
-      <Route path="/incidencias" element={guarded('incidencias.revisar', <IncidentsPage />)} />
+        <Route
+          path="/examenes/:examId/reporte-final"
+          element={guarded('examenes.gestionar', <FinalReportPage />)}
+        />
 
-      <Route
-        path="/central-riesgo/:id?"
-        element={guarded('riesgo.consultar', <RiskCenterPage />)}
-      />
+        <Route
+          path="/examenes/habilitados"
+          element={guarded('examenes.cargar-habilitados', <ExamEligibleListPage />)}
+        />
 
-      <Route path="*" element={<Navigate to="/materias" replace />} />
+        <Route
+          path="/examenes/distribucion"
+          element={guarded('examenes.distribuir-habilitados', <RoomDistributionPage />)}
+        />
 
+        <Route path="/situacion-excepcional" element={guarded('situaciones.registrar', <ExamSituationsPage />)} />
+        <Route path="/reportar-incidencia" element={guarded('incidencias.registrar', <ReportIncidentPage />)} />
+        <Route path="/control-ingreso" element={guarded('ingreso.operar', <OpenEntryControlsPage />)} />
+        {examAttendanceRoutes}
+
+        <Route
+          path="/examenes/:examId/control-ingreso"
+          element={guarded('ingreso.operar', <EntryControlPage />)}
+        />
+
+        <Route
+          path="/examenes/controlar-tiempo"
+          element={guarded('examenes.controlar-tiempo', <ExamTimerPage />)}
+        />
+
+        <Route
+          path="/examenes/en-curso"
+          element={guarded('ingreso.operar', <InProgressExamsPage />)}
+        />
+
+        <Route
+          path="/examenes/:examId/en-curso"
+          element={guarded('ingreso.operar', <ExamInProgressPage extensions={examInProgressExtensions} />)}
+        />
+        <Route
+          path="/examenes/terminar"
+          element={guarded('examenes.gestionar', <FinishExamsPage />)}
+        />
+        <Route path={LATE_ENTRY_EXAMS_PATH} element={guarded('ingreso.operar', <LateEntryExamsPage />)} />
+        <Route path={LATE_ENTRY_PATH} element={guarded('ingreso.operar', <LateEntryPage />)} />
+
+        <Route path="/historial" element={guarded('examenes.gestionar', <ExamHistoryPage />)} />
+        <Route path="/historial/:id" element={guarded('examenes.gestionar', <ExamHistorySummaryPage />)} />
+        <Route path="/incidencias" element={guarded('incidencias.revisar', <IncidentsPage />)} />
+        <Route
+          path="/solicitudes-rectificacion"
+          element={guarded('riesgo.confirmar_rectificacion', <RectificationRequestsPage />)}
+        />
+        <Route path={INVITATIONS_PATH} element={guarded('examenes.gestionar', <InvitationsPage />)} />
+
+        <Route
+          path="/central-riesgo/:id?"
+          element={guarded('riesgo.consultar', <RiskCenterPage />)}
+        />
+        <Route
+          path="/rectificar-registro/:id?"
+          element={guarded('riesgo.rectificar', <RectifyRiskRecordPage />)}
+        />
+
+        <Route
+          path="/reportes/intentos"
+          element={guarded('administracion.gestionar', <AlienAttemptsReportPage />)}
+        />
+        <Route
+          path="/reportes/bitacora"
+          element={guarded('bitacora.consultar', <AuditLogReportPage />)}
+        />
+        <Route path="/bitacora" element={guarded('bitacora.consultar', <AuditLogPage />)} />
+
+        <Route path="*" element={<Navigate to="/materias" replace />} />
+      </Route>
     </Routes>
   )
 }
@@ -162,22 +314,38 @@ function DocenteRoutes() {
 function AuxiliarRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/mis-examenes" replace />} />
-      <Route path="/mis-examenes" element={guarded('ingreso.operar', <MyAssignmentsPage />)} />
-      <Route path="/control-ingreso" element={guarded('ingreso.operar', <OpenEntryControlsPage />)} />
-      <Route
-        path="/examenes/:examId/control-ingreso"
-        element={guarded('ingreso.operar', <EntryControlPage />)}
-      />
-      <Route
-        path="/examenes/en-curso"
-        element={guarded('ingreso.operar', <InProgressExamsPage />)}
-      />
-      <Route
-        path="/examenes/:examId/en-curso"
-        element={guarded('ingreso.operar', <ExamInProgressPage extensions={examInProgressExtensions} />)}
-      />
-      <Route path="*" element={<Navigate to="/mis-examenes" replace />} />
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<Navigate to="/mis-examenes" replace />} />
+        <Route path="/mis-examenes" element={guarded('ingreso.operar', <MyAssignmentsPage />)} />
+        <Route path="/situacion-excepcional" element={guarded('situaciones.registrar', <ExamSituationsPage />)} />
+        <Route path="/reportar-incidencia" element={guarded('incidencias.registrar', <ReportIncidentPage />)} />
+        <Route path="/control-ingreso" element={guarded('ingreso.operar', <OpenEntryControlsPage />)} />
+        {examAttendanceRoutes}
+        <Route
+          path="/examenes/:examId/control-ingreso"
+          element={guarded('ingreso.operar', <EntryControlPage />)}
+        />
+        <Route
+          path="/examenes/en-curso"
+          element={guarded('ingreso.operar', <InProgressExamsPage />)}
+        />
+        <Route
+          path="/examenes/:examId/en-curso"
+          element={guarded('ingreso.operar', <ExamInProgressPage extensions={examInProgressExtensions} />)}
+        />
+        <Route path={LATE_ENTRY_EXAMS_PATH} element={guarded('ingreso.operar', <LateEntryExamsPage />)} />
+        <Route path={LATE_ENTRY_PATH} element={guarded('ingreso.operar', <LateEntryPage />)} />
+        <Route
+          path="/reportes/intentos"
+          element={guarded('administracion.gestionar', <AlienAttemptsReportPage />)}
+        />
+        <Route
+          path="/reportes/bitacora"
+          element={guarded('bitacora.consultar', <AuditLogReportPage />)}
+        />
+        <Route path="/bitacora" element={guarded('bitacora.consultar', <AuditLogPage />)} />
+        <Route path="*" element={<Navigate to="/mis-examenes" replace />} />
+      </Route>
     </Routes>
   )
 }
@@ -188,6 +356,16 @@ function CourseDetailRedirect() {
   const { search } = useLocation()
 
   return <Navigate to={{ pathname: `/grupos/${encodeURIComponent(idGrupo)}`, search }} replace />
+}
+
+/**
+ * La carga de nómina pasó de `/grupos/:idGrupo/nomina` a su propia pantalla, `/cargar-nomina`
+ * (HU-021 independiente); los enlaces viejos la abren con ese grupo elegido.
+ */
+function RosterUploadRedirect() {
+  const { idGrupo = '' } = useParams()
+
+  return <Navigate to={`/cargar-nomina?grupo=${encodeURIComponent(idGrupo)}`} replace />
 }
 
 /**
@@ -209,44 +387,63 @@ function AssignmentsRedirect() {
 /**
  * Rutas de la administración del catálogo institucional.
  *
- * Cuentas, Materias (Asignaciones y Catálogo), Ambientes y la Central de riesgo (solo lectura)
- * tienen pantallas disponibles.
+ * Cuentas, Materias (Asignaciones y Catálogo), Ambientes y la Central de riesgo (consulta y
+ * rectificación) tienen pantallas disponibles.
  * Facultades y carreras permanecen pendientes de sus respectivas historias de usuario.
  */
 function AdministradorRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/cuentas/nueva" replace />} />
-      <Route path="/cuentas" element={<Navigate to="/cuentas/nueva" replace />} />
-      <Route
-        path="/cuentas/nueva"
-        element={guarded('administracion.gestionar', <RegistrarCuentaPage />)}
-      />
-      <Route
-        path="/cuentas/roles"
-        element={guarded('administracion.gestionar', <ModificarRolPage />)}
-      />
-      <Route
-        path="/cuentas/:idUsuario"
-        element={guarded('administracion.gestionar', <CuentaDetallePage />)}
-      />
-      <Route path="/ambientes" element={guarded('administracion.gestionar', <ClassroomsPage />)} />
-      <Route path="/materias" element={<AssignmentsRedirect />} />
-      <Route path="/materias/asignar" element={<AssignmentsRedirect />} />
-      <Route
-        path="/materias/asignaciones"
-        element={guarded('administracion.gestionar', <AdminSubjectAssignmentsPage />)}
-      />
-      <Route
-        path="/materias/catalogo"
-        element={guarded('administracion.gestionar', <AdminSubjectCatalogPage />)}
-      />
-      <Route
-        path="/central-riesgo/:id?"
-        element={guarded('riesgo.consultar', <RiskCenterPage />)}
-      />
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<Navigate to="/cuentas/nueva" replace />} />
+        <Route path="/cuentas" element={<Navigate to="/cuentas/nueva" replace />} />
+        <Route
+          path="/cuentas/nueva"
+          element={guarded('administracion.gestionar', <RegistrarCuentaPage />)}
+        />
+        <Route
+          path="/cuentas/roles"
+          element={guarded('administracion.gestionar', <ModificarRolPage />)}
+        />
+        <Route
+          path="/cuentas/:idUsuario"
+          element={guarded('administracion.gestionar', <CuentaDetallePage />)}
+        />
+        <Route path="/ambientes" element={guarded('administracion.gestionar', <ClassroomsPage />)} />
+        <Route path="/materias" element={<AssignmentsRedirect />} />
+        <Route path="/materias/asignar" element={<AssignmentsRedirect />} />
+        <Route
+          path="/materias/asignaciones"
+          element={guarded('administracion.gestionar', <AdminSubjectAssignmentsPage />)}
+        />
+        <Route
+          path="/materias/catalogo"
+          element={guarded('administracion.gestionar', <AdminSubjectCatalogPage />)}
+        />
+        <Route
+          path="/catalogo/desvincular-materia"
+          element={guarded('administracion.gestionar', <UnassignSubjectCareerPage />)}
+        />
+        <Route
+          path="/central-riesgo/:id?"
+          element={guarded('riesgo.consultar', <RiskCenterPage />)}
+        />
+        <Route
+          path="/rectificar-registro/:id?"
+          element={guarded('riesgo.rectificar', <RectifyRiskRecordPage />)}
+        />
+        <Route
+          path="/reportes/intentos"
+          element={guarded('administracion.gestionar', <AlienAttemptsReportPage />)}
+        />
+        <Route
+          path="/reportes/bitacora"
+          element={guarded('bitacora.consultar', <AuditLogReportPage />)}
+        />
+        <Route path="/bitacora" element={guarded('bitacora.consultar', <AuditLogPage />)} />
 
-      <Route path="*" element={<Navigate to="/cuentas/nueva" replace />} />
+        <Route path="*" element={<Navigate to="/cuentas/nueva" replace />} />
+      </Route>
     </Routes>
   )
 }
@@ -275,12 +472,24 @@ function LoginRoute() {
  * de la otra.
  */
 function AreaRoutes() {
-  const { area } = useCurrentUser()
+  const { estado, usuario } = useAuth()
+  const { area, capabilities } = useCurrentUser()
 
   if (area === 'administrador') return <AdministradorRoutes />
-  if (area === 'auxiliar') return <AuxiliarRoutes />
+  const assistant = area === 'auxiliar'
+  const routes = assistant ? <AuxiliarRoutes /> : <DocenteRoutes />
+  const canReadSchedule = capabilities.includes(
+    assistant ? 'asignaciones.horario' : 'examenes.consultar-horario'
+  )
+  if (estado !== 'autenticado' || !usuario || !canReadSchedule) return routes
 
-  return <DocenteRoutes />
+  return (
+    <ExamSchedulesProvider key={`${usuario.id_usuario}-${area}`} sessionScope={usuario.id_usuario}
+      audience={assistant ? 'assistant' : 'teacher'}>
+      {routes}
+      <ExamScheduleNotices />
+    </ExamSchedulesProvider>
+  )
 }
 
 /**
@@ -312,6 +521,9 @@ export function AppRouter() {
   return (
     <Routes>
       <Route path="/login" element={<LoginRoute />} />
+      {/* HU-069: página pública del enlace personal; sin token válido lleva al login. */}
+      <Route path={IDENTITY_REGISTRATION_PATH} element={<IdentityRegistrationPage />} />
+      <Route path={IDENTITY_REGISTRATION_BASE_PATH} element={<IdentityRegistrationPage />} />
       <Route path="/*" element={<AreaRoutes />} />
     </Routes>
   )

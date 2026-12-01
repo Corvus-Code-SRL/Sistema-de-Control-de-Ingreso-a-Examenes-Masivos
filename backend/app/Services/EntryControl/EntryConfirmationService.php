@@ -14,35 +14,42 @@ class EntryConfirmationService
 {
     private VerificationService $verification;
     private EntryControlSnapshotService $snapshots;
+    private EntryRoomPolicy $rooms;
 
     public function __construct(
         VerificationService $verification,
-        EntryControlSnapshotService $snapshots
+        EntryControlSnapshotService $snapshots,
+        EntryRoomPolicy $rooms
     ) {
         $this->verification = $verification;
         $this->snapshots = $snapshots;
+        $this->rooms = $rooms;
     }
 
     public function confirm(Exam $exam, array $input, User $actor): array
     {
         try {
             $result = DB::transaction(function () use ($exam, $input, $actor): array {
-                // Primero bloquear el examen, igual que el inicio manual/automático.
+                // Primero bloquear el examen, igual que el inicio automático.
                 // El re-chequeo impide guardar un ingreso con un estado obsoleto.
                 $currentExam = Exam::query()
                     ->whereKey($exam->id_examen)
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                if ($currentExam->estado !== Exam::EN_INGRESO) {
-                    $started = in_array($currentExam->estado, [Exam::EN_CURSO, Exam::FINALIZADO], true);
+                if (! in_array($currentExam->estado, [Exam::PROGRAMADO, Exam::EN_CURSO], true)
+                    || CloseOrdinaryEntryService::isClosed((int) $currentExam->id_examen)
+                    || ! $this->snapshots->ready((int) $currentExam->id_examen)) {
+                    $started = $currentExam->estado === Exam::FINALIZADO;
 
                     return [
                         'creado' => false,
                         'veredicto' => $started ? 'EXAMEN_INICIADO' : 'INGRESO_CERRADO',
-                        'motivo' => $started
-                            ? 'El examen ya inició.'
-                            : 'El control de ingreso no está disponible.',
+                        'motivo' => match (true) {
+                            $currentExam->estado === Exam::FINALIZADO => 'El examen ya finalizó.',
+                            $started => 'El examen ya inició.',
+                            default => 'El control de ingreso no está disponible.',
+                        },
                     ];
                 }
 
@@ -94,14 +101,21 @@ class EntryConfirmationService
                     ];
                 }
 
+                $roomId = (int) $input['id_ambiente'];
+                $resolution = $this->rooms->resolve(
+                    (int) $exam->id_examen,
+                    $verdict,
+                    $roomId,
+                    (bool) ($input['confirmar_aviso_ambiente'] ?? false)
+                );
                 $instant = Carbon::now('UTC');
                 $local = $instant->copy()->setTimezone(config('sciem.zona_horaria'));
                 $attributes = [
-                    'id_grupo' => $verdict['grupo']['id_grupo'],
                     'estado_habilitacion' => 'HABILITADO',
                     'estado_ingreso' => 'INGRESO',
                     'hora_ingreso' => $local->format('H:i:s'),
-                    'id_ambiente' => (int) $input['id_ambiente'],
+                    'id_ambiente' => $roomId,
+                    'id_ambiente_planificado' => $resolution['id_ambiente_planificado'],
                     'id_usuario_controlador' => $actor->id_usuario,
                     'registrado_en' => $instant->format('Y-m-d H:i:sP'),
                 ];
@@ -110,6 +124,7 @@ class EntryConfirmationService
                     DB::table('examen_estudiante')->insert($attributes + [
                         'id_examen' => $exam->id_examen,
                         'id_estudiante' => $student->id_estudiante,
+                        'id_grupo' => $verdict['grupo']['id_grupo'],
                     ]);
                 } else {
                     DB::table('examen_estudiante')
@@ -119,11 +134,21 @@ class EntryConfirmationService
                         ->update($attributes);
                 }
 
+                $this->rooms->audit(
+                    (int) $exam->id_examen,
+                    (int) $student->id_estudiante,
+                    $roomId,
+                    $resolution,
+                    (string) $actor->id_usuario
+                );
+
                 return [
                     'creado' => true,
                     'veredicto' => 'INGRESO_REGISTRADO',
                     'id_estudiante' => (int) $student->id_estudiante,
-                    'id_ambiente' => (int) $input['id_ambiente'],
+                    'id_ambiente' => $roomId,
+                    'id_ambiente_planificado' => $resolution['id_ambiente_planificado'],
+                    'fuera_de_ambiente' => $resolution['id_ambiente_planificado'] !== null,
                     'id_usuario_controlador' => $actor->id_usuario,
                     'registrado_en' => $instant->toIso8601String(),
                     'hora_ingreso' => $local->format('H:i:s'),

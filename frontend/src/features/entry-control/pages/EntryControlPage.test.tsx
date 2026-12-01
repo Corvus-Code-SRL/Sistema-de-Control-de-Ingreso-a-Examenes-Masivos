@@ -6,17 +6,18 @@ import { mockApi, mockApiWith, mockNetworkFailure } from '@/test/http'
 import { renderWithRouter } from '@/test/render'
 import { EntryControlPage } from './EntryControlPage'
 import { attemptTime } from '../components/entryAttemptPresentation'
+import { ENTRY_CONTROL_POLL_MS } from '../constants'
 import type { EntryContext, Verification } from '../types/entry-control.types'
 
 const context: EntryContext = {
   id_examen: 7, nombre_examen: 'Primer parcial', fecha: '2026-09-29',
-  hora_inicio: '08:00', hora_fin: '10:00', estado: 'EN_INGRESO',
+  hora_inicio: '08:00', hora_fin: '10:00', estado: 'EN_CURSO', ingreso_ordinario_cerrado: false,
   materia: 'Bases de Datos I', carrera: 'Ing. de Sistemas', grupos: ['1'],
-  rol_controlador: 'AUXILIAR', id_ambiente_asignado: 5,
+  rol_controlador: 'AUXILIAR', es_creador: false, id_ambiente_asignado: 5,
   ambientes: [{ id_ambiente: 5, nro_aula: '691A' }, { id_ambiente: 6, nro_aula: '692B' }],
 }
 const status = { ingresados: 0, pendientes: 1, total: 1, ultimos_ingresos: [], version: '1', conectados: [] }
-const student = { id_estudiante: 19, cod_sis: '202309201', ci: '9456781' as string | null, ci_pendiente: false,
+const student = { id_estudiante: 19, cod_sis: '202309201', ci_pendiente: false, ci_estado: 'COINCIDE' as const,
   nombre_completo: 'Carlos Daniel Rocha Mendoza', carrera: 'Ing. de Sistemas', foto_url: null }
 const allowed = { veredicto: 'AUTORIZADO', motivo: 'Inscrito en un grupo del examen.', autorizado: true,
   estudiante: student, grupo: { id_grupo: 1, num_grupo: '1' },
@@ -35,6 +36,29 @@ function routes(verdict: Verification = allowed, examContext = context): Paramet
 }
 
 describe('EntryControlPage', () => {
+  it('conserva el ambiente elegido por el docente al actualizar el control', async () => {
+    const teacherContext: EntryContext = {
+      ...context, rol_controlador: 'DOCENTE', es_creador: true, id_ambiente_asignado: null,
+    }
+    const { calls } = mockApiWith(({ url }) => {
+      if (url.endsWith('/contexto')) return { body: { data: { ...teacherContext } } }
+      if (url.endsWith('/estado')) return { body: { data: status } }
+      return undefined
+    })
+    const user = userEvent.setup()
+    renderWithRouter(<EntryControlPage />, {
+      route: '/examenes/7/control-ingreso', path: '/examenes/:examId/control-ingreso',
+    })
+
+    const selector = await screen.findByRole('combobox', { name: 'Ambiente de control' })
+    await user.click(selector)
+    await user.click(screen.getByRole('option', { name: '692B' }))
+    expect(selector).toHaveTextContent('692B')
+
+    await user.click(screen.getByRole('button', { name: 'Actualizar' }))
+    await waitFor(() => expect(calls.filter(({ url }) => url.endsWith('/contexto'))).toHaveLength(2))
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Ambiente de control' })).toHaveTextContent('692B'))
+  })
   it('muestra desde cuándo están desactualizados los datos si se corta la red', async () => {
     mockApi(routes())
     const firstFetch = globalThis.fetch
@@ -82,12 +106,12 @@ describe('EntryControlPage', () => {
       expect(screen.queryByText(/Datos sin actualizar/)).not.toBeInTheDocument()
 
       offline = true
-      await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
+      await act(async () => { await vi.advanceTimersByTimeAsync(ENTRY_CONTROL_POLL_MS) })
       expect(screen.getByText(/Datos sin actualizar desde \d{2}:\d{2}/)).toBeInTheDocument()
       expect(screen.queryByText('En vivo')).not.toBeInTheDocument()
 
       offline = false
-      await act(async () => { await vi.advanceTimersByTimeAsync(3000) })
+      await act(async () => { await vi.advanceTimersByTimeAsync(ENTRY_CONTROL_POLL_MS) })
       expect(screen.queryByText(/Datos sin actualizar/)).not.toBeInTheDocument()
       expect(screen.getByText('En vivo')).toBeInTheDocument()
     } finally {
@@ -100,7 +124,7 @@ describe('EntryControlPage', () => {
     mockApi(routes({
       veredicto: 'NO_PERTENECE', id_intento: 77, autorizado: false, motivo: 'No pertenece a los grupos de este examen',
       estudiante: {
-        id_estudiante: 77, cod_sis: '199912543', ci: '0012345', ci_pendiente: false,
+        id_estudiante: 77, cod_sis: '199912543', ci_pendiente: false,
         nombre_completo: 'María Fuera Nómina', carrera: null, foto_url: null,
       },
       grupo: null, ambiente_asignado: null,
@@ -110,7 +134,11 @@ describe('EntryControlPage', () => {
     const user = userEvent.setup()
     renderWithRouter(<EntryControlPage />, { route: '/examenes/7/control-ingreso', path: '/examenes/:examId/control-ingreso' })
 
-    await user.type(await screen.findByLabelText('Código SIS'), '199912543')
+    const sisInput = await screen.findByLabelText('Código SIS')
+    await waitFor(() => expect(sisInput).toBeEnabled())
+    await user.type(sisInput, '199912543')
+    expect(sisInput).toHaveValue('199912543')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Verificar estudiante' })).toBeEnabled())
     await user.click(screen.getByRole('button', { name: 'Verificar estudiante' }))
     expect(await screen.findByText('No pertenece a los grupos de este examen')).toBeInTheDocument()
     expect(screen.getByText('María Fuera Nómina')).toBeInTheDocument()
@@ -193,7 +221,7 @@ describe('EntryControlPage', () => {
     expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith('/confirmar-ingreso'))).toBe(false)
   })
 
-  it('filtra letras de SIS y CI al pegar y conserva los ceros iniciales del CI', async () => {
+  it('filtra símbolos al pegar, pone el CI en mayúsculas y conserva los ceros iniciales', async () => {
     mockApi(routes())
     renderWithRouter(<EntryControlPage />, { route: '/examenes/7/control-ingreso', path: '/examenes/:examId/control-ingreso' })
 
@@ -202,16 +230,16 @@ describe('EntryControlPage', () => {
     const verify = screen.getByRole('button', { name: 'Verificar estudiante' })
 
     fireEvent.change(sis, { target: { value: '19a9912543x' } })
-    fireEvent.change(ci, { target: { value: 'ab00123x' } })
+    fireEvent.change(ci, { target: { value: ' 00 123-1b#' } })
     expect(sis).toHaveValue('199912543')
-    expect(ci).toHaveValue('00123')
+    expect(ci).toHaveValue('00123-1B')
     expect(verify).toBeEnabled()
     fireEvent.click(verify)
 
     expect(await screen.findByText('AUTORIZADO')).toBeInTheDocument()
     const calls = vi.mocked(fetch).mock.calls
     const verifyBody = JSON.parse((calls.find(([url]) => String(url).endsWith('/verificar'))?.[1] as RequestInit).body as string)
-    expect(verifyBody).toEqual({ cod_sis: '199912543', ci: '00123', id_ambiente: 5 })
+    expect(verifyBody).toEqual({ cod_sis: '199912543', ci: '00123-1B', id_ambiente: 5 })
   })
 
   it('permite verificar un SIS de nueve dígitos sin validar el mes', async () => {
@@ -253,69 +281,35 @@ describe('EntryControlPage', () => {
     expect(screen.getByRole('button', { name: 'Verificar estudiante' })).toBeEnabled()
   })
 
-  it('sugiere solo números de CI y permite elegirlo sin SIS', async () => {
-    mockApi([
-      ...routes(),
-      { matches: (url) => url.includes('/buscar?ci=9456'), body: { data: [{
-        id_estudiante: 19, cod_sis: '202309201', ci: '9456781',
-        nombre_completo: 'Carlos Daniel Rocha Mendoza',
-      }] } },
-    ])
+  it('no ofrece sugerencias por CI: solo se escribe y el servidor lo compara', async () => {
+    mockApi(routes())
     renderWithRouter(<EntryControlPage />, { route: '/examenes/7/control-ingreso', path: '/examenes/:examId/control-ingreso' })
 
-    const sis = await screen.findByLabelText('Código SIS')
-    const ci = screen.getByLabelText('Carnet de identidad (CI)')
-    fireEvent.change(ci, { target: { value: '9456' } })
-    const suggestion = await screen.findByRole('button', { name: '9456781' })
-    expect(suggestion).not.toHaveTextContent('Carlos Daniel Rocha Mendoza')
-    expect(suggestion).not.toHaveTextContent('202309201')
-    fireEvent.click(suggestion)
-    expect(sis).toHaveValue('')
-    expect(ci).toHaveValue('9456781')
+    fireEvent.change(await screen.findByLabelText('Carnet de identidad (CI)'), { target: { value: '9456' } })
+
     expect(screen.queryByRole('list', { name: 'Sugerencias por CI' })).not.toBeInTheDocument()
-
-    fireEvent.change(ci, { target: { value: '945' } })
-    fireEvent.change(ci, { target: { value: '9456' } })
-    expect(await screen.findByRole('list', { name: 'Sugerencias por CI' })).toBeInTheDocument()
+    expect(vi.mocked(fetch).mock.calls.some(([url]) => String(url).includes('/buscar?ci='))).toBe(false)
   })
 
-  it('conserva el SIS al seleccionar una sugerencia de CI y verifica ambos datos', async () => {
-    mockApi([
-      ...routes(),
-      { matches: (url) => url.includes('/buscar?ci=9456'), body: { data: [{
-        id_estudiante: 19, cod_sis: '202309201', ci: '9456781',
-        nombre_completo: 'Carlos Daniel Rocha Mendoza',
-      }] } },
-    ])
+  it('un CI con formato inválido no se envía', async () => {
+    mockApi(routes())
     renderWithRouter(<EntryControlPage />, { route: '/examenes/7/control-ingreso', path: '/examenes/:examId/control-ingreso' })
 
-    const sis = await screen.findByLabelText('Código SIS')
-    const ci = screen.getByLabelText('Carnet de identidad (CI)')
-    fireEvent.change(sis, { target: { value: '202309201' } })
-    fireEvent.change(ci, { target: { value: '9456' } })
-    fireEvent.click(await screen.findByRole('button', { name: '9456781' }))
+    fireEvent.change(await screen.findByLabelText('Código SIS'), { target: { value: '202309201' } })
+    fireEvent.change(screen.getByLabelText('Carnet de identidad (CI)'), { target: { value: 'AB123' } })
 
-    expect(sis).toHaveValue('202309201')
-    expect(ci).toHaveValue('9456781')
-    fireEvent.click(screen.getByRole('button', { name: 'Verificar estudiante' }))
-    expect(await screen.findByText('AUTORIZADO')).toBeInTheDocument()
-
-    const verifyCall = vi.mocked(fetch).mock.calls.find(([url]) => String(url).endsWith('/verificar'))
-    const verifyBody = JSON.parse((verifyCall?.[1] as RequestInit).body as string)
-    expect(verifyBody).toEqual({ cod_sis: '202309201', ci: '9456781', id_ambiente: 5 })
+    expect(screen.getByRole('button', { name: 'Verificar estudiante' })).toBeDisabled()
   })
 
-  it('muestra como máximo cinco sugerencias por SIS, CI y nombre', async () => {
+  it('muestra como máximo cinco sugerencias por SIS y nombre', async () => {
     const matches = Array.from({ length: 7 }, (_, index) => ({
       id_estudiante: index + 1,
       cod_sis: `20230920${index}`,
-      ci: `945678${index}`,
       nombre_completo: `Estudiante ${index}`,
     }))
     mockApi([
       ...routes(),
       { matches: (url) => url.includes('/buscar?sis=202'), body: { data: matches } },
-      { matches: (url) => url.includes('/buscar?ci=9456'), body: { data: matches } },
       { matches: (url) => url.includes('/buscar?nombre=Estudiante'), body: { data: matches } },
     ])
     renderWithRouter(<EntryControlPage />, {
@@ -325,9 +319,6 @@ describe('EntryControlPage', () => {
 
     fireEvent.change(await screen.findByLabelText('Código SIS'), { target: { value: '202' } })
     expect(within(await screen.findByRole('list', { name: 'Sugerencias por código SIS' })).getAllByRole('listitem')).toHaveLength(5)
-
-    fireEvent.change(screen.getByLabelText('Carnet de identidad (CI)'), { target: { value: '9456' } })
-    expect(within(await screen.findByRole('list', { name: 'Sugerencias por CI' })).getAllByRole('listitem')).toHaveLength(5)
 
     fireEvent.change(screen.getByLabelText('Buscar estudiante por nombre'), { target: { value: 'Estudiante' } })
     expect(within(await screen.findByRole('list', { name: 'Coincidencias de estudiantes' })).getAllByRole('listitem')).toHaveLength(5)
@@ -360,7 +351,7 @@ describe('EntryControlPage', () => {
   it('verifica y confirma usando solo el código SIS', async () => {
     mockApi(routes({
       ...allowed,
-      estudiante: { ...student, ci: null, ci_pendiente: true },
+      estudiante: { ...student, ci_pendiente: true, ci_estado: 'NO_PRESENTADO' as const },
     }))
     const user = userEvent.setup()
     renderWithRouter(<EntryControlPage />, { route: '/examenes/7/control-ingreso', path: '/examenes/:examId/control-ingreso' })
@@ -472,7 +463,7 @@ describe('EntryControlPage', () => {
 
       apiRoutes[1].status = 409
       apiRoutes[1].body = { message: 'El control de ingreso ha terminado.' }
-      await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
+      await act(async () => { await vi.advanceTimersByTimeAsync(ENTRY_CONTROL_POLL_MS) })
 
       expect(screen.getByText('El control de ingreso ha terminado.')).toBeInTheDocument()
       expect(screen.getByText('Ingreso terminado')).toBeInTheDocument()
@@ -487,7 +478,7 @@ describe('EntryControlPage', () => {
   })
 
   it('permite al creador consultar un examen programado sin intentar verificar', async () => {
-    mockApi(routes(allowed, { ...context, rol_controlador: 'DOCENTE', estado: 'PROGRAMADO' }))
+    mockApi(routes(allowed, { ...context, rol_controlador: 'DOCENTE', es_creador: true, estado: 'PROGRAMADO', ingreso_ordinario_cerrado: false }))
     renderWithRouter(<EntryControlPage />, { route: '/examenes/7/control-ingreso', path: '/examenes/:examId/control-ingreso' })
 
     expect(await screen.findByText(/El control de ingreso no está abierto/)).toBeInTheDocument()
@@ -497,7 +488,7 @@ describe('EntryControlPage', () => {
   })
 
   it('muestra el formulario cuando el examen se abre automáticamente', async () => {
-    const apiRoutes = routes(allowed, { ...context, estado: 'PROGRAMADO' })
+    const apiRoutes = routes(allowed, { ...context, estado: 'PROGRAMADO', ingreso_ordinario_cerrado: false })
     mockApi(apiRoutes)
     const hidden = Object.getOwnPropertyDescriptor(document, 'hidden')
     Object.defineProperty(document, 'hidden', { configurable: true, value: false })
@@ -525,7 +516,7 @@ describe('EntryControlPage', () => {
     ['SIN_AMBIENTES', 'El examen no tiene ambientes asignados.'],
     ['CAPACIDAD_INSUFICIENTE', 'Capacidad 1 menor que la nómina de 2.'],
   ])('muestra el motivo %s en lugar del aviso genérico', async (codigo, mensaje) => {
-    const apiRoutes = routes(allowed, { ...context, estado: 'PROGRAMADO' })
+    const apiRoutes = routes(allowed, { ...context, estado: 'PROGRAMADO', ingreso_ordinario_cerrado: false })
     apiRoutes[1].body = { data: { estado: 'PROGRAMADO', motivo_apertura: { codigo, mensaje } } }
     mockApi(apiRoutes)
     renderWithRouter(<EntryControlPage />, { route: '/examenes/7/control-ingreso', path: '/examenes/:examId/control-ingreso' })
@@ -537,7 +528,7 @@ describe('EntryControlPage', () => {
   })
 
   it('actualiza el motivo durante la espera y lo retira cuando abre', async () => {
-    const apiRoutes = routes(allowed, { ...context, estado: 'PROGRAMADO' })
+    const apiRoutes = routes(allowed, { ...context, estado: 'PROGRAMADO', ingreso_ordinario_cerrado: false })
     mockApi(apiRoutes)
     const hidden = Object.getOwnPropertyDescriptor(document, 'hidden')
     Object.defineProperty(document, 'hidden', { configurable: true, value: false })
@@ -573,7 +564,7 @@ describe('EntryControlPage', () => {
   })
 
   it('permite reintentar la consulta del motivo sin mostrar errores técnicos', async () => {
-    const apiRoutes = routes(allowed, { ...context, estado: 'PROGRAMADO' })
+    const apiRoutes = routes(allowed, { ...context, estado: 'PROGRAMADO', ingreso_ordinario_cerrado: false })
     apiRoutes[1].status = 500
     apiRoutes[1].body = { message: 'SQLSTATE[42703]: columna inexistente' }
     mockApi(apiRoutes)
@@ -640,10 +631,48 @@ describe('EntryControlPage', () => {
     expect(screen.getAllByText('Primer parcial').length).toBeGreaterThan(0)
   })
 
-  it('HU-038 permite cancelar la confirmación sin iniciar el examen', async () => {
+  it('no ofrece cerrar el ingreso ordinario mientras el examen sigue PROGRAMADO con el control abierto', async () => {
     const docenteContext: EntryContext = {
       ...context,
-      rol_controlador: 'DOCENTE',
+      rol_controlador: 'DOCENTE', es_creador: true,
+      id_ambiente_asignado: null,
+      estado: 'PROGRAMADO',
+    }
+    const apiRoutes = routes(allowed, docenteContext)
+    apiRoutes[1].body = { data: status }
+
+    mockApi(apiRoutes)
+
+    renderWithRouter(<EntryControlPage />, {
+      route: '/examenes/7/control-ingreso',
+      path: '/examenes/:examId/control-ingreso',
+    })
+
+    expect(await screen.findByText('Ingreso abierto')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cerrar ingreso ordinario' })).not.toBeInTheDocument()
+  })
+
+  it('no ofrece cerrar el ingreso ordinario a un colaborador, aunque controle como docente', async () => {
+    mockApi(routes(allowed, {
+      ...context,
+      estado: 'EN_CURSO',
+      rol_controlador: 'DOCENTE', es_creador: false,
+      id_ambiente_asignado: null,
+    }))
+
+    renderWithRouter(<EntryControlPage />, {
+      route: '/examenes/7/control-ingreso',
+      path: '/examenes/:examId/control-ingreso',
+    })
+
+    expect(await screen.findByText('Ingreso abierto')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cerrar ingreso ordinario' })).not.toBeInTheDocument()
+  })
+
+  it('permite cancelar el cierre del ingreso ordinario', async () => {
+    const docenteContext: EntryContext = {
+      ...context,
+      rol_controlador: 'DOCENTE', es_creador: true,
       id_ambiente_asignado: null,
     }
 
@@ -657,11 +686,11 @@ describe('EntryControlPage', () => {
     })
 
     await user.click(
-      await screen.findByRole('button', { name: 'Iniciar examen' })
+      await screen.findByRole('button', { name: 'Cerrar ingreso ordinario' })
     )
 
     const dialog = screen.getByRole('dialog', {
-      name: '¿Iniciar el examen?',
+      name: '¿Cerrar el ingreso ordinario?',
     })
 
     expect(within(dialog).getByText('Ingresados')).toBeInTheDocument()
@@ -672,38 +701,35 @@ describe('EntryControlPage', () => {
     )
 
     expect(
-      screen.queryByRole('dialog', { name: '¿Iniciar el examen?' })
+      screen.queryByRole('dialog', { name: '¿Cerrar el ingreso ordinario?' })
     ).not.toBeInTheDocument()
 
-    // El examen sigue En ingreso: el control sigue abierto y se puede iniciar.
+    // El ingreso ordinario sigue abierto.
     expect(screen.getByText('Ingreso abierto')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Iniciar examen' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cerrar ingreso ordinario' })).toBeInTheDocument()
     expect(screen.queryByText('El examen ya inició')).not.toBeInTheDocument()
 
     expect(
       vi.mocked(fetch).mock.calls.some(
-        ([url]) => String(url).endsWith('/iniciar')
+        ([url]) => String(url).endsWith('/cerrar-ingreso-ordinario')
       )
     ).toBe(false)
   })
 
-  it('HU-038 inicia el examen y navega a En curso', async () => {
+  it('cierra el ingreso ordinario y navega a retrasos', async () => {
     const docenteContext: EntryContext = {
       ...context,
-      rol_controlador: 'DOCENTE',
+      rol_controlador: 'DOCENTE', es_creador: true,
       id_ambiente_asignado: null,
     }
 
     mockApi([
       ...routes(allowed, docenteContext),
       {
-        matches: (url) => url.endsWith('/examenes/7/iniciar'),
+        matches: (url) => url.endsWith('/control-ingreso/examenes/7/cerrar-ingreso-ordinario'),
         body: {
           data: {
-            id_examen: 7,
-            estado: 'EN_CURSO',
-            inicio_real_en: '2026-10-28T08:25:00-04:00',
-            inicio_automatico: false,
+            ingreso_ordinario_cerrado: true,
           },
         },
       },
@@ -719,41 +745,41 @@ describe('EntryControlPage', () => {
             element={<EntryControlPage />}
           />
           <Route
-            path="/examenes/:examId/en-curso"
-            element={<p>Vista En curso abierta</p>}
+            path="/examenes/:examId/retrasos"
+            element={<p>Vista de retrasos abierta</p>}
           />
         </Routes>
       </MemoryRouter>
     )
 
     await user.click(
-      await screen.findByRole('button', { name: 'Iniciar examen' })
+      await screen.findByRole('button', { name: 'Cerrar ingreso ordinario' })
     )
 
     const dialog = screen.getByRole('dialog', {
-      name: '¿Iniciar el examen?',
+      name: '¿Cerrar el ingreso ordinario?',
     })
 
     await user.click(
-      within(dialog).getByRole('button', { name: 'Iniciar examen' })
+      within(dialog).getByRole('button', { name: 'Cerrar ingreso ordinario' })
     )
 
     expect(
-      await screen.findByText('Vista En curso abierta')
+      await screen.findByText('Vista de retrasos abierta')
     ).toBeInTheDocument()
 
     expect(
       vi.mocked(fetch).mock.calls.some(
         ([url, options]) =>
-          String(url).endsWith('/examenes/7/iniciar') &&
+          String(url).endsWith('/control-ingreso/examenes/7/cerrar-ingreso-ordinario') &&
           (options as RequestInit | undefined)?.method === 'POST'
       )
     ).toBe(true)
   })
 
-  it('HU-038 avisa cuando el examen ya inició en otra sesión', async () => {
+  it('avisa cuando el ingreso ordinario terminó en otra sesión', async () => {
     mockApi([
-      ...routes().filter(
+      ...routes(allowed, { ...context, ingreso_ordinario_cerrado: true }).filter(
         (route) => !route.matches('/api/control-ingreso/examenes/7/estado')
       ),
       {
@@ -763,7 +789,7 @@ describe('EntryControlPage', () => {
       },
       {
         matches: (url) => url.endsWith('/examenes/7/en-curso'),
-        body: { data: { estado: 'EN_CURSO' } },
+        body: { data: { estado: 'EN_CURSO', ingreso_ordinario_cerrado: true } },
       },
     ])
 
@@ -773,11 +799,11 @@ describe('EntryControlPage', () => {
     })
 
     expect(
-      await screen.findByText('El examen ya inició')
+      await screen.findByText('El ingreso ordinario terminó')
     ).toBeInTheDocument()
 
     expect(
-      screen.getByRole('button', { name: 'Ir a En curso' })
+      screen.getByRole('button', { name: 'Ir a ingreso con retraso' })
     ).toBeInTheDocument()
 
     expect(
@@ -785,7 +811,7 @@ describe('EntryControlPage', () => {
     ).not.toBeInTheDocument()
 
     expect(
-      screen.queryByRole('button', { name: 'Iniciar examen' })
+      screen.queryByRole('button', { name: 'Cerrar ingreso ordinario' })
     ).not.toBeInTheDocument()
   })
 })
@@ -826,7 +852,7 @@ describe('HU-042 integrada sobre HU-032', () => {
     })
     const user = userEvent.setup()
     renderWithRouter(<EntryControlPage />, { route: '/examenes/7/control-ingreso', path: '/examenes/:examId/control-ingreso' })
-    await user.type(await screen.findByLabelText(field === 'sis' ? 'Código SIS' : 'Carnet de identidad (CI)'), field === 'sis' ? student.cod_sis : student.ci!)
+    await user.type(await screen.findByLabelText(field === 'sis' ? 'Código SIS' : 'Carnet de identidad (CI)'), field === 'sis' ? student.cod_sis : '9456781')
     await user.click(screen.getByRole('button', { name: 'Verificar estudiante' }))
     await user.click(await screen.findByRole('button', { name: 'Reportar incidencia' }))
     expect(screen.queryByRole('button', { name: 'Aceptar ingreso' })).not.toBeInTheDocument()

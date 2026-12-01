@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { usePolling, type PollStep } from '@/hooks/usePolling'
 import { ApiError } from '@/lib/api-client'
+import { throttleNotice } from '@/lib/throttle'
+import { ENTRY_CONTROL_POLL_MS as NORMAL_POLL_MS } from '../constants'
 import { entryControlService, isFullStatus, isPendingStatus } from '../services/entryControlService'
 import type { EntryContext, EntryOpeningFailure, EntryStatus } from '../types/entry-control.types'
 
-const NORMAL_POLL_MS = 2000
-const FIRST_RETRY_MS = 3000
+const FIRST_RETRY_MS = NORMAL_POLL_MS
 const MAX_RETRY_MS = 30000
 
 function message(error: unknown): string {
@@ -35,6 +37,19 @@ export function useEntryStatus(examId: number) {
   const inFlight = useRef(false)
   const networkFailures = useRef(0)
   const endedRef = useRef(false)
+  // Hasta cuándo manda la espera de un 429: el sondeo la lee al terminar cada turno para no saltársela.
+  const rateLimitedUntil = useRef(0)
+
+  const pauseForRateLimit = useCallback((cause: unknown): boolean => {
+    if (!(cause instanceof ApiError) || !cause.isTooManyRequests) return false
+    const seconds = Math.max(NORMAL_POLL_MS / 1000, Math.ceil(cause.retryAfter ?? 0))
+    rateLimitedUntil.current = Date.now() + seconds * 1000
+    networkFailures.current = 0
+    setPollDelay(seconds * 1000)
+    setStatusError(throttleNotice(seconds))
+    setLastUpdatedAt((previous) => previous ?? Date.now())
+    return true
+  }, [])
 
   const refresh = useCallback(async (force = false) => {
     if (inFlight.current || endedRef.current) return
@@ -67,6 +82,7 @@ export function useEntryStatus(examId: number) {
         setStatusError(null)
         return
       }
+      if (pauseForRateLimit(cause)) return
       if (cause instanceof ApiError && cause.isNetworkFailure) {
         networkFailures.current += 1
         setPollDelay(Math.min(FIRST_RETRY_MS * 2 ** (networkFailures.current - 1), MAX_RETRY_MS))
@@ -79,7 +95,7 @@ export function useEntryStatus(examId: number) {
     } finally {
       inFlight.current = false
     }
-  }, [examId])
+  }, [examId, pauseForRateLimit])
 
   const load = useCallback(async () => {
     endedRef.current = false
@@ -92,7 +108,7 @@ export function useEntryStatus(examId: number) {
     try {
       const nextContext = await entryControlService.context(examId)
       setContext(nextContext)
-      if (nextContext.estado === 'EN_INGRESO' || nextContext.estado === 'PROGRAMADO') {
+      if (!nextContext.ingreso_ordinario_cerrado && (nextContext.estado === 'PROGRAMADO' || nextContext.estado === 'EN_CURSO')) {
         await refresh(true)
       } else {
         version.current = undefined
@@ -115,45 +131,28 @@ export function useEntryStatus(examId: number) {
     void load()
   }, [load])
 
-  useEffect(() => {
-    if (context?.estado !== 'EN_INGRESO' || ended) return
-
-    let active = true
-    let timer: number
-    const poll = async () => {
-      if (!document.hidden) await refresh()
-      if (active && !endedRef.current) timer = window.setTimeout(poll, pollDelay)
+  // `pollDelay` ya incluye el retroceso de red y la espera de un 429: al cambiar, el ciclo se reprograma con él.
+  usePolling(async (signal): Promise<PollStep> => {
+    if (inFlight.current) return undefined
+    try {
+      const nextContext = await entryControlService.context(examId)
+      if (signal.aborted) return undefined
+      setContext(nextContext)
+      if (!nextContext.ingreso_ordinario_cerrado) await refresh()
+    } catch (cause) {
+      if (signal.aborted) return undefined
+      pauseForRateLimit(cause)
     }
-    timer = window.setTimeout(poll, pollDelay)
-
-    return () => { active = false; window.clearTimeout(timer) }
-  }, [context?.estado, ended, pollDelay, refresh])
-
-  useEffect(() => {
-    if (context?.estado !== 'PROGRAMADO' || ended) return
-
-    let active = true
-    let checking = false
-    const timer = window.setInterval(async () => {
-      if (document.hidden || checking) return
-      checking = true
-      try {
-        const nextContext = await entryControlService.context(examId)
-        if (active) {
-          if (nextContext.estado !== 'PROGRAMADO') setContext(nextContext)
-          if (nextContext.estado === 'EN_INGRESO' || nextContext.estado === 'PROGRAMADO') {
-            await refresh(true)
-          }
-        }
-      } catch {
-        // El siguiente ciclo vuelve a consultar; el botón Actualizar sigue disponible.
-      } finally {
-        checking = false
-      }
-    }, 15000)
-
-    return () => { active = false; window.clearInterval(timer) }
-  }, [context?.estado, ended, examId, refresh])
+    // Un 429 (del contexto o del estado) es una espera del servidor que ningún disparo se salta.
+    const retryAfterMs = rateLimitedUntil.current - Date.now()
+    return retryAfterMs > 0 ? { retryAfterMs } : undefined
+  }, {
+    intervalMs: pollDelay,
+    enabled: context !== null && !context.ingreso_ordinario_cerrado && !ended,
+    immediate: false,
+    initialDelayMs: pollDelay,
+    resetKey: `${examId}:${context?.estado ?? ''}`,
+  })
 
   return { context, status, openingFailure, loading, error, statusError, lastUpdatedAt, ended, refresh, reload: load }
 }

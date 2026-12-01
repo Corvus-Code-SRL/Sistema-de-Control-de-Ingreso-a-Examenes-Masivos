@@ -41,6 +41,8 @@ class Kernel extends HttpKernel
 
         'api' => [
             // \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
+            // Antes del limiter: `throttle:api` identifica al usuario por su token.
+            \App\Http\Middleware\TokenFromCookie::class,
             'throttle:api',
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
         ],
@@ -60,8 +62,10 @@ class Kernel extends HttpKernel
         'cache.headers' => \Illuminate\Http\Middleware\SetCacheHeaders::class,
         'can' => \Illuminate\Auth\Middleware\Authorize::class,
         'guest' => \App\Http\Middleware\RedirectIfAuthenticated::class,
+        'identity.headers' => \App\Http\Middleware\IdentityRegistrationHeaders::class,
         'password.changed' => \App\Http\Middleware\EnsurePasswordIsChanged::class,
         'password.confirm' => \Illuminate\Auth\Middleware\RequirePassword::class,
+        'session.track' => \App\Http\Middleware\TrackAuditSession::class,
         'signed' => \Illuminate\Routing\Middleware\ValidateSignature::class,
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,

@@ -1,34 +1,30 @@
+import type { ReactNode } from 'react'
 import { AlertTriangle, DoorOpen, Loader2 } from 'lucide-react'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { FormSelect } from '@/components/common/FormSelect'
 import type { ExamAssistant, ExamClassroom } from '../types/assistant.types'
 
-/**
- * El resaltado por defecto del Select usa `accent`, que en SCIEM es el amarillo de la
- * marca. En esta lista basta un gris suave, como un hover.
- */
-const ITEM_HIGHLIGHT_CLASS =
-  'focus:bg-muted focus:text-foreground not-data-[variant=destructive]:focus:**:text-foreground'
+const MISSING_BADGE_CLASS =
+  'inline-flex items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn-fg'
 
 interface AssistantClassroomRowProps {
   assistant: ExamAssistant
   classrooms: ExamClassroom[]
+  /** Si el examen permite cambiar el ambiente; si no, la fila es de solo lectura y no muestra selector. */
   editable: boolean
+  /** Este auxiliar se está guardando: su selector queda bloqueado y muestra el indicador. */
   saving: boolean
+  /** Bloqueo general (otra operación en curso). */
   disabled: boolean
   onAssign: (assistant: ExamAssistant, classroomId: number) => void
+  /** Acciones de la fila, como «Quitar». */
+  actions?: ReactNode
 }
 
 /**
- * Un auxiliar habilitado con el ambiente donde controla el ingreso (mockup 9.1 y 9.4).
+ * Un auxiliar habilitado con el ambiente donde controla el ingreso (HU-09).
  *
- * El aviso «Sin ambiente» va bajo el nombre, junto al código SIS: así el nombre no se
- * recorta en móvil y la fila no repite el mismo dato con dos íconos.
+ * Con un solo ambiente en el examen el selector aparece preseleccionado y bloqueado: el control de ingreso ya
+ * usa ese ambiente. En móvil el nombre, el selector y las acciones se apilan para no desbordar la fila.
  */
 export function AssistantClassroomRow({
   assistant,
@@ -37,90 +33,63 @@ export function AssistantClassroomRow({
   saving,
   disabled,
   onAssign,
+  actions,
 }: AssistantClassroomRowProps) {
-  const hasClassroom = assistant.id_ambiente !== null
+  const singleRoom = classrooms.length === 1 ? classrooms[0] : null
+  const currentId = assistant.id_ambiente ?? singleRoom?.id_ambiente ?? null
+  const currentRoom = assistant.ambiente ?? singleRoom
+  const missing = currentId === null
 
   return (
-    <li className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:gap-4">
-      <div className="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
-        <span
-          aria-hidden="true"
-          className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-bold text-brand-deep"
-        >
-          {initials(assistant.nombre_completo)}
-        </span>
+    <li className="flex flex-col gap-3 border-b border-border-soft py-3 last:border-0 sm:flex-row sm:items-center">
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="text-sm font-medium break-words text-foreground">{assistant.nombre_completo}</p>
 
-        <div className="min-w-0 flex-1 space-y-1">
-          <p className="text-sm font-medium break-words">{assistant.nombre_completo}</p>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-sm text-muted-foreground tabular-nums">SIS: {assistant.cod_sis}</span>
 
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="text-xs tracking-wide text-muted-foreground tabular-nums">
-              {assistant.cod_sis}
+          {missing && (
+            <span className={MISSING_BADGE_CLASS}>
+              <AlertTriangle className="size-3" aria-hidden="true" />
+              Sin ambiente
             </span>
-
-            {!hasClassroom && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn-fg">
-                <AlertTriangle className="size-3" aria-hidden="true" />
-                Sin ambiente
-              </span>
-            )}
-          </div>
+          )}
         </div>
       </div>
 
-      {editable ? (
-        <div className="flex w-full items-center gap-2 sm:w-auto">
-          <Select
-            value={hasClassroom ? String(assistant.id_ambiente) : ''}
-            onValueChange={(value) => onAssign(assistant, Number(value))}
-            disabled={disabled}
-          >
-            <SelectTrigger
-              aria-label={`Ambiente de ${assistant.nombre_completo}`}
-              className="w-full bg-card hover:bg-muted/50 data-[size=default]:h-12 sm:w-60 sm:data-[size=default]:h-10"
-            >
-              <SelectValue placeholder="Sin asignar" />
-            </SelectTrigger>
-            <SelectContent position="popper" sideOffset={4}>
-              {classrooms.map((classroom) => (
-                <SelectItem
-                  key={classroom.id_ambiente}
-                  value={String(classroom.id_ambiente)}
-                  className={ITEM_HIGHLIGHT_CLASS}
-                >
-                  {classroom.nro_aula}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {saving && (
-            <Loader2
-              role="status"
-              aria-label="Guardando"
-              className="size-4 shrink-0 animate-spin text-muted-foreground"
+      <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+        {editable ? (
+          <div className="flex items-center gap-2">
+            <FormSelect
+              id={`ambiente-${assistant.id_usuario}`}
+              value={currentId === null ? '' : String(currentId)}
+              placeholder="Sin asignar"
+              ariaLabel={`Ambiente de ${assistant.nombre_completo}`}
+              disabled={disabled || saving || singleRoom !== null}
+              className="w-full sm:w-60"
+              options={classrooms.map((room) => ({ value: String(room.id_ambiente), label: room.nro_aula }))}
+              onValueChange={(value) => onAssign(assistant, Number(value))}
             />
-          )}
-        </div>
-      ) : (
-        assistant.ambiente && (
-          <span className="inline-flex items-center gap-1.5 pl-11 text-sm font-medium sm:pl-0">
-            <DoorOpen className="size-4 text-muted-foreground" aria-hidden="true" />
-            {assistant.ambiente.nro_aula}
-          </span>
-        )
-      )}
+
+            {saving && (
+              <Loader2
+                role="status"
+                aria-label="Guardando"
+                className="size-4 shrink-0 animate-spin text-muted-foreground"
+              />
+            )}
+          </div>
+        ) : (
+          currentRoom && (
+            <span className="inline-flex items-center gap-1.5 text-sm font-medium">
+              <DoorOpen className="size-4 text-muted-foreground" aria-hidden="true" />
+              {currentRoom.nro_aula}
+            </span>
+          )
+        )}
+
+        {actions}
+      </div>
     </li>
   )
-}
-
-/** Iniciales del avatar: primera letra del nombre y del primer apellido. */
-function initials(fullName: string): string {
-  return fullName
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase()
 }

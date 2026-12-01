@@ -5,12 +5,12 @@ import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Label } from '@/components/ui/label'
 import { Spinner } from '@/components/ui/spinner'
-import { INACTIVE_ACCOUNT_MOTIVO } from '@/lib/api-client'
+import { INACTIVE_ACCOUNT_MOTIVO, TEMPORARY_ACCOUNT_ENDED_MOTIVO } from '@/lib/api-client'
 import { cn } from '@/lib/utils'
 import { useAuth } from '../hooks/useAuth'
 import { LOGIN_FIELD_IDS, type UseLoginFormResult } from '../hooks/useLoginForm'
-import { supportMailto } from '../lib/support'
-import { LINK_CLASSNAME, SupportFooter } from './SupportFooter'
+import { TEMPORARY_ACCOUNT_ENDED_MESSAGE } from '../lib/temporaryAccount'
+import { SupportFooter } from './SupportFooter'
 import { ThrottleNotice } from './ThrottleNotice'
 
 const SIS_HELP_ID = 'login-codigo-sis-help'
@@ -21,8 +21,11 @@ const FAILURE_ID = 'login-failure'
 /** Aviso cuando la cuenta se deshabilitó con la sesión abierta (403 `cuenta_inactiva`). */
 const INACTIVE_ACCOUNT_NOTICE = 'Su cuenta está inactiva. Contacte al Administrador.'
 
-/** Aspecto de un campo que no se puede editar: mientras se envía y durante la espera de un 429. */
-const READ_ONLY_CLASSNAME = 'border-dis-border bg-dis-bg text-dis-text'
+/**
+ * Aspecto de un campo que no se puede editar: mientras se envía y durante la espera de un 429. `--field-fill`
+ * hace que un valor autocompletado tome este mismo fondo (index.css).
+ */
+const READ_ONLY_CLASSNAME = 'border-dis-border bg-dis-bg text-dis-text [--field-fill:var(--sciem-dis-bg)]'
 
 interface LoginFormProps {
   form: UseLoginFormResult
@@ -38,7 +41,8 @@ export function LoginForm({ form, keyboardOpen }: LoginFormProps) {
   const { failure, fieldErrors, isReadOnly, isSubmitting, throttleRemaining } = form
   const { estado, motivoSesion } = useAuth()
   const accountDeactivated = estado === 'expirada' && motivoSesion === INACTIVE_ACCOUNT_MOTIVO
-  const sessionExpired = estado === 'expirada' && !accountDeactivated
+  const temporaryEnded = estado === 'expirada' && motivoSesion === TEMPORARY_ACCOUNT_ENDED_MOTIVO
+  const sessionExpired = estado === 'expirada' && !accountDeactivated && !temporaryEnded
 
   const isThrottled = throttleRemaining > 0
   const credentialsFailed = failure?.kind === 'credenciales'
@@ -52,7 +56,7 @@ export function LoginForm({ form, keyboardOpen }: LoginFormProps) {
       onSubmit={form.submit}
       noValidate
       aria-busy={isSubmitting}
-      className="flex flex-1 flex-col gap-5 md:flex-none md:gap-6"
+      className="flex flex-col gap-5 md:gap-6"
     >
       <div className="flex flex-col gap-1">
         <h1
@@ -76,6 +80,17 @@ export function LoginForm({ form, keyboardOpen }: LoginFormProps) {
         >
           <TriangleAlert aria-hidden="true" />
           <AlertTitle>{INACTIVE_ACCOUNT_NOTICE}</AlertTitle>
+        </Alert>
+      )}
+
+      {temporaryEnded && (
+        <Alert
+          role="status"
+          className="border-warn-border bg-warn-soft text-sm text-warn-fg"
+          data-notice="cuenta-temporal-vencida"
+        >
+          <TriangleAlert aria-hidden="true" />
+          <AlertTitle>{TEMPORARY_ACCOUNT_ENDED_MESSAGE}</AlertTitle>
         </Alert>
       )}
 
@@ -205,8 +220,9 @@ export function LoginForm({ form, keyboardOpen }: LoginFormProps) {
 
           {showSisHelp && (
             <p id={SIS_HELP_ID} className="text-[13px] leading-[18px] text-muted-foreground">
-              Ejemplos: <b className="font-semibold">10452</b> · <b className="font-semibold">201800451</b> ·{' '}
-              <b className="font-semibold">ADM0001</b>
+              {/* En el celular, una versión corta que cabe en una línea. */}
+              <span className="md:hidden">Su código de los sistemas UMSS.</span>
+              <span className="hidden md:inline">El mismo código con el que ingresa a los sistemas de la UMSS.</span>
             </p>
           )}
         </div>
@@ -249,14 +265,11 @@ export function LoginForm({ form, keyboardOpen }: LoginFormProps) {
 
       {isThrottled && <ThrottleNotice remaining={throttleRemaining} />}
 
-      {/* En móvil la barra del botón se ancla al borde inferior: alcanzable con el teclado abierto. */}
-      <div
-        className={cn(
-          'sticky bottom-0 z-10 -mx-4 mt-auto flex flex-col gap-2 border-t border-border-soft bg-surface px-4 pt-3',
-          'pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-4px_12px_color-mix(in_srgb,var(--sciem-brand-deep)_6%,transparent)]',
-          'md:static md:mx-0 md:mt-0 md:border-0 md:bg-transparent md:p-0 md:shadow-none'
-        )}
-      >
+      {/*
+        El botón va dentro de la tarjeta, justo bajo los campos: la tarjeta es compacta, así que con el
+        teclado abierto queda a la vista al desplazarse (los campos llevan scroll-mb-32).
+      */}
+      <div className="flex flex-col gap-2">
         <Button
           type="submit"
           disabled={isSubmitting || isThrottled}
@@ -292,20 +305,17 @@ export function LoginForm({ form, keyboardOpen }: LoginFormProps) {
 
       {isThrottled && (
         <p className="text-center text-xs leading-[18px] text-muted-foreground">
-          Si olvidó su contraseña, use el enlace de recuperación en lugar de seguir intentando.
+          Si olvidó su contraseña, pida al Administrador de su facultad que la restablezca en lugar de seguir
+          intentando.
         </p>
       )}
 
-      {/* Mientras hay una petición en curso no se ofrece una salida alternativa. */}
-      {!isSubmitting && (
-        <p className="text-center">
-          <a href={supportMailto(form.codSis.trim() || undefined)} className={cn(LINK_CLASSNAME, 'text-sm')}>
-            ¿Olvidó su contraseña?
-          </a>
-        </p>
-      )}
+      {/*
+        No hay «¿Olvidó su contraseña?»: SCIEM no tiene recuperación de contraseña (la restablece el
+        Administrador). La única salida es el pie de soporte.
+      */}
 
-      {!keyboardOpen && !isSubmitting && <SupportFooter className="pb-6 md:pb-0" />}
+      {!keyboardOpen && !isSubmitting && <SupportFooter />}
     </form>
   )
 }

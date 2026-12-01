@@ -3,9 +3,11 @@
 namespace Tests;
 
 use App\Models\User;
+use App\Support\Identity\CiFingerprint;
 use Illuminate\Contracts\Auth\Authenticatable as UserContract;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\Sanctum;
 use RuntimeException;
 
@@ -18,7 +20,7 @@ abstract class TestCase extends BaseTestCase
     // «postgres» es el nombre del servicio de Docker del equipo.
     private const TEST_HOSTS = ['127.0.0.1', 'localhost', '::1', 'postgres'];
 
-    /** El esquema de pruebas se reconstruye desde la migración base y las posteriores. */
+    /** El esquema de pruebas se reconstruye con las migraciones (esquema único y las posteriores). */
     private static bool $schemaLoaded = false;
 
     protected function setUp(): void
@@ -34,6 +36,31 @@ abstract class TestCase extends BaseTestCase
         }
 
         parent::setUp();
+
+        // Laravel 8 no trae esta aserción: se usa para comprobar que el CI nunca vuelve en una respuesta.
+        if (! TestResponse::hasMacro('assertJsonMissingPath')) {
+            TestResponse::macro('assertJsonMissingPath', function (string $path) {
+                /** @var TestResponse $this */
+                \PHPUnit\Framework\Assert::assertFalse(
+                    \Illuminate\Support\Arr::has($this->json(), $path),
+                    "La respuesta no debe incluir {$path}."
+                );
+
+                return $this;
+            });
+        }
+
+        // El login entrega el token solo en la cookie httpOnly (RNF-02); las pruebas lo usan como Bearer.
+        if (! TestResponse::hasMacro('sessionToken')) {
+            TestResponse::macro('sessionToken', function (): string {
+                /** @var TestResponse $this */
+                $cookie = $this->getCookie(\App\Support\Http\SessionCookie::name());
+
+                \PHPUnit\Framework\Assert::assertNotNull($cookie, 'La respuesta no trae la cookie de sesión.');
+
+                return (string) $cookie->getValue();
+            });
+        }
     }
 
     /**
@@ -58,6 +85,12 @@ abstract class TestCase extends BaseTestCase
         $this->actingAs($user);
 
         return $user;
+    }
+
+    /** Huella del CI como la guarda la base (ci_hmac); null si no hay CI. */
+    protected function ciHash(?string $ci): ?string
+    {
+        return $ci === null ? null : $this->app->make(CiFingerprint::class)->ofText($ci);
     }
 
     /** Descarta la sesión: la siguiente petición llega sin token. */

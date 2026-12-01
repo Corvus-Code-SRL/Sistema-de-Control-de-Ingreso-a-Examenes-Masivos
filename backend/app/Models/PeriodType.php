@@ -14,6 +14,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $id_periodo
  * @property int $codigo
  * @property string $nombre
+ * @property int|null $mes_inicio
+ * @property int|null $dia_inicio
+ * @property int|null $mes_fin
+ * @property int|null $dia_fin
  */
 class PeriodType extends Model
 {
@@ -23,11 +27,19 @@ class PeriodType extends Model
 
     protected $casts = [
         'codigo' => 'int',
+        'mes_inicio' => 'int',
+        'dia_inicio' => 'int',
+        'mes_fin' => 'int',
+        'dia_fin' => 'int',
     ];
 
     protected $fillable = [
         'codigo',
         'nombre',
+        'mes_inicio',
+        'dia_inicio',
+        'mes_fin',
+        'dia_fin',
     ];
 
     public function periods(): HasMany

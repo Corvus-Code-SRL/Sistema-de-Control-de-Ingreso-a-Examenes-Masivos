@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Exams;
 
+use App\Models\Exam;
 use App\Services\Security\UserRoleService;
 use App\Support\CurrentUser;
 use App\Support\RecordStatus;
@@ -19,8 +20,11 @@ use Illuminate\Validation\Validator;
  */
 abstract class ExamRequest extends FormRequest
 {
-    /** Valores de public.categoria_examen. */
-    private const CATEGORIES = ['REGULAR', 'MESA', 'ADMISION'];
+    /**
+     * Categorías con las que se puede crear o editar un examen: son todos los valores del tipo de base de
+     * datos public.categoria_examen.
+     */
+    private const CATEGORIES = ['REGULAR', 'MESA'];
 
     /** Límite de las columnas integer de PostgreSQL: un id mayor rompería la consulta. */
     private const MAX_ID = 2147483647;
@@ -72,7 +76,10 @@ abstract class ExamRequest extends FormRequest
             'fecha'         => ['required', 'date_format:Y-m-d'],
             'hora_inicio'   => ['required', 'date_format:H:i'],
             // Menos de un día: la hora de fin se guarda como hora del día.
-            'duracion'      => ['required', 'integer', 'min:1', 'max:1439'],
+            'duracion'      => [
+                'required', 'integer', 'min:1', 'max:' . config('sciem.examen_horario.duracion_maxima_min'),
+            ],
+            'minutos_apertura' => ['bail', 'sometimes', 'required', 'integer', 'min:0', 'max:120'],
             'ambientes'     => ['required', 'array', 'min:1'],
             'ambientes.*'   => [
                 'bail',
@@ -125,7 +132,7 @@ abstract class ExamRequest extends FormRequest
             'id_materia.required'    => 'La materia es obligatoria.',
             'id_materia.exists'      => 'La materia seleccionada no está registrada en esa carrera.',
             'id_materia.*'           => 'La materia seleccionada no es válida.',
-            'categoria.in'           => 'La categoría no es válida. Valores permitidos: REGULAR, MESA, ADMISION.',
+            'categoria.in'           => 'La categoría no es válida. Valores permitidos: REGULAR, MESA.',
             'fecha.required'         => 'La fecha del examen es obligatoria.',
             'fecha.date_format'      => 'La fecha del examen debe tener el formato AAAA-MM-DD.',
             'hora_inicio.required'   => 'La hora de inicio es obligatoria.',
@@ -134,6 +141,8 @@ abstract class ExamRequest extends FormRequest
             'duracion.integer'       => 'La duración debe ser un número entero de minutos.',
             'duracion.min'           => 'La duración del examen debe ser de al menos 1 minuto.',
             'duracion.max'           => 'La duración del examen debe ser menor a 24 horas.',
+            'minutos_apertura.max'   => 'Los minutos de apertura no pueden superar 120.',
+            'minutos_apertura.*'     => 'La apertura debe ser un número entero de minutos no negativo.',
             'ambientes.required'     => 'Debe asignar al menos un ambiente para el examen.',
             'ambientes.array'        => 'Los ambientes deben enviarse como una lista.',
             'ambientes.min'          => 'Debe asignar al menos un ambiente para el examen.',
@@ -153,6 +162,7 @@ abstract class ExamRequest extends FormRequest
             'categoria'     => 'categoría',
             'hora_inicio'   => 'hora de inicio',
             'duracion'      => 'duración',
+            'minutos_apertura' => 'apertura del control de ingreso',
             'ambientes.*'   => 'ambiente',
             'confirmar_advertencias' => 'confirmación de advertencias',
         ];

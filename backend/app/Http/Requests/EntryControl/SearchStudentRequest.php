@@ -4,6 +4,7 @@ namespace App\Http\Requests\EntryControl;
 
 use Illuminate\Foundation\Http\FormRequest;
 
+/** Sugerencias del control de ingreso (HU-032): por nombre o por prefijo del código SIS. El CI no se busca. */
 class SearchStudentRequest extends FormRequest
 {
     public function authorize(): bool
@@ -14,9 +15,8 @@ class SearchStudentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nombre' => ['required_without_all:sis,ci', 'prohibits:sis,ci', 'string', 'min:2', 'max:80'],
-            'sis' => ['required_without_all:nombre,ci', 'prohibits:nombre,ci', 'string', 'regex:/^[0-9]{3,9}$/'],
-            'ci' => ['required_without_all:nombre,sis', 'prohibits:nombre,sis', 'string', 'regex:/^[0-9]{4,10}$/'],
+            'nombre' => ['required_without:sis', 'prohibits:sis', 'string', 'min:2', 'max:80'],
+            'sis' => ['required_without:nombre', 'prohibits:nombre', 'string', 'regex:/^[0-9]{3,9}$/'],
         ];
     }
 
@@ -24,13 +24,10 @@ class SearchStudentRequest extends FormRequest
     {
         return [
             'sis.regex' => 'Ingrese entre 3 y 9 dígitos del código SIS.',
-            'ci.regex' => 'Ingrese entre 4 y 10 dígitos del CI.',
-            'nombre.required_without_all' => 'Ingrese un nombre, un SIS o un CI.',
-            'sis.required_without_all' => 'Ingrese un nombre, un SIS o un CI.',
-            'ci.required_without_all' => 'Ingrese un nombre, un SIS o un CI.',
-            'nombre.prohibits' => 'Busque por nombre, SIS o CI, uno a la vez.',
-            'sis.prohibits' => 'Busque por nombre, SIS o CI, uno a la vez.',
-            'ci.prohibits' => 'Busque por nombre, SIS o CI, uno a la vez.',
+            'nombre.required_without' => 'Ingrese un nombre o un SIS.',
+            'sis.required_without' => 'Ingrese un nombre o un SIS.',
+            'nombre.prohibits' => 'Busque por nombre o SIS, uno a la vez.',
+            'sis.prohibits' => 'Busque por nombre o SIS, uno a la vez.',
         ];
     }
 }

@@ -18,7 +18,7 @@
         </include>
     </coverage>
     <php>
-        <ini name="memory_limit" value="512M"/>
+        <ini name="memory_limit" value="1G"/>
         <server name="APP_ENV" value="testing"/>
         <server name="BCRYPT_ROUNDS" value="4"/>
         <server name="CACHE_DRIVER" value="array"/>
@@ -29,5 +29,8 @@
         <server name="QUEUE_CONNECTION" value="sync"/>
         <server name="SESSION_DRIVER" value="array"/>
         <server name="TELESCOPE_ENABLED" value="false"/>
+        <!-- Claves SOLO de pruebas para el CI. Nunca usarlas en un .env real. -->
+        <server name="SCIEM_CI_HMAC_CLAVE" value="base64:cHJ1ZWJhcy1zY2llbS1obWFjLW5vLXVzYXItZW4tcHI="/>
+        <server name="SCIEM_CI_CIFRADO_CLAVE" value="base64:cHJ1ZWJhcy1zY2llbS1jaWZyYWRvLW5vLXVzYXItZW4="/>
     </php>
 </phpunit>

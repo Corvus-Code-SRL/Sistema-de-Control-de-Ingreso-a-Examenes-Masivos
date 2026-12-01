@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/common/EmptyState';
 import { ErrorState } from '@/components/common/ErrorState';
 import { LoadingState } from '@/components/common/LoadingState';
 import { PageHeader } from '@/components/common/PageHeader';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -25,7 +26,7 @@ function totalStudents(exam: Exam): number {
 }
 
 /**
- * Exámenes vigentes del docente actual —PROGRAMADO y EN_INGRESO del período activo—, ordenados por
+ * Exámenes vigentes del docente actual —PROGRAMADO del período activo, con o sin el ingreso abierto—, ordenados por
  * fecha ascendente (HU-24 criterios 10-12). Los finalizados y cancelados no están aquí.
  *
  * Es el punto de entrada para reabrir un examen PROGRAMADO y editarlo o
@@ -88,7 +89,12 @@ export function ExamsPage() {
               {exams.map((exam) => (
                 <TableRow key={exam.id_examen}>
                   <TableCell>
-                    <p className="font-medium">{exam.nombre_examen}</p>
+                    <p className="font-medium">
+                      {exam.nombre_examen}
+                      {!exam.es_creador && (
+                        <Badge variant="secondary" className="ml-2 align-middle">Colaborador</Badge>
+                      )}
+                    </p>
                     <p className="text-xs text-muted-foreground">
                       {exam.materia?.nombre} · {exam.carrera?.nombre}
                     </p>
@@ -113,18 +119,18 @@ export function ExamsPage() {
                   </TableCell>
 
                   <TableCell>
-                    <ExamStatusBadge status={exam.estado} />
+                    <ExamStatusBadge status={exam.estado} entryOpen={exam.control_ingreso_abierto} />
                   </TableCell>
 
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
-                      {exam.estado === 'EN_INGRESO' && (
+                      {exam.control_ingreso_abierto && (
                         <Button size="sm" onClick={() => navigate(`/examenes/${exam.id_examen}/control-ingreso`)}>
                           <DoorOpen className="size-4" /> Controlar ingreso
                         </Button>
                       )}
                       <Button variant="outline" size="sm" onClick={() => navigate(`/examenes/${exam.id_examen}`)}>
-                        {exam.estado === 'PROGRAMADO' ? 'Configurar' : 'Ver detalle'}
+                        {exam.es_creador && exam.estado === 'PROGRAMADO' && !exam.ingreso_abierto_en ? 'Configurar' : 'Ver detalle'}
                       </Button>
                     </div>
                   </TableCell>

@@ -63,6 +63,8 @@ export interface IncidentEvidence {
 /** DTO completo de una incidencia en la vista de revisión (HU-045). */
 export interface IncidentReview {
   id: string
+  origen?: 'LEGADO' | 'CONTROL_INGRESO' | 'EN_CURSO'
+  retiro_examen?: boolean
   tipo: IncidentSource
   estado: IncidentState
   persona: IncidentPerson
@@ -78,6 +80,8 @@ export interface IncidentReview {
   intento: IncidentAttempt | null
   revisor: IncidentReviewer | null
   en_central_riesgo: boolean
+  /** Se aprobó y un administrador lo retiró de la Central (HU-062): ya no cuenta como antecedente. */
+  retirado_de_central_riesgo: boolean
 }
 
 export interface IncidentListResponse {
@@ -98,7 +102,17 @@ export interface IncidentType {
   descripcion: string | null
 }
 
+/** Flujo que originó el intento rechazado: decide la ruta del reporte y los avisos de error. */
+export const REPORT_INCIDENT_FLOW = {
+  ENTRY_CONTROL: 'ENTRY_CONTROL',
+  LATE_ENTRY: 'LATE_ENTRY',
+} as const
+
+export type ReportIncidentFlow = typeof REPORT_INCIDENT_FLOW[keyof typeof REPORT_INCIDENT_FLOW]
+
 export interface ReportIncidentContext {
+  /** Sin indicar, el control de ingreso (HU-032); LATE_ENTRY para el ingreso con retraso (HU-037). */
+  flow?: ReportIncidentFlow
   examId: number
   examName: string
   roomId: number
@@ -109,15 +123,22 @@ export interface ReportIncidentContext {
   timeLabel?: string
 }
 
+export interface ExamIncidentContext extends Omit<ReportIncidentContext, 'attemptId' | 'reason' | 'flow'> {
+  origin: 'EN_CURSO'
+}
+
+export type IncidentDialogContext = ReportIncidentContext | ExamIncidentContext
+
 export interface IncidentReportInput {
   incidentTypeId: string
   description: string
   evidence: File | null
+  retire?: boolean
 }
 
 export interface IncidentReport {
   id_reporte_est: number
-  id_intento: number
+  id_intento: number | null
   estado: 'PENDIENTE'
 }
 

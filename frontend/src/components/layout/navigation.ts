@@ -8,25 +8,29 @@ import {
   Clock,
   DoorOpen,
   FilePenLine,
+  FileSearch,
   FileText,
+  FileWarning,
   FileUp,
   GraduationCap,
   History,
   Landmark,
   Library,
   Link2,
+  MailCheck,
   MailOpen,
   PlaySquare,
   ScanFace,
   ScanSearch,
   ScrollText,
+  Square,
   ShieldAlert,
+  Shuffle,
   SquarePen,
   Unlink,
   UserCheck,
   UserCog,
   UserPlus,
-  UserRoundCheck,
   UserRoundPlus,
   Users
 } from 'lucide-react'
@@ -37,7 +41,7 @@ import type { Capability } from '@/features/auth'
 export const DISABLED_REASON = 'Disponible próximamente'
 
 /** Contadores que el menú puede mostrar junto a una entrada; el valor lo aporta quien dibuja. */
-export type NavBadge = 'pendingIncidents'
+export type NavBadge = 'pendingIncidents' | 'pendingInvitations' | 'pendingRectifications'
 
 export interface NavItem {
   /** Estable: lo usan el estado activo, las pruebas y los contadores; nunca el texto visible. */
@@ -69,6 +73,14 @@ export interface NavSection {
   capability: Capability
   items: NavItem[]
 }
+
+const examAttendanceItem = {
+  label: 'Seguimiento de ingreso',
+  icon: ClipboardList,
+  capability: 'examenes.consultar-seguimiento-ingreso',
+  to: '/examenes/seguimiento-ingreso',
+  matches: ['/examenes/:examId/seguimiento-ingreso']
+} satisfies Omit<NavItem, 'id'>
 
 /**
  * Navegación lateral de todos los roles, como datos.
@@ -141,10 +153,11 @@ export const NAVIGATION: readonly NavSection[] = [
         to: '/materias/asignaciones'
       },
       {
-        id: 'admin-disable-subject',
-        label: 'Deshabilitar materia de carrera',
+        id: 'admin-unassign-subject',
+        label: 'Desvincular materia de carrera',
         icon: Unlink,
-        capability: 'administracion.gestionar'
+        capability: 'administracion.gestionar',
+        to: '/catalogo/desvincular-materia'
       },
       {
         id: 'admin-register-classroom',
@@ -172,7 +185,9 @@ export const NAVIGATION: readonly NavSection[] = [
         id: 'admin-risk-rectify',
         label: 'Rectificar registro de la central',
         icon: FilePenLine,
-        capability: 'administracion.gestionar'
+        capability: 'riesgo.rectificar',
+        to: '/rectificar-registro',
+        matches: ['/rectificar-registro/:id']
       }
     ]
   },
@@ -184,15 +199,24 @@ export const NAVIGATION: readonly NavSection[] = [
     items: [
       {
         id: 'admin-audit-log',
-        label: 'Bitácora de operaciones',
+        label: 'Bitácora',
         icon: ScrollText,
-        capability: 'administracion.gestionar'
+        capability: 'bitacora.consultar',
+        to: '/bitacora'
       },
       {
         id: 'admin-audit-report',
         label: 'Generar reporte de bitácora',
         icon: FileText,
-        capability: 'administracion.gestionar'
+        capability: 'bitacora.consultar',
+        to: '/reportes/bitacora'
+      },
+      {
+        id: 'admin-alien-attempts-report',
+        label: 'Reporte intentos a exámenes ajenos',
+        icon: FileSearch,
+        capability: 'administracion.gestionar',
+        to: '/reportes/intentos'
       }
     ]
   },
@@ -224,7 +248,8 @@ export const NAVIGATION: readonly NavSection[] = [
         id: 'teacher-upload-roster',
         label: 'Cargar nómina de estudiantes',
         icon: FileUp,
-        capability: 'grupos.gestionar'
+        capability: 'grupos.gestionar',
+        to: '/cargar-nomina'
       },
       {
         id: 'teacher-my-assistants',
@@ -232,6 +257,14 @@ export const NAVIGATION: readonly NavSection[] = [
         icon: UserCheck,
         capability: 'auxiliares.gestionar',
         to: '/mis-auxiliares'
+      },
+      {
+        // HU-070: pedir a la nómina que registre su identidad antes del examen.
+        id: 'teacher-identity-requests',
+        label: 'Solicitar registro previo',
+        icon: MailCheck,
+        capability: 'grupos.gestionar',
+        to: '/registro-previo'
       }
     ]
   },
@@ -260,31 +293,46 @@ export const NAVIGATION: readonly NavSection[] = [
         id: 'teacher-edit-exam',
         label: 'Editar examen',
         icon: FilePenLine,
-        capability: 'examenes.gestionar'
+        capability: 'examenes.gestionar',
+        to: '/examenes/editar',
+        matches: ['/examenes/:examId/editar']
       },
       {
         id: 'teacher-enable-assistant',
         label: 'Habilitar auxiliar para el examen',
         icon: UserPlus,
-        capability: 'auxiliares.examen'
-      },
-      {
-        id: 'teacher-upload-eligible',
-        label: 'Cargar nómina de habilitados',
-        icon: FileUp,
-        capability: 'examenes.gestionar'
+        capability: 'auxiliares.examen',
+        to: '/examenes/auxiliares',
+        matches: ['/examenes/:examId/auxiliares']
       },
       {
         id: 'teacher-invite-collaborators',
         label: 'Invitar docentes colaboradores',
         icon: UserRoundPlus,
-        capability: 'docentes.invitar'
+        capability: 'docentes.invitar',
+        to: '/colaboradores/invitar'
       },
       {
         id: 'teacher-exam-invitations',
-        label: 'Invitaciones a otros exámenes',
+        label: 'Invitaciones recibidas',
         icon: MailOpen,
-        capability: 'examenes.gestionar'
+        capability: 'examenes.gestionar',
+        to: '/invitaciones',
+        badge: 'pendingInvitations'
+      },
+      {
+        id: 'teacher-upload-eligible',
+        label: 'Cargar lista de habilitados',
+        icon: UserCheck,
+        capability: 'examenes.cargar-habilitados',
+        to: '/examenes/habilitados'
+      },
+      {
+        id: 'teacher-distribute-eligible',
+        label: 'Distribuir habilitados',
+        icon: Shuffle,
+        capability: 'examenes.distribuir-habilitados',
+        to: '/examenes/distribucion'
       }
     ]
   },
@@ -302,6 +350,14 @@ export const NAVIGATION: readonly NavSection[] = [
         to: '/control-ingreso',
         matches: ['/examenes/:examId/control-ingreso']
       },
+      { id: 'teacher-exam-attendance', ...examAttendanceItem },
+      {
+        id: 'teacher-exam-timer',
+        label: 'Controlar tiempo del examen',
+        icon: Clock,
+        capability: 'examenes.controlar-tiempo',
+        to: '/examenes/controlar-tiempo'
+      },
       {
         id: 'teacher-exam-in-progress',
         label: 'En curso',
@@ -311,16 +367,40 @@ export const NAVIGATION: readonly NavSection[] = [
         matches: ['/examenes/:examId/en-curso']
       },
       {
+        id: 'teacher-finish-exam',
+        label: 'Terminar examen',
+        icon: Square,
+        capability: 'examenes.gestionar',
+        to: '/examenes/terminar'
+      },
+      {
         id: 'teacher-late-student',
         label: 'Registrar estudiante con retraso',
         icon: Clock,
-        capability: 'ingreso.operar'
+        to: '/retrasos',
+        capability: 'ingreso.operar',
+        matches: ['/examenes/:examId/retrasos']
+      },
+      {
+        id: 'teacher-exam-situations',
+        label: 'Registrar situación excepcional',
+        icon: AlertTriangle,
+        capability: 'situaciones.registrar',
+        to: '/situacion-excepcional'
       },
       {
         id: 'teacher-exceptional-student',
         label: 'Registrar estudiante excepcional',
-        icon: UserRoundCheck,
-        capability: 'casos-especiales.gestionar'
+        icon: UserPlus,
+        capability: 'casos-especiales.gestionar',
+        to: '/estudiante-excepcional'
+      },
+      {
+        id: 'teacher-report-incident',
+        label: 'Reportar incidencia',
+        icon: FileWarning,
+        capability: 'incidencias.registrar',
+        to: '/reportar-incidencia'
       }
     ]
   },
@@ -344,6 +424,14 @@ export const NAVIGATION: readonly NavSection[] = [
         icon: ShieldAlert,
         capability: 'riesgo.consultar',
         to: '/central-riesgo'
+      },
+      {
+        id: 'teacher-rectification-requests',
+        label: 'Solicitudes de rectificación',
+        icon: FilePenLine,
+        capability: 'riesgo.confirmar_rectificacion',
+        to: '/solicitudes-rectificacion',
+        badge: 'pendingRectifications'
       }
     ]
   },
@@ -357,13 +445,16 @@ export const NAVIGATION: readonly NavSection[] = [
         id: 'teacher-exam-history',
         label: 'Historial de mis exámenes',
         icon: History,
-        capability: 'examenes.gestionar'
+        capability: 'examenes.gestionar',
+        to: '/historial'
       },
       {
         id: 'teacher-exam-report',
         label: 'Generar reporte de examen',
         icon: FileText,
-        capability: 'examenes.gestionar'
+        capability: 'examenes.gestionar',
+        to: '/examenes/reportes',
+        matches: ['/examenes/:examId/reporte-final']
       }
     ]
   },
@@ -373,7 +464,7 @@ export const NAVIGATION: readonly NavSection[] = [
     id: 'assistant-exams',
     label: 'Exámenes y grupos',
     icon: GraduationCap,
-    capability: 'asignaciones.consultar',
+    capability: 'ingreso.puerta',
     items: [
       {
         id: 'assistant-my-groups',
@@ -394,7 +485,7 @@ export const NAVIGATION: readonly NavSection[] = [
     id: 'assistant-entry-and-reports',
     label: 'Control de ingreso y reportes',
     icon: DoorOpen,
-    capability: 'asignaciones.consultar',
+    capability: 'ingreso.puerta',
     items: [
       {
         id: 'assistant-entry-control',
@@ -403,6 +494,21 @@ export const NAVIGATION: readonly NavSection[] = [
         capability: 'ingreso.operar',
         to: '/control-ingreso',
         matches: ['/examenes/:examId/control-ingreso']
+      },
+      { id: 'assistant-exam-attendance', ...examAttendanceItem },
+      {
+        id: 'assistant-exam-situations',
+        label: 'Registrar situación excepcional',
+        icon: AlertTriangle,
+        capability: 'situaciones.registrar',
+        to: '/situacion-excepcional'
+      },
+      {
+        id: 'assistant-report-incident',
+        label: 'Reportar incidencia',
+        icon: FileWarning,
+        capability: 'incidencias.registrar',
+        to: '/reportar-incidencia'
       },
       {
         id: 'assistant-exam-in-progress',
@@ -416,7 +522,9 @@ export const NAVIGATION: readonly NavSection[] = [
         id: 'assistant-late-student',
         label: 'Registrar estudiante con retraso',
         icon: Clock,
-        capability: 'ingreso.operar'
+        to: '/retrasos',
+        capability: 'ingreso.operar',
+        matches: ['/examenes/:examId/retrasos']
       }
     ]
   }

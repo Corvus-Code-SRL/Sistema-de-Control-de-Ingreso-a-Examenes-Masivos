@@ -17,16 +17,14 @@ class CatalogTestDataSeeder extends Seeder
     {
         LocalDatabaseGuard::assertLocal(static::class);
 
-        DB::table('facultad')->upsert([
-            $this->faculty(Ids::FACULTY_SCIENCE, 'Facultad de Ciencias y Tecnología', 'FCYT'),
-            $this->faculty(Ids::FACULTY_ECONOMICS, 'Facultad de Ciencias Económicas', 'FCE'),
-        ], ['id_facultad']);
+        $scienceId = $this->ensureFaculty(Ids::FACULTY_SCIENCE, 'Facultad de Ciencias y Tecnología', 'FCYT');
+        $economicsId = $this->ensureFaculty(Ids::FACULTY_ECONOMICS, 'Facultad de Ciencias Económicas', 'FCE');
 
         DB::table('carrera')->upsert([
-            $this->career(Ids::CAREER_SYSTEMS, 'Ingeniería de Sistemas', 'SIS', Ids::FACULTY_SCIENCE),
-            $this->career(Ids::CAREER_INFORMATICS, 'Ingeniería Informática', 'INF', Ids::FACULTY_SCIENCE),
-            $this->career(Ids::CAREER_ECONOMICS, 'Economía', 'ECO', Ids::FACULTY_ECONOMICS),
-            $this->career(Ids::CAREER_BUSINESS, 'Administración de Empresas', 'ADM', Ids::FACULTY_ECONOMICS),
+            $this->career(Ids::CAREER_SYSTEMS, 'Ingeniería de Sistemas', 'SIS', $scienceId),
+            $this->career(Ids::CAREER_INFORMATICS, 'Ingeniería Informática', 'INF', $scienceId),
+            $this->career(Ids::CAREER_ECONOMICS, 'Economía', 'ECO', $economicsId),
+            $this->career(Ids::CAREER_BUSINESS, 'Administración de Empresas', 'ADM', $economicsId),
         ], ['id_carrera']);
 
         DB::table('materia')->upsert([
@@ -163,15 +161,29 @@ class CatalogTestDataSeeder extends Seeder
         );
     }
 
-    private function faculty(int $id, string $name, string $code): array
+    /**
+     * Devuelve el id de la facultad con ese código. Si el catálogo académico (AcademicCatalogSeeder) ya la
+     * cargó se reutiliza tal cual, sin tocarla; si no existe, se crea con el id fijo de los datos de prueba.
+     */
+    private function ensureFaculty(int $fixedId, string $name, string $code): int
     {
-        return [
-            'id_facultad' => $id,
-            'nombre' => $name,
-            'codigo' => $code,
-            'descripcion' => null,
-            'estado' => 'ACTIVO',
-        ];
+        $existingId = DB::table('facultad')->where('codigo', $code)->value('id_facultad');
+
+        if ($existingId !== null && (int) $existingId !== $fixedId) {
+            return (int) $existingId;
+        }
+
+        DB::table('facultad')->upsert([
+            [
+                'id_facultad' => $fixedId,
+                'nombre' => $name,
+                'codigo' => $code,
+                'descripcion' => null,
+                'estado' => 'ACTIVO',
+            ],
+        ], ['id_facultad']);
+
+        return $fixedId;
     }
 
     private function career(int $id, string $name, string $code, int $facultyId): array

@@ -97,10 +97,10 @@ Las pantallas de control de ingreso, seguimiento del examen e incidencias se act
 
 Se evaluó WebSockets + Redis y **se descartó**: el servidor del laboratorio de la UMSS mantiene abiertos únicamente los puertos de PHP y PostgreSQL y unos pocos más, sin lugar para el puerto adicional ni para el proceso permanente que ese enfoque necesita. La justificación completa está en [`docs/architecture/decisions/0001-actualizacion-en-tiempo-real-por-consulta-periodica.md`](docs/architecture/decisions/0001-actualizacion-en-tiempo-real-por-consulta-periodica.md).
 
-**Regla de implementación:** el sondeo vive en exactamente dos lugares — `RedControlService` en el backend y el hook `useRedControl()` en el frontend. Ninguna otra feature llama al endpoint de estado ni monta su propio temporizador: todas consumen el hook. Si cada pantalla sondea por su cuenta, las peticiones se multiplican por pantalla abierta y el objetivo de rendimiento de RNF-14 se cae.
+**Regla de implementación:** el sondeo vive en exactamente dos lugares — `RedControlService` en el backend y el hook `usePolling()` (`frontend/src/hooks/usePolling.ts`) en el frontend. Ninguna otra feature llama al endpoint de estado ni monta su propio temporizador: todas consumen el hook. Si cada pantalla sondea por su cuenta, las peticiones se multiplican por pantalla abierta y el objetivo de rendimiento de RNF-14 se cae.
 El directorio `deployment/` contiene la configuración relacionada con el despliegue del sistema.
 
-El endpoint de estado se cachea 2 segundos y responde «sin cambios» cuando la versión del cliente coincide con la actual. Esa mitigación no es opcional: sin ella cada sondeo reejecuta la consulta agregada. El intervalo es de 3 segundos con la pestaña visible, 10 con la pestaña oculta, y **nunca por debajo de 2 segundos**.
+El endpoint de estado se cachea 2 segundos y responde «sin cambios» cuando la versión del cliente coincide con la actual. Esa mitigación no es opcional: sin ella cada sondeo reejecuta la consulta agregada. Cada pantalla fija su intervalo (hoy entre 2 y 20 segundos), **nunca por debajo de 2 segundos**, y con la pestaña oculta no consulta.
 
 > La justificación completa de la arquitectura se documentará en `docs/architecture/justificacion-arquitectura.md` (pendiente de redactar).
 
@@ -166,7 +166,7 @@ mise.toml
 
 ## Estructura del repositorio
 
-> La estructura de abajo es la **estructura objetivo** documentada en `docs/architecture/`. El scaffold actual ya cubre la mayor parte (carpetas por módulo en `Http/Controllers`, `Http/Requests`, `Services`, `routes/api/`; `deployment/docker/{apache,postgres,redis}`), pero todavía faltan por crear: el `docker-compose.yml` de despliegue y el `Dockerfile`/`sciem.conf` de Apache, `frontend/.env.example`, la configuración de ESLint del frontend, y las traducciones en `backend/resources/lang/es/`.
+> La estructura de abajo es la **estructura objetivo** documentada en `docs/architecture/`. El despliegue Docker actual se define en `docker-compose.yml` en la raíz, con sus Dockerfile y configuraciones en `deployment/docker/`.
 
 ```text
 .
@@ -198,7 +198,8 @@ mise.toml
 ├── deployment/
 │   └── docker/                 # docker-compose, Apache, PostgreSQL, Redis
 └── docs/
-    └── architecture/           # Arquitectura, stack y decisiones (ADR)
+    ├── architecture/           # Arquitectura, stack y decisiones (ADR)
+    └── design/                 # Sistema de color, tokens de diseño y mockups
 ```
 
 Cada feature del frontend sigue esta plantilla (las subcarpetas se crean solo cuando se necesitan):
@@ -246,7 +247,7 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-Configurar la conexión a la **base de datos compartida**: los valores y la contraseña están en [`docs/Guia_Conexion_Supabase_SCIEM.md`](docs/Guia_Conexion_Supabase_SCIEM.md). Leer esa guía completa antes de conectarse — contiene las operaciones prohibidas sobre una base que usan siete personas a la vez.
+Configurar la conexión a la **base de datos compartida**: los valores y la contraseña están en `docs/Guia_Conexion_Supabase_SCIEM.md` (la entrega el líder en privado: lleva credenciales y no se versiona). Leer esa guía completa antes de conectarse — contiene las operaciones prohibidas sobre una base que usan siete personas a la vez.
 
 ```bash
 php artisan serve        # http://localhost:8000
@@ -254,7 +255,7 @@ php artisan serve        # http://localhost:8000
 
 **No ejecutar `php artisan migrate` a ciegas contra la base compartida.** El esquema ya está cargado; las migraciones nuevas se aplican después de un `git pull` y coordinando con el equipo.
 
-**Control de ingreso (HU-10 y HU-11).** Todas sus rutas exigen iniciar sesión: no hay usuario de desarrollo implícito. Un examen pasa a `EN_INGRESO` solo por el planificador de Laravel (`php artisan schedule:work`), que abre el control según `minutos_apertura` de cada examen (10 minutos por defecto). **Nunca ejecutes el planificador con el `.env` de la base compartida**: movería exámenes reales de estado. Los pasos para correrlo contra una base local están en [`deployment/docker/README.md`](deployment/docker/README.md#apertura-automática-de-ingreso). El servicio `scheduler` de Docker no arranca con `up -d`: pertenece al perfil opcional `scheduler`.
+**Control de ingreso (HU-10 y HU-11).** Todas sus rutas exigen iniciar sesión: no hay usuario de desarrollo implícito. El control de ingreso de un examen se abre solo por el planificador de Laravel (`php artisan schedule:work`), según `minutos_apertura` de cada examen (10 minutos por defecto), sin cambiar su estado (`PROGRAMADO` con `ingreso_abierto_en`). **Nunca ejecutes el planificador con el `.env` de la base compartida**: abriría controles y movería exámenes reales de estado. Los pasos para correrlo contra una base local están en [`deployment/docker/README.md`](deployment/docker/README.md#apertura-automática-de-ingreso). El servicio `scheduler` de Docker no arranca con `up -d`: pertenece al perfil opcional `scheduler`.
 
 > Usar `composer install`, **nunca** `composer update`, para respetar las versiones de `composer.lock`.
 
@@ -266,7 +267,13 @@ npm ci
 npm run dev              # http://localhost:5173
 ```
 
-En desarrollo, Vite redirige las peticiones de `/api` al backend (`http://localhost:8000`) para simular el mismo origen del despliegue.
+En desarrollo, Vite redirige las peticiones de `/api` al backend (`VITE_API_PROXY_TARGET`, por defecto `http://localhost:8000`) para simular el mismo origen del despliegue. **Es obligatorio**: la sesión viaja en una cookie httpOnly (`SameSite=Strict`, `Path=/api`) que solo llega si la página y la API comparten origen. En `frontend/.env` deje `VITE_API_URL=/api` (o sin definir); una URL a otro origen, como `http://127.0.0.1:8000/api`, deja el login sin sesión.
+
+| Variable (`frontend/.env`) | Para qué |
+|---|---|
+| `VITE_API_URL` | Base de la API. Por defecto `/api` |
+| `VITE_API_PROXY_TARGET` | Backend al que el proxy de Vite reenvía `/api` en desarrollo |
+| `VITE_SUPPORT_EMAIL` | Correo de soporte de la pantalla de acceso. Vacío: se ocultan los enlaces de contacto por correo |
 
 > Usar `npm ci`, **nunca** `npm update`, para respetar las versiones de `package-lock.json`.
 
@@ -276,7 +283,7 @@ Para desarrollar sin instalar PHP ni Redis en el sistema, el backend puede ejecu
 
 Si PHP corre en Docker, el contenedor tiene que poder salir a internet por el puerto 5432 para alcanzar la base compartida, y la verificación de la conexión debe hacerse **dentro del contenedor**, no en el host.
 
-El despliegue con un solo contenedor Apache (frontend compilado + API en el mismo origen) sigue pendiente: el `docker-compose.yml` de despliegue, el `Dockerfile` de Apache y `sciem.conf` todavía no existen.
+La configuración de producción usa una imagen Apache con el frontend compilado y la API en el mismo origen, más servicios de PostgreSQL, Redis y scheduler. Archivos, variables, primera instalación y comprobaciones: [`deployment/docker/PRODUCCION.md`](deployment/docker/PRODUCCION.md). La versión para compartir con el equipo está en [`output/pdf/guia-produccion-sciem.pdf`](output/pdf/guia-produccion-sciem.pdf).
 
 ---
 
@@ -286,7 +293,7 @@ Desde el Sprint 2 y hasta el Sprint 5, el equipo desarrolla contra **una sola ba
 
 Todo lo que se escriba en estos sprints debe poder moverse a ese PostgreSQL sin reescribir nada, así que **no se usa ninguna función exclusiva de Supabase** (Auth, Storage, Realtime, Edge Functions). La autenticación es RNF-02 con Sanctum y el tiempo real es HU-10, ambos en nuestro propio backend.
 
-Lo esencial, con el detalle completo y las credenciales en [`docs/Guia_Conexion_Supabase_SCIEM.md`](docs/Guia_Conexion_Supabase_SCIEM.md):
+Lo esencial, con el detalle completo y las credenciales en `docs/Guia_Conexion_Supabase_SCIEM.md` (la entrega el líder en privado: lleva credenciales y no se versiona):
 
 - Se usa el **Session Pooler, puerto 5432**. Nunca el Transaction Pooler (6543): rompe Eloquent.
 - `DB_SSLMODE=require` y `DB_SCHEMA=public`.
@@ -306,14 +313,14 @@ Todo el equipo trabaja con los mismos registros: cada valor está escrito a mano
 
 ### Cómo cargarlos
 
-1. Partir de una base creada con `docs/database/creation-script.sql`. Si la base ya tiene datos armados a mano con los mismos códigos (por ejemplo la carrera `SIS` o la gestión `2026` con otro id), el seeder se detiene sin escribir nada y lo explica.
+1. Partir de una base local creada con `php artisan migrate` (ver `docs/database/migracion-base.md`). Si la base ya tiene datos armados a mano con los mismos códigos (por ejemplo la carrera `SIS` o la gestión `2026` con otro id), el seeder se detiene sin escribir nada y lo explica.
 2. En `backend/.env`, `APP_ENV=local` (o `development`) y este valor, que ya trae `.env.example`:
 
     ```dotenv
     SCIEM_USUARIO_PRUEBA=00000000-0000-4000-8000-000000000001
     ```
 
-    El período vigente **ya no se configura por entorno**: el seeder deja vigente el período `9303` (`2/2026`) en `gestion_periodo.vigente`. Sin ningún período vigente, los endpoints que lo necesitan responden 500 con un mensaje que lo indica (`GET /api/periodos` sigue funcionando, con `id_periodo_activo` en `null`). Cómo fijar otro, la diferencia entre `estado` y `vigente`, y cómo migrar una base con datos: `docs/database/periodo-vigente.md`.
+    El período vigente **ya no se configura por entorno**: el seeder deja vigente el período `9303` (`2/2026`) en `gestion_periodo.vigente`. Sin ningún período vigente, los endpoints que lo necesitan responden 409 con un mensaje que lo indica (`GET /api/periodos` sigue funcionando, con `id_periodo_activo` en `null`). Cómo fijar otro, la diferencia entre `estado` y `vigente`, y cómo migrar una base con datos: `docs/database/periodo-vigente.md`.
 
     > `SCIEM_DOCENTE_FIJO_ID` **ya no existe** (RNF-02): el usuario que actúa es el autenticado con su token. Un `.env` anterior que todavía la tenga no se rompe: la variable se ignora. `SCIEM_USUARIO_PRUEBA` queda solo para los seeders (`SystemActor`, ver `docs/architecture/usuario-actual.md`).
 
@@ -333,7 +340,7 @@ El seeder no está registrado en `DatabaseSeeder`, así que `php artisan db:seed
 
 Cambiar `.env.example` no modifica un `.env` existente. La API debe usar el periodo `9303` y la misma base donde se ejecutó el seeder; el docente es quien inicie sesión (por ejemplo `10452`, uuid `…0011`). Después de modificar su `.env`, limpiar la configuración y reiniciar el servidor PHP. Si PHP corre en Docker, ejecutar estos pasos **en el contenedor que atiende el puerto 8000**; un contenedor sin el repositorio montado conserva su propia copia del código y de `.env`.
 
-Para trabajar contra una base propia en lugar de la compartida, crear una base local vacía (por ejemplo `sciem_demo`), cargar en ella `docs/database/creation-script.sql` y seleccionar `DB_DATABASE=sciem_demo` antes de sembrar. No ejecutar el script de creación sobre tablas existentes. El esquema de exámenes debe incluir los cambios de HU-06; el seeder lo comprueba antes de escribir.
+Para trabajar contra una base propia en lugar de la compartida, crear una base local vacía (por ejemplo `sciem_demo`), ejecutar en ella `php artisan migrate` y seleccionar `DB_DATABASE=sciem_demo` antes de sembrar. El esquema de exámenes debe incluir los cambios de HU-06; el seeder lo comprueba antes de escribir.
 
 La verificación de la carga debe mostrar 8 materias, 15 pares materia-carrera, 11 grupos, 24 estudiantes y 8 exámenes en una base nueva. `GET /api/materias` debe devolver los pares y `GET /api/carreras/9101/materias/9201/grupos` los grupos propios y ajenos de Cálculo I en Sistemas.
 
@@ -384,7 +391,7 @@ Los códigos SIS siguen el formato de cada tipo de cuenta: el Administrador es a
 | Exámenes propios y ajenos en el mismo par | 9801 (Marcelo) y 9803 (Rosario), Cálculo I/Sistemas, 15-10-2026 a las 08:00 | HU-06 |
 | Misma materia en otra facultad | 9802, Final Cálculo ECO, 20-11-2026 a las 10:00 | HU-06 |
 | Examen cancelado, sin reserva efectiva de horario | 9804, Base de Datos I/Sistemas, 16-10-2026 a las 14:00 | HU-06 |
-| Estados que bloquean edición y cancelación | 9805 EN_INGRESO, 9806 EN_CURSO, 9807 FINALIZADO | HU-06 |
+| Estados que bloquean edición y cancelación | 9805 PROGRAMADO con el control de ingreso abierto, 9806 EN_CURSO, 9807 FINALIZADO | HU-06 |
 | Examen que cruza medianoche | 9808, Programación/Sistemas, 17-10-2026 de 23:00 a 01:00 (120 minutos) | HU-06 |
 | Intento de ingreso rechazado con reporte | 9901–9909: cada uno originó un reporte (9921–9929) de los exámenes 9807 y 9805, controlados por Daniela Ferrufino e Iván Choque | HU-042 |
 | Intento rechazado de un estudiante identificado, sin reporte | 9910, Diego Delgadillo en el examen 9807 | HU-042 |
@@ -407,7 +414,8 @@ Todos los ids numéricos de prueba están en el rango 9000–9999 y todos los uu
 | `RoleSeeder`, `ExamTypeSeeder` | Catálogos `rol` y `tipo_examen`. Usan `updateOrInsert`: reescriben la descripción o la categoría si cambiaron. | Ya aplicados; no repetir sin necesidad |
 | `UserSeeder`, `AdministratorAccountSeeder` | La cuenta de sistema que firma la bitácora de seeders y comandos (`SCIEM_USUARIO_PRUEBA`, vía `SystemActor`). `UserSeeder` sobrescribe su nombre y su SIS (`000000000`) y le deja una contraseña inutilizable: es una cuenta de firma, nadie puede iniciar sesión con ella (RNF-02); conserva el rol Administrador. | Solo local |
 | `TestData\*` | Datos temporales con ids fijos y *upsert* por clave primaria (ver arriba). | Solo local: se niegan a correr si el host no es local |
-| `DatabaseSeeder` (`php artisan db:seed` a secas) | Llama a `UserSeeder`, `RoleSeeder`, `ActionSeeder`, `AdministratorAccountSeeder`, `ExamTypeSeeder` e `IncidentTypeSeeder`. No carga `TestData`. | Solo local: **nunca** sobre la compartida |
+| `AcademicPeriodSeeder` | Crea de forma idempotente los períodos 1, 2, 3 y 4 de la gestión anterior, actual y siguiente con las fechas de la plantilla de `periodo`, y **solo si no hay un período vigente** activa el de hoy (America/La_Paz). Nunca cambia un vigente existente ni crea el período 0. Firma la bitácora con la cuenta de sistema. | Tras `UserSeeder`; idempotente; corre en cada despliegue |
+| `DatabaseSeeder` (`php artisan db:seed` a secas) | Llama a los seeders institucionales, incluido `AcademicPeriodSeeder`. No carga `TestData`. | Inicialización local o producción; idempotente |
 
 Sobre la base compartida solo se ejecutan los dos seguros, y **siempre por clase**, nunca con `db:seed` a secas:
 
@@ -417,40 +425,6 @@ php artisan db:seed --class="Database\Seeders\IncidentTypeSeeder"
 ```
 
 **Guarda de host.** `TestDataSeeder` y los cuatro seeders que llama (`CatalogTestDataSeeder`, `AccountTestDataSeeder`, `GroupTestDataSeeder`, `ExamTestDataSeeder`) llaman a `Database\Seeders\Support\LocalDatabaseGuard` como primera instrucción: si `DB_HOST` de la conexión por defecto no es `postgres`, `127.0.0.1` ni `localhost`, se detienen con un error claro y sin escribir nada, incluso si se ejecutan con `--class` por separado. Con un `.env` que apunte a Supabase, estos seeders no pueden correr.
-
-### Eliminar las acciones heredadas de `accion` (Supabase)
-
-La migración `2026_10_04_000000_delete_legacy_accion_rows` borra del catálogo `accion` las cuatro filas que se insertaron a mano antes de que existiera `ActionSeeder` (`Crear`, `Actualizar`, `Leer` y `Desactivar`, ids 1 a 4). Ningún código las usa. Las busca por el texto exacto de `operacion`, no hace nada si no existen y **aborta sin borrar nada** si alguna fila de `log` las referencia. Pasos, desde `backend` y con el `.env` compartido, **coordinando antes con el equipo**:
-
-1. `php artisan migrate:status`: las cinco migraciones anteriores en `Yes` y `2026_10_04_000000_delete_legacy_accion_rows` en `No`.
-2. Verificación previa, solo lectura (consola SQL de Supabase):
-
-    ```sql
-    select id_accion, operacion, tipo_operacion from accion
-     where operacion in ('Crear', 'Actualizar', 'Leer', 'Desactivar') order by id_accion;
-
-    select a.operacion, count(*) as filas_de_log from log l
-      join accion a on a.id_accion = l.id_accion
-     where a.operacion in ('Crear', 'Actualizar', 'Leer', 'Desactivar') group by a.operacion;
-    ```
-
-    Esperado: la primera devuelve 4 filas (ids 1 a 4) y la segunda ninguna. Si la segunda devuelve filas, la migración abortará sin borrar nada: avisar al equipo antes de seguir.
-3. `php artisan migrate --pretend`. En este modo Laravel no ejecuta las consultas, así que la selección vuelve vacía y **no se ve el `DELETE`**. La salida esperada es exactamente esta línea:
-
-    ```text
-    DeleteLegacyAccionRows: select "id_accion" from "accion" where "operacion" in (?, ?, ?, ?)
-    ```
-4. `php artisan migrate`.
-5. Verificación:
-
-    ```sql
-    select count(*) from accion;                                             -- 12, o 14 si ya corrió ActionSeeder con las acciones de reportes
-    select min(id_accion), max(id_accion) from accion;                       -- 5 y 16
-    select count(*) from accion
-     where operacion in ('Crear', 'Actualizar', 'Leer', 'Desactivar');       -- 0
-    ```
-
-    Y `php artisan migrate:status` con las seis en `Yes`.
 
 ---
 
@@ -501,6 +475,7 @@ Detalle completo (idioma, PSR-12, naming, capas) en [`.claude/rules/code-style-b
 - Un feature solo importa de otro feature a través de su `index.ts`.
 - `components/ui/` se gestiona solo con el CLI de shadcn (`npm run shadcn -- add <componente>`); los componentes propios van en `components/common/`.
 - Todas las peticiones HTTP pasan por `lib/api-client.ts`.
+- Los colores salen solo de los tokens de diseño de `src/index.css` (tema claro y oscuro); nunca valores hex ni la paleta por defecto de Tailwind. Reglas, tabla completa de tokens y contrastes verificados en [`docs/design/sistema-de-color.md`](docs/design/sistema-de-color.md); las pruebas `src/design*.test.ts` lo vigilan.
 
 ### General
 
@@ -516,8 +491,8 @@ Detalle completo (idioma, PSR-12, naming, capas) en [`.claude/rules/code-style-b
 
 | Tipo | Uso | Ejemplo |
 |---|---|---|
-| `feature/` | Historia de Usuario del Product Backlog (HU-01 a HU-35): entrega valor al cliente o al usuario | `feature/HU-11-verificar-informacion-estudiante` |
-| `tech/` | Requerimiento no funcional (RNF-01 a RNF-18): seguridad, rendimiento, despliegue, respaldos | `tech/RNF-02-autenticacion` |
+| `feature/` | Historia de Usuario del Product Backlog (`HU-…`): entrega valor al cliente o al usuario | `feature/HU-11-verificar-informacion-estudiante` |
+| `tech/` | Requerimiento no funcional (`RNF-…`): seguridad, rendimiento, despliegue, respaldos | `tech/RNF-02-autenticacion` |
 | `fix/` | Corrección sobre un ítem ya integrado | `fix/HU-05-modelo-nomina` |
 | `refactor/` | Reestructuración sin cambio de comportamiento, sin ID de backlog | `refactor/reorganizar-modulo-autenticacion` |
 | `release/` | Preparación de versión | `release/v1.3.0` |
@@ -538,7 +513,7 @@ Detalle completo (idioma, PSR-12, naming, capas) en [`.claude/rules/code-style-b
 | [`docs/architecture/overview.md`](docs/architecture/overview.md) | Descripción de la arquitectura y sus capas |
 | `docs/architecture/justificacion-arquitectura.md` | Justificación de la arquitectura y de la estructura del repositorio *(pendiente de redactar)* |
 | [`docs/architecture/stack.md`](docs/architecture/stack.md) | Stack tecnológico y versiones |
-| [`docs/Guia_Conexion_Supabase_SCIEM.md`](docs/Guia_Conexion_Supabase_SCIEM.md) | Conexión a la base compartida y buenas prácticas del equipo |
+| `docs/Guia_Conexion_Supabase_SCIEM.md` (la entrega el líder en privado: lleva credenciales y no se versiona) | Conexión a la base compartida y buenas prácticas del equipo |
 | [`deployment/docker/README.md`](deployment/docker/README.md) | Entorno de desarrollo con Docker (PHP, PostgreSQL y Redis) |
 | [`docs/architecture/decisions/`](docs/architecture/decisions/) | Registro de decisiones de arquitectura (ADR) |
 | [`docs/architecture/decisions/0001-actualizacion-en-tiempo-real-por-consulta-periodica.md`](docs/architecture/decisions/0001-actualizacion-en-tiempo-real-por-consulta-periodica.md) | ADR 0001 — por qué la actualización en tiempo real es por consulta periódica |

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\ActiveRiskRecordScope;
 use App\Support\ReportStatus;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -38,6 +39,8 @@ class StudentReport extends Model
         'id_examen' => 'int',
         'id_tipo_falta' => 'int',
         'id_intento' => 'int',
+        'id_ambiente_hecho' => 'int',
+        'retiro_examen' => 'boolean',
         'id_usuario_reportante' => 'string',
         'fecha_reporte' => 'datetime',
         'fecha_revision' => 'datetime',
@@ -49,6 +52,9 @@ class StudentReport extends Model
         'id_examen',
         'id_tipo_falta',
         'id_intento',
+        'origen',
+        'id_ambiente_hecho',
+        'retiro_examen',
         'id_usuario_reportante',
         'descripcion',
         'evidencia_url',
@@ -80,6 +86,11 @@ class StudentReport extends Model
         return $this->belongsTo(EntryAttempt::class, 'id_intento', 'id_intento');
     }
 
+    public function incidentRoom(): BelongsTo
+    {
+        return $this->belongsTo(Classroom::class, 'id_ambiente_hecho', 'id_ambiente');
+    }
+
     public function userReviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'id_usuario_revisor', 'id_usuario');
@@ -96,10 +107,18 @@ class StudentReport extends Model
         return $this->hasMany(RiskCenter::class, 'id_reporte_est', 'id_reporte_est');
     }
 
-    /** Un reporte puede tener como máximo una entrada en la central (UNIQUE). */
+    /** Un reporte puede tener como máximo una entrada en la central (UNIQUE); solo cuenta si sigue activa. */
     public function riskCenter(): HasOne
     {
         return $this->hasOne(RiskCenter::class, 'id_reporte_est', 'id_reporte_est');
+    }
+
+    /** La entrada de la central de este reporte si fue rectificada (retirada de la Central, HU-062). */
+    public function voidedRiskCenter(): HasOne
+    {
+        return $this->hasOne(RiskCenter::class, 'id_reporte_est', 'id_reporte_est')
+            ->withoutGlobalScope(ActiveRiskRecordScope::class)
+            ->whereNotNull('central_riesgo.rectificado_en');
     }
 
     public function scopePending(Builder $query): Builder

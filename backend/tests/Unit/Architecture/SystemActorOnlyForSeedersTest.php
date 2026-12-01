@@ -14,12 +14,23 @@ use RecursiveIteratorIterator;
  */
 class SystemActorOnlyForSeedersTest extends TestCase
 {
+    /**
+     * Excepciones explícitas: las tareas programadas sin sesión firman con la cuenta de sistema. Cada una es un
+     * archivo; no se admite ninguna carpeta.
+     */
+    private const SCHEDULED_TASKS = [
+        'app/Services/Security/TemporaryAssistantExpiryService.php',
+        'app/Services/Academic/AcademicPeriodAutomationService.php',
+    ];
+
     public function test_el_codigo_de_la_api_no_usa_la_cuenta_de_sistema(): void
     {
         $violations = [];
 
         foreach ($this->phpFiles('app') as $file) {
-            if (basename($file) === 'SystemActor.php') {
+            $isScheduledTask = in_array($this->relative($file), self::SCHEDULED_TASKS, true);
+
+            if (basename($file) === 'SystemActor.php' || $isScheduledTask) {
                 continue;
             }
 
@@ -39,6 +50,13 @@ class SystemActorOnlyForSeedersTest extends TestCase
         );
     }
 
+    public function test_las_tareas_programadas_autorizadas_existen(): void
+    {
+        foreach (self::SCHEDULED_TASKS as $task) {
+            $this->assertFileExists(dirname(__DIR__, 3) . '/' . $task);
+        }
+    }
+
     public function test_los_seeders_no_resuelven_la_sesion(): void
     {
         $violations = [];
@@ -56,7 +74,7 @@ class SystemActorOnlyForSeedersTest extends TestCase
         $this->assertSame(
             [],
             $violations,
-            "Los seeders no tienen sesión: usan SystemActor.\n" . implode("\n", $violations)
+            "Los seeders y tareas programadas sin sesión usan SystemActor.\n" . implode("\n", $violations)
         );
     }
 

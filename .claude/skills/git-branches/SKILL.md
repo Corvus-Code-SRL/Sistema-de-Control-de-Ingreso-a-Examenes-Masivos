@@ -68,8 +68,8 @@ El Product Backlog maneja **dos secuencias independientes**:
 
 | Secuencia | Rango | Significado |
 |---|---|---|
-| `HU-01` … `HU-35` | Requerimientos funcionales | Entregan valor al cliente o al usuario |
-| `RNF-01` … `RNF-18` | Requerimientos no funcionales | Seguridad, rendimiento, despliegue, respaldos |
+| `HU-…` (correlativo; el último vigente está en el Product Backlog) | Requerimientos funcionales | Entregan valor al cliente o al usuario |
+| `RNF-…` (correlativo; el último vigente está en el Product Backlog) | Requerimientos no funcionales | Seguridad, rendimiento, despliegue, respaldos |
 
 Los identificadores son correlativos y **no llevan información autocontenida**: `HU-11` no dice de qué módulo es ni qué hace, y eso es a propósito. El significado vive en el Product Backlog y en la tarjeta de Trello, no en el número. Si un ítem cambia de sprint o de alcance, el ID no cambia.
 

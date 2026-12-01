@@ -15,10 +15,26 @@ const exam: Exam = {
   id_tipo_examen: 1,
   id_carrera: 2,
   id_materia: 3,
-  id_usuario_docente: 'DOC-1',
+  id_usuario_docente: 'DOC-1', es_creador: true,
 }
 
 describe('examsService', () => {
+  it('termina el examen por el endpoint de finalización y devuelve el estado persistido', async () => {
+    const closed: Exam = {
+      ...exam,
+      estado: 'FINALIZADO',
+      fin_real_en: '2026-10-20T14:00:00Z',
+      fin_automatico: false,
+    };
+    mockApiOnce({ body: { data: closed } });
+
+    await expect(examsService.finishExam(7)).resolves.toEqual(closed);
+
+    const [url, options] = vi.mocked(fetch).mock.calls[0];
+    expect(String(url)).toMatch(/\/examenes\/7\/finalizar$/);
+    expect(options).toMatchObject({ method: 'POST', body: '{}' });
+  });
+
   it('crea el examen con el par académico y los grupos seleccionados', async () => {
     const payload: CreateExamPayload = {
       nombre_examen: 'Primer parcial',
@@ -115,22 +131,5 @@ describe('examsService', () => {
     expect(String(url)).toContain('/examenes?vista=programados')
   })
 
-  it('inicia un examen mediante el endpoint de HU-038', async () => {
-    const started = {
-      ...exam,
-      estado: 'EN_CURSO' as const,
-      inicio_real_en: '2026-10-28T08:25:00-04:00',
-      inicio_automatico: false,
-    };
 
-    mockApiOnce({ body: { data: started } });
-
-    await expect(examsService.startExam(7)).resolves.toEqual(started);
-
-    const [url, options] =
-      (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-
-    expect(String(url)).toContain('/examenes/7/iniciar');
-    expect(options).toMatchObject({ method: 'POST' });
-  });
 })

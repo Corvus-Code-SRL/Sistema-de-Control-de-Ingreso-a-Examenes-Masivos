@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\Http\CorsOrigins;
+
 return [
 
     /*
@@ -19,7 +21,12 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    // Solo los orígenes de SCIEM_CORS_ORIGENES (por defecto, el frontend de SCIEM_FRONTEND_URL), nunca '*'.
+    // Con Apache sirviendo la SPA y la API desde el mismo origen, el navegador no necesita CORS.
+    'allowed_origins' => CorsOrigins::parse(
+        env('SCIEM_CORS_ORIGENES'),
+        (string) env('SCIEM_FRONTEND_URL', 'http://localhost:5173')
+    ),
 
     'allowed_origins_patterns' => [],
 
@@ -29,8 +36,13 @@ return [
     // de login arma su cuenta regresiva con el de la respuesta 429.
     'exposed_headers' => ['Retry-After'],
 
-    'max_age' => 0,
+    // Segundos que el navegador conserva el resultado del preflight (cada navegador aplica su propio tope).
+    // El frontend envía X-Requested-With en todas las peticiones, así que entre orígenes distintos cada
+    // llamada, incluidas las consultas periódicas, necesita preflight: con 0 se duplicarían las peticiones.
+    'max_age' => (int) env('SCIEM_CORS_MAX_AGE', 600),
 
-    'supports_credentials' => false,
+    // Activar solo si frontend y API usan orígenes distintos y autenticación por cookie.
+    // Nunca combinarlo con un origen '*': los navegadores lo rechazan por seguridad.
+    'supports_credentials' => (bool) env('SCIEM_CORS_CREDENCIALES', false),
 
 ];

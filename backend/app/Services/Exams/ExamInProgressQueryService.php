@@ -7,7 +7,9 @@ use App\Models\Exam;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\EntryControl\EntryControlSnapshotService;
+use App\Services\Exams\Distribution\RoomDistributionReader;
 use App\Services\Security\UserRoleService;
+use App\Services\Incidents\ExamInProgressSituationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
@@ -16,7 +18,10 @@ class ExamInProgressQueryService
     public function __construct(
         private ExamParticipantService $participants,
         private ExamTimingService $timing,
-        private UserRoleService $roles
+        private UserRoleService $roles,
+        private ExamInProgressSituationService $situations,
+        private ExamCollaboratorService $collaborators,
+        private RoomDistributionReader $distribution
     ) {}
 
     public function show(Exam $exam, User $actor): array
@@ -25,8 +30,8 @@ class ExamInProgressQueryService
             throw new AuthorizationException();
         }
 
-        $isTeacher = (string) $exam->id_usuario_docente
-            === (string) $actor->id_usuario;
+        // Docente del examen: su creador o un colaborador que aceptó la invitación (HU-027).
+        $isTeacher = $this->collaborators->isTeacherOf($exam, (string) $actor->id_usuario);
 
         if ($isTeacher) {
             if (!$this->roles->isTeacher($actor->id_usuario)) {
@@ -34,7 +39,7 @@ class ExamInProgressQueryService
             }
         } elseif (!$this->roles->hasAnyActiveRole(
             $actor->id_usuario,
-            [Role::AUXILIAR]
+            Role::ENTRY_ASSISTANTS
         )) {
             throw new AuthorizationException();
         }
@@ -82,10 +87,7 @@ class ExamInProgressQueryService
             }
         }
 
-        if (!in_array($exam->estado, [
-            Exam::EN_CURSO,
-            Exam::FINALIZADO,
-        ], true)) {
+        if (!in_array($exam->estado, [Exam::EN_CURSO, Exam::FINALIZADO], true)) {
             throw new ExamStateException(
                 'El examen todavía no está en curso.'
             );
@@ -103,23 +105,22 @@ class ExamInProgressQueryService
             ->select(
                 'nomina.id_estudiante',
                 'nomina.cod_sis',
-                'nomina.ci',
                 'nomina.nombre',
                 'nomina.apellido_paterno',
                 'nomina.apellido_materno',
+                'nomina.id_grupo',
+                'nomina.es_excepcional',
+                'nomina.motivo_excepcional',
                 'ee.estado_ingreso',
+                'ee.estado_habilitacion',
                 'ee.hora_ingreso',
-                'ee.id_ambiente'
+                'ee.id_ambiente',
+                'ee.expulsado_en'
             )
             ->orderBy('nomina.id_estudiante')
             ->get();
 
-        $assignedRooms = EntryControlSnapshotService::assignRooms(
-            $roster->pluck('id_estudiante')
-                ->map(fn ($id) => (int) $id)
-                ->all(),
-            $rooms
-        );
+        $assignedRooms = $this->distribution->assignedRooms($examId);
 
         $roomNames = collect($rooms)
             ->pluck('nro_aula', 'id_ambiente');
@@ -135,14 +136,18 @@ class ExamInProgressQueryService
                 ? ($assignedRooms[$studentId]['id_ambiente'] ?? null)
                 : (int) $student->id_ambiente;
 
-            if (!$isTeacher && $roomId !== $assignedRoomId) {
+            // Sin ambiente planificado puede ingresar por cualquiera: el auxiliar también lo ve como pendiente.
+            if (!$isTeacher && $roomId !== null && $roomId !== $assignedRoomId) {
                 continue;
             }
 
             $students[] = [
                 'id_estudiante' => $studentId,
+                // Grupo por el que figura en la nómina; la vista lo usa si la lista va separada por grupo.
+                'id_grupo' => $student->id_grupo === null ? null : (int) $student->id_grupo,
+                'es_excepcional' => (bool) $student->es_excepcional,
+                'motivo_excepcional' => $student->motivo_excepcional,
                 'cod_sis' => $student->cod_sis,
-                'ci' => $student->ci,
                 'nombre_completo' => trim(implode(' ', array_filter([
                     $student->nombre,
                     $student->apellido_paterno,
@@ -150,9 +155,13 @@ class ExamInProgressQueryService
                 ]))),
                 'estado_ingreso' =>
                     $student->estado_ingreso ?? 'NO_INGRESO',
+                'estado_habilitacion' =>
+                    $student->estado_habilitacion ?? 'HABILITADO',
                 'hora_ingreso' => $student->hora_ingreso === null
                     ? null
                     : substr($student->hora_ingreso, 0, 5),
+                'expulsado_en' => $student->expulsado_en === null
+                    ? null : \Carbon\Carbon::parse($student->expulsado_en)->utc()->toIso8601String(),
                 'id_ambiente' => $roomId,
                 'ambiente' => $roomId === null
                     ? null
@@ -164,10 +173,20 @@ class ExamInProgressQueryService
             'a_tiempo' => 0,
             'con_retraso' => 0,
             'ausentes' => 0,
+            'no_habilitados' => 0,
+            'expulsados' => 0,
         ];
 
         foreach ($students as $student) {
-            if ($student['estado_ingreso'] === 'INGRESO') {
+            if ($student['expulsado_en'] !== null) {
+                $counts['expulsados']++;
+            } elseif (
+                $student['estado_habilitacion'] === 'NO_HABILITADO'
+                && $student['estado_ingreso'] === 'NO_INGRESO'
+            ) {
+                // Un no habilitado que no ingresó no es ausente: tiene su propio total.
+                $counts['no_habilitados']++;
+            } elseif ($student['estado_ingreso'] === 'INGRESO') {
                 $counts['a_tiempo']++;
             } elseif ($student['estado_ingreso'] === 'CON_RETRASO') {
                 $counts['con_retraso']++;
@@ -177,6 +196,19 @@ class ExamInProgressQueryService
         }
 
         $studentIds = array_column($students, 'id_estudiante');
+        $incidentCounts = DB::table('reporte_estudiante')->where('id_examen', $examId)
+            ->where('origen', 'EN_CURSO')->whereIn('id_estudiante', $studentIds)
+            ->selectRaw('id_estudiante, count(*) as total')->groupBy('id_estudiante')->pluck('total', 'id_estudiante');
+        $situationData = $this->situations->forExam($exam, $studentIds, $actor);
+
+        foreach ($students as &$student) {
+            $student['total_incidencias'] = (int) ($incidentCounts[$student['id_estudiante']] ?? 0);
+            $student['situaciones'] = $situationData['students'][$student['id_estudiante']] ?? [
+                'identidad_observada' => false,
+                'ultimo_cambio_ambiente' => null,
+            ];
+        }
+        unset($student);
 
         $incidents = DB::table('reporte_estudiante')
             ->where('id_examen', $examId)
@@ -199,19 +231,30 @@ class ExamInProgressQueryService
             'estado' => $exam->estado,
             'rol_controlador' =>
                 $isTeacher ? 'DOCENTE' : 'AUXILIAR',
+            'es_creador' => (string) $exam->id_usuario_docente === (string) $actor->id_usuario,
             'id_ambiente_asignado' => $assignedRoomId,
             'ambientes' => $rooms,
-            'inicio_real_en' =>
-                $exam->inicio_real_en?->toIso8601String(),
+            'inicio_programado' =>
+                $this->timing->startsAt($exam)->toIso8601String(),
+            'ingreso_abierto_en' =>
+                $exam->ingreso_abierto_en?->toIso8601String(),
+            'ingreso_ordinario_cerrado_en' =>
+                $exam->ingreso_ordinario_cerrado_en?->toIso8601String(),
             'fin_real_en' =>
                 $exam->fin_real_en?->toIso8601String(),
-            'inicio_automatico' => (bool) $exam->inicio_automatico,
             'fin_automatico' => (bool) $exam->fin_automatico,
             'fin_programado_en' =>
                 $this->timing->endsAt($exam)->toIso8601String(),
             'hora_servidor_en' => now('UTC')->toIso8601String(),
             'totales' => $counts,
             'estudiantes' => $students,
+            // HU-027: el docente que invitó pidió ver la lista separada por grupo (con su docente).
+            'lista_por_grupo' => $this->collaborators->listsByGroup($examId),
+            'grupos' => $this->collaborators->examGroups($examId),
+            'incidencias_habilitadas' => $exam->id_carrera !== null
+                && !$this->roles->hasAnyActiveRole($actor->id_usuario, [Role::AUXILIAR_TEMPORAL]),
+            'situaciones_habilitadas' => $situationData['enabled'],
+            'total_situaciones' => $situationData['revision'],
         ];
     }
 }

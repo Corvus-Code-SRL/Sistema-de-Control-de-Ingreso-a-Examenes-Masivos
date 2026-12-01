@@ -1,11 +1,11 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useNavigate } from 'react-router-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import { apiClient } from '@/lib/api-client'
 import { mockApiWith } from '@/test/http'
 import {
-  TOKEN_STORAGE_KEY,
+  SESSION_HINT_KEY,
   loginBody,
   loginErrors,
   meBody,
@@ -28,6 +28,7 @@ const SIS_BY_ACCOUNT: Record<AccountKey, string> = {
   administrador: 'ADM0001',
   docente: '10452',
   auxiliar: '201800451',
+  temporal: 'TMP4821',
 }
 
 function ProbeButton() {
@@ -53,7 +54,7 @@ function stubBackend({ account, mustChange, hasSession = false }: BackendOptions
   const state = { mustChange, password: TEMPORARY_PASSWORD }
 
   if (hasSession) {
-    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'tok-inicial')
+    window.localStorage.setItem(SESSION_HINT_KEY, '1')
   }
 
   const backend = mockApiWith(({ url, method, body }) => {
@@ -65,7 +66,7 @@ function stubBackend({ account, mustChange, hasSession = false }: BackendOptions
 
     if (url.endsWith('/auth/login') && method === 'POST') {
       return payload.password === state.password
-        ? { body: loginBody(account, 'tok-nuevo', state.mustChange) }
+        ? { body: loginBody(account, state.mustChange) }
         : loginErrors.credentials
     }
 
@@ -141,7 +142,7 @@ describe('ingreso con la contraseña temporal', () => {
 
     expect(await screen.findByRole('heading', { name: 'Cambiar contraseña' })).toBeInTheDocument()
     expect(app.pathname).toBe('/cambiar-contrasena')
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('tok-nuevo')
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBe('1')
   })
 
   it('aterriza ahí aunque haya llegado pidiendo otra ruta protegida', async () => {
@@ -201,7 +202,7 @@ describe('ingreso con la contraseña temporal', () => {
 
     await screen.findByRole('heading', { name: 'Cambiar contraseña' })
     expect(app.pathname).toBe('/cambiar-contrasena')
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('tok-inicial')
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBe('1')
   })
 })
 
@@ -254,7 +255,7 @@ describe('pantalla «Cambiar contraseña»', () => {
     expect(screen.getByLabelText(/^contraseña temporal/i)).toHaveAttribute('aria-invalid', 'true')
     expect(app.pathname).toBe('/cambiar-contrasena')
     expect(backend.state.mustChange).toBe(true)
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('tok-inicial')
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBe('1')
   })
 
   it('al cambiarla va a la entrada de su rol y el resto de las pantallas funciona', async () => {
@@ -275,7 +276,7 @@ describe('pantalla «Cambiar contraseña»', () => {
       contrasenia_nueva_confirmation: NEW_PASSWORD,
     })
     expect(backend.state.mustChange).toBe(false)
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('tok-inicial')
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBe('1')
   })
 
   it('el Administrador termina en Cuentas, su entrada, y no en la ruta anterior', async () => {
@@ -296,10 +297,12 @@ describe('pantalla «Cambiar contraseña»', () => {
     await screen.findByRole('heading', { name: 'Cambiar contraseña' })
 
     await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    // Segundo paso: confirmar en el diálogo.
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cerrar sesión' }))
 
     await waitFor(() => expect(app.pathname).toBe('/login'))
     expect(backend.calls.some((call) => call.url.endsWith('/auth/logout'))).toBe(true)
-    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull()
+    expect(window.localStorage.getItem(SESSION_HINT_KEY)).toBeNull()
     expect(await screen.findByRole('heading', { name: 'Ingresar' })).toBeInTheDocument()
   })
 
@@ -312,6 +315,8 @@ describe('pantalla «Cambiar contraseña»', () => {
     await waitFor(() => expect(app.pathname).toBe('/materias'))
 
     await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }))
+    // Segundo paso: confirmar en el diálogo.
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cerrar sesión' }))
     await screen.findByRole('heading', { name: 'Ingresar' })
 
     await logIn(SIS_BY_ACCOUNT.docente, NEW_PASSWORD)

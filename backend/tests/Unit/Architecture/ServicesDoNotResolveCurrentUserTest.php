@@ -22,16 +22,29 @@ class ServicesDoNotResolveCurrentUserTest extends TestCase
         '->user()' => 'el usuario de la petición',
     ];
 
+    /**
+     * Las tareas programadas sin sesión pueden firmar con la cuenta de sistema. Lo mismo declara
+     * SystemActorOnlyForSeedersTest.
+     */
+    private const SYSTEM_ACTOR_TASKS = [
+        'app/Services/Security/TemporaryAssistantExpiryService.php',
+        'app/Services/Academic/AcademicPeriodAutomationService.php',
+    ];
+
     public function test_ningun_service_resuelve_el_usuario_actual(): void
     {
         $violations = [];
 
         foreach ($this->serviceFiles() as $file) {
             $code = file_get_contents($file);
+            $relative = substr($file, strlen(dirname(__DIR__, 3)) + 1);
 
             foreach (self::FORBIDDEN as $needle => $label) {
-                if (strpos($code, $needle) !== false) {
-                    $violations[] = substr($file, strlen(dirname(__DIR__, 3)) + 1) . " usa {$label}";
+                $isScheduledTask = in_array($relative, self::SYSTEM_ACTOR_TASKS, true)
+                    && in_array($needle, ['SystemActor', 'sciem.usuario_prueba'], true);
+
+                if (! $isScheduledTask && strpos($code, $needle) !== false) {
+                    $violations[] = $relative . " usa {$label}";
                 }
             }
         }

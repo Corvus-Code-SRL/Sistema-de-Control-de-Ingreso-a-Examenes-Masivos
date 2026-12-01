@@ -3,6 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      El tema sigue la preferencia del navegador o del sistema. Los colores de
+      theme-color replican --sciem-bg-app (claro y oscuro) de src/index.css:
+      HTML no puede leer variables CSS, así que se actualizan a mano junto al token.
+    -->
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F3F8F8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121817" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <title>SCIEM</title>
   </head>
   <body>

@@ -18,6 +18,10 @@ export const entryControlService = {
     return response.data
   },
 
+  async closeOrdinary(examId: number): Promise<void> {
+    await apiPost(`${base(examId)}/cerrar-ingreso-ordinario`, {})
+  },
+
   async status(examId: number, version?: string, signal?: AbortSignal): Promise<StatusResponse> {
     const response = await apiClient<DataResponse<StatusResponse>>(`${base(examId)}/estado`, {
       query: { desde: version }, signal,
@@ -32,14 +36,9 @@ export const entryControlService = {
     return response.data
   },
 
-  async searchByIdentifier(
-    examId: number,
-    field: 'sis' | 'ci',
-    prefix: string,
-    signal?: AbortSignal
-  ): Promise<StudentMatch[]> {
+  async searchBySis(examId: number, prefix: string, signal?: AbortSignal): Promise<StudentMatch[]> {
     const response = await apiClient<DataResponse<StudentMatch[]>>(`${base(examId)}/buscar`, {
-      query: { [field]: prefix }, signal,
+      query: { sis: prefix }, signal,
     })
     return response.data
   },

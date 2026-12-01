@@ -66,7 +66,7 @@ class InvitedTeacherEntryControlTest extends TestCase
 
         $this->postJson("/api/control-ingreso/examenes/{$this->exam->id_examen}/verificar", [
             'cod_sis' => $this->student->cod_sis,
-            'ci' => $this->student->ci,
+            'ci' => $this->student->cod_sis,
             'id_ambiente' => $this->aulaId,
         ])
             ->assertOk()

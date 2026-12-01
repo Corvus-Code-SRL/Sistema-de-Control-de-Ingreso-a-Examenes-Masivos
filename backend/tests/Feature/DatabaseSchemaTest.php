@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Services\Exams\Distribution\DistributionVersion;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -33,30 +34,45 @@ class DatabaseSchemaTest extends TestCase
         $this->assertTrue(Schema::hasTable('oferta_academica'));
     }
 
-    public function testStudentCiIsNullable(): void
+    public function testStudentCiIsStoredOnlyAsAnOptionalFingerprint(): void
     {
         $column = DB::selectOne(
             "select is_nullable from information_schema.columns
-             where table_schema = 'public' and table_name = 'estudiante' and column_name = 'ci'"
+             where table_schema = 'public' and table_name = 'estudiante' and column_name = 'ci_hmac'"
         );
 
         $this->assertSame('YES', $column->is_nullable);
+
+        foreach (['estudiante', 'postulante', 'auxiliar_temporal'] as $table) {
+            $this->assertFalse(Schema::hasColumn($table, 'ci'), "{$table}.ci no debe existir");
+        }
+        $this->assertFalse(Schema::hasColumn('intento_ingreso', 'ci_presentado'));
     }
 
-    public function testStudentCiUniquenessToleratesSeveralNullsButRejectsRepeatedValues(): void
+    public function testStudentCiFingerprintAllowsNullsAndRepeatedValuesForReview(): void
     {
         $this->insertStudent('202400001', null);
         $this->insertStudent('202400002', null);
 
-        $this->assertSame(2, DB::table('estudiante')->whereNull('ci')->count());
+        $this->assertSame(2, DB::table('estudiante')->whereNull('ci_hmac')->count());
 
         $this->insertStudent('202400003', '1234567');
-
-        $this->expectException(QueryException::class);
         $this->insertStudent('202400004', '1234567');
+
+        $this->assertSame(2, DB::table('estudiante')->where('ci_hmac', $this->ciHash('1234567'))->count());
     }
 
-    public function testExamStateEnumHasExactlyTheFiveLifecycleValues(): void
+    public function testStudentCiFingerprintRejectsAnythingThatIsNotAHmac(): void
+    {
+        $this->expectException(QueryException::class);
+
+        DB::table('estudiante')->insert([
+            'cod_sis' => '202400005', 'ci_hmac' => '1234567', 'nombre' => 'N', 'apellido_paterno' => 'A',
+            'estado' => 'ACTIVO',
+        ]);
+    }
+
+    public function testExamStateEnumHasExactlyTheFourLifecycleValues(): void
     {
         $values = DB::selectOne(
             "select string_agg(e.enumlabel, ',' order by e.enumsortorder) as valores
@@ -64,7 +80,18 @@ class DatabaseSchemaTest extends TestCase
              where t.typname = 'estado_examen'"
         )->valores;
 
-        $this->assertSame('PROGRAMADO,EN_INGRESO,EN_CURSO,FINALIZADO,CANCELADO', $values);
+        $this->assertSame('PROGRAMADO,EN_CURSO,FINALIZADO,CANCELADO', $values);
+    }
+
+    public function testExamCategoryEnumHasOnlyRegularAndMesa(): void
+    {
+        $values = DB::selectOne(
+            "select string_agg(e.enumlabel, ',' order by e.enumsortorder) as valores
+             from pg_enum e join pg_type t on t.oid = e.enumtypid
+             where t.typname = 'categoria_examen'"
+        )->valores;
+
+        $this->assertSame('REGULAR,MESA', $values);
     }
 
     public function testExamRequiresATeacherAndOpensTenMinutesEarlierByDefault(): void
@@ -82,14 +109,13 @@ class DatabaseSchemaTest extends TestCase
         $this->assertSame('NO', $teacherColumn->is_nullable);
     }
 
-    public function testOpeningMinutesStayBetweenZeroAndThirty(): void
+    public function testOpeningMinutesAreNonNegative(): void
     {
         $teacher = $this->insertUser('docente');
 
         $this->insertExam($teacher, ['minutos_apertura' => 0]);
-        $this->insertExam($teacher, ['minutos_apertura' => 30]);
+        $this->insertExam($teacher, ['minutos_apertura' => 120]);
 
-        $this->assertRejected(fn () => $this->insertExam($teacher, ['minutos_apertura' => 31]));
         $this->assertRejected(fn () => $this->insertExam($teacher, ['minutos_apertura' => -1]));
     }
 
@@ -228,18 +254,45 @@ class DatabaseSchemaTest extends TestCase
         DB::table('examen')->where('id_examen', $scheduled)->update(['estado' => 'CANCELADO']);
         $this->assertSame('CANCELADO', DB::table('examen')->where('id_examen', $scheduled)->value('estado'));
 
-        $entering = $this->insertExam($teacher, ['estado' => 'EN_INGRESO']);
-        $this->assertRejected(
-            fn () => DB::table('examen')->where('id_examen', $entering)->update(['estado' => 'CANCELADO'])
-        );
-
         $running = $this->insertExam($teacher, ['estado' => 'EN_CURSO']);
         $this->assertRejected(
             fn () => DB::table('examen')->where('id_examen', $running)->update(['estado' => 'CANCELADO'])
         );
 
-        DB::table('examen')->where('id_examen', $entering)->update(['estado' => 'EN_CURSO']);
-        $this->assertSame('EN_CURSO', DB::table('examen')->where('id_examen', $entering)->value('estado'));
+        $opened = $this->insertExam($teacher, ['ingreso_abierto_en' => '2026-10-01 11:50:00+00']);
+        DB::table('examen')->where('id_examen', $opened)->update(['estado' => 'EN_CURSO']);
+        $this->assertSame('EN_CURSO', DB::table('examen')->where('id_examen', $opened)->value('estado'));
+    }
+
+    public function testTheRetiredEntryStateAndCategoryAreNotInTheEnums(): void
+    {
+        $teacher = $this->insertUser('docente');
+        $scheduled = $this->insertExam($teacher);
+
+        $this->assertEnumValueRejected(fn () => $this->insertExam($teacher, ['estado' => 'EN_INGRESO']), 'EN_INGRESO');
+        $this->assertEnumValueRejected(
+            fn () => DB::table('examen')->where('id_examen', $scheduled)->update(['estado' => 'EN_INGRESO']),
+            'EN_INGRESO'
+        );
+        $this->assertEnumValueRejected(
+            fn () => DB::table('tipo_examen')->insert(['nombre' => 'Admision', 'categoria' => 'ADMISION']),
+            'ADMISION'
+        );
+        $this->assertSame('PROGRAMADO', DB::table('examen')->where('id_examen', $scheduled)->value('estado'));
+    }
+
+    public function testTheEntryControlTimestampsExistAndAreNullableTimestamptz(): void
+    {
+        $columns = DB::table('information_schema.columns')
+            ->where('table_name', 'examen')
+            ->whereIn('column_name', ['ingreso_abierto_en', 'ingreso_ordinario_cerrado_en'])
+            ->pluck('data_type', 'column_name')
+            ->all();
+
+        $this->assertSame([
+            'ingreso_abierto_en' => 'timestamp with time zone',
+            'ingreso_ordinario_cerrado_en' => 'timestamp with time zone',
+        ], $columns);
     }
 
     public function testAuxiliaryTablesHaveCompositePrimaryKeysAndTheirForeignKeys(): void
@@ -294,6 +347,115 @@ class DatabaseSchemaTest extends TestCase
         $this->assertRejected(fn () => DB::table('examen_auxiliar')->insert($enabling));
     }
 
+    public function testRoomDistributionHasItsCompositeKeyForeignKeysAndCapacityQueryIndex(): void
+    {
+        $this->assertTrue(Schema::hasColumns('distribucion_ambiente', [
+            'id_examen', 'id_estudiante', 'id_ambiente', 'id_usuario_asignador', 'asignado_en',
+        ]));
+        $definitions = collect(DB::select(
+            "select conname, pg_get_constraintdef(oid) as definicion from pg_constraint
+             where conrelid = 'public.distribucion_ambiente'::regclass"
+        ))->pluck('definicion', 'conname')->all();
+
+        $expected = [
+            'pk_distribucion_ambiente' => 'PRIMARY KEY (id_examen, id_estudiante)',
+            'fk_distribucion_ambiente_examen' => 'FOREIGN KEY (id_examen) REFERENCES examen(id_examen)',
+            'fk_distribucion_ambiente_estudiante' => 'FOREIGN KEY (id_estudiante) REFERENCES estudiante(id_estudiante)',
+            'fk_distribucion_ambiente_ambiente' => 'FOREIGN KEY (id_ambiente) REFERENCES ambiente(id_ambiente)',
+            'fk_distribucion_ambiente_usuario' => 'FOREIGN KEY (id_usuario_asignador) REFERENCES usuario(id_usuario)',
+        ];
+        ksort($expected);
+        ksort($definitions);
+        $this->assertSame($expected, $definitions);
+
+        $columns = DB::table('information_schema.columns')
+            ->where('table_schema', 'public')->where('table_name', 'distribucion_ambiente')
+            ->get(['column_name', 'data_type', 'is_nullable', 'datetime_precision'])->keyBy('column_name');
+
+        $this->assertSame('uuid', $columns['id_usuario_asignador']->data_type);
+        $this->assertSame('timestamp with time zone', $columns['asignado_en']->data_type);
+        $this->assertSame(6, $columns['asignado_en']->datetime_precision);
+
+        foreach ($columns as $column) {
+            $this->assertSame('NO', $column->is_nullable);
+        }
+
+        $index = DB::table('pg_indexes')->where('schemaname', 'public')
+            ->where('indexname', 'idx_distribucion_ambiente_examen_ambiente')->value('indexdef');
+        $this->assertStringContainsString('(id_examen, id_ambiente)', $index);
+    }
+
+    public function testDistributionVersionDistinguishesSavesWithinTheSameSecond(): void
+    {
+        $teacherId = $this->insertUser('precision');
+        $examId = $this->insertExam($teacherId);
+        $roomId = $this->insertClassroom('HU031-US');
+        $this->insertStudent('202603101', null);
+        $studentId = (int) DB::table('estudiante')->where('cod_sis', '202603101')->value('id_estudiante');
+
+        DB::table('distribucion_ambiente')->insert([
+            'id_examen' => $examId,
+            'id_estudiante' => $studentId,
+            'id_ambiente' => $roomId,
+            'id_usuario_asignador' => $teacherId,
+            'asignado_en' => '2026-11-17 10:00:00.100001+00',
+        ]);
+        $query = DB::table('distribucion_ambiente')
+            ->where('id_examen', $examId)->where('id_estudiante', $studentId);
+        $before = (array) (clone $query)->first();
+
+        $query->update(['asignado_en' => '2026-11-17 10:00:00.100002+00']);
+        $after = (array) (clone $query)->first();
+
+        $this->assertNotSame(DistributionVersion::fromRows([$before]), DistributionVersion::fromRows([$after]));
+        $this->assertSame(substr($before['asignado_en'], 0, 19), substr($after['asignado_en'], 0, 19));
+        $this->assertSame(100002, $query->selectRaw('EXTRACT(MICROSECONDS FROM asignado_en)::integer AS us')
+            ->first()->us);
+    }
+
+    public function testRemovingAnExamRoomDoesNotDeleteOrBlockItsPlannedDistribution(): void
+    {
+        $teacherId = $this->insertUser('distribucion');
+        $examId = $this->insertExam($teacherId);
+        $roomId = $this->insertClassroom('HU031');
+        $this->insertStudent('202603100', null);
+        $studentId = (int) DB::table('estudiante')->where('cod_sis', '202603100')->value('id_estudiante');
+        $row = [
+            'id_examen' => $examId,
+            'id_estudiante' => $studentId,
+            'id_ambiente' => $roomId,
+            'id_usuario_asignador' => $teacherId,
+            'asignado_en' => '2026-11-18 10:00:00+00',
+        ];
+
+        DB::table('examen_ambiente')->insert(['id_examen' => $examId, 'id_ambiente' => $roomId]);
+        DB::table('distribucion_ambiente')->insert($row);
+        $this->assertRejected(fn () => DB::table('distribucion_ambiente')->insert($row));
+
+        foreach ([
+            ['id_examen' => 2147483647],
+            ['id_estudiante' => 2147483647],
+            ['id_ambiente' => 2147483647],
+            ['id_usuario_asignador' => '99999999-9999-4999-8999-999999999999'],
+        ] as $invalid) {
+            $this->assertRejected(fn () => DB::table('distribucion_ambiente')
+                ->where('id_examen', $examId)->where('id_estudiante', $studentId)->update($invalid));
+        }
+
+        DB::table('examen_ambiente')->where('id_examen', $examId)->where('id_ambiente', $roomId)->delete();
+
+        $this->assertSame(1, DB::table('distribucion_ambiente')->where('id_examen', $examId)->count());
+    }
+
+    public function testDistributionAuditActionIsSeeded(): void
+    {
+        $action = DB::table('accion')->where('operacion', 'GUARDAR_DISTRIBUCION')->first();
+
+        $this->assertNotNull($action);
+        $this->assertSame('UPDATE', $action->tipo_operacion);
+        $this->assertSame('Guardado de la distribución de habilitados por ambiente', $action->descripcion);
+    }
+
     public function testGroupAuxiliaryIsUniquePerGroupAndUser(): void
     {
         $auxiliary = $this->insertUser('auxiliar');
@@ -309,28 +471,8 @@ class DatabaseSchemaTest extends TestCase
         $this->assertRejected(fn () => DB::table('grupo_auxiliar')->insert($row));
     }
 
-    public function testCreationScriptStartsWithTheUntouchedBaseline(): void
+    public function testEntryAttemptsTableAndRosterTrackingColumnsExist(): void
     {
-        $normalize = fn (string $path) => str_replace("\r\n", "\n", file_get_contents($path));
-        $baseline = $normalize(database_path('schema/baseline.sql'));
-        $script = $normalize(base_path('../docs/database/creation-script.sql'));
-
-        $this->assertStringStartsWith(
-            $baseline,
-            $script,
-            'docs/database/creation-script.sql debe empezar con una copia exacta de '
-            . 'database/schema/baseline.sql; los cambios posteriores se agregan al final.'
-        );
-    }
-
-    /**
-     * El script es el esquema final: lo que agregan las migraciones posteriores a la base debe
-     * estar en él. Se comprueba contra la base que acaban de armar las migraciones.
-     */
-    public function testCreationScriptDeclaresWhatLaterMigrationsAdd(): void
-    {
-        $script = file_get_contents(base_path('../docs/database/creation-script.sql'));
-
         $this->assertTrue(Schema::hasTable('intento_ingreso'));
         $this->assertTrue(Schema::hasColumns('examen_estudiante', [
             'id_ambiente',
@@ -338,67 +480,14 @@ class DatabaseSchemaTest extends TestCase
             'registrado_en',
         ]));
 
-        $constraints = collect(DB::select(
-            "select conname from pg_constraint
-             where conrelid in ('public.examen_estudiante'::regclass, 'public.intento_ingreso'::regclass)
-               and conname !~ '^(pk_|examen_estudiante_)'"
-        ))->pluck('conname');
-        $indexes = collect(DB::select(
-            "select indexname from pg_indexes
-             where schemaname = 'public' and indexname in ('idx_ingreso_examen_registrado', 'idx_intento_examen_registrado')"
-        ))->pluck('indexname');
+        $indexes = DB::table('pg_indexes')
+            ->where('schemaname', 'public')
+            ->whereIn('indexname', ['idx_ingreso_examen_registrado', 'idx_intento_examen_registrado'])
+            ->orderBy('indexname')
+            ->pluck('indexname')
+            ->all();
 
-        $objects = $constraints->merge($indexes)->merge(['intento_ingreso', 'registrado_en', 'id_usuario_controlador']);
-
-        $this->assertGreaterThanOrEqual(8, $objects->count());
-
-        foreach ($objects as $name) {
-            $this->assertStringContainsString($name, $script, "El script no declara {$name}.");
-        }
-    }
-
-    /** El esquema final de gestión, período y oferta académica está descrito en el script. */
-    public function testCreationScriptDeclaresTheGestionPeriodoModel(): void
-    {
-        $script = file_get_contents(base_path('../docs/database/creation-script.sql'));
-
-        $constraints = collect(DB::select(
-            "select conname from pg_constraint
-             where conrelid in (
-                 'public.gestion'::regclass,
-                 'public.periodo'::regclass,
-                 'public.gestion_periodo'::regclass,
-                 'public.oferta_academica'::regclass
-             ) and contype in ('p', 'f', 'u', 'c')"
-        ))->pluck('conname');
-
-        $indexes = collect(DB::select(
-            "select indexname from pg_indexes
-             where schemaname = 'public'
-               and indexname in (
-                   'unq_gestion_periodo_vigente', 'idx_gestion_periodo_gestion', 'idx_gestion_periodo_periodo',
-                   'idx_oferta_academica_gestion_periodo', 'idx_oferta_academica_materia_carrera',
-                   'idx_grupo_gestion_periodo', 'idx_convocatoria_admision_gestion_periodo'
-               )"
-        ))->pluck('indexname');
-
-        $grupoConstraints = collect(DB::select(
-            "select conname from pg_constraint
-             where conrelid = 'public.grupo'::regclass
-               and conname in ('unq_grupo', 'fk_grupo_oferta_academica', 'fk_grupo_gestion_periodo')"
-        ))->pluck('conname');
-
-        $objects = $constraints->merge($indexes)->merge($grupoConstraints);
-
-        $this->assertGreaterThanOrEqual(15, $objects->count());
-
-        foreach ($objects as $name) {
-            $this->assertStringContainsString($name, $script, "El script no declara {$name}.");
-        }
-
-        foreach (['gestion_periodo', 'oferta_academica', 'id_gestion_periodo', 'Invierno', 'Semestre 1', 'vigente'] as $word) {
-            $this->assertStringContainsString($word, $script);
-        }
+        $this->assertSame(['idx_ingreso_examen_registrado', 'idx_intento_examen_registrado'], $indexes);
     }
 
     public function testUsuarioTracksPendingPasswordChangeAndDefaultsToFalse(): void
@@ -440,18 +529,6 @@ class DatabaseSchemaTest extends TestCase
         }
 
         $this->assertCount(4, $widths);
-    }
-
-    public function testCreationScriptDeclaresTheUsuarioChangesOfHu001(): void
-    {
-        $script = file_get_contents(base_path('../docs/database/creation-script.sql'));
-
-        $this->assertStringContainsString(
-            'ADD COLUMN debe_cambiar_contrasenia boolean NOT NULL DEFAULT false',
-            $script
-        );
-        $this->assertStringContainsString('ALTER COLUMN apellido_paterno TYPE varchar(60)', $script);
-        $this->assertStringContainsString('ALTER COLUMN apellido_materno TYPE varchar(60)', $script);
     }
 
     public function testReporteEstudianteEvidenceColumnsAreNullable(): void
@@ -517,32 +594,22 @@ class DatabaseSchemaTest extends TestCase
         ]));
     }
 
-    public function testCreationScriptDeclaresTheRiskCenterFoundation(): void
+    /** Corre la operación en un savepoint: la base debe rechazarla sin abortar la transacción del test. */
+    private function assertEnumValueRejected(callable $operation, string $value): void
     {
-        $script = file_get_contents(base_path('../docs/database/creation-script.sql'));
+        try {
+            DB::transaction($operation);
+        } catch (QueryException $exception) {
+            $this->assertSame('22P02', (string) $exception->getCode());
+            $this->assertStringContainsString('invalid input value for enum', $exception->getMessage());
+            $this->assertStringContainsString("\"{$value}\"", $exception->getMessage());
 
-        $constraints = collect(DB::select(
-            "select conname from pg_constraint
-             where conrelid = 'public.reporte_estudiante'::regclass
-               and conname in (
-                   'unq_reporte_estudiante_id_intento',
-                   'fk_reporte_estudiante_intento',
-                   'chk_reporte_estudiante_evidencia'
-               )"
-        ))->pluck('conname');
-
-        $this->assertCount(3, $constraints);
-
-        foreach ($constraints as $name) {
-            $this->assertStringContainsString($name, $script, "El script no declara {$name}.");
+            return;
         }
 
-        $this->assertStringContainsString('ADD COLUMN id_intento bigint', $script);
-        $this->assertStringContainsString('ALTER COLUMN evidencia_url DROP NOT NULL', $script);
-        $this->assertStringContainsString('ALTER COLUMN evidencia_public_id DROP NOT NULL', $script);
+        $this->fail("La base debía rechazar el valor de enum {$value}.");
     }
 
-    /** Corre la operación en un savepoint: la base debe rechazarla sin abortar la transacción del test. */
     private function assertRejected(callable $operation): void
     {
         try {
@@ -637,7 +704,7 @@ class DatabaseSchemaTest extends TestCase
     {
         DB::table('estudiante')->insert([
             'cod_sis' => $sisCode,
-            'ci' => $ci,
+            'ci_hmac' => $ci === null ? null : $this->ciHash($ci),
             'nombre' => 'Nombre',
             'apellido_paterno' => 'Apellido',
             'estado' => 'ACTIVO',

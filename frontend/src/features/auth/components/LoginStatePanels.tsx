@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
 import { StatePanel } from '@/components/common/StatePanel'
 import { inactiveAccountMailto, roleRequestMailto } from '../lib/support'
+import { TEMPORARY_ACCOUNT_ENDED_DETAIL, TEMPORARY_ACCOUNT_ENDED_MESSAGE } from '../lib/temporaryAccount'
 import { SupportFooter } from './SupportFooter'
 
 const ACTION_CLASSNAME = 'h-12 w-full text-base font-semibold md:h-10 md:text-sm'
@@ -20,6 +21,8 @@ interface AccountPanelProps {
  * devuelve el formulario vacío, el caso real de un teléfono prestado entre auxiliares.
  */
 export function InactiveAccountPanel({ sis, onReset }: AccountPanelProps) {
+  const writeHref = inactiveAccountMailto(sis)
+
   return (
     <>
       <h1 className="text-2xl leading-8 font-semibold tracking-tight md:text-[28px] md:leading-9">
@@ -35,10 +38,12 @@ export function InactiveAccountPanel({ sis, onReset }: AccountPanelProps) {
       </StatePanel>
 
       <div className="flex flex-col gap-3">
-        <Button asChild variant="outline" className={ACTION_CLASSNAME}>
-          <a href={inactiveAccountMailto(sis)}>Escribir al Administrador</a>
-        </Button>
-        <Button type="button" variant="ghost" onClick={onReset} className={`${ACTION_CLASSNAME} text-brand`}>
+        {writeHref && (
+          <Button asChild variant="outline" className={ACTION_CLASSNAME}>
+            <a href={writeHref}>Escribir al Administrador</a>
+          </Button>
+        )}
+        <Button type="button" variant="ghost" onClick={onReset} className={`${ACTION_CLASSNAME} text-brand-fg`}>
           Usar otra cuenta
         </Button>
       </div>
@@ -49,11 +54,37 @@ export function InactiveAccountPanel({ sis, onReset }: AccountPanelProps) {
 }
 
 /**
+ * 403 · `cuenta_temporal_vencida`. La cuenta de un auxiliar temporal sirvió para un solo examen y ya terminó: no
+ * hay nada que corregir ni a quién pedirle que la reactive, solo crear otra desde el examen.
+ */
+export function TemporaryAccountEndedPanel({ sis, onReset }: AccountPanelProps) {
+  return (
+    <>
+      <h1 className="text-2xl leading-8 font-semibold tracking-tight md:text-[28px] md:leading-9">
+        No puede ingresar
+      </h1>
+
+      <StatePanel tone="neutral" icon={Lock} title={TEMPORARY_ACCOUNT_ENDED_MESSAGE}>
+        <p>
+          La cuenta de <b className="font-semibold tabular-nums">{sis}</b> {TEMPORARY_ACCOUNT_ENDED_DETAIL}
+        </p>
+      </StatePanel>
+
+      <Button type="button" variant="ghost" onClick={onReset} className={`${ACTION_CLASSNAME} text-brand-fg`}>
+        Usar otra cuenta
+      </Button>
+    </>
+  )
+}
+
+/**
  * 403 · `sin_rol_vigente`. Es el único de los cuatro rechazos con una acción concreta, así que su botón
  * es el primario. Separa dos cosas que la persona confunde: las credenciales estaban bien, lo que falta
  * es un paso administrativo. Azul informativo: no hay nada que corregir en lo que escribió.
  */
 export function RoleMissingPanel({ sis, onReset }: AccountPanelProps) {
+  const requestHref = roleRequestMailto(sis, new Date())
+
   return (
     <>
       <h1 className="text-2xl leading-8 font-semibold tracking-tight md:text-[28px] md:leading-9">
@@ -68,16 +99,27 @@ export function RoleMissingPanel({ sis, onReset }: AccountPanelProps) {
       </StatePanel>
 
       <div className="flex flex-col gap-3">
-        <Button asChild className={ACTION_CLASSNAME}>
-          <a href={roleRequestMailto(sis, new Date())}>Solicitar la asignación de rol</a>
-        </Button>
-        <Button type="button" variant="ghost" onClick={onReset} className={`${ACTION_CLASSNAME} text-brand`}>
-          Volver
-        </Button>
+        {requestHref ? (
+          <>
+            <Button asChild className={ACTION_CLASSNAME}>
+              <a href={requestHref}>Solicitar la asignación de rol</a>
+            </Button>
+            <Button type="button" variant="ghost" onClick={onReset} className={`${ACTION_CLASSNAME} text-brand-fg`}>
+              Volver
+            </Button>
+          </>
+        ) : (
+          // Sin correo de soporte no hay a dónde enviar la solicitud: volver es la única acción.
+          <Button type="button" onClick={onReset} className={ACTION_CLASSNAME}>
+            Volver
+          </Button>
+        )}
       </div>
 
       <p className="text-center text-xs leading-[18px] text-muted-foreground">
-        Si ya lo solicitó, vuelva a intentar en unos minutos.
+        {requestHref
+          ? 'Si ya lo solicitó, vuelva a intentar en unos minutos.'
+          : 'Pida la asignación al Administrador de su facultad y vuelva a intentar.'}
       </p>
     </>
   )

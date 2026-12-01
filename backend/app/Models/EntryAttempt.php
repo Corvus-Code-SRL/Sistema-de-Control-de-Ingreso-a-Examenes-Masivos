@@ -16,7 +16,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property int $id_examen
  * @property int|null $id_estudiante
  * @property string|null $cod_sis
- * @property string|null $ci_presentado
+ * @property string|null $ci_hmac_presentado huella del CI que se escribió; nunca el CI
+ * @property bool|null $ci_coincide resultado de la comparación; null si no hubo CI o no había registrado
  * @property int $id_ambiente
  * @property string $id_usuario_controlador
  * @property string $motivo
@@ -33,15 +34,19 @@ class EntryAttempt extends Model
         'id_examen' => 'int',
         'id_estudiante' => 'int',
         'id_ambiente' => 'int',
+        'ci_coincide' => 'boolean',
         'id_usuario_controlador' => 'string',
         'registrado_en' => 'datetime'
     ];
+
+    protected $hidden = ['ci_hmac_presentado'];
 
     protected $fillable = [
         'id_examen',
         'id_estudiante',
         'cod_sis',
-        'ci_presentado',
+        'ci_hmac_presentado',
+        'ci_coincide',
         'id_ambiente',
         'id_usuario_controlador',
         'motivo',

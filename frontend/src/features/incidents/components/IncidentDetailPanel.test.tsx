@@ -32,6 +32,7 @@ const pending: IncidentReview = {
   },
   revisor: null,
   en_central_riesgo: false,
+  retirado_de_central_riesgo: false,
 }
 
 const approved: IncidentReview = {
@@ -43,6 +44,12 @@ const approved: IncidentReview = {
     observacion_revision: 'Confirmado en la puerta.',
   },
   en_central_riesgo: true,
+}
+
+const withdrawn: IncidentReview = {
+  ...approved,
+  en_central_riesgo: false,
+  retirado_de_central_riesgo: true,
 }
 
 function stubDetail(incident: IncidentReview) {
@@ -71,6 +78,15 @@ afterEach(() => {
 })
 
 describe('IncidentDetailPanel', () => {
+  it('muestra aula, hora de Bolivia y retiro en un reporte durante examen sin intento', async () => {
+    renderPanel({ ...pending, origen: 'EN_CURSO', retiro_examen: true, intento: null,
+      fecha_reporte: '2026-10-30T14:40:00Z' })
+    expect(await screen.findByText('Durante el examen')).toBeInTheDocument()
+    expect(screen.getByText(/Aula 691A/)).toHaveTextContent('10:40')
+    expect(screen.getByText('Sí, registrado al enviar el reporte')).toBeInTheDocument()
+    expect(screen.queryByText('Motivo del rechazo en la puerta')).not.toBeInTheDocument()
+  })
+
   it('muestra los datos del detalle pendiente: estudiante, examen, motivo, descripción', async () => {
     renderPanel(pending)
 
@@ -80,6 +96,13 @@ describe('IncidentDetailPanel', () => {
     expect(screen.getByText('Material no permitido')).toBeInTheDocument()
     expect(screen.getByText('Rechazo por decisión del controlador')).toBeInTheDocument()
     expect(screen.getByText('Material impreso entre sus útiles.')).toBeInTheDocument()
+  })
+
+  it('una aprobada que un administrador retiró de la Central lo indica en la decisión', async () => {
+    renderPanel(withdrawn)
+
+    expect(await screen.findByText('Aprobado · retirado de la Central de Riesgo')).toBeInTheDocument()
+    expect(screen.queryByText('Aprobado · en Central de Riesgo')).not.toBeInTheDocument()
   })
 
   it('en una revisada muestra la decisión definitiva y no ofrece botones', async () => {

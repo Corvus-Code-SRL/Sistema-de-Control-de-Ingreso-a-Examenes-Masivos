@@ -4,36 +4,42 @@ namespace App\Services\EntryControl;
 
 use App\Exceptions\EntryControl\EntryOpeningException;
 use App\Models\Exam;
+use App\Services\Exams\ExamInvitationExpiryService;
+use App\Services\Exams\ExamRosterService;
+use App\Services\Security\AuditLogService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
 
 class RoomAssignmentService
 {
     private EntryControlSnapshotService $snapshots;
+    private AuditLogService $auditLog;
+    private ExamRosterService $roster;
 
-    public function __construct(EntryControlSnapshotService $snapshots)
-    {
+    public function __construct(
+        EntryControlSnapshotService $snapshots,
+        AuditLogService $auditLog,
+        ExamRosterService $roster
+    ) {
         $this->snapshots = $snapshots;
+        $this->auditLog = $auditLog;
+        $this->roster = $roster;
     }
 
     /**
-     * Valida la capacidad antes de abrir. La nómina queda congelada por el estado
-     * EN_INGRESO; las aulas se calculan cuando se verifica al estudiante.
+     * Valida nómina y ambientes antes de abrir; la capacidad ya no impide abrir: solo avisa al registrar.
      */
     public function prepare(int $examId): void
     {
         DB::transaction(function () use ($examId): void {
             $exam = Exam::query()->whereKey($examId)->lockForUpdate()->firstOrFail();
 
-            if (! in_array($exam->estado, [Exam::PROGRAMADO, Exam::EN_INGRESO], true)) {
+            if (! in_array($exam->estado, [Exam::PROGRAMADO, Exam::EN_CURSO], true)
+                || $exam->ingreso_ordinario_cerrado_en !== null) {
                 throw new DomainException('El examen no admite preparación de ambientes.');
             }
 
-            $studentCount = (int) DB::table('grupo_estudiante as gs')
-                ->join('grupo_examen as gx', 'gx.id_grupo', '=', 'gs.id_grupo')
-                ->where('gx.id_examen', $examId)
-                ->distinct()
-                ->count('gs.id_estudiante');
+            $studentCount = $this->roster->expectedTotals([$examId])[$examId] ?? 0;
 
             if ($studentCount === 0) {
                 throw new EntryOpeningException(
@@ -42,31 +48,26 @@ class RoomAssignmentService
                 );
             }
 
-            $rooms = DB::table('examen_ambiente as ea')
-                ->join('ambiente as a', 'a.id_ambiente', '=', 'ea.id_ambiente')
-                ->where('ea.id_examen', $examId)
-                ->selectRaw('count(*) as room_count, coalesce(sum(a.capacidad), 0) as capacity')
-                ->first();
-
-            if ((int) $rooms->room_count === 0) {
+            if (! DB::table('examen_ambiente')->where('id_examen', $examId)->exists()) {
                 throw new EntryOpeningException(
                     EntryOpeningException::MISSING_ROOMS,
                     'El examen no tiene ambientes asignados.'
                 );
             }
 
-            $capacity = (int) $rooms->capacity;
-            if ($capacity < $studentCount) {
-                throw new EntryOpeningException(
-                    EntryOpeningException::INSUFFICIENT_CAPACITY,
-                    sprintf('Capacidad %d menor que la nómina de %d.', $capacity, $studentCount)
-                );
-            }
-
             $token = $this->snapshots->stage($exam);
 
-            if ($exam->estado === Exam::PROGRAMADO) {
-                $exam->update(['estado' => Exam::EN_INGRESO]);
+            if ($exam->ingreso_abierto_en === null) {
+                $exam->ingreso_abierto_en = now();
+                $exam->save();
+                app(ExamInvitationExpiryService::class)->voidPendingForExam((int) $exam->id_examen);
+                $this->auditLog->registrar(
+                    'MODIFICAR',
+                    'examen',
+                    ['id_examen' => $exam->id_examen],
+                    ['id_examen' => $exam->id_examen, 'evento' => 'APERTURA_CONTROL'],
+                    (string) $exam->id_usuario_docente
+                );
             }
 
             $this->snapshots->activate($examId, $token);
@@ -74,9 +75,7 @@ class RoomAssignmentService
     }
 
     /**
-     * Ordena estudiantes y aulas por ID. El lugar del estudiante en la nómina
-     * determina en qué tramo de capacidades acumuladas cae, sin guardar copias.
-     * Solo se llama después de comprobar su pertenencia al examen.
+     * Ambiente planificado del estudiante según la distribución guardada; null si no tiene.
      */
     public function assignedRoomFor(int $examId, int $studentId): ?object
     {

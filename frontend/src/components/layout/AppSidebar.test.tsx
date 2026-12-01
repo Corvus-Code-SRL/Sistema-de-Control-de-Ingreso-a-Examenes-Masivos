@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import bertoSmall from '@/assets/logos/berto-pequeno-oscuro-animado.svg'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { roleLabel } from '@/lib/roleLabel'
 import { openAllSections } from '@/test/sidebar'
@@ -12,6 +13,8 @@ const session = vi.hoisted(() => ({
   userId: 'user-1' as string | undefined,
   hasSession: true,
   pending: 0,
+  invitations: 0,
+  rectifications: 0,
   logout: vi.fn()
 }))
 
@@ -53,9 +56,37 @@ vi.mock('@/features/incidents', () => ({
   }
 }))
 
+const pendingInvitationsSpy = vi.hoisted(() => vi.fn())
+
+const pendingRectificationsSpy = vi.hoisted(() => vi.fn())
+
+vi.mock('@/features/risk-center/academic', () => ({
+  usePendingRectificationRequestsCount: (enabled: boolean) => {
+    pendingRectificationsSpy(enabled)
+
+    return enabled ? session.rectifications : 0
+  }
+}))
+
+vi.mock('@/features/invitations', () => ({
+  usePendingInvitationsCount: (enabled: boolean) => {
+    pendingInvitationsSpy(enabled)
+
+    return enabled ? session.invitations : 0
+  }
+}))
+
 type RoleName = 'Administrador' | 'Docente' | 'Auxiliar' | 'Invitado'
 
-function renderSidebar(role: RoleName, route: string, props: { onNavigate?: () => void } = {}) {
+function renderSidebar(
+  role: RoleName,
+  route: string,
+  props: {
+    onNavigate?: () => void
+    onNavScroll?: (top: number) => void
+    initialNavScroll?: number
+  } = {}
+) {
   session.role = role
 
   return render(
@@ -79,12 +110,24 @@ beforeEach(() => {
   session.userId = 'user-1'
   session.hasSession = true
   session.pending = 0
+  session.invitations = 0
+  session.rectifications = 0
   session.logout.mockReset()
   pendingIncidentsSpy.mockClear()
+  pendingInvitationsSpy.mockClear()
+  pendingRectificationsSpy.mockClear()
   vi.restoreAllMocks()
 })
 
 describe('AppSidebar — estructura', () => {
+  it('la cabecera muestra a Berto en su versión pequeña, como imagen decorativa', () => {
+    const { container } = renderSidebar('Docente', '/mis-cursos')
+    const logo = container.querySelector('img')
+
+    expect(logo).toHaveAttribute('src', bertoSmall)
+    expect(logo).toHaveAttribute('alt', '')
+  })
+
   it('docente: dibuja las 5 secciones, solo con su etiqueta', () => {
     renderSidebar('Docente', '/mis-cursos')
 
@@ -175,6 +218,158 @@ describe('AppSidebar — desplazamiento', () => {
     )
 
     expect(scrollers).toEqual([nav])
+  })
+})
+
+describe('AppSidebar — desplazamiento recordado (panel móvil)', () => {
+  function box(top: number, bottom: number): DOMRect {
+    return {
+      top,
+      bottom,
+      left: 0,
+      right: 0,
+      width: 0,
+      height: bottom - top,
+      x: 0,
+      y: top,
+      toJSON: () => ({})
+    }
+  }
+
+  /** Área del `<nav>` entre 0 y 500 px; la entrada activa, en la posición indicada. */
+  function layoutWithActiveAt(top: number, bottom: number) {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement
+    ) {
+      if (this.tagName === 'NAV') return box(0, 500)
+      if (this.getAttribute('aria-current') === 'page') return box(top, bottom)
+
+      return box(0, 0)
+    })
+  }
+
+  /** Fotogramas a mano: la prueba decide cuándo corre cada `requestAnimationFrame`. */
+  function manualFrames() {
+    const callbacks = new Map<number, FrameRequestCallback>()
+    let next = 1
+
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callbacks.set(next, callback)
+
+      return next++
+    })
+    const cancel = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
+      callbacks.delete(id)
+    })
+
+    return {
+      cancel,
+      get pending() {
+        return callbacks.size
+      },
+      flush() {
+        const queued = [...callbacks.values()]
+        callbacks.clear()
+        queued.forEach((callback) => callback(0))
+      }
+    }
+  }
+
+  function getNav() {
+    return screen.getByRole('navigation', { name: MAIN_NAV })
+  }
+
+  it('restaura el desplazamiento inicial al montar', () => {
+    renderSidebar('Docente', '/mis-cursos', { initialNavScroll: 90 })
+
+    expect(getNav().scrollTop).toBe(90)
+  })
+
+  it('si la entrada activa ya se ve, conserva la posición y no desplaza nada', () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
+    layoutWithActiveAt(100, 140)
+
+    renderSidebar('Docente', '/mis-cursos', { initialNavScroll: 90 })
+
+    expect(getNav().scrollTop).toBe(90)
+    expect(scrollIntoView).not.toHaveBeenCalled()
+  })
+
+  it('si la entrada activa queda fuera, la acerca con block «nearest» (también sin posición previa)', () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
+    layoutWithActiveAt(800, 840)
+
+    renderSidebar('Docente', '/mis-cursos', { initialNavScroll: 0 })
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
+    expect(scrollIntoView.mock.contexts[0]).toBe(
+      within(getNav()).getByRole('link', { current: 'page' })
+    )
+  })
+
+  it('sin las props nuevas (escritorio) no restaura, no acerca nada ni avisa', () => {
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
+    const frames = manualFrames()
+    layoutWithActiveAt(800, 840)
+
+    renderSidebar('Docente', '/mis-cursos')
+    fireEvent.scroll(getNav())
+
+    expect(getNav().scrollTop).toBe(0)
+    expect(scrollIntoView).not.toHaveBeenCalled()
+    expect(frames.pending).toBe(0)
+  })
+
+  it('avisa como mucho una vez por fotograma y con el último valor', () => {
+    const frames = manualFrames()
+    const onNavScroll = vi.fn()
+    renderSidebar('Docente', '/mis-cursos', { onNavScroll, initialNavScroll: 0 })
+    const nav = getNav()
+
+    nav.scrollTop = 30
+    fireEvent.scroll(nav)
+    nav.scrollTop = 75
+    fireEvent.scroll(nav)
+
+    expect(onNavScroll).not.toHaveBeenCalled()
+    expect(frames.pending).toBe(1)
+
+    frames.flush()
+
+    expect(onNavScroll).toHaveBeenCalledTimes(1)
+    expect(onNavScroll).toHaveBeenCalledWith(75)
+
+    nav.scrollTop = 120
+    fireEvent.scroll(nav)
+    frames.flush()
+
+    expect(onNavScroll).toHaveBeenLastCalledWith(120)
+  })
+
+  it('al desmontar entrega el último valor pendiente y cancela el fotograma', () => {
+    const frames = manualFrames()
+    const onNavScroll = vi.fn()
+    const view = renderSidebar('Docente', '/mis-cursos', { onNavScroll, initialNavScroll: 0 })
+    const nav = getNav()
+
+    nav.scrollTop = 64
+    fireEvent.scroll(nav)
+    view.unmount()
+
+    expect(frames.cancel).toHaveBeenCalledTimes(1)
+    expect(onNavScroll).toHaveBeenCalledTimes(1)
+    expect(onNavScroll).toHaveBeenCalledWith(64)
+  })
+
+  it('al desmontar sin desplazamiento pendiente no avisa', () => {
+    manualFrames()
+    const onNavScroll = vi.fn()
+    const view = renderSidebar('Docente', '/mis-cursos', { onNavScroll, initialNavScroll: 0 })
+
+    view.unmount()
+
+    expect(onNavScroll).not.toHaveBeenCalled()
   })
 })
 
@@ -320,14 +515,71 @@ describe('AppSidebar — entradas y estado activo', () => {
     expect(hrefs).toEqual([
       ['Materias', '/materias'],
       ['Mis grupos', '/mis-cursos'],
+      ['Cargar nómina de estudiantes', '/cargar-nomina'],
       ['Mis auxiliares', '/mis-auxiliares'],
+      ['Solicitar registro previo', '/registro-previo'],
       ['Programados', '/examenes/programados'],
       ['Registrar examen', '/examenes/nuevo'],
+      ['Editar examen', '/examenes/editar'],
+      ['Habilitar auxiliar para el examen', '/examenes/auxiliares'],
+      ['Invitar docentes colaboradores', '/colaboradores/invitar'],
+      ['Invitaciones recibidas', '/invitaciones'],
+      ['Cargar lista de habilitados', '/examenes/habilitados'],
+      ['Distribuir habilitados', '/examenes/distribucion'],
       ['Control de ingreso', '/control-ingreso'],
+      ['Seguimiento de ingreso', '/examenes/seguimiento-ingreso'],
+      ['Controlar tiempo del examen', '/examenes/controlar-tiempo'],
       ['En curso', '/examenes/en-curso'],
+      ['Terminar examen', '/examenes/terminar'],
+      ['Registrar estudiante con retraso', '/retrasos'],
+      ['Registrar situación excepcional', '/situacion-excepcional'],
+      ['Registrar estudiante excepcional', '/estudiante-excepcional'],
+      ['Reportar incidencia', '/reportar-incidencia'],
       ['Revisar reportes de incidencias', '/incidencias'],
-      ['Central de riesgo', '/central-riesgo']
+      ['Central de riesgo', '/central-riesgo'],
+      ['Solicitudes de rectificación', '/solicitudes-rectificacion'],
+      ['Historial de mis exámenes', '/historial'],
+      ['Generar reporte de examen', '/examenes/reportes'],
     ])
+  })
+
+  it.each(['Docente', 'Invitado', 'Auxiliar'] as const)(
+    '%s ve siempre «Registrar situación excepcional», sin depender de un examen activo',
+    async (role) => {
+      const user = userEvent.setup()
+      renderSidebar(role, '/materias')
+      await openAllSections(user)
+
+      expect(screen.getByRole('link', { name: 'Registrar situación excepcional' }))
+        .toHaveAttribute('href', '/situacion-excepcional')
+
+      if (role === 'Docente') {
+        expect(screen.getByRole('link', { name: 'Registrar estudiante excepcional' }))
+          .toHaveAttribute('href', '/estudiante-excepcional')
+      } else {
+        expect(screen.queryByText('Registrar estudiante excepcional')).not.toBeInTheDocument()
+      }
+    }
+  )
+
+  it('administrador: «Desvincular materia de carrera» lleva a su ruta y se resalta en ella', async () => {
+    const user = userEvent.setup()
+    renderSidebar('Administrador', '/catalogo/desvincular-materia')
+    await openAllSections(user)
+
+    const link = screen.getByRole('link', { name: 'Desvincular materia de carrera' })
+
+    expect(link).toHaveAttribute('href', '/catalogo/desvincular-materia')
+    expect(link).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('el Administrador no ve «Registrar situación excepcional»', async () => {
+    const user = userEvent.setup()
+    renderSidebar('Administrador', '/cuentas/roles')
+    await openAllSections(user)
+
+    expect(screen.queryByText('Registrar situación excepcional')).not.toBeInTheDocument()
+    expect(screen.queryByText('Registrar estudiante excepcional')).not.toBeInTheDocument()
   })
 
   it('una subruta resalta su entrada y abre su sección: /grupos/:id/editar → Mis grupos', () => {
@@ -336,6 +588,21 @@ describe('AppSidebar — entradas y estado activo', () => {
     expect(screen.getByRole('link', { name: 'Mis grupos' })).toHaveAttribute('aria-current', 'page')
     expect(sectionButton('Grupos académicos y nóminas')).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getAllByRole('link').filter((link) => link.getAttribute('aria-current'))).toHaveLength(1)
+  })
+
+  it.each(['Docente', 'Invitado'] as const)('%s ve Terminar examen como la entrada activa', (role) => {
+    renderSidebar(role, '/examenes/terminar')
+
+    expect(screen.getByRole('link', { name: 'Terminar examen', current: 'page' }))
+      .toHaveAttribute('href', '/examenes/terminar')
+    expect(screen.getByRole('link', { name: 'En curso' })).not.toHaveAttribute('aria-current')
+  })
+
+  it.each(['Auxiliar', 'Administrador'] as const)('%s no ve Terminar examen', async (role) => {
+    renderSidebar(role, '/examenes/terminar')
+    await openAllSections(userEvent.setup())
+
+    expect(screen.queryByRole('link', { name: 'Terminar examen' })).not.toBeInTheDocument()
   })
 
   it('/examenes/:id/control-ingreso resalta Control de ingreso y no Programados', async () => {
@@ -347,10 +614,67 @@ describe('AppSidebar — entradas y estado activo', () => {
     expect(screen.getByRole('link', { name: 'Programados' })).not.toHaveAttribute('aria-current')
   })
 
+  it('/examenes/:id/retrasos resalta Registrar estudiante con retraso y no Programados', async () => {
+    const user = userEvent.setup()
+    renderSidebar('Docente', '/examenes/12/retrasos')
+    await openAllSections(user)
+
+    expect(screen.getByRole('link', { name: 'Registrar estudiante con retraso' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Programados' })).not.toHaveAttribute('aria-current')
+  })
+
+  it.each(['Docente', 'Invitado'] as const)('resalta Controlar tiempo del examen para %s', async (role) => {
+    const user = userEvent.setup()
+    renderSidebar(role, '/examenes/controlar-tiempo')
+    await openAllSections(user)
+
+    const timer = screen.getByRole('link', { name: 'Controlar tiempo del examen' })
+    expect(timer).toHaveAttribute('href', '/examenes/controlar-tiempo')
+    expect(timer).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Programados' })).not.toHaveAttribute('aria-current')
+  })
+
+    it('/examenes/:id/reporte-final resalta Generar reporte de examen y no Programados', async () => {
+    const user = userEvent.setup()
+    renderSidebar('Docente', '/examenes/12/reporte-final')
+    await openAllSections(user)
+
+    expect(screen.getByRole('link', { name: 'Generar reporte de examen' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Programados' })).not.toHaveAttribute('aria-current')
+  })
+
+  it('/examenes/:id/reporte-final deja abierta la sección Historial de exámenes y reportes', () => {
+    renderSidebar('Docente', '/examenes/12/reporte-final')
+
+    expect(screen.getByRole('button', { name: /historial de exámenes y reportes/i })).toHaveAttribute('aria-expanded', 'true')
+  })
+
   it('la Central de riesgo sigue resaltada con el detalle abierto y la query', () => {
     renderSidebar('Administrador', '/central-riesgo/9941?tipo=3')
 
     expect(screen.getByRole('link', { name: 'Consultar central' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('«Rectificar registro de la central» está conectada solo para el Administrador y se resalta en su ruta', () => {
+    const admin = renderSidebar('Administrador', '/rectificar-registro/9941')
+
+    expect(screen.getByRole('link', { name: 'Rectificar registro de la central' })).toHaveAttribute(
+      'href',
+      '/rectificar-registro'
+    )
+    expect(screen.getByRole('link', { name: 'Rectificar registro de la central' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
+    expect(screen.getByRole('link', { name: 'Consultar central' })).not.toHaveAttribute('aria-current')
+    admin.unmount()
+
+    for (const role of ['Docente', 'Invitado', 'Auxiliar'] as const) {
+      const view = renderSidebar(role, '/materias')
+
+      expect(screen.queryByText('Rectificar registro de la central')).not.toBeInTheDocument()
+      view.unmount()
+    }
   })
 
   it('administrador: /cuentas/:id resalta Modificar rol', () => {
@@ -399,11 +723,12 @@ describe('AppSidebar — entradas y estado activo', () => {
 
   it('una entrada sin destino no es un enlace: es un botón deshabilitado con aviso', async () => {
     const user = userEvent.setup()
-    renderSidebar('Docente', '/examenes/programados')
+    renderSidebar('Administrador', '/cuentas')
+    await openAllSections(user)
 
-    expect(screen.queryByRole('link', { name: 'Editar examen' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Registrar facultad' })).not.toBeInTheDocument()
 
-    const pending = screen.getByRole('button', { name: 'Editar examen' })
+    const pending = screen.getByRole('button', { name: 'Registrar facultad' })
 
     expect(pending).toHaveAttribute('aria-disabled', 'true')
     expect(pending).not.toHaveAttribute('href')
@@ -414,9 +739,10 @@ describe('AppSidebar — entradas y estado activo', () => {
 
   it('el aviso también llega por teclado', async () => {
     const user = userEvent.setup()
-    renderSidebar('Docente', '/examenes/programados')
+    renderSidebar('Administrador', '/cuentas')
+    await openAllSections(user)
 
-    screen.getByRole('button', { name: 'Editar examen' }).focus()
+    screen.getByRole('button', { name: 'Registrar facultad' }).focus()
 
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Disponible próximamente')
     await user.keyboard('{Escape}')
@@ -435,9 +761,10 @@ describe('AppSidebar — entradas y estado activo', () => {
   it('una entrada deshabilitada no cierra el panel ni navega', async () => {
     const user = userEvent.setup()
     const onNavigate = vi.fn()
-    renderSidebar('Docente', '/examenes/programados', { onNavigate })
+    renderSidebar('Administrador', '/cuentas', { onNavigate })
+    await openAllSections(user)
 
-    await user.click(screen.getByRole('button', { name: 'Editar examen' }))
+    await user.click(screen.getByRole('button', { name: 'Registrar facultad' }))
 
     expect(onNavigate).not.toHaveBeenCalled()
   })
@@ -469,6 +796,44 @@ describe('AppSidebar — contador de incidencias', () => {
   })
 })
 
+describe('AppSidebar — contador de invitaciones (HU-027)', () => {
+  it('muestra las invitaciones por responder junto a «Invitaciones recibidas»', async () => {
+    const user = userEvent.setup()
+    session.invitations = 2
+    renderSidebar('Docente', '/invitaciones')
+    await openAllSections(user)
+
+    expect(screen.getByRole('link', { name: /Invitaciones recibidas/ })).toHaveTextContent('2')
+    expect(pendingInvitationsSpy).toHaveBeenCalledWith(true)
+  })
+
+  it('no se pide a quien no ve esa entrada', () => {
+    renderSidebar('Administrador', '/cuentas')
+
+    expect(pendingInvitationsSpy).toHaveBeenCalledWith(false)
+    expect(pendingInvitationsSpy).not.toHaveBeenCalledWith(true)
+  })
+})
+
+describe('AppSidebar — contador de solicitudes de rectificación (HU-062)', () => {
+  it.each(['Docente', 'Invitado'] as const)('%s: muestra las pendientes junto a la entrada', async (role) => {
+    const user = userEvent.setup()
+    session.rectifications = 3
+    renderSidebar(role, '/solicitudes-rectificacion')
+    await openAllSections(user)
+
+    expect(screen.getByRole('link', { name: /Solicitudes de rectificación/ })).toHaveTextContent('3')
+    expect(pendingRectificationsSpy).toHaveBeenCalledWith(true)
+  })
+
+  it('no se pide a quien no ve esa entrada', () => {
+    renderSidebar('Administrador', '/cuentas')
+
+    expect(pendingRectificationsSpy).toHaveBeenCalledWith(false)
+    expect(pendingRectificationsSpy).not.toHaveBeenCalledWith(true)
+  })
+})
+
 describe('AppSidebar — cuenta', () => {
   it('muestra nombre, rol y cierra la sesión', async () => {
     const user = userEvent.setup()
@@ -481,14 +846,55 @@ describe('AppSidebar — cuenta', () => {
     expect(within(account).getByText('Docente')).toBeInTheDocument()
 
     await user.click(within(account).getByRole('button', { name: 'Cerrar sesión' }))
+    // Segundo paso: confirmar en el diálogo.
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cerrar sesión' }))
 
     expect(session.logout).toHaveBeenCalledTimes(1)
     expect(onNavigate).toHaveBeenCalledTimes(1)
+  })
+
+  it('un toque en «Cerrar sesión» solo pregunta; Cancelar mantiene la sesión', async () => {
+    const user = userEvent.setup()
+    const onNavigate = vi.fn()
+    renderSidebar('Auxiliar', '/mis-examenes', { onNavigate })
+
+    const account = screen.getByRole('region', { name: 'Cuenta' })
+    await user.click(within(account).getByRole('button', { name: 'Cerrar sesión' }))
+
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Cerrar sesión?' })
+    expect(session.logout).not.toHaveBeenCalled()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(session.logout).not.toHaveBeenCalled()
+    expect(onNavigate).not.toHaveBeenCalled()
   })
 
   it('el rol del bloque de cuenta sale del área del usuario', () => {
     renderSidebar('Auxiliar', '/mis-examenes')
 
     expect(within(screen.getByRole('region', { name: 'Cuenta' })).getByText('Auxiliar')).toBeInTheDocument()
+  })
+})
+describe('AppSidebar — Reportar incidencia (HU-042)', () => {
+  it.each(['Docente', 'Invitado', 'Auxiliar'] as const)(
+    '%s ve siempre «Reportar incidencia», sin depender de un examen activo',
+    async (role) => {
+      const user = userEvent.setup()
+      renderSidebar(role, '/materias')
+      await openAllSections(user)
+
+      expect(screen.getByRole('link', { name: 'Reportar incidencia' }))
+        .toHaveAttribute('href', '/reportar-incidencia')
+    }
+  )
+
+  it('el Administrador no ve «Reportar incidencia»', async () => {
+    const user = userEvent.setup()
+    renderSidebar('Administrador', '/cuentas/roles')
+    await openAllSections(user)
+
+    expect(screen.queryByText('Reportar incidencia')).not.toBeInTheDocument()
   })
 })

@@ -6,6 +6,7 @@ use App\Models\Exam;
 use App\Models\ExamAssistant;
 use App\Models\Role;
 use App\Models\User;
+use Carbon\Carbon;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -65,9 +66,9 @@ class AssistantClassroomHttpTest extends TestCase
             ->assertJsonPath('data.auxiliares.1.ambiente.nro_aula', '692B');
     }
 
-    public function test_desde_en_ingreso_responde_409_y_el_listado_queda_de_solo_lectura(): void
+    public function test_desde_que_abre_el_control_responde_409_y_el_listado_queda_de_solo_lectura(): void
     {
-        $exam = $this->examWithAssistants(['estado' => Exam::EN_INGRESO], $this->aulaId);
+        $exam = $this->examWithAssistants($this->examStateAttributes('INGRESO_ABIERTO'), $this->aulaId);
 
         $this->assign($exam, $this->mariaId, $this->otraAulaId)
             ->assertStatus(409)
@@ -181,13 +182,14 @@ class AssistantClassroomHttpTest extends TestCase
 
     public function test_el_ambiente_por_defecto_se_ve_tambien_con_el_ingreso_abierto(): void
     {
-        $exam = $this->createExam(['estado' => Exam::EN_INGRESO], [$this->aulaId]);
+        $exam = $this->createExam($this->examStateAttributes('INGRESO_ABIERTO'), [$this->aulaId]);
         $this->enableAssistant($exam, $this->mariaId);
         $this->actingAs(User::findOrFail($this->mariaId));
 
         $this->getJson('/api/auxiliar/examenes')
             ->assertOk()
-            ->assertJsonPath('data.0.estado', Exam::EN_INGRESO)
+            ->assertJsonPath('data.0.estado', Exam::PROGRAMADO)
+            ->assertJsonPath('data.0.control_ingreso_abierto', true)
             ->assertJsonPath('data.0.ambiente.nro_aula', '691A');
     }
 
@@ -219,6 +221,53 @@ class AssistantClassroomHttpTest extends TestCase
         $this->actAsGuest();
 
         $this->getJson('/api/auxiliar/examenes')->assertUnauthorized();
+    }
+
+    public function test_el_horario_del_auxiliar_incluye_la_ampliacion_y_el_cierre_de_su_examen(): void
+    {
+        $now = Carbon::parse('2026-11-28T19:35:00Z');
+        Carbon::withTestNow($now, function () use ($now): void {
+            $slot = [
+                'fecha' => '2026-11-28', 'hora_inicio' => '14:30', 'duracion' => 60, 'estado' => Exam::EN_CURSO,
+            ];
+            $exam = $this->createExam($slot, [$this->aulaId]);
+            $unassigned = $this->createExam($slot, [$this->otraAulaId]);
+            $withoutRoom = $this->createExam($slot, [$this->aulaId, $this->otraAulaId]);
+            $this->enableAssistant($exam, $this->mariaId);
+            $this->enableAssistant($unassigned, $this->jorgeId);
+            $this->enableAssistant($withoutRoom, $this->mariaId);
+
+            $this->postJson("/api/examenes/{$exam->id_examen}/ampliar-horario", [
+                'minutos_adicionales' => 15,
+            ])->assertOk();
+            $this->giveRoleTo($this->mariaId, Role::AUXILIAR);
+            $this->actAsUserId($this->mariaId);
+
+            $detail = $this->getJson('/api/auxiliar/examenes/horario')
+                ->assertOk()->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.id_examen', $exam->id_examen)
+                ->assertJsonPath('data.0.fin_programado_en', '2026-11-28T15:30:00-04:00')
+                ->assertJsonPath('data.0.fin_efectivo_en', '2026-11-28T15:45:00-04:00')
+                ->assertJsonPath('data.0.plazo_cierre_automatico_en', '2026-11-28T15:55:00-04:00')
+                ->assertJsonPath('data.0.horario_ampliado', true);
+            $this->assertArrayNotHasKey('estudiantes', $detail->json('data.0'));
+            $this->assertArrayNotHasKey('es_creador', $detail->json('data.0'));
+
+            $exam->forceFill(['estado' => Exam::FINALIZADO, 'fin_real_en' => $now, 'fin_automatico' => false])->save();
+            $this->getJson('/api/auxiliar/examenes/horario')
+                ->assertOk()->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.estado', Exam::FINALIZADO)
+                ->assertJsonPath('data.0.tipo_cierre', 'MANUAL');
+            $this->getJson('/api/auxiliar/examenes')->assertOk()->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.id_examen', $withoutRoom->id_examen);
+        });
+    }
+
+    public function test_el_horario_de_asignaciones_requiere_el_rol_auxiliar_y_una_sesion(): void
+    {
+        $this->getJson('/api/auxiliar/examenes/horario')->assertForbidden();
+        $this->actAsGuest();
+        $this->getJson('/api/auxiliar/examenes/horario')->assertUnauthorized();
     }
 
     public function test_el_auxiliar_solo_ve_los_examenes_donde_esta_habilitado(): void

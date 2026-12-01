@@ -1,12 +1,14 @@
 # API de autenticación (RNF-02)
 
-Inicio de sesión con **tokens de Sanctum**. **El login es la única ruta pública de la API**: todas las demás exigen `Authorization: Bearer <token>` y, sin él, responden **401** en JSON (aunque el cliente no mande `Accept: application/json`). Cada operación se atribuye a la cuenta autenticada (`CurrentUser`); no existe ya un usuario fijo de respaldo.
+Inicio de sesión con **tokens de Sanctum**. **El login es la única ruta pública de la API**: todas las demás exigen la sesión (ver «Sesión y token») y, sin ella, responden **401** en JSON (aunque el cliente no mande `Accept: application/json`). Cada operación se atribuye a la cuenta autenticada (`CurrentUser`); no existe ya un usuario fijo de respaldo.
 
-Convenciones: prefijo `/api`, JSON, cabecera `Accept: application/json`. Las respuestas correctas llevan `data` (y `mensaje` cuando aplica); los errores llevan `message` y, en los de autenticación, `motivo`. El token viaja en `Authorization: Bearer <token>`.
+Pantalla de acceso: el mockup [`17-login.html`](../design/rnf-02/17-login.html) y lo que cambió respecto a él en [`cambios-al-diseno.md`](../design/rnf-02/cambios-al-diseno.md).
+
+Convenciones: prefijo `/api`, JSON, cabecera `Accept: application/json`. Las respuestas correctas llevan `data` (y `mensaje` cuando aplica); los errores llevan `message` y, en los de autenticación, `motivo`. El token viaja en la cookie httpOnly `sciem_token`, nunca en el JSON.
 
 | Método | Ruta | Autenticación |
 |---|---|---|
-| POST | `/api/auth/login` | No — `throttle:10,1` |
+| POST | `/api/auth/login` | No — limitador `login` (ver «Límite de intentos») |
 | POST | `/api/auth/logout` | Token |
 | GET | `/api/auth/yo` | Token |
 | POST | `/api/auth/confirmar-password` | Token |
@@ -29,6 +31,9 @@ Un Administrador **no** gestiona grupos ni exámenes, y un Docente no administra
 
 ## Sesión y token
 
+- **El token viaja en una cookie, no en el JSON.** El login responde con `Set-Cookie: sciem_token=…; HttpOnly; SameSite=Strict; Path=/api` (y `Secure` con `SESSION_SECURE_COOKIE=true`, obligatorio en el servidor con HTTPS). JavaScript no puede leerla, así que una inyección de código (XSS) no puede robar la sesión. Vence junto con el token.
+- **Cada petición con sesión lleva `X-Requested-With: XMLHttpRequest`.** El middleware `TokenFromCookie` solo pasa la cookie a `Authorization: Bearer` si llega esa cabecera, que un formulario o enlace de otro sitio no puede poner: junto con `SameSite=Strict`, es la defensa CSRF. Sin la cabecera la cookie se ignora y la ruta responde 401.
+- **Mismo origen.** En producción Apache sirve el frontend y la API juntos; en desarrollo, el proxy de Vite reenvía `/api` (ver README). Un `Authorization: Bearer` explícito sigue funcionando y tiene prioridad sobre la cookie (lo usan las pruebas).
 - Cada token es una sesión. Un mismo usuario puede tener varias a la vez.
 - **Vence a las 12 horas de emitido** (`SANCTUM_TOKEN_EXPIRATION`, en minutos, 720 por defecto). No hay vencimiento por inactividad.
 - El **rol vigente** es la asignación abierta del usuario (`usuario_rol.fecha_fin IS NULL`), resuelta en una consulta. Si hubiera varias abiertas se toma la de `fecha_inicio` más reciente.
@@ -59,8 +64,6 @@ Cuerpo:
       "debe_cambiar_contrasenia": false
     },
     "rol": { "id_rol": 2, "nombre_rol": "Docente" },
-    "token": "1|Qm9ndXNUb2tlbi4uLg",
-    "tipo_token": "Bearer",
     "expira_en": "2026-10-03T09:00:00+00:00"
   },
   "mensaje": "Sesión iniciada correctamente."
@@ -75,7 +78,7 @@ Rechazos. **El contrato es `motivo`, no `message`:** el cliente decide con el c�
 | Cuenta inactiva (con contraseña correcta) | 403 | `cuenta_inactiva` | `Su cuenta está deshabilitada. Contacte al Administrador.` |
 | Sin rol vigente (con contraseña correcta) | 403 | `sin_rol_vigente` | `Su cuenta no tiene un rol vigente. Contacte al Administrador.` |
 | Campos vacíos | 422 | — | errores de validación por campo |
-| Más de 10 intentos por minuto desde la misma IP | 429 | — | `Too Many Attempts.` (sin `motivo`; ver «Límite de intentos») |
+| Límite de intentos superado (por cuenta e IP, o por IP) | 429 | — | `Too Many Attempts.` (sin `motivo`; ver «Límite de intentos») |
 
 El estado de la cuenta y su rol solo se revelan cuando la contraseña es correcta.
 
@@ -103,22 +106,29 @@ Las cuentas de sistema firman la bitácora de las automatizaciones (seeders, sch
 
 ### Límite de intentos (429)
 
-`POST /api/auth/login` admite 10 intentos por minuto y por IP (`throttle:10,1`); el undécimo responde 429 con `{ "message": "Too Many Attempts." }` y estas cabeceras:
+`POST /api/auth/login` usa su propio limitador (`login`, en `RouteServiceProvider`) y no pasa por `throttle:api`. Tiene dos topes por minuto:
+
+| Tope | Clave | Por defecto | Variable |
+|---|---|---|---|
+| Por cuenta e IP | código SIS normalizado + IP | 10 | `SCIEM_RATE_LOGIN_ACCOUNT` |
+| Por IP | IP, sea cual sea el código | 300 | `SCIEM_RATE_LOGIN_IP` |
+
+El tope por IP es alto a propósito: detrás del NAT del campus todos los controladores comparten IP. Al superar cualquiera de los dos la respuesta es 429 con `{ "message": "Too Many Attempts." }` y estas cabeceras:
 
 | Cabecera | Valor |
 |---|---|
 | `Retry-After` | segundos enteros hasta poder reintentar (entre 1 y 60; en las pruebas, `59` al undécimo intento inmediato) |
-| `X-RateLimit-Limit` | `5` |
+| `X-RateLimit-Limit` | el tope que se superó (`10` por cuenta e IP con la configuración por defecto) |
 | `X-RateLimit-Remaining` | `0` |
 | `X-RateLimit-Reset` | marca de tiempo Unix en que se libera |
 
-El frontend sirve la API desde otro origen (sin proxy), y el navegador solo deja leer a JavaScript las cabeceras de respuesta que el servidor expone. Por eso `config/cors.php` expone `Retry-After` (`Access-Control-Expose-Headers: Retry-After`): con él se arma la cuenta regresiva. Las demás cabeceras `X-RateLimit-*` llegan por la red pero no están expuestas: no deben usarse desde el cliente. Las respuestas 401 y 403 no llevan `Retry-After`.
+El frontend arma la cuenta regresiva con `Retry-After`. Con el mismo origen el navegador ya deja leerla; `config/cors.php` además la expone (`Access-Control-Expose-Headers: Retry-After`) por si un cliente la pide desde otro origen. Las demás cabeceras `X-RateLimit-*` llegan por la red pero no están expuestas: no deben usarse desde el cliente. Las respuestas 401 y 403 no llevan `Retry-After`.
 
 **Bitácora.** Todo intento fallido de una cuenta existente queda en `log` con la acción `INICIO_SESION_FALLIDO`; `nuevo_valor` guarda `cod_sis`, `ip` y `motivo`, y `fecha_hora` la hora. `log.id_usuario` es `NOT NULL`, así que un código que no corresponde a ninguna cuenta no puede registrarse ahí: va al log de la aplicación (`Log::warning`) con los mismos datos. La contraseña nunca se registra.
 
 ## POST /api/auth/logout
 
-Revoca **solo el token en uso**; las demás sesiones del usuario siguen abiertas.
+Revoca **solo el token en uso** y borra la cookie `sciem_token` (`Set-Cookie` vencida); las demás sesiones del usuario siguen abiertas.
 
 **200**
 
@@ -130,7 +140,7 @@ El token revocado responde 401 en la petición siguiente.
 
 ## GET /api/auth/yo
 
-Reconstruye la sesión al cargar la página: cuenta, rol vigente y lo necesario para pintar el menú. Responde igual que el login, sin token y con la navegación.
+Reconstruye la sesión al cargar la página: cuenta, rol vigente y lo necesario para pintar el menú. Responde igual que el login, sin `expira_en` y con la navegación.
 
 **200**
 
@@ -416,5 +426,5 @@ A una cuenta con código SIS tampoco se le puede asignar `Invitado` (el mismo 42
 
 ## Esquema y puesta en marcha
 
-- `personal_access_tokens` no está en `creation-script.sql`; la crea la migración de Laravel/Sanctum. Su `tokenable_id` era `bigint` y `usuario.id_usuario` es `uuid`, así que la migración `2026_10_02_000000_adapt_personal_access_tokens_for_uuid_users` lo pasa a `uuid` (descartando los tokens previos, que no podían apuntar a nadie) y agrega `password_confirmado_en`.
-- En la base compartida: `php artisan migrate` (crea la tabla y aplica el ajuste) y `php artisan db:seed --class=ActionSeeder` (idempotente; agrega la acción `INICIO_SESION_FALLIDO`). Coordinar con el equipo antes de migrar.
+- `personal_access_tokens` la crea el esquema único (`backend/database/schema/sciem_creacion.sql`) con `tokenable_id` de tipo `uuid` (como `usuario.id_usuario`) y la columna `password_confirmado_en`; la migración propia de Sanctum no se ejecuta (`Sanctum::ignoreMigrations()`).
+- En la base compartida: `php artisan migrate` y `php artisan db:seed --class=ActionSeeder` (idempotente; agrega la acción `INICIO_SESION_FALLIDO`). Coordinar con el equipo antes de migrar.

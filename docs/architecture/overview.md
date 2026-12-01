@@ -57,33 +57,17 @@ Cada feature puede contener, cuando sea necesario:
 - `hooks/`
 - `types/`
 
-### services/
+### Otras carpetas de `src/`
 
-Contiene servicios globales del frontend, principalmente comunicación con la API.
+- `app/`: arranque de la aplicación (`App.tsx`), proveedores globales (`providers/`) y rutas con su protección (`router/`).
+- `lib/`: utilidades transversales. **Toda llamada HTTP pasa por `lib/api-client.ts`**; ningún feature usa `fetch` directamente.
+- `hooks/`: hooks reutilizables de React.
+- `config/`: configuración de entorno (`env.ts`, único lugar que lee `import.meta.env`).
+- `types/`: tipos TypeScript compartidos.
+- `test/`: utilidades y datos de las pruebas (vitest).
+- `assets/`: imágenes y logos.
 
-### hooks/
-
-Contiene hooks reutilizables de React.
-
-### context/
-
-Contiene estados globales administrados mediante React Context.
-
-### routes/
-
-Contiene las rutas del frontend y mecanismos de protección de rutas.
-
-### types/
-
-Contiene tipos e interfaces TypeScript compartidos.
-
-### utils/
-
-Contiene funciones auxiliares reutilizables.
-
-### config/
-
-Contiene configuraciones generales del frontend.
+Un feature expone su API solo por su `index.ts`; otro feature nunca importa sus rutas internas.
 
 ## 3. Backend
 
@@ -113,17 +97,20 @@ Contienen los modelos Eloquent y las relaciones con la base de datos.
 
 Contienen la lógica de negocio del sistema.
 
-Principales módulos:
+Módulos (`app/Services/<Modulo>/`):
 
-- `Auth/`
+- `Security/` (autenticación, cuentas, roles y bitácora)
 - `Academic/`
 - `Exams/`
-- `Admissions/`
+- `EntryControl/`
 - `Incidents/`
-- `RiskCenter/Academic/`
-- `RiskCenter/Admission/`
-- `Cache/`
-- `Storage/`
+- `Admissions/`
+- `Reports/`
+- `Maintenance/` (respaldos y tareas de mantenimiento)
+- `RiskCenter/Academic/` y `RiskCenter/Admission/`
+
+Lo transversal (caché, almacenamiento, respuestas HTTP, identidad y cifrado del CI, bitácora) vive en
+`app/Support/`, que nunca depende de `Services/`.
 
 ### Policies/
 
@@ -173,7 +160,7 @@ Puede utilizarse para:
 
 La lógica propia relacionada con caché se organiza en:
 
-`backend/app/Services/Cache/`
+`backend/app/Support/Cache/`
 
 ## 6. Base de datos
 
@@ -193,12 +180,13 @@ La configuración de despliegue se encuentra en:
 
 Incluye:
 
-- `backend/`: configuración Docker del backend.
-- `frontend/`: configuración Docker del frontend.
-- `apache/`: configuración del servidor Apache.
-- `redis/`: configuración de Redis.
+- `docker-compose.dev.yml`: entorno de desarrollo (PHP, PostgreSQL y Redis).
+- `php/`: imagen del backend (PHP 8.0.30).
+- `postgres/` y `redis/`: configuración de los servicios de datos.
+- `apache/`: reservado para el despliegue con Apache (pendiente).
 
-Docker se utilizará principalmente para reproducir el entorno de despliegue.
+En producción Apache sirve el frontend compilado y la API desde el mismo origen; la cookie de sesión
+(RNF-02) lo exige. En desarrollo, el proxy de Vite reproduce ese mismo origen.
 
 ## 8. Estándar TypeScript
 

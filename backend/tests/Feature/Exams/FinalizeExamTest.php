@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Exams;
 
-use App\Jobs\FinalizeExpiredExamsJob;
 use App\Models\Action;
 use App\Models\AuditLog;
 use App\Models\Exam;
@@ -11,13 +10,14 @@ use App\Services\EntryControl\EntryControlSnapshotService;
 use App\Services\EntryControl\RoomAssignmentService;
 use App\Services\Exams\ExamLifecycleService;
 use App\Services\Exams\ExamParticipantService;
-use App\Services\Security\AuditLogService;
+use App\Services\Security\AuditLogQueryService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\SeedsExamCatalog;
 use Tests\TestCase;
 
+/** Finalización manual del examen (HU-047): permisos, estados, auditoría y conservación de datos. */
 class FinalizeExamTest extends TestCase
 {
     use DatabaseTransactions;
@@ -36,7 +36,7 @@ class FinalizeExamTest extends TestCase
 
     public function test_finalizacion_conserva_estudiantes_esperados_aunque_cambie_la_nomina(): void
     {
-        $exam = $this->createExam(['estado' => Exam::EN_INGRESO], [$this->aulaId]);
+        $exam = $this->createExam(['estado' => Exam::EN_CURSO], [$this->aulaId]);
         DB::table('grupo_examen')->insert([
             'id_examen' => $exam->id_examen,
             'id_grupo' => $this->grupoPropioId,
@@ -68,38 +68,56 @@ class FinalizeExamTest extends TestCase
             ->assertJsonPath('data.grupos.0.cantidad_estudiantes', 2);
     }
 
-    public function test_docente_creador_finaliza_examen_abierto_desactiva_redis_y_audita(): void
+    public function test_docente_creador_finaliza_en_curso_desactiva_snapshot_y_audita(): void
     {
-        $exam = $this->createExam(['estado' => Exam::EN_INGRESO], [$this->aulaId]);
+        $exam = $this->createExam($this->examStateAttributes('INGRESO_ABIERTO'), [$this->aulaId]);
         DB::table('grupo_examen')->insert([
             'id_examen' => $exam->id_examen,
             'id_grupo' => $this->grupoPropioId,
         ]);
         app(RoomAssignmentService::class)->prepare((int) $exam->id_examen);
         $this->assertTrue(app(EntryControlSnapshotService::class)->ready((int) $exam->id_examen));
+        $exam->update(['estado' => Exam::EN_CURSO]);
 
-        $this->postJson($this->url($exam))
-            ->assertOk()
-            ->assertJsonPath('mensaje', 'Examen finalizado correctamente.')
-            ->assertJsonPath('data.estado', Exam::FINALIZADO);
+        $finishedAt = Carbon::parse('2026-10-01T15:32:45Z');
+        Carbon::setTestNow($finishedAt);
+        try {
+            $this->postJson($this->url($exam))
+                ->assertOk()
+                ->assertJsonPath('mensaje', 'Examen finalizado correctamente.')
+                ->assertJsonPath('data.estado', Exam::FINALIZADO)
+                ->assertJsonPath('data.fin_real_en', $finishedAt->toIso8601String())
+                ->assertJsonPath('data.fin_automatico', false);
 
-        $this->assertSame(Exam::FINALIZADO, $exam->fresh()->estado);
+            $this->postJson($this->url($exam))->assertStatus(409);
+        } finally {
+            Carbon::setTestNow();
+        }
+
+        $closed = $exam->fresh();
+        $this->assertSame(Exam::FINALIZADO, $closed->estado);
+        $this->assertTrue($closed->fin_real_en->equalTo($finishedAt));
+        $this->assertFalse($closed->fin_automatico);
         $this->assertFalse(app(EntryControlSnapshotService::class)->ready((int) $exam->id_examen));
 
-        $log = AuditLog::query()->where('tabla_afectada', 'examen')->sole();
+        $log = AuditLog::query()->where('tabla_afectada', 'examen')->orderByDesc('id_log')->firstOrFail();
         $this->assertSame(
             'FINALIZAR',
             Action::query()->whereKey($log->id_accion)->value('operacion')
         );
         $this->assertSame($this->docenteId, $log->id_usuario);
         $this->assertEquals(
-            ['id_examen' => $exam->id_examen, 'estado' => Exam::EN_INGRESO],
+            ['id_examen' => $exam->id_examen, 'estado' => Exam::EN_CURSO],
             $log->antiguo_valor
         );
         $this->assertEquals(
             ['id_examen' => $exam->id_examen, 'estado' => Exam::FINALIZADO],
             $log->nuevo_valor
         );
+        $detail = app(AuditLogQueryService::class)->find($log->id_log);
+        $this->assertFalse($detail['automatico']);
+        $this->assertSame('persona', $detail['usuario']['tipo']);
+        $this->assertSame($this->docenteId, $detail['usuario']['id_usuario']);
         $this->assertSame(2, DB::table('examen_estudiante')
             ->where('id_examen', $exam->id_examen)
             ->where('estado_ingreso', 'NO_INGRESO')
@@ -109,19 +127,19 @@ class FinalizeExamTest extends TestCase
     public function test_solo_docente_creador_puede_finalizar(): void
     {
         $exam = $this->createExam([
-            'estado' => Exam::EN_INGRESO,
+            'estado' => Exam::EN_CURSO,
             'id_usuario_docente' => $this->otroDocenteId,
         ]);
 
         $this->postJson($this->url($exam))->assertForbidden();
 
-        $this->assertSame(Exam::EN_INGRESO, $exam->fresh()->estado);
+        $this->assertSame(Exam::EN_CURSO, $exam->fresh()->estado);
         $this->assertSame(0, AuditLog::query()->where('tabla_afectada', 'examen')->count());
     }
 
     public function test_un_auxiliar_no_puede_finalizar_ni_estando_habilitado_en_el_examen(): void
     {
-        $exam = $this->createExam(['estado' => Exam::EN_INGRESO], [$this->aulaId]);
+        $exam = $this->createExam(['estado' => Exam::EN_CURSO], [$this->aulaId]);
         $auxiliaryId = '33333333-3333-4333-8333-000000000099';
         DB::table('usuario')->insert([
             'id_usuario' => $auxiliaryId,
@@ -152,110 +170,133 @@ class FinalizeExamTest extends TestCase
         $this->postJson($this->url($exam))
             ->assertForbidden()
             ->assertJsonPath('message', 'Solo un docente puede finalizar un examen.');
+        $this->postJson("/api/examenes/{$exam->id_examen}/ampliar-horario", [
+            'minutos_adicionales' => 15,
+        ])->assertForbidden();
 
-        $this->assertSame(Exam::EN_INGRESO, $exam->fresh()->estado);
+        $this->assertSame(Exam::EN_CURSO, $exam->fresh()->estado);
         $this->assertSame(0, AuditLog::query()->where('tabla_afectada', 'examen')->count());
     }
 
-    public function test_finalizacion_manual_rechaza_estados_no_activos(): void
+    public function test_finalizacion_requiere_autenticacion(): void
     {
-        foreach ([Exam::PROGRAMADO, Exam::CANCELADO, Exam::FINALIZADO] as $state) {
-            $exam = $this->createExam([
-                'nombre_examen' => "Examen {$state}",
-                'estado' => $state,
-            ]);
+        $exam = $this->createExam(['estado' => Exam::EN_CURSO]);
+        $this->actAsGuest();
+
+        $this->postJson($this->url($exam))->assertUnauthorized();
+        $this->assertSame(Exam::EN_CURSO, $exam->fresh()->estado);
+    }
+
+    public function test_docente_invitado_vigente_puede_finalizar_su_examen(): void
+    {
+        $exam = $this->createExam(['estado' => Exam::EN_CURSO]);
+        $guestRoleId = Role::firstOrCreate(
+            ['nombre_rol' => Role::INVITADO],
+            ['descripcion' => 'Docente invitado', 'estado' => 'ACTIVO']
+        )->id_rol;
+        DB::table('usuario_rol')->where('id_usuario', $this->docenteId)->whereNull('fecha_fin')
+            ->update(['fecha_fin' => now()]);
+        DB::table('usuario')->where('id_usuario', $this->docenteId)->update(['cod_sis' => 'INV4821']);
+        DB::table('usuario_rol')->insert([
+            'id_usuario' => $this->docenteId,
+            'id_rol' => $guestRoleId,
+            'fecha_inicio' => now(),
+        ]);
+        $this->actAsUserId($this->docenteId);
+
+        $this->postJson($this->url($exam))->assertOk()->assertJsonPath('data.estado', Exam::FINALIZADO);
+    }
+
+    public function test_finalizacion_manual_rechaza_estados_distintos_de_en_curso(): void
+    {
+        foreach ([Exam::PROGRAMADO, 'INGRESO_ABIERTO', Exam::CANCELADO, Exam::FINALIZADO] as $state) {
+            $exam = $this->createExam(array_merge(
+                ['nombre_examen' => "Examen {$state}"],
+                $this->examStateAttributes($state)
+            ));
 
             $this->postJson($this->url($exam))->assertStatus(409);
-            $this->assertSame($state, $exam->fresh()->estado);
+            $this->assertSame($exam->estado, $exam->fresh()->estado);
         }
     }
 
-    public function test_job_espera_dos_horas_despues_del_fin_y_luego_finaliza(): void
+    public function test_fin_manual_conserva_el_instante_real_aunque_el_plazo_sea_posterior(): void
     {
-        $timezone = config('sciem.zona_horaria');
-        $before = Carbon::parse('2026-10-01 14:59:00', $timezone);
         $exam = $this->createExam([
             'fecha' => '2026-10-01',
-            'hora_inicio' => '12:00',
-            'hora_fin' => '13:00',
-            'duracion' => 60,
-            'estado' => Exam::EN_INGRESO,
+            'hora_inicio' => '10:04',
+            'hora_fin' => '11:34',
+            'duracion' => 90,
+            'estado' => Exam::EN_CURSO,
         ]);
 
-        $service = app(ExamLifecycleService::class);
-        $this->assertSame(0, $service->finishExpired($before));
-        $this->assertSame(Exam::EN_INGRESO, $exam->fresh()->estado);
-
-        Carbon::setTestNow(Carbon::parse('2026-10-01 15:00:00', $timezone));
+        $manualAt = Carbon::parse('2026-10-01T15:10:30Z');
+        Carbon::setTestNow($manualAt);
         try {
-            app(FinalizeExpiredExamsJob::class)->handle($service);
+            $this->getJson("/api/examenes/{$exam->id_examen}")
+                ->assertOk()
+                ->assertJsonPath('data.horario_ampliado', false)
+                ->assertJsonPath('data.fin_efectivo_en', '2026-10-01T11:34:00-04:00')
+                ->assertJsonPath('data.fin_vigente_en', null)
+                ->assertJsonPath('data.plazo_cierre_automatico_en', '2026-10-01T11:44:00-04:00')
+                ->assertJsonPath('data.tipo_cierre', null);
+            $this->postJson($this->url($exam))
+                ->assertOk()
+                ->assertJsonPath('data.tipo_cierre', 'MANUAL');
         } finally {
             Carbon::setTestNow();
         }
 
-        $this->assertSame(Exam::FINALIZADO, $exam->fresh()->estado);
-        $this->assertSame(0, $service->finishExpired(Carbon::parse('2026-10-01 15:01:00', $timezone)));
+        $closed = $exam->fresh();
+        $this->assertTrue($closed->fin_real_en->equalTo($manualAt));
+        $this->assertFalse($closed->fin_automatico);
+        $this->assertNull($closed->cronometro_iniciado_en);
     }
 
-    public function test_job_corrige_programados_antiguos_y_finaliza_en_curso(): void
-    {
-        $attributes = [
-            'fecha' => '2026-09-30',
-            'hora_inicio' => '08:00',
-            'hora_fin' => '09:00',
-            'duracion' => 60,
-        ];
-        $programmed = $this->createExam($attributes + [
-            'nombre_examen' => 'Programado antiguo',
-            'estado' => Exam::PROGRAMADO,
-        ]);
-        $running = $this->createExam($attributes + [
-            'nombre_examen' => 'En curso antiguo',
-            'estado' => Exam::EN_CURSO,
-        ]);
-
-        $finished = app(ExamLifecycleService::class)->finishExpired(
-            Carbon::parse('2026-10-01 12:00:00', config('sciem.zona_horaria'))
-        );
-
-        $this->assertSame(2, $finished);
-        $this->assertSame(Exam::FINALIZADO, $programmed->fresh()->estado);
-        $this->assertSame(Exam::FINALIZADO, $running->fresh()->estado);
-    }
-
-    public function test_finalizacion_automatica_congela_esperados_y_audita(): void
+    public function test_cierre_manual_vencido_no_reemplaza_al_cierre_automatico(): void
     {
         $exam = $this->createExam([
-            'fecha' => '2026-09-30',
-            'hora_inicio' => '08:00',
-            'hora_fin' => '09:00',
+            'fecha' => '2026-10-01',
+            'hora_inicio' => '10:04',
+            'duracion' => 90,
+            'estado' => Exam::EN_CURSO,
+        ]);
+        $deadline = Carbon::parse('2026-10-01 11:44:00', config('sciem.zona_horaria'));
+        foreach ([$deadline, $deadline->copy()->addSecond()] as $now) {
+            Carbon::withTestNow($now, function () use ($exam): void {
+                $this->postJson($this->url($exam))->assertStatus(409);
+            });
+        }
+
+        $this->assertSame(Exam::EN_CURSO, $exam->fresh()->estado);
+        $this->assertNull($exam->fresh()->fin_real_en);
+        $this->assertSame(0, AuditLog::query()->where('tabla_afectada', 'examen')->count());
+
+        $lifecycle = app(ExamLifecycleService::class);
+        $this->assertSame(1, $lifecycle->finishExpired($deadline->copy()->addMinute()));
+        $this->assertSame(0, $lifecycle->finishExpired($deadline->copy()->addMinutes(2)));
+        $closed = $exam->fresh();
+        $this->assertTrue($closed->fin_automatico);
+        $this->assertTrue($closed->fin_real_en->equalTo($deadline));
+    }
+
+    public function test_cierre_manual_con_ampliacion_respeta_el_nuevo_plazo(): void
+    {
+        $exam = $this->createExam([
+            'fecha' => '2026-10-01',
+            'hora_inicio' => '14:30',
             'duracion' => 60,
             'estado' => Exam::EN_CURSO,
         ]);
-        DB::table('grupo_examen')->insert([
-            'id_examen' => $exam->id_examen,
-            'id_grupo' => $this->grupoPropioId,
-        ]);
 
-        $finished = app(ExamLifecycleService::class)->finishExpired(
-            Carbon::parse('2026-10-01 12:00:00', config('sciem.zona_horaria'))
-        );
-
-        $this->assertSame(1, $finished);
-        $this->assertSame(Exam::FINALIZADO, $exam->fresh()->estado);
-        $this->assertSame(2, DB::table('examen_estudiante')
-            ->where('id_examen', $exam->id_examen)
-            ->where('estado_ingreso', 'NO_INGRESO')
-            ->count());
-
-        $log = AuditLog::query()
-            ->where('tabla_afectada', 'examen')
-            ->where('nuevo_valor->id_examen', $exam->id_examen)
-            ->sole();
-
-        $this->assertSame('FINALIZAR', $log->accion->operacion);
-        $this->assertSame('AUTOMATICA', $log->nuevo_valor['tipo_finalizacion']);
-        $this->assertArrayNotHasKey('estudiantes_esperados', $log->nuevo_valor);
+        Carbon::withTestNow(Carbon::parse('2026-10-01T19:35:00Z'), function () use ($exam): void {
+            $this->postJson("/api/examenes/{$exam->id_examen}/ampliar-horario", [
+                'minutos_adicionales' => 15,
+            ])->assertOk()->assertJsonPath('data.plazo_cierre_automatico_en', '2026-10-01T15:55:00-04:00');
+        });
+        Carbon::withTestNow(Carbon::parse('2026-10-01T19:54:59Z'), function () use ($exam): void {
+            $this->postJson($this->url($exam))->assertOk()->assertJsonPath('data.tipo_cierre', 'MANUAL');
+        });
     }
 
     public function test_finalizacion_conserva_ingresos_existentes(): void
@@ -313,45 +354,6 @@ class FinalizeExamTest extends TestCase
         $this->assertSame(2, $counts['esperados']);
         $this->assertSame(2, $counts['ingresados']);
         $this->assertSame(0, $counts['pendientes']);
-    }
-
-    public function test_finalizacion_automatica_continua_si_un_examen_falla_al_auditar(): void
-    {
-        $attributes = [
-            'fecha' => '2026-09-30',
-            'hora_inicio' => '08:00',
-            'hora_fin' => '09:00',
-            'duracion' => 60,
-            'estado' => Exam::EN_CURSO,
-        ];
-
-        $failedExam = $this->createExam($attributes + [
-            'nombre_examen' => 'Examen con error',
-        ]);
-        $successfulExam = $this->createExam($attributes + [
-            'nombre_examen' => 'Examen siguiente',
-        ]);
-
-        $attempts = 0;
-        $this->mock(AuditLogService::class, function ($mock) use (&$attempts): void {
-            $mock->shouldReceive('registrar')
-                ->twice()
-                ->andReturnUsing(function () use (&$attempts): void {
-                    $attempts++;
-                    if ($attempts === 1) {
-                        throw new \RuntimeException('Fallo simulado de auditoria');
-                    }
-                });
-        });
-
-        $finished = app(ExamLifecycleService::class)->finishExpired(
-            Carbon::parse('2026-10-01 12:00:00', config('sciem.zona_horaria'))
-        );
-
-        $this->assertSame(2, $attempts);
-        $this->assertSame(1, $finished);
-        $this->assertSame(Exam::EN_CURSO, $failedExam->fresh()->estado);
-        $this->assertSame(Exam::FINALIZADO, $successfulExam->fresh()->estado);
     }
 
     public function test_finalizar_examen_inexistente_responde_404(): void

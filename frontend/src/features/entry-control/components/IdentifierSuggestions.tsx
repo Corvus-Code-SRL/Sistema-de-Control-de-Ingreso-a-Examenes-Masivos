@@ -1,23 +1,25 @@
 import { useEffect, useState } from 'react'
-import { entryControlService } from '../services/entryControlService'
-import type { StudentMatch } from '../types/entry-control.types'
+import type { StudentMatch, StudentSearchSource } from '../types/entry-control.types'
+import { ENTRY_CONTROL_SEARCH } from './studentSearchSource'
 
 interface Props {
   examId: number
-  field: 'sis' | 'ci'
   query: string
   disabled: boolean
-  onSelect: (student: StudentMatch, field: 'sis' | 'ci') => void
+  onSelect: (student: StudentMatch) => void
+  searchSource?: StudentSearchSource
 }
 
-export function IdentifierSuggestions({ examId, field, query, disabled, onSelect }: Props) {
+export function IdentifierSuggestions({
+  examId, query, disabled, onSelect, searchSource = ENTRY_CONTROL_SEARCH,
+}: Props) {
   const [matches, setMatches] = useState<StudentMatch[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [searchedQuery, setSearchedQuery] = useState<string | null>(null)
   const [selectedQuery, setSelectedQuery] = useState<string | null>(null)
-  const minLength = field === 'sis' ? 3 : 4
-  const label = field === 'sis' ? 'código SIS' : 'CI'
+  const minLength = 3
+  const label = 'código SIS'
 
   useEffect(() => {
     if (selectedQuery !== null && query !== selectedQuery) setSelectedQuery(null)
@@ -40,7 +42,7 @@ export function IdentifierSuggestions({ examId, field, query, disabled, onSelect
     const timer = window.setTimeout(async () => {
       setLoading(true)
       try {
-        const found = await entryControlService.searchByIdentifier(examId, field, query, controller.signal)
+        const found = await searchSource.bySis(examId, query, controller.signal)
         if (!controller.signal.aborted) {
           setMatches(found)
           setSearchedQuery(query)
@@ -55,7 +57,7 @@ export function IdentifierSuggestions({ examId, field, query, disabled, onSelect
     }, 300)
 
     return () => { window.clearTimeout(timer); controller.abort() }
-  }, [disabled, examId, field, minLength, query, selectedQuery])
+  }, [disabled, examId, minLength, query, selectedQuery, searchSource])
 
   if (disabled || query.length < minLength || query === selectedQuery) return null
 
@@ -67,26 +69,20 @@ export function IdentifierSuggestions({ examId, field, query, disabled, onSelect
         <p role="status" className="text-xs text-muted-foreground">No hay coincidencias por {label}.</p>
       )}
       {searchedQuery === query && matches.length > 0 && (
-        <ul aria-label={`Sugerencias por ${label}`} className="max-h-52 divide-y overflow-y-auto rounded-md border border-border bg-card shadow-sm">
+        <ul aria-label={`Sugerencias por ${label}`} className="divide-y rounded-md border border-border bg-card shadow-sm">
           {matches.slice(0, 5).map((student) => (
             <li key={student.id_estudiante}>
               <button
                 type="button"
                 className="flex w-full flex-wrap items-center justify-between gap-1 px-3 py-2.5 text-left hover:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => {
-                  setSelectedQuery(field === 'sis' ? student.cod_sis : student.ci ?? query)
+                  setSelectedQuery(student.cod_sis)
                   setMatches([])
-                  onSelect(student, field)
+                  onSelect(student)
                 }}
               >
-                {field === 'ci' ? (
-                  <span className="sciem-tnum text-sm font-medium">{student.ci ?? query}</span>
-                ) : (
-                  <>
-                    <span className="text-sm font-medium">{student.nombre_completo}</span>
-                    <span className="sciem-tnum text-xs text-muted-foreground">{student.cod_sis}</span>
-                  </>
-                )}
+                <span className="text-sm font-medium">{student.nombre_completo}</span>
+                <span className="sciem-tnum text-xs text-muted-foreground">{student.cod_sis}</span>
               </button>
             </li>
           ))}

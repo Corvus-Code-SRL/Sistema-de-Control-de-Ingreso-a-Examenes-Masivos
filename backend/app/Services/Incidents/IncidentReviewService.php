@@ -8,6 +8,7 @@ use App\Exceptions\Incidents\IncidentReportNotFoundException;
 use App\Models\Action;
 use App\Models\RiskCenter;
 use App\Models\StudentReport;
+use App\Services\EntryControl\EntryControlSnapshotService;
 use App\Services\Security\AuditLogService;
 use App\Support\ReportStatus;
 use App\Support\Storage\EvidenceStorage;
@@ -27,11 +28,16 @@ class IncidentReviewService
     private AuditLogService $auditLog;
 
     private EvidenceStorage $evidence;
+    private EntryControlSnapshotService $snapshots;
 
-    public function __construct(AuditLogService $auditLog, EvidenceStorage $evidence)
-    {
+    public function __construct(
+        AuditLogService $auditLog,
+        EvidenceStorage $evidence,
+        EntryControlSnapshotService $snapshots
+    ) {
         $this->auditLog = $auditLog;
         $this->evidence = $evidence;
+        $this->snapshots = $snapshots;
     }
 
     /**
@@ -44,7 +50,10 @@ class IncidentReviewService
         $reports = $this->baseQuery($teacherId)
             ->when($examId !== null, fn (Builder $q) => $q->where('id_examen', $examId))
             ->when($estado === 'pendiente', fn (Builder $q) => $q->where('estado', ReportStatus::PENDING))
-            ->when($estado === 'revisada', fn (Builder $q) => $q->whereIn('estado', [ReportStatus::APPROVED, ReportStatus::REJECTED]))
+            ->when(
+                $estado === 'revisada',
+                fn (Builder $q) => $q->whereIn('estado', [ReportStatus::APPROVED, ReportStatus::REJECTED])
+            )
             ->orderBy(
                 $estado === 'revisada' ? 'fecha_revision' : 'fecha_reporte',
                 $orden ?? ($estado === 'pendiente' ? 'asc' : 'desc')
@@ -95,7 +104,7 @@ class IncidentReviewService
      */
     public function approve(string $teacherId, string $reporte, ?string $observacion): array
     {
-        return DB::transaction(function () use ($teacherId, $reporte, $observacion) {
+        $report = DB::transaction(function () use ($teacherId, $reporte, $observacion) {
             $report = $this->lockReport($teacherId, $reporte);
 
             $this->assertPending($report);
@@ -124,8 +133,10 @@ class IncidentReviewService
                 $teacherId
             );
 
-            return $this->toDto($report->fresh($this->listRelations()));
+            return $report->fresh($this->listRelations());
         });
+
+        return $this->reviewedReport($report);
     }
 
     /**
@@ -137,7 +148,7 @@ class IncidentReviewService
      */
     public function reject(string $teacherId, string $reporte, string $observacion): array
     {
-        return DB::transaction(function () use ($teacherId, $reporte, $observacion) {
+        $report = DB::transaction(function () use ($teacherId, $reporte, $observacion) {
             $report = $this->lockReport($teacherId, $reporte);
 
             $this->assertPending($report);
@@ -161,8 +172,24 @@ class IncidentReviewService
                 $teacherId
             );
 
-            return $this->toDto($report->fresh($this->listRelations()));
+            return $report->fresh($this->listRelations());
         });
+
+        return $this->reviewedReport($report);
+    }
+
+    private function reviewedReport(StudentReport $report): array
+    {
+        if ($report->origen === 'CONTROL_INGRESO') {
+            $this->snapshots->setPendingReport(
+                (int) $report->id_examen,
+                (int) $report->id_estudiante,
+                (int) $report->id_reporte_est,
+                false
+            );
+        }
+
+        return $this->toDto($report);
     }
 
     /* ===================================================================== */
@@ -271,7 +298,9 @@ class IncidentReviewService
             'userReporter',
             'userReviewer',
             'entryAttempt.classroom',
+            'incidentRoom',
             'riskCenter',
+            'voidedRiskCenter',
         ];
     }
 
@@ -283,11 +312,14 @@ class IncidentReviewService
     {
         $exam = $r->exam;
         $evidencia = $this->evidenciaDto($r);
+        $room = $r->origen === 'EN_CURSO' ? $r->incidentRoom : $r->entryAttempt?->classroom;
 
         return [
             'id'     => 'estudiante-' . $r->id_reporte_est,
             'tipo'   => 'estudiante',
             'estado' => $r->estado,
+            'origen' => $r->origen,
+            'retiro_examen' => (bool) $r->retiro_examen,
 
             'persona' => [
                 'nombre_completo' => $r->student
@@ -326,10 +358,10 @@ class IncidentReviewService
             'fecha_reporte' => $r->fecha_reporte?->utc()->toIso8601String(),
             'hora_reporte'  => $r->fecha_reporte?->utc()->format('H:i'),
 
-            'ambiente' => $r->entryAttempt?->classroom
+            'ambiente' => $room
                 ? [
-                    'id_ambiente' => $r->entryAttempt->classroom->id_ambiente,
-                    'nro_aula'    => $r->entryAttempt->classroom->nro_aula,
+                    'id_ambiente' => $room->id_ambiente,
+                    'nro_aula'    => $room->nro_aula,
                 ]
                 : null,
 
@@ -359,6 +391,7 @@ class IncidentReviewService
                 : null,
 
             'en_central_riesgo' => $r->riskCenter !== null,
+            'retirado_de_central_riesgo' => $r->voidedRiskCenter !== null,
         ];
     }
 

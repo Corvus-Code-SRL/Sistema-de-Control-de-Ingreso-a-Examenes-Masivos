@@ -6,7 +6,8 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Catálogo mínimo de tipos de examen: uno por cada valor de public.categoria_examen.
+ * Catálogo mínimo de tipos de examen: uno por cada categoría con la que se puede crear un examen (REGULAR y
+ * MESA), que son todos los valores de public.categoria_examen. Este seeder no borra filas existentes.
  *
  * Crear un examen nunca crea tipos: los toma de este catálogo según la categoría.
  */
@@ -17,7 +18,6 @@ class ExamTypeSeeder extends Seeder
         $types = [
             ['nombre' => 'Regular',  'categoria' => 'REGULAR'],
             ['nombre' => 'Mesa',     'categoria' => 'MESA'],
-            ['nombre' => 'Admision', 'categoria' => 'ADMISION'],
         ];
 
         foreach ($types as $type) {

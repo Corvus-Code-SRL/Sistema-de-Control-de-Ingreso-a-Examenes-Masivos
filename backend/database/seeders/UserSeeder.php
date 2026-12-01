@@ -12,8 +12,7 @@ class UserSeeder extends Seeder
     /**
      * Hash bcrypt válido de un secreto aleatorio que nadie conoce: Hash::check() lo verifica sin
      * error y nunca coincide. No es un valor inválido a propósito (con hashing.verify, un hash no
-     * bcrypt lanzaría una excepción y el login respondería 500). La migración
-     * 2026_10_11_000000_disable_system_account_login lleva su propia copia.
+     * bcrypt lanzaría una excepción y el login respondería 500).
      */
     public const UNUSABLE_PASSWORD_HASH = '$2y$10$gYra3xR5Z6gTh.3jZwPvB.XsimLMUuP92p4B5oiJ.Lqs5F59vDL3m';
 
@@ -36,10 +35,10 @@ class UserSeeder extends Seeder
         DB::table('usuario')->updateOrInsert(
             ['id_usuario' => $id],
             [
-                'nombre'           => 'Usuario',
-                'apellido_paterno' => 'De Prueba',
-                'apellido_materno' => 'Sprint 1',
-                'correo'           => 'usuario.prueba@sciem.local',
+                'nombre'           => 'System',
+                'apellido_paterno' => '',
+                'apellido_materno' => '',
+                'correo'           => 'system@sciem.prod',
                 'contrasenia'      => self::UNUSABLE_PASSWORD_HASH,
                 'cod_sis'          => SisCode::normalize('000000000'),
                 'estado'           => 'ACTIVO',

@@ -6,10 +6,12 @@ use App\Exceptions\Exams\ExamAssistantNotFoundException;
 use App\Exceptions\Exams\ExamOwnershipException;
 use App\Exceptions\Exams\ExamStateException;
 use App\Models\Exam;
+use App\Services\EntryControl\CloseOrdinaryEntryService;
 use App\Models\ExamAssistant;
 use App\Services\EntryControl\EntryControlSnapshotService;
 use App\Services\Security\AuditLogService;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as BaseCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -23,17 +25,20 @@ use Illuminate\Validation\ValidationException;
 class AssistantClassroomService
 {
     /** Estados en los que el auxiliar todavía tiene un examen por controlar. */
-    private const ACTIVE_STATES = [Exam::PROGRAMADO, Exam::EN_INGRESO, Exam::EN_CURSO];
+    private const ACTIVE_STATES = [Exam::PROGRAMADO, Exam::EN_CURSO];
 
     private AuditLogService $auditLog;
     private AssistantAvailabilityService $availability;
+    private ExamScheduleQueryService $schedules;
 
     public function __construct(
         AuditLogService $auditLog,
-        AssistantAvailabilityService $availability
+        AssistantAvailabilityService $availability,
+        ExamScheduleQueryService $schedules
     ) {
         $this->auditLog = $auditLog;
         $this->availability = $availability;
+        $this->schedules = $schedules;
     }
 
     /**
@@ -47,6 +52,7 @@ class AssistantClassroomService
         $this->assertOwnedBy($exam, $teacherId);
 
         $assistants = $exam->assistants()
+            ->ofGroup()
             ->with(['assistant', 'classroom'])
             ->get()
             ->sortBy(fn (ExamAssistant $assistant) => $assistant->assistant->nombre_completo)
@@ -54,7 +60,8 @@ class AssistantClassroomService
 
         return [
             'estado'     => $exam->estado,
-            'editable'   => $exam->estado === Exam::PROGRAMADO,
+            'editable'   => $exam->estado === Exam::PROGRAMADO
+                && ! CloseOrdinaryEntryService::hasOpened((int) $exam->id_examen),
             'classrooms' => $exam->classrooms()->orderBy('nro_aula')->get(),
             'assistants' => $assistants,
         ];
@@ -79,11 +86,12 @@ class AssistantClassroomService
 
             $this->assertOwnedBy($exam, $teacherId);
 
-            if ($exam->estado !== Exam::PROGRAMADO) {
+            if ($exam->estado !== Exam::PROGRAMADO || CloseOrdinaryEntryService::hasOpened((int) $exam->id_examen)) {
                 throw new ExamStateException($this->notEditableMessage($exam->estado));
             }
 
             $assistant = ExamAssistant::forExamAndAssistant($exam->id_examen, $userId)
+                ->ofGroup()
                 ->lockForUpdate()
                 ->first();
 
@@ -133,14 +141,31 @@ class AssistantClassroomService
      */
     public function listForAssistant(string $userId): Collection
     {
+        return $this->assistantAssignments($userId, false);
+    }
+
+    public function listScheduleForAssistant(string $userId): BaseCollection
+    {
+        return $this->assistantAssignments($userId, true)
+            ->filter(fn (ExamAssistant $assignment) => $assignment->classroom !== null)
+            ->pluck('exam');
+    }
+
+    private function assistantAssignments(string $userId, bool $includeRecentClosures): Collection
+    {
         $assignments = ExamAssistant::query()
             ->select('examen_auxiliar.*')
             ->join('examen', 'examen.id_examen', '=', 'examen_auxiliar.id_examen')
             ->where('examen_auxiliar.id_usuario', $userId)
-            ->whereIn('examen.estado', self::ACTIVE_STATES)
+            ->when(
+                $includeRecentClosures,
+                fn ($query) => $this->schedules->whereOpenOrRecentlyFinished($query),
+                fn ($query) => $query->whereIn('examen.estado', self::ACTIVE_STATES)
+            )
             ->orderBy('examen.fecha')
             ->orderBy('examen.hora_inicio')
-            ->with(['exam.subject', 'exam.classrooms', 'classroom'])
+            ->with(['exam.classrooms', 'classroom'])
+            ->when(! $includeRecentClosures, fn ($query) => $query->with('exam.subject'))
             ->get();
 
         return $assignments->each(fn (ExamAssistant $assignment) => $this->applyDefaultClassroom($assignment));

@@ -18,9 +18,13 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  * @property string $id_usuario_docente_habilita
  * @property \Carbon\Carbon $fecha_habilitacion
  * @property int|null $id_ambiente
+ * @property string $tipo GRUPO (habilitado desde un grupo) o TEMPORAL (cuenta de auxiliar temporal, HU-067)
  */
 class ExamAssistant extends Pivot
 {
+    public const TYPE_GROUP = 'GRUPO';
+    public const TYPE_TEMPORARY = 'TEMPORAL';
+
     protected $table = 'examen_auxiliar';
     protected $primaryKey = null;
     public $incrementing = false;
@@ -40,6 +44,7 @@ class ExamAssistant extends Pivot
         'id_usuario_docente_habilita',
         'fecha_habilitacion',
         'id_ambiente',
+        'tipo',
     ];
 
     public function exam(): BelongsTo
@@ -60,6 +65,12 @@ class ExamAssistant extends Pivot
     public function classroom(): BelongsTo
     {
         return $this->belongsTo(Classroom::class, 'id_ambiente', 'id_ambiente');
+    }
+
+    /** Solo los auxiliares de grupo: los temporales los administra su propia sección. */
+    public function scopeOfGroup(Builder $query): Builder
+    {
+        return $query->where('tipo', self::TYPE_GROUP);
     }
 
     public function scopeForExamAndAssistant(Builder $query, int $examId, string $userId): Builder

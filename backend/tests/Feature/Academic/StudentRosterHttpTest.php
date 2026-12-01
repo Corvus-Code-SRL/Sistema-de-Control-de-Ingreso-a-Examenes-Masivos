@@ -43,7 +43,7 @@ class StudentRosterHttpTest extends TestCase
 
         $existingStudent = Student::create([
             'cod_sis' => '20260002',
-            'ci' => '13000001',
+            'ci_hmac' => $this->ciHash('13000001'),
             'nombre' => 'CARLOS',
             'apellido_paterno' => 'LOPEZ',
             'apellido_materno' => null,
@@ -612,7 +612,7 @@ class StudentRosterHttpTest extends TestCase
         foreach ([['20261001', '14000001', 'ANA', 'PEREZ'], ['20261002', '14000002', 'LUIS', 'ROJAS']] as $index => $data) {
             $students[$index] = Student::create([
                 'cod_sis' => $data[0],
-                'ci' => $data[1],
+                'ci_hmac' => $this->ciHash($data[1]),
                 'nombre' => $data[2],
                 'apellido_paterno' => $data[3],
                 'apellido_materno' => null,
@@ -731,7 +731,7 @@ class StudentRosterHttpTest extends TestCase
 
         $this->assertSame(
             2,
-            Student::query()->whereIn('cod_sis', ['20261001', '20261002'])->whereNull('ci')->count()
+            Student::query()->whereIn('cod_sis', ['20261001', '20261002'])->whereNull('ci_hmac')->count()
         );
     }
 
@@ -856,7 +856,7 @@ class StudentRosterHttpTest extends TestCase
     public function lockingExamStates(): array
     {
         return [
-            'EN_INGRESO' => [Exam::EN_INGRESO],
+            'INGRESO_ABIERTO' => ['INGRESO_ABIERTO'],
             'EN_CURSO' => [Exam::EN_CURSO],
         ];
     }
@@ -873,8 +873,7 @@ class StudentRosterHttpTest extends TestCase
             '20261001,PEREZ,ANA',
         ]))->assertOk();
 
-        $exam->estado = Exam::EN_INGRESO;
-        $exam->save();
+        $exam->forceFill($this->entryOpen())->save();
 
         $this->postJson(
             '/api/grupos/' . $group->id_grupo . '/nomina/confirm',
@@ -921,7 +920,7 @@ class StudentRosterHttpTest extends TestCase
 
     private function linkExam(Group $group, string $state): Exam
     {
-        $exam = $this->createExam(['estado' => $state]);
+        $exam = $this->createExam($this->examStateAttributes($state));
 
         DB::table('grupo_examen')->insert([
             'id_examen' => $exam->id_examen,

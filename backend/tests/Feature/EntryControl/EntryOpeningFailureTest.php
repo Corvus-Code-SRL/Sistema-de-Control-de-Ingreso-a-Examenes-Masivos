@@ -6,6 +6,7 @@ use App\Jobs\OpenEntryControlJob;
 use App\Models\Exam;
 use App\Models\User;
 use App\Services\EntryControl\RoomAssignmentService;
+use App\Services\Exams\ExamLifecycleService;
 use App\Services\Exams\PresenciaControlService;
 use App\Support\Cache\EntryOpeningFailureStore;
 use Carbon\Carbon;
@@ -57,13 +58,14 @@ class EntryOpeningFailureTest extends TestCase
         $this->assertSame(Exam::PROGRAMADO, $exam->fresh()->estado);
     }
 
-    public function testInsufficientCapacityIncludesActualCapacityAndRoster(): void
+    public function testInsufficientCapacityNoLongerBlocksOpening(): void
     {
         $exam = $this->scheduledExam();
         $this->setCapacity(1);
         $this->runOpeningJob();
 
-        $this->assertFailure($exam, 'CAPACIDAD_INSUFICIENTE', 'Capacidad 1 menor que la nómina de 2.');
+        $this->assertNull(app(EntryOpeningFailureStore::class)->get((int) $exam->id_examen));
+        $this->assertTrue(app(RoomAssignmentService::class)->hasPreparedSnapshot((int) $exam->id_examen));
         $this->assertSame(Exam::PROGRAMADO, $exam->fresh()->estado);
     }
 
@@ -93,16 +95,13 @@ class EntryOpeningFailureTest extends TestCase
         $this->assertSame([], app(PresenciaControlService::class)->getConnectedUsers($exam->id_examen));
     }
 
-    public function testCorrectingCapacityClearsFailureAndPreservesStatusVersioning(): void
+    public function testOpeningWithLowCapacityPreservesStatusVersioning(): void
     {
         $exam = $this->scheduledExam();
         $this->setCapacity(1);
         $this->runOpeningJob();
-        $this->assertNotNull(app(EntryOpeningFailureStore::class)->get($exam->id_examen));
-
-        $this->setCapacity(2);
-        $this->runOpeningJob();
-        $this->assertSame(Exam::EN_INGRESO, $exam->fresh()->estado);
+        $this->assertSame(Exam::PROGRAMADO, $exam->fresh()->estado);
+        $this->assertTrue(app(RoomAssignmentService::class)->hasPreparedSnapshot((int) $exam->id_examen));
         $this->assertNull(app(EntryOpeningFailureStore::class)->get($exam->id_examen));
         $queries = [];
         DB::listen(function ($query) use (&$queries): void {
@@ -133,14 +132,9 @@ class EntryOpeningFailureTest extends TestCase
         $this->assertFailure($exam, 'SIN_AMBIENTES', 'El examen no tiene ambientes asignados.');
 
         $exam->classrooms()->attach($this->aulaId);
-        $this->setCapacity(1);
         $this->runOpeningJob();
-        $this->assertFailure($exam, 'CAPACIDAD_INSUFICIENTE', 'Capacidad 1 menor que la nómina de 2.');
-        $this->assertFailure($other, 'SIN_NOMINA', 'El examen no tiene estudiantes en su nómina.');
-
-        $this->setCapacity(2);
-        $this->runOpeningJob();
-        $this->assertSame(Exam::EN_INGRESO, $exam->fresh()->estado);
+        $this->assertSame(Exam::PROGRAMADO, $exam->fresh()->estado);
+        $this->assertTrue(app(RoomAssignmentService::class)->hasPreparedSnapshot((int) $exam->id_examen));
         $this->assertFailure($other, 'SIN_NOMINA', 'El examen no tiene estudiantes en su nómina.');
     }
 
@@ -168,6 +162,21 @@ class EntryOpeningFailureTest extends TestCase
         $this->getJson($this->statusUrl($exam))->assertOk()->assertExactJson([
             'data' => ['estado' => 'PROGRAMADO', 'motivo_apertura' => null],
         ]);
+    }
+
+    public function testTechnicalErrorDoesNotKeepStaleOpeningWarning(): void
+    {
+        $exam = $this->scheduledExam(true, false);
+        $this->runOpeningJob();
+        $this->assertFailure($exam, 'SIN_AMBIENTES', 'El examen no tiene ambientes asignados.');
+
+        $exam->classrooms()->attach($this->aulaId);
+        $assignments = Mockery::mock(RoomAssignmentService::class);
+        $assignments->shouldReceive('prepare')->once()->with($exam->id_examen)
+            ->andThrow(new RuntimeException('Error técnico'));
+        app(OpenEntryControlJob::class)->handle($assignments, app(EntryOpeningFailureStore::class));
+
+        $this->assertNull(app(EntryOpeningFailureStore::class)->get($exam->id_examen));
     }
 
     public function testInvalidVersionIsRejectedByFormRequest(): void

@@ -14,10 +14,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $observacion
  * @property string $estado_ingreso
  * @property string|null $hora_ingreso
- * @property int $id_grupo
+ * @property int|null $id_grupo grupo de la nómina; null en un estudiante excepcional (HU-023)
  */
 class StudentExam extends Pivot
 {
+    /** Valores de public.estado_ingreso. */
+    public const INGRESO = 'INGRESO';
+    public const CON_RETRASO = 'CON_RETRASO';
+    public const NO_INGRESO = 'NO_INGRESO';
+
+    /** Valor de public.estado_habilitacion con el que se registra un ingreso. */
+    public const HABILITADO = 'HABILITADO';
+    public const CASO_ESPECIAL = 'CASO ESPECIAL';
+
     protected $table = 'examen_estudiante';
     protected $primaryKey = null;
     public $incrementing = false;

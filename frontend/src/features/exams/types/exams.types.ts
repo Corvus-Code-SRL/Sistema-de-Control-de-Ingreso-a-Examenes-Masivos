@@ -1,8 +1,16 @@
 /** Valores de public.categoria_examen. */
-export type ExamCategory = 'REGULAR' | 'MESA' | 'ADMISION';
+export type ExamCategory = 'REGULAR' | 'MESA';
 
 /** Valores de public.estado_examen. */
-export type ExamStatus = 'PROGRAMADO' | 'EN_INGRESO' | 'EN_CURSO' | 'FINALIZADO' | 'CANCELADO';
+export type ExamStatus = 'PROGRAMADO' | 'EN_CURSO' | 'FINALIZADO' | 'CANCELADO';
+
+/** Los mismos valores en tiempo de ejecución, para comparar sin literales sueltos. */
+export const EXAM_STATUS = {
+  PROGRAMADO: 'PROGRAMADO',
+  EN_CURSO: 'EN_CURSO',
+  FINALIZADO: 'FINALIZADO',
+  CANCELADO: 'CANCELADO',
+} as const satisfies Record<ExamStatus, ExamStatus>;
 
 /**
  * Par materia-carrera seleccionable. La misma materia puede estar en varias
@@ -41,28 +49,54 @@ export interface ExamType {
   categoria: ExamCategory;
 }
 
-export interface Exam {
+export interface OfficialExamSchedule {
   id_examen: number;
   nombre_examen: string;
+  fecha: string | null;
+  estado: ExamStatus;
+  inicio_programado?: string | null;
+  fin_programado_en?: string | null;
+  fin_efectivo_en?: string | null;
+  fin_vigente_en?: string | null;
+  horario_ampliado?: boolean;
+  minutos_ampliacion?: number | null;
+  ampliado_en?: string | null;
+  /** Minutos que el servidor permite ampliar; vacío cuando el examen ya no admite ampliación. */
+  opciones_ampliacion?: number[];
+  plazo_cierre_automatico_en?: string | null;
+  hora_servidor_en?: string;
+  fin_real_en?: string | null;
+  tipo_cierre?: 'MANUAL' | 'AUTOMATICO' | null;
+  fin_automatico?: boolean;
+  es_creador?: boolean;
+  materia?: { id_materia: number; nombre: string; codigo: string };
+  carrera?: { id_carrera: number; nombre: string };
+  grupos?: Group[];
+  hora_inicio?: string;
+  hora_fin?: string;
+  duracion?: number;
+}
+
+export interface Exam extends OfficialExamSchedule {
   fecha: string;
   hora_inicio: string;
   hora_fin: string;
   duracion: number;
+  minutos_apertura?: number;
   normas: string | null;
-  estado: ExamStatus;
-  inicio_real_en?: string | null;
-  fin_real_en?: string | null;
-  inicio_automatico?: boolean;
-  fin_automatico?: boolean;
+  /** Cuándo se abrió el control de ingreso; null mientras no abre. */
+  ingreso_abierto_en?: string | null;
+  ingreso_ordinario_cerrado_en?: string | null;
+  /** Control abierto: con apertura, sin cierre ordinario y el examen PROGRAMADO o EN_CURSO. */
+  control_ingreso_abierto?: boolean;
   id_tipo_examen: number;
   id_carrera: number;
   id_materia: number;
   id_usuario_docente: string;
+  /** El docente que creó el examen lo administra; un colaborador (HU-027) solo lo ve y lo controla. */
+  es_creador: boolean;
   tipo_examen?: ExamType;
-  materia?: { id_materia: number; nombre: string; codigo: string };
-  carrera?: { id_carrera: number; nombre: string };
   ambientes?: Classroom[];
-  grupos?: Group[];
 }
 
 export interface ExamFormOptions {
@@ -71,7 +105,7 @@ export interface ExamFormOptions {
   grupos: Group[];
 }
 
-/** El par se elige como una sola opción: nunca materia sin carrera. */
+/** La materia se elige por id; la carrera sirve como referencia válida del catálogo. */
 export interface SubjectCareerKey {
   id_carrera: number;
   id_materia: number;
@@ -84,6 +118,7 @@ export interface CreateExamFormData {
   fecha: string;
   hora_inicio: string;
   duracion: number;
+  minutos_apertura?: number | null;
   ambientes: number[];
   grupos: number[];
   normas: string;
@@ -97,6 +132,7 @@ export interface CreateExamDto {
   fecha: string;
   hora_inicio: string;
   duracion: number;
+  minutos_apertura?: number;
   ambientes: number[];
   grupos: number[];
   normas?: string;
@@ -115,6 +151,7 @@ export interface UpdateExamDto {
   fecha: string;
   hora_inicio: string;
   duracion: number;
+  minutos_apertura?: number;
   ambientes: number[];
   normas?: string;
   confirmar_advertencias?: boolean;

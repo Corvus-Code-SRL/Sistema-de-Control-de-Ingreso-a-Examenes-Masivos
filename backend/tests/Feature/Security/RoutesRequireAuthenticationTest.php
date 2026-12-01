@@ -10,12 +10,17 @@ use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 /**
- * RNF-02: el login es la única ruta pública de la API. Recorre TODAS las rutas registradas, así
- * que una ruta nueva que quede fuera del grupo auth:sanctum hace fallar esta prueba sin tocarla.
+ * RNF-02: el login es la única ruta pública de la API, junto con las dos del registro de identidad por
+ * enlace (HU-069), donde el token del correo es el permiso. Recorre TODAS las rutas registradas, así que
+ * una ruta nueva que quede fuera del grupo auth:sanctum hace fallar esta prueba sin tocarla.
  */
 class RoutesRequireAuthenticationTest extends TestCase
 {
-    private const PUBLIC_ROUTE = 'POST api/auth/login';
+    private const PUBLIC_ROUTES = [
+        'POST api/auth/login',
+        'POST api/registro-identidad/consultar',
+        'POST api/registro-identidad',
+    ];
 
     /** Una cuenta inactiva puede cerrar su sesión: la única ruta protegida sin account.active. */
     private const LOGOUT_ROUTE = 'POST api/auth/logout';
@@ -25,7 +30,7 @@ class RoutesRequireAuthenticationTest extends TestCase
         $unprotected = [];
 
         foreach ($this->apiRoutes() as $route) {
-            if ($this->signature($route) === self::PUBLIC_ROUTE) {
+            if (in_array($this->signature($route), self::PUBLIC_ROUTES, true)) {
                 continue;
             }
 
@@ -44,7 +49,7 @@ class RoutesRequireAuthenticationTest extends TestCase
         foreach ($this->apiRoutes() as $route) {
             $signature = $this->signature($route);
 
-            if ($signature === self::PUBLIC_ROUTE || $signature === self::LOGOUT_ROUTE) {
+            if (in_array($signature, self::PUBLIC_ROUTES, true) || $signature === self::LOGOUT_ROUTE) {
                 continue;
             }
 
@@ -87,7 +92,7 @@ class RoutesRequireAuthenticationTest extends TestCase
         foreach ($this->apiRoutes() as $route) {
             $signature = $this->signature($route);
 
-            if ($signature === self::PUBLIC_ROUTE) {
+            if (in_array($signature, self::PUBLIC_ROUTES, true)) {
                 continue;
             }
 
@@ -133,7 +138,7 @@ class RoutesRequireAuthenticationTest extends TestCase
         $failures = [];
 
         foreach ($this->apiRoutes() as $route) {
-            if ($this->signature($route) === self::PUBLIC_ROUTE) {
+            if (in_array($this->signature($route), self::PUBLIC_ROUTES, true)) {
                 continue;
             }
 
@@ -151,19 +156,30 @@ class RoutesRequireAuthenticationTest extends TestCase
         $this->assertSame([], $failures, "Rutas que no exigen token:\n" . implode("\n", $failures));
     }
 
-    public function test_el_login_es_la_unica_ruta_publica_y_esta_limitada_a_10_intentos_por_minuto(): void
+    public function test_solo_el_login_y_el_registro_de_identidad_son_publicos_con_su_propio_limitador(): void
     {
         $public = [];
 
         foreach ($this->apiRoutes() as $route) {
             if (! in_array('auth:sanctum', $route->gatherMiddleware(), true)) {
-                $public[] = $route;
+                $public[$this->signature($route)] = $route;
             }
         }
 
-        $this->assertCount(1, $public);
-        $this->assertSame(self::PUBLIC_ROUTE, $this->signature($public[0]));
-        $this->assertContains('throttle:10,1', $public[0]->gatherMiddleware());
+        $signatures = array_keys($public);
+        sort($signatures);
+        $expected = self::PUBLIC_ROUTES;
+        sort($expected);
+        $this->assertSame($expected, $signatures);
+
+        $this->assertContains('throttle:login', $public['POST api/auth/login']->gatherMiddleware());
+        $this->assertContains('throttle:api', $public['POST api/auth/login']->excludedMiddleware());
+
+        foreach (['POST api/registro-identidad/consultar', 'POST api/registro-identidad'] as $signature) {
+            $this->assertContains('throttle:identity', $public[$signature]->gatherMiddleware());
+            $this->assertContains('identity.headers', $public[$signature]->gatherMiddleware());
+            $this->assertContains('throttle:api', $public[$signature]->excludedMiddleware());
+        }
     }
 
     /** @return array<int, LaravelRoute> */

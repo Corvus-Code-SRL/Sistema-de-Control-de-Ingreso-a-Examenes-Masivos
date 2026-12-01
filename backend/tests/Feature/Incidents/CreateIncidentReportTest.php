@@ -37,7 +37,7 @@ class CreateIncidentReportTest extends TestCase
         $this->seed(IncidentTypeSeeder::class);
         Storage::fake('local');
         Storage::fake('public');
-        $this->exam = $this->createExam(['estado' => Exam::EN_INGRESO], [$this->aulaId, $this->otraAulaId]);
+        $this->exam = $this->createExam($this->examStateAttributes('INGRESO_ABIERTO'), [$this->aulaId, $this->otraAulaId]);
         $this->context = [
             'id_usuario' => $this->docenteId,
             'id_examen' => $this->exam->id_examen,
@@ -88,6 +88,20 @@ class CreateIncidentReportTest extends TestCase
         $this->assertSame(0, DB::table('central_riesgo')->count());
     }
 
+    public function testReportsDuringOpenControlWithExamInProgress(): void
+    {
+        DB::table('grupo_examen')->insert([
+            'id_examen' => $this->exam->id_examen,
+            'id_grupo' => $this->grupoPropioId,
+        ]);
+        app(RoomAssignmentService::class)->prepare((int) $this->exam->id_examen);
+        $this->exam->update(['estado' => Exam::EN_CURSO]);
+
+        $this->postJson($this->url(), $this->payload())
+            ->assertCreated()
+            ->assertJsonPath('data.id_intento', $this->attemptId);
+    }
+
     public function testAcceptsStudentWhoDoesNotBelongToExam(): void
     {
         $this->assertSame(0, DB::table('grupo_examen')->where('id_examen', $this->exam->id_examen)->count());
@@ -110,7 +124,7 @@ class CreateIncidentReportTest extends TestCase
         ]);
         $outside = Student::create([
             'cod_sis' => '199912543',
-            'ci' => '0012345',
+            'ci_hmac' => $this->ciHash('0012345'),
             'nombre' => 'María',
             'apellido_paterno' => 'Fuera',
             'estado' => 'ACTIVO',
@@ -119,7 +133,7 @@ class CreateIncidentReportTest extends TestCase
 
         $verification = $this->postJson(
             "/api/control-ingreso/examenes/{$this->exam->id_examen}/verificar",
-            [$identifier => $outside->{$identifier}, 'id_ambiente' => $this->aulaId]
+            [$identifier => $identifier === 'ci' ? '0012345' : $outside->cod_sis, 'id_ambiente' => $this->aulaId]
         )->assertOk()
             ->assertJsonPath('data.veredicto', 'NO_PERTENECE')
             ->assertJsonPath('data.autorizado', false)
@@ -234,7 +248,7 @@ class CreateIncidentReportTest extends TestCase
 
     public function testRejectsAttemptFromAnotherExam(): void
     {
-        $other = $this->createExam(['estado' => Exam::EN_INGRESO], [$this->aulaId]);
+        $other = $this->createExam($this->examStateAttributes('INGRESO_ABIERTO'), [$this->aulaId]);
         $id = $this->insertEntryAttempt($this->context, ['id_examen' => $other->id_examen]);
         $this->postJson($this->url($id), $this->payload())->assertNotFound();
     }
