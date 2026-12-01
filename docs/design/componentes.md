@@ -28,7 +28,7 @@ y los principales llegan a 48 px; en escritorio se compactan.
 | `icon-xs` | 32 px | 24 px | Cerrar un chip o un aviso. |
 
 Los campos siguen la misma escala que el botón `default`: `Input`, `InputGroup`, `SelectTrigger`, `FormSelect`,
-`SearchableSelect` y `DateInput` miden 48 px en el celular y 40 px en escritorio. `SelectTrigger` acepta
+`SearchableSelect`, `DateInput` y `NumberInput` miden 48 px en el celular y 40 px en escritorio. `SelectTrigger` acepta
 `size="sm"` (40/32 px) para filtros dentro de una tabla.
 
 ### 2.1. Texto dentro de los controles
@@ -48,7 +48,9 @@ La primitiva fija el tamaño del icono si el icono no trae uno: 16 px en `defaul
 | Necesidad | Componente | Dónde |
 |---|---|---|
 | Botón o enlace con forma de botón | `Button` (con `asChild` para un `Link`) | `components/ui/button.tsx` |
-| Campo de texto o número | `Input` | `components/ui/input.tsx` |
+| Campo de texto | `Input` | `components/ui/input.tsx` |
+| Número que se puede subir o bajar | `NumberInput` | `components/common/NumberInput.tsx` |
+| Casilla de verificación | `Checkbox` | `components/ui/checkbox.tsx` |
 | Fecha | `DateInput` (muestra `DD/MM/AAAA`) | `components/common/DateInput.tsx` |
 | Campo con icono o botón adentro | `InputGroup` | `components/ui/input-group.tsx` |
 | Contraseña | `PasswordInput` | `components/common/PasswordInput.tsx` |
@@ -64,7 +66,8 @@ La hora se elige con tres `FormSelect` (hora, minutos y AM/PM).
 
 Igual en celular y escritorio: un desplegable **debajo del campo** (`position="popper"`, alineado al inicio).
 
-- **Ancho:** el del campo.
+- **Ancho:** como mínimo el del campo; si una opción es más larga, la lista crece hasta el espacio disponible en
+  la pantalla y desde ahí el texto salta de línea. En un formulario el campo ocupa todo el ancho (`w-full`).
 - **Alto:** hasta el 60 % de la pantalla, sin pasar del espacio disponible; el resto se recorre con desplazamiento.
 - **Sin lugar abajo:** si la lista no cabe debajo del campo, se abre hacia arriba.
 - **Opciones:** miden al menos 44 px en el celular y su texto pasa a otra línea en vez de cortarse o salirse.
@@ -72,13 +75,23 @@ Igual en celular y escritorio: un desplegable **debajo del campo** (`position="p
 Es el comportamiento por defecto de `SelectContent`; no se configura por pantalla ni se usa
 `position="item-aligned"`.
 
-### 3.2. Etiquetas y campos numéricos
+### 3.2. Etiquetas y fecha
 
 - Etiqueta, control y ayuda o error van juntos con `FormField`. No se ponen sueltos dentro de una `Card`: la
   separación propia de la tarjeta (16 px) despega la etiqueta de su campo.
-- `Input` oculta las flechas nativas de los campos numéricos; el número se escribe.
 - El calendario que se abre al tocar `DateInput` es el del navegador. Un calendario propio requiere una
   dependencia nueva y se coordina aparte.
+
+### 3.3. Campos numéricos (`NumberInput`)
+
+- Botones − y + a los lados del número, dentro del campo y con su mismo alto. El sufijo («min», «lugares») es
+  opcional.
+- Los botones nunca pasan de `min` ni de `max`; en el límite quedan atenuados.
+- Lo que se **escribe** no se corrige: fuera de rango, el campo se marca inválido y decide la validación del
+  formulario. Vacío se queda vacío.
+- En el celular abre el teclado numérico (`inputMode="numeric"`).
+- Propiedades: `value`, `onValueChange(texto)`, `label` (nombra los botones), `min`, `max`, `step` y `suffix`.
+- Para un número que no se ajusta de a pasos (código SIS, CI) se usa `Input` con `inputMode="numeric"`.
 
 ## 4. Casos especiales permitidos
 
@@ -109,4 +122,4 @@ las vistas del menú de los tres roles, en ancho de celular y de escritorio y en
 
 | Versión | Fecha | Requerimiento | Cambio |
 |---|---|---|---|
-| 1.0.0 | 2026-11-30 | RNF-19 | Escala de controles 48/40 · 40/32 · 32/24 · 48 en las primitivas, `Select` abre debajo del campo con su mismo ancho, `DateInput`, se quitan las alturas escritas a mano en las pantallas y se agrega `designSizes.test.ts`. |
+| 1.0.0 | 2026-11-30 | RNF-19 | Escala de controles 48/40 · 40/32 · 32/24 · 48 en las primitivas, `Select` abre debajo del campo con su mismo ancho, `DateInput`, se agregan `NumberInput` y `Checkbox`, se quitan las alturas escritas a mano en las pantallas y se agrega `designSizes.test.ts`. |
