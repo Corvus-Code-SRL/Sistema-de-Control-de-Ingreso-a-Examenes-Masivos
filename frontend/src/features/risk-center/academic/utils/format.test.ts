@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate, formatDayMonthTime, formatPlainDate, formatTime, initialsOf } from './format'
+import { formatDate, formatDayMonthTime, formatPlainDate, formatTime } from './format'
 
 describe('formatDate y formatTime (hora de La Paz)', () => {
   it('da la fecha en dd/mm/aaaa', () => {
@@ -32,17 +32,5 @@ describe('formatPlainDate', () => {
 
   it('devuelve tal cual lo que no tiene la forma esperada', () => {
     expect(formatPlainDate('sin fecha')).toBe('sin fecha')
-  })
-})
-
-describe('initialsOf', () => {
-  it.each([
-    ['José Luis Pérez Núñez', 'JP'],
-    ['Lucía Salazar Terán', 'LS'],
-    ['Ana Pérez', 'AP'],
-    ['Ana', 'A'],
-    ['', '?'],
-  ])('%s → %s', (name, initials) => {
-    expect(initialsOf(name)).toBe(initials)
   })
 })

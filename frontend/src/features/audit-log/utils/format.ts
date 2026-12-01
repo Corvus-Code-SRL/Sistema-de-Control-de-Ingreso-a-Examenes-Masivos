@@ -35,11 +35,3 @@ export function formatValue(value: AuditValue | undefined): string {
 
   return String(value)
 }
-
-/** Iniciales decorativas de un nombre: la del primer nombre y la del penúltimo término. */
-export function initialsOf(fullName: string): string {
-  const words = fullName.trim().split(/\s+/).filter(Boolean)
-  const surname = words.length >= 3 ? words[words.length - 2] : words[1]
-
-  return `${words[0]?.charAt(0) ?? ''}${surname?.charAt(0) ?? ''}`.toUpperCase() || '?'
-}

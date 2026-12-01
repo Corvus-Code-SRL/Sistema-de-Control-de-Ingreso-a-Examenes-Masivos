@@ -10,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { initialsOf } from '@/features/risk-center/academic/utils/format'
+import { initialsOf } from '@/lib/format'
 import type { AlienAttemptsStudent } from '../types/alienAttempts.types'
 
 interface AlienAttemptsTableProps {

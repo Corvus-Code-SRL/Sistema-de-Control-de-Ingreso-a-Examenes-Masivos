@@ -18,7 +18,8 @@ import { cn } from '@/lib/utils'
 import { useEvidenceDownload } from '../hooks/useEvidenceDownload'
 import { useRiskCenterRecord } from '../hooks/useRiskCenterRecord'
 import type { RiskCenterEvidence, RiskCenterRecordDetail } from '../types/riskCenter.types'
-import { formatDate, formatDayMonthTime, formatFileSize, formatPlainDate, formatTime, initialsOf } from '../utils/format'
+import { initialsOf } from '@/lib/format'
+import { formatDate, formatDayMonthTime, formatFileSize, formatPlainDate, formatTime } from '../utils/format'
 import { FaultTypeBadge } from './FaultTypeBadge'
 
 interface RiskCenterDetailPanelProps {
