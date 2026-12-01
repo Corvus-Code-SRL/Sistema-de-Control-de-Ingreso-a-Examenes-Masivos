@@ -4,129 +4,74 @@ namespace App\Services\Academic;
 
 use App\Models\AcademicYear;
 use App\Models\Period;
+use App\Models\PeriodType;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
+use LogicException;
 
-/** Prepara la gestión siguiente y activa el período definido por el calendario. */
+/** Crea los dos semestres y activa el que corresponde al mes actual. */
 class AcademicPeriodAutomationService
 {
-    public function run(): void
+    /** @return array{creados: int, vigente: string} */
+    public function run(): array
     {
-        $this->prepareNextYear();
-        $this->activatePeriodForToday();
-    }
+        return DB::transaction(function (): array {
+            $today = Carbon::now(config('sciem.zona_horaria', 'America/La_Paz'));
+            $yearNumber = (int) $today->format('Y');
+            $activeCode = (int) $today->format('n') >= 7 ? 2 : 1;
+            $types = PeriodType::query()->whereIn('codigo', [1, 2])->get()->keyBy('codigo');
 
-    private function prepareNextYear(): void
-    {
-        DB::transaction(function (): void {
-            $currentYearNumber = (int) Carbon::now(config('sciem.zona_horaria', 'America/La_Paz'))->format('Y');
-            if ($currentYearNumber >= 2100) {
-                return;
+            if ($types->count() !== 2) {
+                throw new LogicException('El catálogo debe incluir los periodos 1 y 2.');
             }
 
-            $periodTypes = DB::table('periodo')->orderBy('codigo')->get(['id_periodo']);
+            $created = 0;
+            $years = [];
 
-            $currentYear = AcademicYear::query()->firstOrCreate(
-                ['anio' => $currentYearNumber],
-                ['estado' => 'ACTIVO']
-            );
-            $nextYearNumber = $currentYearNumber + 1;
-            $nextYear = AcademicYear::query()->firstOrCreate(
-                ['anio' => $nextYearNumber],
-                ['estado' => 'ACTIVO']
-            );
-
-            foreach ($periodTypes as $periodType) {
-                Period::query()->firstOrCreate(
-                    [
-                        'id_gestion' => $currentYear->id_gestion,
-                        'id_periodo' => $periodType->id_periodo,
-                    ],
-                    ['vigente' => false, 'estado' => 'ACTIVO']
+            foreach ([$yearNumber, $yearNumber + 1] as $year) {
+                $academicYear = AcademicYear::query()->firstOrCreate(
+                    ['anio' => $year],
+                    ['estado' => 'ACTIVO']
                 );
-            }
+                $years[$year] = $academicYear;
 
-            $sourcePeriods = Period::query()
-                ->where('id_gestion', $currentYear->id_gestion)
-                ->with('offerings')
-                ->get();
-            $sourceByType = $sourcePeriods->keyBy('id_periodo');
+                foreach ([1, 2] as $code) {
+                    $period = Period::query()->firstOrCreate(
+                        [
+                            'id_gestion' => $academicYear->id_gestion,
+                            'id_periodo' => $types[$code]->id_periodo,
+                        ],
+                        ['vigente' => false, 'estado' => 'ACTIVO']
+                    );
 
-            foreach ($periodTypes as $periodType) {
-                $sourcePeriod = $sourceByType->get($periodType->id_periodo);
-                $attributes = [
-                    'fecha_inicio' => null,
-                    'fecha_fin' => null,
-                    'vigente' => false,
-                    'estado' => 'ACTIVO',
-                ];
-
-                if ($sourcePeriod !== null && $sourcePeriod->fecha_inicio !== null && $sourcePeriod->fecha_fin !== null) {
-                    $attributes['fecha_inicio'] = Carbon::parse($sourcePeriod->fecha_inicio)->addYear()->toDateString();
-                    $attributes['fecha_fin'] = Carbon::parse($sourcePeriod->fecha_fin)->addYear()->toDateString();
-                }
-
-                $newPeriod = Period::query()->firstOrCreate(
-                    [
-                        'id_gestion' => $nextYear->id_gestion,
-                        'id_periodo' => $periodType->id_periodo,
-                    ],
-                    $attributes
-                );
-
-                if ($sourcePeriod !== null) {
-                    foreach ($sourcePeriod->offerings as $offering) {
-                        $newPeriod->offerings()->firstOrCreate(
-                            [
-                                'id_carrera' => $offering->id_carrera,
-                                'id_materia' => $offering->id_materia,
-                            ],
-                            ['estado' => $offering->estado]
-                        );
+                    if ($period->wasRecentlyCreated) {
+                        $created++;
                     }
                 }
             }
-        });
-    }
 
-    private function activatePeriodForToday(): void
-    {
-        $today = Carbon::now(config('sciem.zona_horaria', 'America/La_Paz'))->toDateString();
+            $target = Period::query()
+                ->where('id_gestion', $years[$yearNumber]->id_gestion)
+                ->where('id_periodo', $types[$activeCode]->id_periodo)
+                ->first();
 
-        DB::transaction(function () use ($today): void {
-            $periods = Period::query()
-                ->where('gestion_periodo.estado', 'ACTIVO')
-                ->whereNotNull('gestion_periodo.fecha_inicio')
-                ->whereNotNull('gestion_periodo.fecha_fin')
-                ->whereDate('gestion_periodo.fecha_inicio', '<=', $today)
-                ->whereDate('gestion_periodo.fecha_fin', '>=', $today)
-                ->lockForUpdate()
-                ->get();
-
-            if ($periods->count() !== 1) {
-                if ($periods->count() > 1) {
-                    Log::error('Automatización de períodos detenida: hay períodos con fechas solapadas.', [
-                        'fecha' => $today,
-                        'ids_gestion_periodo' => $periods->pluck('id_gestion_periodo')->all(),
-                    ]);
-                }
-
-                return;
+            if ($target === null) {
+                throw new LogicException('No se pudo preparar el periodo que debe quedar vigente.');
             }
 
-            $target = $periods->first();
-            if ($target->vigente) {
-                return;
+            Period::query()
+                ->where('vigente', true)
+                ->where('id_gestion_periodo', '<>', $target->id_gestion_periodo)
+                ->update(['vigente' => false]);
+
+            if (! $target->vigente) {
+                $target->forceFill(['vigente' => true])->save();
             }
 
-            Period::query()->where('vigente', true)->update(['vigente' => false]);
-            $target->forceFill(['vigente' => true])->save();
-
-            Log::info('Período académico vigente actualizado automáticamente.', [
-                'id_gestion_periodo' => $target->id_gestion_periodo,
-                'fecha' => $today,
-            ]);
+            return [
+                'creados' => $created,
+                'vigente' => sprintf('%d/%d', $activeCode, $yearNumber),
+            ];
         });
     }
 }
