@@ -230,6 +230,20 @@ Fase 3 (patrón de vistas), vistos en la revisión visual del 01/12:
   van en la misma fila.
 - **Tablas sin versión de celular:** «Mis auxiliares» y «Catálogo de materias» cortan columnas a 390 px.
 
+Pruebas que superan el límite de 5 s cuando corre la suite completa (pasan al correrlas solas; revisar al cierre de
+RNF-19 si conviene subirles el tiempo o aligerarlas):
+
+- `src/features/incidents/pages/ReportIncidentPage.test.tsx` › «Reportar incidencia desde el menú (HU-042)» ›
+  «envía el reporte, muestra el aviso y cuenta «2 incidencias» sin tocar rutas de HU-057».
+- `src/features/exams/components/ExamForm.test.tsx` › «ExamForm - hora» › «permite elegir hora y minutos en formato
+  AM/PM».
+- `src/features/exams/pages/FinishExamsPage.test.tsx` › «HU-047 · Terminar examen» › «permite cancelar una
+  ampliación y muestra el 422 de ambiente al volver a intentar».
+- `src/features/reports/security/pages/AuditLogReportPage.exports.test.tsx` › «AuditLogReportPage — pruebas
+  complementarias» › «exporta excel sin limitar los registros a la pagina actual».
+- `src/app/router/AppRouter.passwordChange.test.tsx` › «pantalla «Cambiar contraseña»» › «tras cambiarla, el
+  login con la contraseña nueva entra directo, sin volver a pedir el cambio».
+
 ## 7. Historial de cambios
 
 | Versión | Fecha | Requerimiento | Cambio |
