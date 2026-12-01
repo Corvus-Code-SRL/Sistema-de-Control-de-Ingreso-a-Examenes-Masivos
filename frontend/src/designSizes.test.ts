@@ -30,7 +30,7 @@ const screens = sources.filter(({ file }) => !file.startsWith(UI))
 
 const lineOf = (text: string, index: number) => text.slice(0, index).split('\n').length
 
-const CONTROLS = 'Button|Input|InputGroup|FormSelect|SelectTrigger|SearchableSelect|DateInput'
+const CONTROLS = 'Button|Input|InputGroup|FormSelect|SelectTrigger|SearchableSelect|DateInput|NumberInput'
 // La primera cadena de clases de la etiqueta: className="…", className={cn('…'…)} o className={`…`}.
 const CONTROL_CLASSES = new RegExp(
   `<(${CONTROLS})\\b[^<]*?className=(?:"([^"]*)"|\\{cn\\(\\s*'([^']*)'|\\{\`([^\`]*)\`)`,

@@ -95,7 +95,7 @@ describe('RosterUploadPage (HU-021, independiente)', () => {
 
     expect(await screen.findByText('Carga de nómina')).toBeInTheDocument()
     await waitFor(() => expect(location()).toBe('/cargar-nomina?grupo=300'))
-    expect(screen.getByRole('combobox', { name: 'Grupo' })).toHaveTextContent(subject.nombre)
+    expect(screen.getByRole('combobox', { name: 'Grupo' })).toHaveTextContent('Grupo 3')
   })
 
   it('?grupo= deja el grupo preseleccionado', async () => {

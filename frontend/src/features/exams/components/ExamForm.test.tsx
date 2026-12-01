@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { ExamForm } from './ExamForm'
 import { ExamAmbientesForm } from './ExamAmbientesForm'
@@ -33,9 +33,12 @@ const initialForm: CreateExamFormData = {
 function ExamFormHarness({
   initialAmbientes = [],
   subjects = [],
+  onUpdate,
 }: {
   initialAmbientes?: number[]
   subjects?: SubjectCareerOption[]
+  /** Espía de lo que `ExamForm` entrega al formulario, que es lo que luego se envía. */
+  onUpdate?: (fields: Partial<CreateExamFormData>) => void
 }) {
   const [formData, setFormData] = useState<CreateExamFormData>({
     ...initialForm,
@@ -48,7 +51,10 @@ function ExamFormHarness({
         formData={formData}
         subjects={subjects}
         errors={{}}
-        updateFormData={(fields) => setFormData((previous) => ({ ...previous, ...fields }))}
+        updateFormData={(fields) => {
+          onUpdate?.(fields)
+          setFormData((previous) => ({ ...previous, ...fields }))
+        }}
       />
       <ExamAmbientesForm
         classrooms={classrooms}
@@ -76,7 +82,8 @@ describe('ExamForm - materias', () => {
 describe('ExamForm - hora', () => {
   it('permite elegir hora y minutos en formato AM/PM', async () => {
     const user = userEvent.setup()
-    render(<ExamFormHarness />)
+    const onUpdate = vi.fn()
+    render(<ExamFormHarness onUpdate={onUpdate} />)
 
     const time = screen.getByRole('group', { name: /Hora de inicio/ })
     const pick = async (field: string, option: string) => {
@@ -91,6 +98,8 @@ describe('ExamForm - hora', () => {
     expect(within(time).getByRole('combobox', { name: 'Hora' })).toHaveTextContent('09')
     expect(within(time).getByRole('combobox', { name: 'Minutos' })).toHaveTextContent('30')
     expect(within(time).getByRole('combobox', { name: 'Período' })).toHaveTextContent('PM')
+    // 9:30 PM viaja en formato de 24 horas.
+    expect(onUpdate).toHaveBeenLastCalledWith({ hora_inicio: '21:30' })
   })
 })
 
