@@ -36,9 +36,10 @@ return [
     | Automatización del período vigente
     |--------------------------------------------------------------------------
     |
-    | Cuando se activa, crea de forma idempotente los periodos 1, 2, 3 y 4
-    | para el año anterior, actual y siguiente; asigna fechas y actualiza la
-    | vigencia según el calendario anual definido en AcademicPeriodAutomationService.
+    | El despliegue (db:seed) siempre asegura los periodos 1, 2, 3 y 4 del año
+    | anterior, actual y siguiente y activa el de hoy solo si ninguno está vigente.
+    | Con esta opción activa, la tarea diaria además reemplaza el vigente cuando
+    | su fecha de fin ya pasó; un periodo ampliado a mano se respeta.
     |
     */
 

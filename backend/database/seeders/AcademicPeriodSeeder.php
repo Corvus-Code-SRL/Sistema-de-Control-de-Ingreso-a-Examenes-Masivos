@@ -5,13 +5,14 @@ namespace Database\Seeders;
 use App\Services\Academic\AcademicPeriodAutomationService;
 use Illuminate\Database\Seeder;
 
-/** Crea los periodos del año anterior, actual y siguiente durante la inicialización. */
+/**
+ * Deja los períodos 1 a 4 del año anterior, actual y siguiente y, solo si ninguno está vigente, activa el de hoy.
+ * Nunca cambia un período vigente existente; se puede repetir en cada despliegue.
+ */
 class AcademicPeriodSeeder extends Seeder
 {
     public function run()
     {
-        if (config('sciem.periodo_automatico')) {
-            app(AcademicPeriodAutomationService::class)->run();
-        }
+        app(AcademicPeriodAutomationService::class)->bootstrap();
     }
 }
