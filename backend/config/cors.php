@@ -38,6 +38,8 @@ return [
 
     'max_age' => 0,
 
-    'supports_credentials' => false,
+    // Activar solo si frontend y API usan orígenes distintos y autenticación por cookie.
+    // Nunca combinarlo con un origen '*': los navegadores lo rechazan por seguridad.
+    'supports_credentials' => (bool) env('SCIEM_CORS_CREDENCIALES', false),
 
 ];

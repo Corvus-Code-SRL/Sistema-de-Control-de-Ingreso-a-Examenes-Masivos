@@ -17,7 +17,9 @@ function pollInterval(value: string | undefined, fallback: number): number {
 export const env = {
   /*
    * Por defecto, el mismo origen que la página: en producción Apache sirve el frontend y la API juntos, y en
-   * desarrollo el proxy de Vite reenvía /api al backend. La cookie de sesión (SameSite=Strict) lo exige.
+   * desarrollo el proxy de Vite reenvía /api al backend. Si se configura otro subdominio para la API, ambas
+   * URL deben usar HTTPS, CORS debe permitir el origen exacto del frontend y el sitio debe compartir dominio
+   * registrable para que viaje la cookie SameSite=Strict.
    */
   apiUrl: import.meta.env.VITE_API_URL || '/api',
   attendancePollIntervalMs: pollInterval(

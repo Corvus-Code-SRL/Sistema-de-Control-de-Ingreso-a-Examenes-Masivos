@@ -278,7 +278,9 @@ export async function apiClient<TResponse>(
         headers,
         body: toRequestBody(options.body),
         signal: controller.signal,
-        credentials: 'same-origin',
+        // Permite enviar la cookie HttpOnly si la API está en otro subdominio.
+        // En despliegues del mismo origen no cambia el comportamiento.
+        credentials: 'include',
       })
     } catch (cause) {
       throw interrupted(cause)
