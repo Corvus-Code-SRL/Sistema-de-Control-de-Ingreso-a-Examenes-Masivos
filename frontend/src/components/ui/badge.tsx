@@ -12,7 +12,13 @@ const badgeVariants = cva(
         secondary:
           "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
         destructive:
-          "bg-destructive/10 text-danger-fg focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
+          "bg-danger-soft text-danger-fg focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20",
+        // Estados con los pares de sistema-de-color.md (contraste ≥ 4,5 en ambos temas).
+        success: "bg-ok-soft text-ok-fg",
+        warning: "bg-warn-soft text-warn-fg",
+        info: "bg-info-soft text-info",
+        neutral: "bg-neutral-soft text-neutral-fg",
+        brand: "bg-brand-soft text-brand-deep",
         outline:
           "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
         ghost:
@@ -45,4 +51,8 @@ function Badge({
   )
 }
 
+/** Variante de color de `Badge`, para mapas de estado → variante. */
+type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>["variant"]>
+
 export { Badge, badgeVariants }
+export type { BadgeVariant }
