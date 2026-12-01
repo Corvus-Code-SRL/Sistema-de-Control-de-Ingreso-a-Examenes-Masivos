@@ -38,7 +38,7 @@ export function IdentificationForm(props: Props) {
       </div>
       <form onSubmit={submit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-          <div className="space-y-1.5">
+          <div className="group/suggest relative self-start space-y-1.5">
             <Label htmlFor="entry-sis">Código SIS</Label>
             <Input id="entry-sis" inputMode="numeric" autoComplete="off" value={props.sis} onChange={(event) => props.onSisChange(event.target.value)} placeholder="Ej: 202301903" className="sciem-tnum" maxLength={SIS_LENGTH} disabled={props.disabled} />
             {suggestions && <IdentifierSuggestions examId={props.examId} query={props.sis} disabled={props.disabled} onSelect={props.onSelect} searchSource={props.searchSource} />}

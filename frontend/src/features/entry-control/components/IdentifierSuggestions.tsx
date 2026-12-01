@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { StudentMatch, StudentSearchSource } from '../types/entry-control.types'
 import { ENTRY_CONTROL_SEARCH } from './studentSearchSource'
+import { SuggestionPanel } from './SuggestionPanel'
 
 interface Props {
   examId: number
@@ -62,19 +63,19 @@ export function IdentifierSuggestions({
   if (disabled || query.length < minLength || query === selectedQuery) return null
 
   return (
-    <div className="space-y-1">
-      {loading && <p role="status" className="text-xs text-muted-foreground">Buscando por {label}…</p>}
-      {error && <p role="alert" className="text-xs text-danger-fg">{error}</p>}
+    <SuggestionPanel>
+      {loading && <p role="status" className="px-3 py-2 text-xs text-muted-foreground">Buscando por {label}…</p>}
+      {error && <p role="alert" className="px-3 py-2 text-xs text-danger-fg">{error}</p>}
       {!loading && searchedQuery === query && !error && matches.length === 0 && (
-        <p role="status" className="text-xs text-muted-foreground">No hay coincidencias por {label}.</p>
+        <p role="status" className="px-3 py-2 text-xs text-muted-foreground">No hay coincidencias por {label}.</p>
       )}
       {searchedQuery === query && matches.length > 0 && (
-        <ul aria-label={`Sugerencias por ${label}`} className="divide-y rounded-md border border-border bg-card shadow-sm">
+        <ul aria-label={`Sugerencias por ${label}`} className="sciem-scroll-thin max-h-72 divide-y divide-border overflow-y-auto">
           {matches.slice(0, 5).map((student) => (
             <li key={student.id_estudiante}>
               <button
                 type="button"
-                className="flex w-full flex-wrap items-center justify-between gap-1 px-3 py-2.5 text-left text-base hover:bg-brand-soft md:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex w-full flex-wrap items-center justify-between gap-1 px-3 py-2.5 text-left text-base hover:bg-brand-soft md:text-sm focus-visible:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 onClick={() => {
                   setSelectedQuery(student.cod_sis)
                   setMatches([])
@@ -88,6 +89,6 @@ export function IdentifierSuggestions({
           ))}
         </ul>
       )}
-    </div>
+    </SuggestionPanel>
   )
 }
