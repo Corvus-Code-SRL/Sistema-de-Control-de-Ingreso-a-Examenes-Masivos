@@ -8,10 +8,11 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { Button } from '@/components/ui/button'
 import { useMyAssistantExams } from '../hooks/useMyAssistantExams'
 import type { AssistantExam, AssistantExamStatus } from '../types/assistant.types'
+import { Badge, type BadgeVariant } from '@/components/ui/badge'
 
-const STATUS_LABELS: Record<AssistantExamStatus, { label: string; className: string }> = {
-  PROGRAMADO: { label: 'Programado', className: 'bg-ok-soft text-ok-fg' },
-  EN_CURSO: { label: 'En curso', className: 'bg-info-soft text-info' },
+const STATUS_LABELS: Record<AssistantExamStatus, { label: string; variant: BadgeVariant }> = {
+  PROGRAMADO: { label: 'Programado', variant: 'success' },
+  EN_CURSO: { label: 'En curso', variant: 'info' },
 }
 
 /**
@@ -53,7 +54,7 @@ export function MyAssignmentsPage() {
 }
 
 function AssistantExamCard({ exam }: { exam: AssistantExam }) {
-  const { label, className } = STATUS_LABELS[exam.estado]
+  const { label, variant } = STATUS_LABELS[exam.estado]
 
   return (
     <article className="space-y-2 rounded-xl border bg-card p-4 shadow-xs">
@@ -61,7 +62,7 @@ function AssistantExamCard({ exam }: { exam: AssistantExam }) {
         <span className="text-sm font-semibold tabular-nums">
           {formatDate(exam.fecha)} · {formatSchedule(exam)}
         </span>
-        <span className={`ml-auto rounded-full px-2 py-0.5 text-xs font-medium ${className}`}>{label}</span>
+        <Badge variant={variant} className="ml-auto">{label}</Badge>
       </div>
 
       <h2 className="sciem-h3">{exam.nombre_examen}</h2>

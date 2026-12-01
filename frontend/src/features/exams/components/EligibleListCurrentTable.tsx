@@ -169,18 +169,14 @@ function FilterButton({
 
 function StatusBadge({ estado }: { estado: EligibilityStatus }) {
   const variant =
-    estado === 'HABILITADO'
-      ? 'bg-ok-soft text-ok-fg border-ok-border'
-      : estado === 'NO_HABILITADO'
-        ? 'bg-danger-soft text-danger-fg border-danger-border'
-        : 'bg-warn-soft text-warn-fg border-warn-border'
+    estado === 'HABILITADO' ? 'success' : estado === 'NO_HABILITADO' ? 'destructive' : 'warning'
 
   const Icon =
     estado === 'HABILITADO' ? CheckCircle2 : estado === 'NO_HABILITADO' ? XCircle : AlertCircle
 
   return (
-    <Badge variant="outline" className={`gap-1 ${variant}`}>
-      <Icon className="size-3.5" aria-hidden="true" />
+    <Badge variant={variant}>
+      <Icon aria-hidden="true" />
       {eligibilityLabel(estado)}
     </Badge>
   )

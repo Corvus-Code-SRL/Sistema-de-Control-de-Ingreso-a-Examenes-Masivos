@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Card } from '@/components/ui/card'
 import { RosterStatusBadge } from './RosterStatusBadge'
 import { hasRoster, type GroupDetail } from '../types/group.types'
+import { Badge } from '@/components/ui/badge'
 
 interface CourseHeaderProps {
   detail: GroupDetail
@@ -67,9 +68,7 @@ export function CourseHeader({ detail, enrolledCount, enrolledCountFailed = fals
           </span>
 
           {!meta.es_periodo_activo && (
-            <span className="inline-flex items-center rounded-full bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn-fg">
-              Período anterior
-            </span>
+            <Badge variant="warning">Período anterior</Badge>
           )}
         </div>
       </StatCard>

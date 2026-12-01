@@ -20,6 +20,7 @@ import { IncidentDetailPanel } from '../components/IncidentDetailPanel'
 import { listIncidents } from '../services/incidentsService'
 import type { IncidentFilter, IncidentReview } from '../types/incident.types'
 import { Label } from '@/components/ui/label'
+import { Badge } from '@/components/ui/badge'
 
 interface TabDefinition {
   value: IncidentFilter
@@ -83,10 +84,10 @@ export function IncidentsPage() {
         subtitle="Reportes de sus exámenes que esperan su revisión. Solo lo aprobado llega a la Central de Riesgo."
         actions={
           totalPendientes > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-warn-soft px-2.5 py-1 text-xs font-medium text-warn-fg">
-              <AlertTriangle className="size-3.5" aria-hidden="true" />
+            <Badge variant="warning">
+              <AlertTriangle aria-hidden="true" />
               {totalPendientes} {totalPendientes === 1 ? 'pendiente' : 'pendientes'}
-            </span>
+            </Badge>
           )
         }
       />

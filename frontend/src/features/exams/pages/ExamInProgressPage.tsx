@@ -21,6 +21,7 @@ import {
   type ExamClockSync,
 } from '../utils/examClock';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
 
 type Filter = 'presentes' | 'retraso' | 'ausentes' | 'no_habilitados' | 'expulsados' | 'todos';
 
@@ -286,9 +287,9 @@ export function ExamInProgressPage({ extensions }: ExamInProgressPageProps) {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand-deep">
+                <Badge variant="brand">
                   {data.estado === 'FINALIZADO' ? 'Finalizado' : 'En curso'}
-                </span>
+                </Badge>
                 {/* HU-037 y HU-038-B: acciones del encabezado */}
                 {extensions?.headerActions?.(data)}
               </div>

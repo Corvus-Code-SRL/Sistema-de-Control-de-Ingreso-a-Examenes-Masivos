@@ -1,7 +1,7 @@
-import { cn } from '@/lib/utils'
-import { STATE_CLASSES, STATE_LABELS, stateDetail } from '../lib/linkStates'
+import { STATE_LABELS, STATE_VARIANTS, stateDetail } from '../lib/linkStates'
 import type { RosterStudentLink } from '../types/identityLinkRequest.types'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Badge } from '@/components/ui/badge'
 
 /** CA-2 · CA-8: estado y correo de destino de cada estudiante, sin CI, fotos ni enlaces. */
 export function StudentLinksTable({ students }: { students: RosterStudentLink[] }) {
@@ -27,9 +27,7 @@ export function StudentLinksTable({ students }: { students: RosterStudentLink[] 
               <TableCell className="px-4 py-2 text-foreground whitespace-normal">{student.nombre_completo}</TableCell>
               <TableCell className="px-4 py-2 text-muted-foreground whitespace-normal">{student.correo_destino}</TableCell>
               <TableCell className="px-4 py-2 whitespace-normal">
-                <span className={cn('inline-flex rounded-full px-2 py-0.5 text-xs font-medium', STATE_CLASSES[student.estado])}>
-                  {STATE_LABELS[student.estado]}
-                </span>
+                <Badge variant={STATE_VARIANTS[student.estado]}>{STATE_LABELS[student.estado]}</Badge>
               </TableCell>
               <TableCell className="px-4 py-2 text-xs text-muted-foreground whitespace-normal">{stateDetail(student)}</TableCell>
             </TableRow>

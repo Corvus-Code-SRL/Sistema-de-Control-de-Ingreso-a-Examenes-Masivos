@@ -1,12 +1,13 @@
 import { Ban, CheckCircle2, Clock, XCircle, type LucideIcon } from 'lucide-react'
 import { INVITATION_STATE_LABELS } from '../lib/collaboratorFormat'
 import type { CollaboratorInvitationState } from '../types/collaborator.types'
+import { Badge, type BadgeVariant } from '@/components/ui/badge'
 
-const STATE_STYLES: Record<CollaboratorInvitationState, { icon: LucideIcon; className: string }> = {
-  PENDIENTE: { icon: Clock, className: 'bg-warn-soft text-warn-fg' },
-  ACEPTADA: { icon: CheckCircle2, className: 'bg-ok-soft text-ok-fg' },
-  RECHAZADA: { icon: XCircle, className: 'bg-danger-soft text-danger-fg' },
-  SIN_EFECTO: { icon: Ban, className: 'bg-muted text-muted-foreground' },
+const STATE_STYLES: Record<CollaboratorInvitationState, { icon: LucideIcon; variant: BadgeVariant }> = {
+  PENDIENTE: { icon: Clock, variant: 'warning' },
+  ACEPTADA: { icon: CheckCircle2, variant: 'success' },
+  RECHAZADA: { icon: XCircle, variant: 'destructive' },
+  SIN_EFECTO: { icon: Ban, variant: 'neutral' },
 }
 
 interface CollaboratorInvitationStateBadgeProps {
@@ -15,12 +16,12 @@ interface CollaboratorInvitationStateBadgeProps {
 
 /** Estado de una invitación enviada: siempre con icono y texto, el color nunca es lo único que lo distingue. */
 export function CollaboratorInvitationStateBadge({ state }: CollaboratorInvitationStateBadgeProps) {
-  const { icon: Icon, className } = STATE_STYLES[state]
+  const { icon: Icon, variant } = STATE_STYLES[state]
 
   return (
-    <span className={`inline-flex w-fit shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${className}`}>
-      <Icon className="size-3" aria-hidden="true" />
+    <Badge variant={variant}>
+      <Icon aria-hidden="true" />
       {INVITATION_STATE_LABELS[state]}
-    </span>
+    </Badge>
   )
 }

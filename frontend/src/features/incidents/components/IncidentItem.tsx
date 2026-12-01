@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils'
 import { IncidentStateBadge } from './IncidentStateBadge'
 import type { IncidentReview } from '../types/incident.types'
+import { Badge } from '@/components/ui/badge'
 
 interface IncidentItemProps {
   incident: IncidentReview
@@ -45,14 +46,10 @@ export function IncidentItem({ incident, isSelected, onSelect, showDecision }: I
           <>
             <IncidentStateBadge estado={incident.estado} />
             {incident.en_central_riesgo && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-danger-soft px-2 py-0.5 text-[10px] font-semibold text-danger-fg">
-                En Central de Riesgo
-              </span>
+              <Badge variant="destructive">En Central de Riesgo</Badge>
             )}
             {incident.retirado_de_central_riesgo && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-neutral-soft px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
-                Retirado de la Central de Riesgo
-              </span>
+              <Badge variant="neutral">Retirado de la Central de Riesgo</Badge>
             )}
           </>
         ) : (

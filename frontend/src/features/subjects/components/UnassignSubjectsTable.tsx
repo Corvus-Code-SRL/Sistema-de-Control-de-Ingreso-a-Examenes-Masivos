@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import type { UnassignableSubject } from '../types/unassignSubject.types'
 import { RecordStatusBadge } from './RecordStatusBadge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Badge } from '@/components/ui/badge'
 
 interface UnassignSubjectsTableProps {
   subjects: UnassignableSubject[]
@@ -17,10 +18,10 @@ interface UnassignSubjectsTableProps {
 
 function UnassignedBadge() {
   return (
-    <span className="inline-flex w-fit shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-      <CircleSlash className="size-3" aria-hidden="true" />
+    <Badge variant="neutral">
+      <CircleSlash aria-hidden="true" />
       Desvinculada
-    </span>
+    </Badge>
   )
 }
 
