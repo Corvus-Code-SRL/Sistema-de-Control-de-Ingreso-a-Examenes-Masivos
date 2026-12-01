@@ -320,7 +320,7 @@ Todo el equipo trabaja con los mismos registros: cada valor está escrito a mano
     SCIEM_USUARIO_PRUEBA=00000000-0000-4000-8000-000000000001
     ```
 
-    El período vigente **ya no se configura por entorno**: el seeder deja vigente el período `9303` (`2/2026`) en `gestion_periodo.vigente`. Sin ningún período vigente, los endpoints que lo necesitan responden 500 con un mensaje que lo indica (`GET /api/periodos` sigue funcionando, con `id_periodo_activo` en `null`). Cómo fijar otro, la diferencia entre `estado` y `vigente`, y cómo migrar una base con datos: `docs/database/periodo-vigente.md`.
+    El período vigente **ya no se configura por entorno**: el seeder deja vigente el período `9303` (`2/2026`) en `gestion_periodo.vigente`. Sin ningún período vigente, los endpoints que lo necesitan responden 409 con un mensaje que lo indica (`GET /api/periodos` sigue funcionando, con `id_periodo_activo` en `null`). Cómo fijar otro, la diferencia entre `estado` y `vigente`, y cómo migrar una base con datos: `docs/database/periodo-vigente.md`.
 
     > `SCIEM_DOCENTE_FIJO_ID` **ya no existe** (RNF-02): el usuario que actúa es el autenticado con su token. Un `.env` anterior que todavía la tenga no se rompe: la variable se ignora. `SCIEM_USUARIO_PRUEBA` queda solo para los seeders (`SystemActor`, ver `docs/architecture/usuario-actual.md`).
 
@@ -414,7 +414,7 @@ Todos los ids numéricos de prueba están en el rango 9000–9999 y todos los uu
 | `RoleSeeder`, `ExamTypeSeeder` | Catálogos `rol` y `tipo_examen`. Usan `updateOrInsert`: reescriben la descripción o la categoría si cambiaron. | Ya aplicados; no repetir sin necesidad |
 | `UserSeeder`, `AdministratorAccountSeeder` | La cuenta de sistema que firma la bitácora de seeders y comandos (`SCIEM_USUARIO_PRUEBA`, vía `SystemActor`). `UserSeeder` sobrescribe su nombre y su SIS (`000000000`) y le deja una contraseña inutilizable: es una cuenta de firma, nadie puede iniciar sesión con ella (RNF-02); conserva el rol Administrador. | Solo local |
 | `TestData\*` | Datos temporales con ids fijos y *upsert* por clave primaria (ver arriba). | Solo local: se niegan a correr si el host no es local |
-| `AcademicPeriodSeeder` | Con `SCIEM_PERIODO_AUTOMATICO=true`, crea de forma idempotente los periodos 1 y 2 del año actual y el siguiente. No cambia la vigencia ni asigna fechas. | Tras `UserSeeder` y `ActionSeeder`; idempotente |
+| `AcademicPeriodSeeder` | Crea de forma idempotente los períodos 1, 2, 3 y 4 de la gestión anterior, actual y siguiente con las fechas de la plantilla de `periodo`, y **solo si no hay un período vigente** activa el de hoy (America/La_Paz). Nunca cambia un vigente existente ni crea el período 0. Firma la bitácora con la cuenta de sistema. | Tras `UserSeeder`; idempotente; corre en cada despliegue |
 | `DatabaseSeeder` (`php artisan db:seed` a secas) | Llama a los seeders institucionales, incluido `AcademicPeriodSeeder`. No carga `TestData`. | Inicialización local o producción; idempotente |
 
 Sobre la base compartida solo se ejecutan los dos seguros, y **siempre por clase**, nunca con `db:seed` a secas:
