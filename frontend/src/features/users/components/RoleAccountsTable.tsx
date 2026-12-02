@@ -92,7 +92,7 @@ function AccountName({ account, isOwn }: { account: UserAccount; isOwn: boolean 
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-2 font-semibold text-foreground">
       {accountFullName(account)}
-      {isOwn && <Badge className="bg-info-soft text-info">Su cuenta</Badge>}
+      {isOwn && <Badge variant="info">Su cuenta</Badge>}
       {account.estado === 'INACTIVO' && <Badge className="bg-bg-app text-dis-text">Deshabilitada</Badge>}
     </span>
   )
