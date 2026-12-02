@@ -1,6 +1,6 @@
 # Componentes y tamaños de SCIEM
 
-Versión 1.1.0 · Requerimiento RNF-19 · Fuente de verdad: `frontend/src/components/ui/`
+Versión 1.2.0 · Requerimiento RNF-19 · Fuente de verdad: `frontend/src/components/ui/`
 
 ## 1. Propósito y alcance
 
@@ -199,10 +199,17 @@ Las fechas se calculan con `lib/calendarDate.ts`, sin zona horaria.
 1. fija la altura de un `Button`, `Input`, `InputGroup`, `FormSelect`, `SelectTrigger`, `SearchableSelect` o
    `DatePicker` con una clase `h-*` o `min-h-*` (salvo el patrón de dos líneas de la sección 4);
 2. usa un `<select>` crudo;
-3. usa un `<input>` crudo que no sea de archivo, casilla, radio, oculto o el control invisible de un campo compuesto;
+3. usa un `<input>` crudo que no sea de archivo, casilla, oculto o el control invisible de un campo compuesto;
 4. usa un campo `type="date"` o `datetime-local` en vez de `DatePicker`;
 5. abre un `Select` con `position="item-aligned"`;
-6. pone una lupa con `absolute` sobre un campo en vez de usar `SearchInput`.
+6. pone una lupa con `absolute` sobre un campo en vez de usar `SearchInput`;
+7. usa un `<table>` crudo en vez de `Table` (salvo `EligibleListCurrentTable`, que necesita el encabezado fijo);
+8. escribe `animate-spin` fuera de `components/ui/` en vez de usar `Spinner`;
+9. usa un `<input type="radio">` en vez de `RadioGroup`;
+10. usa un `<label>` crudo en vez de `Label`, salvo los 7 que envuelven una tarjeta completa (`RoleOptions`,
+    `AssignAssistantModal`, `AdditionalCareersField`, `ExamAmbientesForm`, `SisCodeStep`, `InvitationDetailPanel`,
+    `ReportIncidentDialog`);
+11. usa un token de texto como fondo (`bg-subtle`, `bg-muted-foreground`).
 
 El fallo indica archivo, línea y clase. Las pruebas no ven cómo se dibuja una lista: la revisión visual recorre
 las vistas del menú de los tres roles, en ancho de celular y de escritorio y en los temas claro y oscuro,
@@ -222,6 +229,55 @@ listado. Todo campo con lupa usa este componente; no se dibuja la lupa con `abso
 - **Desde** y **Hasta** van siempre juntas en la misma fila, también en el celular (dos columnas).
 - Con muchos filtros, la fila se parte en dos antes de recortar textos: un selector no muestra «Todas la…».
 
+### 3.7. Inventario de componentes
+
+Antes de escribir HTML crudo o una insignia, aviso o diálogo a mano, se busca aquí. Primitivas en `components/ui/`,
+piezas compuestas en `components/common/`.
+
+**Estados y estructura de página**
+
+| Componente | Para qué | Notas |
+|---|---|---|
+| `PageHeader` | Título, subtítulo, «volver» y acciones principales de una página. | `actions` se apilan en el celular. |
+| `LoadingState` | Espera de una consulta. | Esqueleto con `role="status"` y `label` para el lector de pantalla. |
+| `EmptyState` | Ausencia de datos como resultado normal. | Icono, título, descripción y una salida (`action`); sin lenguaje de fallo. |
+| `ErrorState` | Fallo de una consulta. | Muestra el mensaje del servidor; un 403 se rotula como falta de permiso; `onRetry` opcional. |
+| `StatePanel` | Ocupa el lugar de un formulario cuando reintentar no sirve. | Tonos `neutral` (no depende de la persona), `info` (tiene una acción), `success`. |
+| `DataPagination` | Paginar una consulta servida por páginas. | Solo cambia el número de página; nunca recorta ni reordena datos. |
+
+**Mensajes e indicadores**
+
+| Componente | Para qué | Notas |
+|---|---|---|
+| `Badge` | Estado corto en una fila o tarjeta. | Variantes `success`, `warning`, `info`, `neutral`, `brand`, `destructive`, `outline` (y `default`, `secondary`, `ghost`, `link`). Un mapa estado → variante usa el tipo `BadgeVariant`. El estado del examen es `ExamStatusBadge`. |
+| `Alert` | Aviso dentro de la página. | Variantes `info`, `warning`, `success`, `destructive`, `neutral` y `default`. Texto a 14 px (`text-sm`); icono opcional a la izquierda. `role="alert"` solo si el aviso aparece por una acción. |
+| `Spinner` | Acción en curso dentro de un botón o una fila. | Por defecto es `role="status"` con «Cargando». Si al lado ya hay texto que lo dice (el botón «Guardando…»), es decorativo: `aria-hidden="true"` y `role="presentation"`. Ninguna pantalla escribe `animate-spin`. |
+
+**Diálogos**
+
+| Componente | Para qué | Notas |
+|---|---|---|
+| `ConfirmDialog` | Confirmar una acción en dos pasos. | Centrado en todos los tamaños (también en el celular). Tocar fuera no lo cierra; Esc y Cancelar sí; el foco empieza en Cancelar. Con `pending`, nada lo cierra y los botones quedan deshabilitados. `tone="danger"` para acciones que sacan a la persona de lo que hacía; `icon`, `children` (resumen, motivo, error) y `contentClassName` (ancho desde `md`). |
+| `Dialog` | Formularios y detalles en ventana. | Centrado, `max-w-[calc(100%-2rem)]` en el celular. Para confirmar se usa `ConfirmDialog`, no un `Dialog` armado. |
+
+**Formularios** (además de la sección 3)
+
+| Componente | Para qué | Notas |
+|---|---|---|
+| `Textarea` | Texto de varias líneas (motivos, observaciones). | Mismo borde, foco y error que `Input`. |
+| `RadioGroup` | Elegir una opción entre pocas, visibles. | Nada de `<input type="radio">`. Si la opción es una tarjeta, el `<label>` la envuelve (sección 5). |
+| `FormSelect` `listSize="compact"` | Listas cortas en filas densas (la hora del examen). | La lista abierta mide ≈ 200 px (unas 5 opciones) y el resto se desplaza. |
+| `FilePicker` | Elegir archivos. | `<input type="file">` oculto y accesible más el disparador que dibuja la pantalla (por *render prop* con `open()`); la validación de tipo y tamaño sigue en cada feature. |
+| `Label` | Etiqueta suelta de un control. | Dentro de un formulario va con `FormField` (3.2). |
+
+**Navegación y datos**
+
+| Componente | Para qué | Notas |
+|---|---|---|
+| `Tabs` `variant="line"` | Pestañas de una página (Incidencias, Invitaciones). | Subrayado con `brand`, 40 px de alto, sin fondo. La variante `default` (cápsula) queda para conmutadores dentro de una tarjeta. |
+| `ToggleGroup` | Filtros segmentados (`type="single"`). | Cada opción es un `radio`: flechas para moverse, Espacio o Enter para elegir. El aspecto lo da la pantalla con `data-[state=on]`. |
+| `Table` | Toda tabla de datos. | Nada de `<table>` crudo, salvo `EligibleListCurrentTable` (encabezado fijo). |
+
 ## 6. Pendientes
 
 Fase 3 (patrón de vistas), vistos en la revisión visual del 01/12:
@@ -230,19 +286,25 @@ Fase 3 (patrón de vistas), vistos en la revisión visual del 01/12:
   van en la misma fila.
 - **Tablas sin versión de celular:** «Mis auxiliares» y «Catálogo de materias» cortan columnas a 390 px.
 
-Pruebas que superan el límite de 5 s cuando corre la suite completa (pasan al correrlas solas; revisar al cierre de
-RNF-19 si conviene subirles el tiempo o aligerarlas):
+**B. Iconos y alineación**
 
-- `src/features/incidents/pages/ReportIncidentPage.test.tsx` › «Reportar incidencia desde el menú (HU-042)» ›
-  «envía el reporte, muestra el aviso y cuenta «2 incidencias» sin tocar rutas de HU-057».
-- `src/features/exams/components/ExamForm.test.tsx` › «ExamForm - hora» › «permite elegir hora y minutos en formato
-  AM/PM».
-- `src/features/exams/pages/FinishExamsPage.test.tsx` › «HU-047 · Terminar examen» › «permite cancelar una
-  ampliación y muestra el 422 de ambiente al volver a intentar».
-- `src/features/reports/security/pages/AuditLogReportPage.exports.test.tsx` › «AuditLogReportPage — pruebas
-  complementarias» › «exporta excel sin limitar los registros a la pagina actual».
-- `src/app/router/AppRouter.passwordChange.test.tsx` › «pantalla «Cambiar contraseña»» › «tras cambiarla, el
-  login con la contraseña nueva entra directo, sin volver a pedir el cambio».
+- Círculos de icono repetidos en los diálogos: cada uno arma su `span` redondo con tamaño y tono propios en vez de
+  compartir uno (como el de `ConfirmDialog`).
+- `GroupOwnerCell` usa `text-[10px]`, fuera de la escala tipográfica.
+- Los chips de grupos de `MyAssistantsPage` no siguen a `Badge`.
+
+**C. Estructura**
+
+- Tablas que se cortan en el celular: Mis auxiliares, Catálogo de materias, Programados, Reportes, Invitaciones
+  enviadas y Asignaciones.
+- «Ordenar por» de Incidencias en el celular (ver arriba).
+- Filas seleccionables duplicadas: `IncidentItem`, `InvitationsList`, `RectifyStudentMatches`, `StudentSearch`,
+  `IdentifierSuggestions` y `AssignGroupsForm` resuelven cada una la fila clicable, su foco y su estado elegido.
+- Ciclos de imports: `components/layout` → features, y `exams` ↔ `groups`.
+- Avisos sin pasar a `Alert`: las 2 franjas de `LateEntryRequestList` y los 3 avisos sin rol de
+  `VerificationResult`; el aviso de capacidad de `AcceptInvitationDialog` sigue hecho a mano.
+- La zona de habilitados dice «Arrastre», pero no tiene arrastrar y soltar.
+- Funciones `formatDate` e iniciales que no se unificaron con `lib/format` (ver el reporte del lote 4).
 
 ## 7. Historial de cambios
 
@@ -250,3 +312,4 @@ RNF-19 si conviene subirles el tiempo o aligerarlas):
 |---|---|---|---|
 | 1.0.0 | 2026-11-30 | RNF-19 | Escala de controles 48/40 · 40/32 · 32/24 · 48 en las primitivas, `Select` abre debajo del campo con su mismo ancho, `DatePicker` con calendario propio, se agregan `NumberInput` y `Checkbox`, se quitan las alturas escritas a mano en las pantallas y se agrega `designSizes.test.ts`. |
 | 1.1.0 | 2026-12-01 | RNF-19 | `NumberInput`: stepper fino (▲ ▼) en escritorio con repetición al mantener presionado, y número y sufijo juntos en el celular. Se agrega `SearchInput` y lo usan los 13 buscadores; filas de filtros de Bitácora y su reporte alineadas y sin recortes; guardián de lupas. |
+| 1.2.0 | 2026-12-01 | RNF-19 | Inventario de componentes (3.7): estados de página, `Badge` y `Alert` con sus variantes, `Spinner` decorativo, `ConfirmDialog` (centrado también en el celular), `Dialog`, `Textarea`, `RadioGroup`, `FilePicker`, `Tabs` `line`, `ToggleGroup`, `Table` y `FormSelect` `compact`. Guardianes nuevos: `<table>`, `animate-spin`, radio y `<label>` crudos, y tokens de texto como fondo. Pendientes B y C. |
