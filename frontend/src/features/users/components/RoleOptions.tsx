@@ -3,6 +3,7 @@ import { LoadingState } from '@/components/common/LoadingState'
 import type { AsyncResource } from '@/hooks/useAsyncResource'
 import { cn } from '@/lib/utils'
 import { roleLabel } from '@/lib/roleLabel'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import type { Role } from '../types/users.types'
 
 interface RoleOptionsProps {
@@ -45,8 +46,24 @@ export function RoleOptions({
         <ErrorState error={roles.error} onRetry={roles.reload} className="py-6" />
       )}
 
-      {roles.status === 'success' &&
-        roles.data?.map((role) => {
+      {roles.status === 'success' && (
+        <RadioGroup
+          name="rol"
+          // Como el radio nativo: una opción bloqueada (rol actual o no disponible) nunca se ve marcada.
+          value={
+            roles.data?.some(
+              (role) =>
+                role.id_rol === selectedRoleId &&
+                currentRoleId !== role.id_rol &&
+                (unavailableReason?.(role) ?? null) === null
+            )
+              ? String(selectedRoleId)
+              : ''
+          }
+          onValueChange={(value) => onSelect(Number(value))}
+          disabled={disabled}
+        >
+        {roles.data?.map((role) => {
           const reason = unavailableReason?.(role) ?? null
           const isCurrent = currentRoleId === role.id_rol
           const isLocked = isCurrent || reason !== null
@@ -63,15 +80,11 @@ export function RoleOptions({
                 !isLocked && !isSelected && 'cursor-pointer border-border-soft hover:border-border-strong'
               )}
             >
-              <input
-                type="radio"
-                name="rol"
-                value={role.id_rol}
-                checked={isSelected}
+              <RadioGroupItem
+                value={String(role.id_rol)}
                 disabled={isLocked || disabled}
                 aria-describedby={reason ? hintId : undefined}
-                onChange={() => onSelect(role.id_rol)}
-                className="mt-1 accent-brand"
+                className="mt-1"
               />
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-2">
@@ -90,6 +103,8 @@ export function RoleOptions({
             </label>
           )
         })}
+        </RadioGroup>
+      )}
     </fieldset>
   )
 }
