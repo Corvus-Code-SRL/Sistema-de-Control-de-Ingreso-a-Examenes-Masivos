@@ -118,7 +118,7 @@ export function RiskCenterDetailPanel({ id, onClose }: RiskCenterDetailPanelProp
           <div className="space-y-1">
             <SheetTitle>Registro de la Central de Riesgo</SheetTitle>
             <SheetDescription className="flex items-center gap-1 text-xs">
-              <Lock className="size-3" aria-hidden="true" />
+              <Lock className="size-3.5" aria-hidden="true" />
               Solo lectura
             </SheetDescription>
           </div>

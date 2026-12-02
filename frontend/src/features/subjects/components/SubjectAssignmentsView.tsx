@@ -173,8 +173,8 @@ export function SubjectAssignmentsView() {
         </div>
 
         {noCurrentPeriodNotice && (
-          <p role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Info className="size-3.5 shrink-0" aria-hidden="true" />
+          <p role="status" className="flex items-start gap-1.5 text-xs text-muted-foreground">
+            <Info className="mt-px size-3.5 shrink-0" aria-hidden="true" />
             No hay un período vigente; se muestra el más reciente.
           </p>
         )}

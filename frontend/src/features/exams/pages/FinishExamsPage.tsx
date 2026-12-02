@@ -148,7 +148,7 @@ function SelectedExam({ exam }: { exam: OfficialExamSchedule }) {
                     })
                   }
                 >
-                  <CalendarPlus className="size-6" aria-hidden="true" />
+                  <CalendarPlus aria-hidden="true" />
                   Ampliar tiempo
                 </Button>
               )}
@@ -166,10 +166,7 @@ function SelectedExam({ exam }: { exam: OfficialExamSchedule }) {
                   })
                 }
               >
-                <CircleStop
-                  className="size-6"
-                  aria-hidden="true"
-                />
+                <CircleStop aria-hidden="true" />
                 Terminar examen
               </Button>
             </div>

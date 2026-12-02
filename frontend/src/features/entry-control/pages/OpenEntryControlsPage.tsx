@@ -85,7 +85,7 @@ export function OpenEntryControlsPage() {
     </div>
     {loading && !hasLoaded.current && !error && <p role="status" className="rounded-xl border bg-card p-5 text-muted-foreground">Cargando controles de ingreso…</p>}
     {error && !hasLoaded.current && <Alert variant="destructive"><p className="font-medium text-danger-fg">No se pudieron cargar los controles de ingreso.</p><p className="mt-1 text-sm">{error}</p><Button variant="outline" className="mt-3" onClick={() => setRetry((value) => value + 1)}>Reintentar</Button></Alert>}
-    {refreshError && hasLoaded.current && <Alert variant="warning" className="flex flex-wrap items-center gap-3"><AlertTriangle className="size-5 shrink-0" aria-hidden="true" /><span className="flex-1">Datos sin actualizar{updatedAt === null ? '' : ` desde ${timeLabel(new Date(updatedAt).toISOString())}`}. {refreshError}</span></Alert>}
+    {refreshError && hasLoaded.current && <Alert variant="warning" className="flex flex-wrap items-start gap-3"><AlertTriangle className="size-4 shrink-0" aria-hidden="true" /><span className="flex-1">Datos sin actualizar{updatedAt === null ? '' : ` desde ${timeLabel(new Date(updatedAt).toISOString())}`}. {refreshError}</span></Alert>}
     {hasLoaded.current && updatedAt !== null && !refreshError && <p role="status" className="text-xs text-muted-foreground">Lista actualizada a las {timeLabel(new Date(updatedAt).toISOString())}.</p>}
     {hasLoaded.current && exams.length === 0 && <div className="rounded-xl border bg-card p-8 text-center"><DoorOpen className="mx-auto size-9 text-muted-foreground" /><h2 className="mt-3 font-semibold">No hay exámenes disponibles</h2><p className="mt-1 text-sm text-muted-foreground">Sus exámenes programados y los controles que tenga asignados aparecerán aquí.</p></div>}
     {hasLoaded.current && exams.length > 0 && <ul className="grid gap-4 md:grid-cols-2">
@@ -97,13 +97,13 @@ export function OpenEntryControlsPage() {
             <Badge variant={failed ? 'destructive' : exam.control_abierto ? 'success' : 'warning'}>{failed ? 'No se pudo abrir' : exam.control_abierto ? 'Ingreso abierto' : 'Programado'}</Badge>
           </div>
           <div className="mt-3 space-y-1.5 text-sm text-muted-foreground">
-            <p className="flex items-center gap-2"><Clock3 className="size-4 shrink-0" aria-hidden="true" />{exam.fecha ?? '—'} · examen {exam.hora_inicio ?? '—'}</p>
-            <p className="flex items-center gap-2"><MapPin className="size-4 shrink-0" aria-hidden="true" />{exam.rol_controlador === 'AUXILIAR' ? `Usted controla en ${exam.ambiente_asignado ?? 'su ambiente asignado'}` : exam.ambientes.join(', ') || 'Ambiente pendiente'}</p>
-            {exam.control_abierto && <p className="flex items-center gap-2"><Users className="size-4 shrink-0" aria-hidden="true" />{exam.ingresados} de {exam.total} ingresaron · {exam.pendientes} pendientes</p>}
+            <p className="flex items-start gap-2"><Clock3 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{exam.fecha ?? '—'} · examen {exam.hora_inicio ?? '—'}</p>
+            <p className="flex items-start gap-2"><MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{exam.rol_controlador === 'AUXILIAR' ? `Usted controla en ${exam.ambiente_asignado ?? 'su ambiente asignado'}` : exam.ambientes.join(', ') || 'Ambiente pendiente'}</p>
+            {exam.control_abierto && <p className="flex items-start gap-2"><Users className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{exam.ingresados} de {exam.total} ingresaron · {exam.pendientes} pendientes</p>}
             {!failed && <p>{openingMessage(exam, now)}</p>}
           </div>
           {failed && <Alert variant="destructive" className="mt-3 flex gap-3">
-            <AlertOctagon className="mt-0.5 size-[18px] shrink-0" aria-hidden="true" />
+            <AlertOctagon className="size-4 shrink-0" aria-hidden="true" />
             <div><p className="font-semibold">{exam.motivo_apertura?.mensaje}</p>
               {exam.motivo_apertura?.codigo === 'CAPACIDAD_INSUFICIENTE' && <p className="mt-1 text-xs">Agregue un ambiente al examen para que el control se abra.</p>}
             </div>

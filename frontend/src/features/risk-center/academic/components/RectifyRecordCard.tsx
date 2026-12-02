@@ -27,8 +27,8 @@ export function RectifyRecordCard({ record }: { record: RectifiableRecordDetail 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="sciem-h3">Registro de la Central de Riesgo</h2>
-          <p className="flex items-center gap-1 text-sm text-muted-foreground">
-            <Lock className="size-3.5" aria-hidden="true" />
+          <p className="flex items-start gap-1.5 text-sm text-muted-foreground">
+            <Lock className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             Solo lectura: revise el registro antes de rectificarlo
           </p>
         </div>

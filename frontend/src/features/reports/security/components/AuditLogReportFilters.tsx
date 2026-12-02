@@ -188,10 +188,10 @@ export function AuditLogReportFilters({
         <p
           id="audit-report-range-error"
           role="alert"
-          className="flex items-center gap-1.5 text-sm text-danger-fg"
+          className="flex items-start gap-1.5 text-sm text-danger-fg"
         >
           <AlertCircle
-            className="size-4 shrink-0"
+            className="mt-0.5 size-4 shrink-0"
             aria-hidden="true"
           />
           {rangeError}

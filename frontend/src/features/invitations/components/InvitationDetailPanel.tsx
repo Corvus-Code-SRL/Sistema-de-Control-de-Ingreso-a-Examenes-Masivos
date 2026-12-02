@@ -314,7 +314,7 @@ function MyGroups({ invitation, selectedIds, editable, error, onToggle }: MyGrou
             <label
               key={group.id_grupo}
               className={cn(
-                'flex items-center gap-3 rounded-[10px] border border-border px-3 py-2.5',
+                'flex items-center gap-3 rounded-lg border border-border px-3 py-2.5',
                 checked && 'border-brand bg-brand-soft',
                 !group.seleccionable && 'opacity-50',
                 !disabled && 'cursor-pointer hover:bg-muted'

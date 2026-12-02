@@ -123,8 +123,8 @@ export function AuditLogFilters({
       </div>
 
       {rangeError && (
-        <p id="audit-log-range-error" role="alert" className="flex items-center gap-1.5 text-sm text-danger-fg">
-          <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+        <p id="audit-log-range-error" role="alert" className="flex items-start gap-1.5 text-sm text-danger-fg">
+          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           {rangeError}
         </p>
       )}
