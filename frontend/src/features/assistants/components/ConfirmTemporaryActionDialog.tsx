@@ -1,12 +1,4 @@
-import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import {
   CANCEL_LABEL,
   DEACTIVATE_CONFIRM_LABEL,
@@ -36,38 +28,27 @@ export function ConfirmTemporaryActionDialog({
   const name = pending?.assistant.nombre_completo ?? ''
 
   return (
-    <Dialog open={pending !== null} onOpenChange={(open) => !open && onCancel()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{isDeactivate ? `${DEACTIVATE_LABEL} auxiliar temporal` : REGENERATE_LABEL}</DialogTitle>
-          <DialogDescription>
-            {isDeactivate
-              ? `¿Desea desactivar a ${name}? Perderá el acceso de inmediato y la cuenta no se puede volver a activar.`
-              : `¿Desea generar una contraseña nueva para ${name}? ` +
-                'La anterior dejará de funcionar y su sesión se cerrará.'}
-          </DialogDescription>
-        </DialogHeader>
-
-        {error && (
-          <p role="alert" className="text-sm font-medium text-danger">
-            {error}
-          </p>
-        )}
-
-        <DialogFooter>
-          <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>
-            {CANCEL_LABEL}
-          </Button>
-          <Button
-            type="button"
-            variant={isDeactivate ? 'destructive' : 'default'}
-            disabled={busy}
-            onClick={onConfirm}
-          >
-            {isDeactivate ? DEACTIVATE_CONFIRM_LABEL : REGENERATE_CONFIRM_LABEL}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDialog
+      open={pending !== null}
+      onOpenChange={(open) => !open && onCancel()}
+      title={isDeactivate ? `${DEACTIVATE_LABEL} auxiliar temporal` : REGENERATE_LABEL}
+      description={
+        isDeactivate
+          ? `¿Desea desactivar a ${name}? Perderá el acceso de inmediato y la cuenta no se puede volver a activar.`
+          : `¿Desea generar una contraseña nueva para ${name}? ` +
+            'La anterior dejará de funcionar y su sesión se cerrará.'
+      }
+      cancelLabel={CANCEL_LABEL}
+      confirmLabel={isDeactivate ? DEACTIVATE_CONFIRM_LABEL : REGENERATE_CONFIRM_LABEL}
+      confirmVariant={isDeactivate ? 'destructive' : 'default'}
+      pending={busy}
+      onConfirm={onConfirm}
+    >
+      {error && (
+        <p role="alert" className="text-sm font-medium text-danger">
+          {error}
+        </p>
+      )}
+    </ConfirmDialog>
   )
 }

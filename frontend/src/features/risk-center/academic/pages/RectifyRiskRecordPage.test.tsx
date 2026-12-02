@@ -48,7 +48,7 @@ async function review(user: User, text = REASON) {
   await writeReason(user, text)
   await user.click(screen.getByRole('button', { name: 'Enviar solicitud al docente' }))
 
-  return screen.findByRole('dialog', { name: '¿Enviar la solicitud de rectificación?' })
+  return screen.findByRole('alertdialog', { name: '¿Enviar la solicitud de rectificación?' })
 }
 
 const REASON = 'Se retira: el reporte no tenía sustento.'
@@ -370,7 +370,7 @@ describe('RectifyRiskRecordPage — motivo y confirmación en dos pasos', () => 
     await user.click(screen.getByRole('button', { name: 'Enviar solicitud al docente' }))
 
     expect(screen.getByText('El motivo es obligatorio')).toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(api.posts()).toHaveLength(0)
   })
 
@@ -384,7 +384,7 @@ describe('RectifyRiskRecordPage — motivo y confirmación en dos pasos', () => 
     await user.click(screen.getByRole('button', { name: 'Enviar solicitud al docente' }))
 
     expect(screen.getByText('El motivo es obligatorio')).toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('un motivo de menos de diez caracteres se rechaza', async () => {
@@ -397,7 +397,7 @@ describe('RectifyRiskRecordPage — motivo y confirmación en dos pasos', () => 
     await user.click(screen.getByRole('button', { name: 'Enviar solicitud al docente' }))
 
     expect(screen.getByText('El motivo debe tener al menos 10 caracteres.')).toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('«Enviar solicitud al docente» no guarda: abre la confirmación que nombra al estudiante, al registro y al docente', async () => {
@@ -429,7 +429,7 @@ describe('RectifyRiskRecordPage — motivo y confirmación en dos pasos', () => 
     await screen.findByRole('form', { name: 'Rectificar registro' })
     await user.click(within(await review(user)).getByRole('button', { name: 'Cancelar' }))
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(api.posts()).toHaveLength(0)
     expect(screen.getByLabelText(/motivo de la rectificación/i)).toHaveValue(REASON)
     expect(api.records.get(9962)?.rectificacion).toBeNull()
@@ -511,7 +511,7 @@ describe('RectifyRiskRecordPage — motivo y confirmación en dos pasos', () => 
       await screen.findByText('Este registro ya tiene una solicitud de rectificación pendiente.')
     ).toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Volver a los registros' }).length).toBeGreaterThan(0)
   })
 
@@ -629,7 +629,7 @@ describe('RectifyRiskRecordPage — estado de las solicitudes', () => {
     await writeReason(user)
     await user.click(screen.getByRole('button', { name: 'Anular registro' }))
 
-    const dialog = await screen.findByRole('dialog', { name: '¿Anular este registro?' })
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Anular este registro?' })
 
     expect(dialog).toHaveTextContent('más de 180 días')
     expect(dialog).toHaveTextContent('no se puede deshacer')
@@ -656,7 +656,7 @@ describe('RectifyRiskRecordPage — estado de las solicitudes', () => {
     await writeReason(user)
     await user.click(screen.getByRole('button', { name: 'Anular registro' }))
 
-    const dialog = await screen.findByRole('dialog', { name: '¿Anular este registro?' })
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Anular este registro?' })
 
     expect(dialog).toHaveTextContent('se iniciará el plazo de 180 días')
     expect(dialog).toHaveTextContent('el registro no se anulará todavía')

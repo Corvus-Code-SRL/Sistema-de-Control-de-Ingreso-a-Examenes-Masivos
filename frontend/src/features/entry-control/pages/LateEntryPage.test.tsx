@@ -239,7 +239,7 @@ describe('HU-037: registrar estudiante con retraso', () => {
     await user.click(screen.getByRole('button', { name: 'Registrar de todos modos' }))
 
     expect(register).not.toHaveBeenCalled()
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('alertdialog')
     await user.click(within(dialog).getByRole('button', { name: 'Registrar de todos modos' }))
 
     expect(register).toHaveBeenCalledWith(7, {

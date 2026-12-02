@@ -129,7 +129,7 @@ describe('IdentityLinkRequestsPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Enviar enlaces (3)' }))
 
-    const dialog = await screen.findByRole('dialog', { name: '¿Enviar 3 enlaces de registro?' })
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Enviar 3 enlaces de registro?' })
     expect(within(dialog).getByText('Pendientes · se envían').nextSibling).toHaveTextContent('2')
     expect(within(dialog).getByText('Con error o en revisión · se reenvían').nextSibling).toHaveTextContent('1')
     expect(within(dialog).getByText('Ya registrados · se omiten').nextSibling).toHaveTextContent('1')

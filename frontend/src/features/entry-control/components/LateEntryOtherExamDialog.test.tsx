@@ -16,7 +16,7 @@ function renderDialog(busy = false) {
     />
   )
 
-  return { dialog: screen.getByRole('dialog'), onConfirm, onOpenChange }
+  return { dialog: screen.getByRole('alertdialog'), onConfirm, onOpenChange }
 }
 
 describe('LateEntryOtherExamDialog', () => {

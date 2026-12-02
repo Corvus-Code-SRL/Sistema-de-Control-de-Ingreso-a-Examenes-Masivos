@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { AlertTriangle, Check, Mail } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ConfirmDialog } from '@/components/common/ConfirmDialog'
 import { capacityCheck, firstName, groupLabel, plural } from '../lib/invitationFormat'
 import type { InvitationDetail, MyInvitationGroup } from '../types/invitation.types'
 import { isConflict, responseErrorMessage } from './responseError'
@@ -57,72 +56,60 @@ export function AcceptInvitationDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand-fg">
-              <Mail className="size-5" aria-hidden="true" />
+    <ConfirmDialog
+      open={open}
+      onOpenChange={handleOpenChange}
+      contentClassName="md:max-w-lg"
+      icon={Mail}
+      iconTone="brand"
+      title="¿Aceptar la invitación?"
+      cancelLabel="Volver"
+      confirmLabel="Aceptar invitación"
+      pendingLabel="Aceptando…"
+      confirmIcon={Check}
+      pending={submitting}
+      onConfirm={() => void handleConfirm()}
+    >
+      {groups.length === 0 ? (
+        <p className="text-sm">
+          Será docente colaborador del {invitation.examen.nombre_examen} de {invitation.examen.materia}, sin sumar
+          grupos. El examen sigue con {plural(capacity.current, 'estudiante', 'estudiantes')}.
+        </p>
+      ) : (
+        <p className="text-sm">
+          Sumará{' '}
+          {groups.map((group, index) => (
+            <span key={group.id_grupo}>
+              {index > 0 && (index === groups.length - 1 ? ' y ' : ', ')}
+              el <b>{groupLabel(group)}</b> ({group.inscritos})
             </span>
-            <DialogTitle className="flex-1 text-lg leading-tight">¿Aceptar la invitación?</DialogTitle>
+          ))}{' '}
+          al {invitation.examen.nombre_examen} de {invitation.examen.materia}. El examen pasará de{' '}
+          {capacity.current} a {plural(capacity.after, 'estudiante', 'estudiantes')}.
+        </p>
+      )}
+      {capacity.exceeds && (
+        <div
+          role="status"
+          className="flex items-start gap-2.5 rounded-lg border border-warn-border bg-warn-soft px-3 py-2.5 text-warn-fg"
+        >
+          <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <div className="text-sm">
+            <p className="font-semibold">Los ambientes no alcanzan</p>
+            <p>
+              {rooms.length === 1 ? `El ${rooms[0]} tiene` : `${joinRooms(rooms)} suman`}{' '}
+              {plural(capacity.capacity, 'lugar', 'lugares')} para {capacity.after} estudiantes. {owner} deberá
+              agregar ambientes; usted puede aceptar igual.
+            </p>
           </div>
-        </DialogHeader>
-
-        <div className="space-y-4">
-          {groups.length === 0 ? (
-            <p className="text-sm">
-              Será docente colaborador del {invitation.examen.nombre_examen} de {invitation.examen.materia}, sin sumar
-              grupos. El examen sigue con {plural(capacity.current, 'estudiante', 'estudiantes')}.
-            </p>
-          ) : (
-            <p className="text-sm">
-              Sumará{' '}
-              {groups.map((group, index) => (
-                <span key={group.id_grupo}>
-                  {index > 0 && (index === groups.length - 1 ? ' y ' : ', ')}
-                  el <b>{groupLabel(group)}</b> ({group.inscritos})
-                </span>
-              ))}{' '}
-              al {invitation.examen.nombre_examen} de {invitation.examen.materia}. El examen pasará de{' '}
-              {capacity.current} a {plural(capacity.after, 'estudiante', 'estudiantes')}.
-            </p>
-          )}
-
-          {capacity.exceeds && (
-            <div
-              role="status"
-              className="flex items-start gap-2.5 rounded-lg border border-warn-border bg-warn-soft px-3 py-2.5 text-warn-fg"
-            >
-              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-              <div className="text-sm">
-                <p className="font-semibold">Los ambientes no alcanzan</p>
-                <p>
-                  {rooms.length === 1 ? `El ${rooms[0]} tiene` : `${joinRooms(rooms)} suman`}{' '}
-                  {plural(capacity.capacity, 'lugar', 'lugares')} para {capacity.after} estudiantes. {owner} deberá
-                  agregar ambientes; usted puede aceptar igual.
-                </p>
-              </div>
-            </div>
-          )}
-
-          {error && (
-            <p role="alert" className="text-sm font-medium text-danger-fg">
-              {error}
-            </p>
-          )}
         </div>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={() => handleOpenChange(false)} disabled={submitting}>
-            Volver
-          </Button>
-          <Button onClick={handleConfirm} disabled={submitting}>
-            <Check className="size-4" />
-            {submitting ? 'Aceptando…' : 'Aceptar invitación'}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      )}
+      {error && (
+        <p role="alert" className="text-sm font-medium text-danger-fg">
+          {error}
+        </p>
+      )}
+    </ConfirmDialog>
   )
 }
 
