@@ -96,10 +96,19 @@ export function AppFrame({ mode, header, mainRef, children }: AppFrameProps) {
             >
               <Menu className="size-4" strokeWidth={1.75} />
             </SheetTrigger>
-            {/* El botón de cierre se centra en la cabecera del menú, que tiene la altura de la barra superior. */}
+            {/*
+              El botón de cierre se centra en la cabecera del menú (40 px, `h-topbar`): en el celular mide lo mismo
+              que ella (`icon-sm`, 40 px) y va arriba del todo; desde `md` mide 32 px y baja 4 px. Va sobre el
+              fondo del sidebar, así que usa sus colores, como «Ocultar menú» en escritorio.
+            */}
             <SheetContent
               side="left"
-              className="w-72 p-0 *:data-[slot=sheet-close]:top-1.5 *:data-[slot=sheet-close]:right-2"
+              className={cn(
+                'w-72 p-0',
+                '*:data-[slot=sheet-close]:top-0 *:data-[slot=sheet-close]:right-2 md:*:data-[slot=sheet-close]:top-1',
+                '*:data-[slot=sheet-close]:text-sb-sub *:data-[slot=sheet-close]:hover:bg-sb-hover',
+                '*:data-[slot=sheet-close]:hover:text-sidebar-foreground *:data-[slot=sheet-close]:focus-visible:ring-sidebar-ring'
+              )}
             >
               <SheetTitle className="sr-only">Navegación principal</SheetTitle>
               <AppSidebar
