@@ -11,6 +11,7 @@ import type {
   EligibilityStatus,
 } from '../types/eligibleList.types'
 import { eligibilityLabel, normalizeText } from '../utils/eligibleListUtils'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 interface EligibleListCurrentTableProps {
   students: EligibleStudent[]
@@ -54,17 +55,27 @@ export function EligibleListCurrentTable({ students, toolbar }: EligibleListCurr
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
-          <FilterButton active={filter === 'todos'} onClick={() => setFilter('todos')}>
+        <ToggleGroup
+          type="single"
+          value={filter}
+          // Siempre queda un filtro elegido: tocar el activo no lo desmarca.
+          onValueChange={(value) => {
+            const next = FILTERS.find((option) => option === value)
+            if (next) setFilter(next)
+          }}
+          aria-label="Filtrar por estado de habilitación"
+          className="rounded-lg bg-muted p-1"
+        >
+          <ToggleGroupItem value="todos" className={FILTER_ITEM}>
             Todos · {counts.total}
-          </FilterButton>
-          <FilterButton active={filter === 'habilitados'} onClick={() => setFilter('habilitados')}>
+          </ToggleGroupItem>
+          <ToggleGroupItem value="habilitados" className={FILTER_ITEM}>
             Habilitados · {counts.habilitados}
-          </FilterButton>
-          <FilterButton active={filter === 'no_habilitados'} onClick={() => setFilter('no_habilitados')}>
+          </ToggleGroupItem>
+          <ToggleGroupItem value="no_habilitados" className={FILTER_ITEM}>
             No habilitados · {counts.noHabilitados}
-          </FilterButton>
-        </div>
+          </ToggleGroupItem>
+        </ToggleGroup>
 
         <SearchInput
           className="w-full max-w-xs"
@@ -142,30 +153,10 @@ function StickyHead({ children }: { children: React.ReactNode }) {
   return <TableHead className="sticky top-0 z-10 bg-background shadow-[0_1px_0_0] shadow-border-soft">{children}</TableHead>
 }
 
-function FilterButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean
-  onClick: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-        active
-          ? 'bg-background text-foreground shadow-sm border border-border-soft'
-          : 'text-muted-foreground hover:text-foreground'
-      }`}
-    >
-      {children}
-    </button>
-  )
-}
+const FILTERS: readonly EligibilityFilter[] = ['todos', 'habilitados', 'no_habilitados']
+
+const FILTER_ITEM =
+  'rounded-md border border-transparent px-3 py-1.5 text-xs data-[state=off]:text-muted-foreground data-[state=off]:hover:text-foreground data-[state=on]:border-border-soft data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm'
 
 function StatusBadge({ estado }: { estado: EligibilityStatus }) {
   const variant =

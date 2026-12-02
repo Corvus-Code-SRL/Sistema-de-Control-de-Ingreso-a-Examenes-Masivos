@@ -134,8 +134,8 @@ describe('HU-042 durante el examen en la página de HU-038-A', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await poll()
     expect(screen.queryByRole('row', { name: /Carlos Rocha/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Presentes (0)' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Expulsados (1)' }))
+    expect(screen.getByRole('radio', { name: 'Presentes (0)' })).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: 'Expulsados (1)' }))
     const row = screen.getByRole('row', { name: /Carlos Rocha/ })
     expect(within(row).getByText('Expulsado · 08:40')).toBeInTheDocument()
     expect(within(row).getByText('08:00')).toBeInTheDocument()
@@ -144,7 +144,7 @@ describe('HU-042 durante el examen en la página de HU-038-A', () => {
 
   it('no ofrece reportar ausentes y cancelar no escribe', async () => {
     const { user, calls } = setup()
-    await user.click(await screen.findByRole('button', { name: 'Todos (2)' }))
+    await user.click(await screen.findByRole('radio', { name: 'Todos (2)' }))
     expect(within(screen.getByRole('row', { name: /Ana Ausente/ })).queryByRole('button')).not.toBeInTheDocument()
     const dialog = await open(user)
     await fill(user, dialog)

@@ -55,7 +55,7 @@ describe('EligibleListCurrentTable', () => {
     const user = userEvent.setup()
     render(<EligibleListCurrentTable students={students} />)
 
-    await user.click(screen.getByRole('button', { name: /No habilitados · 1/ }))
+    await user.click(screen.getByRole('radio', { name: /No habilitados · 1/ }))
 
     expect(screen.getAllByText('Quispe, Ana').length).toBeGreaterThan(0)
     expect(screen.queryByText('Álvarez Rojas, Camila')).not.toBeInTheDocument()

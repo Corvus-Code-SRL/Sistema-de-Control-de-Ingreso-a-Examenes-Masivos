@@ -14,6 +14,7 @@ import { notifyInvitationsChanged } from '../hooks/usePendingInvitationsCount'
 import { TAB_LABEL } from '../lib/invitationFormat'
 import { listInvitations } from '../services/invitationsService'
 import type { InvitationListResponse, InvitationTab } from '../types/invitation.types'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 export const INVITATIONS_PATH = '/invitaciones'
 
@@ -93,22 +94,14 @@ export function InvitationsPage() {
         subtitle="Exámenes de sus materias a los que otros docentes lo invitaron a colaborar."
       />
 
-      <div role="tablist" aria-label="Estado de las invitaciones" className="flex gap-1 border-b border-border">
+      <Tabs value={tab} onValueChange={(value) => changeTab(value as InvitationTab)}>
+        <TabsList variant="line" aria-label="Estado de las invitaciones">
         {TABS.map((value) => {
           const active = value === tab
           const count = countOf(resource.data, value)
 
           return (
-            <button
-              key={value}
-              role="tab"
-              type="button"
-              aria-selected={active}
-              onClick={() => changeTab(value)}
-              className={`relative flex h-10 shrink-0 items-center gap-2 px-3.5 text-sm font-medium transition-colors ${
-                active ? 'text-brand-fg' : 'text-muted-foreground hover:text-foreground'
-              }`}
-            >
+            <TabsTrigger key={value} value={value}>
               {TAB_LABEL[value]}
               {count > 0 && (
                 <span
@@ -119,11 +112,11 @@ export function InvitationsPage() {
                   {count}
                 </span>
               )}
-              {active && <span aria-hidden="true" className="absolute inset-x-0 -bottom-px h-0.5 bg-brand" />}
-            </button>
+            </TabsTrigger>
           )
         })}
-      </div>
+        </TabsList>
+      </Tabs>
 
       {resource.status === 'loading' && (
         <Card className="p-0">

@@ -167,8 +167,8 @@ describe('HU-038-A: consulta y filtros de En curso', () => {
     expect(screen.getByText(/Apertura del control:/)).toBeInTheDocument();
     expect(screen.getByText('Ingreso ordinario abierto')).toBeInTheDocument();
     expect(screen.getByText(/Fin programado:/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Presentes (1)' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Ausentes (1)' })).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'Presentes (1)' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: 'Ausentes (1)' })).toBeInTheDocument();
     expect(screen.getByText('María Pérez')).toBeInTheDocument();
     expect(screen.queryByText('Juan López')).not.toBeInTheDocument();
   });
@@ -203,7 +203,7 @@ describe('HU-038-A: consulta y filtros de En curso', () => {
     });
 
     expect(await screen.findByText('Álvaro Núñez')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Con retraso (1)' }));
+    await user.click(screen.getByRole('radio', { name: 'Con retraso (1)' }));
     expect(screen.queryByText('María Pérez')).not.toBeInTheDocument();
 
     const search = screen.getByRole('textbox', { name: 'Buscar estudiante' });
@@ -216,7 +216,7 @@ describe('HU-038-A: consulta y filtros de En curso', () => {
     await user.type(search, '9876543');
     expect(screen.queryByText('Álvaro Núñez')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Ausentes (1)' }));
+    await user.click(screen.getByRole('radio', { name: 'Ausentes (1)' }));
     await user.clear(search);
     expect(screen.getByText('Juan López')).toBeInTheDocument();
     expect(screen.queryByText('Álvaro Núñez')).not.toBeInTheDocument();
@@ -249,11 +249,11 @@ describe('HU-038-A: consulta y filtros de En curso', () => {
 
     await screen.findByText('María Pérez');
 
-    await user.click(screen.getByRole('button', { name: 'Ausentes (1)' }));
+    await user.click(screen.getByRole('radio', { name: 'Ausentes (1)' }));
     expect(screen.getByText('Juan López')).toBeInTheDocument();
     expect(screen.queryByText('Rosa Quispe')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'No habilitados (1)' }));
+    await user.click(screen.getByRole('radio', { name: 'No habilitados (1)' }));
     expect(screen.getByText('Rosa Quispe')).toBeInTheDocument();
     expect(screen.queryByText('Juan López')).not.toBeInTheDocument();
     expect(screen.getByText('No habilitado')).toBeInTheDocument();
@@ -289,7 +289,7 @@ describe('HU-038-A: consulta y filtros de En curso', () => {
     });
 
     expect(await screen.findByText('Álvaro Núñez')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Todos (3)' }));
+    await user.click(screen.getByRole('radio', { name: 'Todos (3)' }));
     expect(screen.getByText('María Pérez')).toBeInTheDocument();
     expect(screen.getByText('Juan López')).toBeInTheDocument();
     expect(screen.getByText('Álvaro Núñez')).toBeInTheDocument();
@@ -460,7 +460,7 @@ describe('HU-027: lista separada por grupo', () => {
     expect(await screen.findByRole('rowgroup', { name: 'Grupo 3 · Luis Vargas' })).toBeInTheDocument();
     expect(screen.queryByRole('rowgroup', { name: 'Grupo 1 · Ana Rojas' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /Ausentes/ }));
+    await user.click(screen.getByRole('radio', { name: /Ausentes/ }));
     expect(await screen.findByRole('rowgroup', { name: 'Grupo 1 · Ana Rojas' })).toBeInTheDocument();
     expect(screen.queryByRole('rowgroup', { name: 'Grupo 3 · Luis Vargas' })).not.toBeInTheDocument();
   });

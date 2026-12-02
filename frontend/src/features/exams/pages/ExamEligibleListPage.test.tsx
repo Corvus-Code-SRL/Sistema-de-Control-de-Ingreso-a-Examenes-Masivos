@@ -309,7 +309,7 @@ it('muestra los totales y el estado, pero no la columna «Motivo»', async () =>
 
   await screen.findAllByText('Álvarez Rojas, Camila')
   expect(screen.getByText('En la nómina del examen')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /No habilitados · 1/ })).toBeInTheDocument()
+  expect(screen.getByRole('radio', { name: /No habilitados · 1/ })).toBeInTheDocument()
   expect(screen.getAllByText('No habilitado').length).toBeGreaterThan(0)
   expect(screen.queryByRole('columnheader', { name: 'Motivo' })).not.toBeInTheDocument()
   expect(screen.queryByText('Asistencia insuficiente')).not.toBeInTheDocument()

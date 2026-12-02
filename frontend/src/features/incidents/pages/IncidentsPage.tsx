@@ -21,6 +21,7 @@ import { listIncidents } from '../services/incidentsService'
 import type { IncidentFilter, IncidentReview } from '../types/incident.types'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 interface TabDefinition {
   value: IncidentFilter
@@ -93,7 +94,7 @@ export function IncidentsPage() {
       />
 
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <Tabs
+        <IncidentTabs
           filter={filter}
           onChange={handleFilterChange}
           totalPendientes={totalPendientes}
@@ -211,24 +212,16 @@ interface TabsProps {
   totalRevisadas: number
 }
 
-function Tabs({ filter, onChange, totalPendientes, totalRevisadas }: TabsProps) {
+function IncidentTabs({ filter, onChange, totalPendientes, totalRevisadas }: TabsProps) {
   return (
-    <div role="tablist" className="flex gap-1 border-b border-border">
+    <Tabs value={filter} onValueChange={(value) => onChange(value as IncidentFilter)}>
+      <TabsList variant="line">
       {TABS.map((tab) => {
         const isActive = tab.value === filter
         const count = tab.value === 'pendiente' ? totalPendientes : totalRevisadas
 
         return (
-          <button
-            key={tab.value}
-            role="tab"
-            type="button"
-            aria-selected={isActive}
-            onClick={() => onChange(tab.value)}
-            className={`relative flex h-10 shrink-0 items-center gap-2 px-3.5 text-sm font-medium transition-colors ${
-              isActive ? 'text-brand-fg' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
+          <TabsTrigger key={tab.value} value={tab.value}>
             {tab.label}
             {count > 0 && (
               <span
@@ -239,12 +232,10 @@ function Tabs({ filter, onChange, totalPendientes, totalRevisadas }: TabsProps) 
                 {count}
               </span>
             )}
-            {isActive && (
-              <span aria-hidden="true" className="absolute inset-x-0 -bottom-px h-0.5 bg-brand" />
-            )}
-          </button>
+          </TabsTrigger>
         )
       })}
-    </div>
+      </TabsList>
+    </Tabs>
   )
 }

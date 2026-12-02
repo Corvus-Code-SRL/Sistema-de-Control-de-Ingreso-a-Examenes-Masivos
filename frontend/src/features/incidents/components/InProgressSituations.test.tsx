@@ -173,7 +173,7 @@ describe('HU-057 integrada en la página real de HU-038-A', () => {
 
   it('no ofrece registrar a ausentes y cancelar no escribe', async () => {
     const { user, calls } = setup()
-    await user.click(await screen.findByRole('button', { name: 'Todos (2)' }))
+    await user.click(await screen.findByRole('radio', { name: 'Todos (2)' }))
     expect(within(screen.getByRole('row', { name: /Ana Ausente/ })).queryByRole('button')).not.toBeInTheDocument()
     const dialog = await open(user)
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))

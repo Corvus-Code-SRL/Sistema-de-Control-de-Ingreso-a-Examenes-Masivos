@@ -22,6 +22,7 @@ import {
 } from '../utils/examClock';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 type Filter = 'presentes' | 'retraso' | 'ausentes' | 'no_habilitados' | 'expulsados' | 'todos';
 
@@ -393,33 +394,28 @@ export function ExamInProgressPage({ extensions }: ExamInProgressPageProps) {
               />
             </div>
 
-            <div
-              role="group"
+            <ToggleGroup
+              type="single"
+              value={filter}
+              // Siempre queda un filtro elegido: tocar el activo no lo desmarca.
+              onValueChange={(value) => {
+                const next = filterOptions.find((option) => option.value === value);
+                if (next) setFilter(next.value);
+              }}
               aria-label="Filtrar estudiantes por estado de ingreso"
               className="mb-4 flex max-w-full gap-2 overflow-x-auto pb-2"
             >
-              {filterOptions.map((option) => {
-                const selected = filter === option.value;
-
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setFilter(option.value)}
-                    className={[
-                      'shrink-0 rounded-lg border px-3 py-2 text-sm font-medium transition-colors',
-                      selected
-                        ? 'border-brand-strong bg-brand-strong text-on-solid'
-                        : 'bg-background text-foreground hover:bg-muted',
-                    ].join(' ')}
-                  >
-                    {option.label}
-                    <span className="ml-2 opacity-75">({option.count})</span>
-                  </button>
-                );
-              })}
-            </div>
+              {filterOptions.map((option) => (
+                <ToggleGroupItem
+                  key={option.value}
+                  value={option.value}
+                  className="rounded-lg border px-3 py-2 text-sm data-[state=off]:bg-background data-[state=off]:text-foreground data-[state=off]:hover:bg-muted data-[state=on]:border-brand-strong data-[state=on]:bg-brand-strong data-[state=on]:text-on-solid"
+                >
+                  {option.label}
+                  <span className="ml-2 opacity-75">({option.count})</span>
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
 
               <Table className="text-left">
                 <TableHeader className="border-b text-muted-foreground">
