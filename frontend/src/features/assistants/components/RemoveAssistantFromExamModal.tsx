@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { AssistantWithGroups } from '../types/assistant.types'
+import { formatDayMonth } from '@/lib/format'
 
 interface RemoveAssistantFromExamModalProps {
   open: boolean
@@ -96,7 +97,7 @@ export function RemoveAssistantFromExamModal({
         {exam && (
           <p className="text-sm text-muted-foreground">
             Dejará de estar habilitada para <strong>{exam.nombre_examen}</strong>
-            {' '}({formatDate(exam.fecha)}).
+            {' '}({formatDayMonth(exam.fecha)}).
           </p>
         )}
 
@@ -115,10 +116,4 @@ export function RemoveAssistantFromExamModal({
       </DialogContent>
     </Dialog>
   )
-}
-
-/** Convierte "2026-09-29" en "29/09". */
-function formatDate(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-')
-  return `${day}/${month}`
 }

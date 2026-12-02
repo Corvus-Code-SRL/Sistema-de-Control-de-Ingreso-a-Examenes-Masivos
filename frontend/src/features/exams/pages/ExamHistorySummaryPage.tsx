@@ -13,11 +13,7 @@ import { examHistoryService } from '../services/examHistoryService'
 import type { HistorySummary } from '../types/examHistory.types'
 import { examFinalReportPath } from '../utils/paths'
 import { Badge } from '@/components/ui/badge'
-
-function formatDate(value: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  return match ? `${match[3]}/${match[2]}/${match[1]}` : value
-}
+import { formatDateShort } from '@/lib/format'
 
 const eventStyles = {
   apertura: { Icon: DoorOpen, color: 'bg-brand-soft text-brand-deep' },
@@ -59,7 +55,7 @@ export function ExamHistorySummaryPage() {
           <h1 className="sciem-h1 break-words">{data.nombre_examen} · {data.materia ?? 'Examen'}</h1>
           <div className="mt-2 flex items-center gap-3 text-sm text-muted-foreground">
             <Badge variant="neutral"><Check aria-hidden="true" />Finalizado</Badge>
-            <span>{formatDate(data.fecha)}</span>
+            <span>{formatDateShort(data.fecha)}</span>
           </div>
         </div>
         <Button variant="outline" asChild><Link to={examFinalReportPath(data.id_examen)}><FileText className="size-4" aria-hidden="true" />Generar reporte</Link></Button>

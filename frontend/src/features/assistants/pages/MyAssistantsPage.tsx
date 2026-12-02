@@ -25,6 +25,7 @@ import { EnableAssistantExamModal } from '../components/EnableAssistantExamModal
 import { RemoveAssistantFromExamModal } from '../components/RemoveAssistantFromExamModal'
 import { assistantsService } from '../services/assistantsService'
 import type { AssistantWithGroups } from '../types/assistant.types'
+import { initialsFromNames } from '@/lib/format'
 
 export function MyAssistantsPage() {
   const assistantsResource = useAsyncResource<AssistantWithGroups[]>(
@@ -170,7 +171,7 @@ export function MyAssistantsPage() {
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand text-on-solid text-xs font-medium">
-                        {initialsOf(assistant)}
+                        {initialsFromNames(assistant.nombre, assistant.apellido_paterno)}
                       </span>
                       <span className="font-medium">{assistant.nombre_completo}</span>
                     </div>
@@ -260,10 +261,4 @@ export function MyAssistantsPage() {
       />
     </AppShell>
   )
-}
-
-function initialsOf(assistant: AssistantWithGroups): string {
-  const n = assistant.nombre?.[0] ?? ''
-  const a = assistant.apellido_paterno?.[0] ?? ''
-  return (n + a).toUpperCase()
 }

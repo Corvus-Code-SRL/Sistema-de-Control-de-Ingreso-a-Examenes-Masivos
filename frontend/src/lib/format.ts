@@ -22,3 +22,20 @@ export function initialsOf(fullName: string): string {
 
   return `${words[0]?.charAt(0) ?? ''}${surname?.charAt(0) ?? ''}`.toUpperCase() || '?'
 }
+
+/** «2026-12-10» → «10/12/2026». Cualquier otro texto se devuelve tal cual. */
+export function formatDateShort(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : value
+}
+
+/** «2026-12-10» → «10/12» (día y mes, sin año). */
+export function formatDayMonth(isoDate: string): string {
+  const [, month, day] = isoDate.split('-')
+  return `${day}/${month}`
+}
+
+/** Iniciales a partir del nombre y el apellido paterno por separado: («Daniela», «Ferrufino») → «DF». */
+export function initialsFromNames(firstName?: string | null, lastName?: string | null): string {
+  return ((firstName?.[0] ?? '') + (lastName?.[0] ?? '')).toUpperCase()
+}

@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/select'
 import { ApiError } from '@/lib/api-client'
 import type { AssistantWithGroups } from '../types/assistant.types'
+import { formatDayMonth } from '@/lib/format'
 
 interface RemoveAssistantFromGroupModalProps {
   open: boolean
@@ -105,7 +106,7 @@ export function RemoveAssistantFromGroupModal({
                 Examen afectado:{' '}
                 <strong>
                   {group.examen_programado.nombre_examen} (
-                  {formatDate(group.examen_programado.fecha)})
+                  {formatDayMonth(group.examen_programado.fecha)})
                 </strong>
                 .
                 {' '}
@@ -145,10 +146,4 @@ function errorMessage(error: unknown): string {
   }
 
   return 'No se pudo quitar al auxiliar del grupo.'
-}
-
-/** Convierte "2026-09-29" en "29/09". */
-function formatDate(isoDate: string): string {
-  const [year, month, day] = isoDate.split('-')
-  return `${day}/${month}`
 }
