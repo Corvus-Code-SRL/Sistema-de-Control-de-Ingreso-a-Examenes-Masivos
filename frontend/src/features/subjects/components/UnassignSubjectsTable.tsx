@@ -1,4 +1,4 @@
-import { CircleSlash, RotateCcw } from 'lucide-react'
+import { CircleSlash, CircleX, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { UnassignableSubject } from '../types/unassignSubject.types'
@@ -22,27 +22,6 @@ function UnassignedBadge() {
       <CircleSlash aria-hidden="true" />
       Desvinculada
     </Badge>
-  )
-}
-
-function CircleCrossIcon() {
-  return (
-    <svg
-      className="size-4 shrink-0"
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <path d="m15 9-6 6" />
-      <path d="m9 9 6 6" />
-    </svg>
   )
 }
 
@@ -160,7 +139,7 @@ export function UnassignSubjectsTable({
                       )}
                       onClick={() => onUnassign(subject)}
                     >
-                      <CircleCrossIcon />
+                      <CircleX className="size-4 shrink-0" />
                       Desvincular
                     </Button>
                   )}
