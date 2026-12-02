@@ -10,17 +10,19 @@ use RuntimeException;
 /**
  * Ningún período académico está vigente (gestion_periodo.vigente).
  *
- * Es un error de despliegue, no de la solicitud: falla temprano y con un mensaje
- * claro en vez de crear grupos sin período.
- * Para fijar uno: docs/database/periodo-vigente.md.
+ * Responde 409 con un mensaje para el usuario y el motivo estable `sin_periodo_vigente`, que el frontend usa
+ * para avisar sin ofrecer reintentar. No crea grupos ni exámenes sin período. Para fijar uno:
+ * docs/database/periodo-vigente.md.
  */
 class ActivePeriodNotConfiguredException extends RuntimeException
 {
+    public const REASON = 'sin_periodo_vigente';
+
     protected $message = 'No hay un período académico vigente. '
-        . 'Un administrador del sistema debe fijar uno (gestion_periodo.vigente).';
+        . 'Contacte al administrador del sistema para que lo configure.';
 
     public function render(Request $request): JsonResponse
     {
-        return ApiResponse::error($this->getMessage(), 500);
+        return ApiResponse::error($this->getMessage(), 409, ['motivo' => self::REASON]);
     }
 }

@@ -32,10 +32,11 @@ class ActivePeriodConfigurationTest extends TestCase
             'num_grupo' => 'NUEVO',
         ]);
 
-        $response->assertStatus(500);
-        $response->assertJsonStructure(['message']);
+        $response->assertStatus(409);
+        $response->assertJsonStructure(['message', 'motivo']);
+        $response->assertJsonPath('motivo', 'sin_periodo_vigente');
         $this->assertStringContainsString('período académico vigente', $response->json('message'));
-        $this->assertStringNotContainsString('SCIEM_PERIODO_ACTIVO_ID', $response->json('message'));
+        $this->assertStringNotContainsString('gestion_periodo', $response->json('message'));
         $this->assertNull($response->json('trace'));
         $this->assertNull($response->json('exception'));
         $this->assertDatabaseMissing('grupo', ['num_grupo' => 'NUEVO']);
@@ -47,7 +48,8 @@ class ActivePeriodConfigurationTest extends TestCase
             "/api/carreras/{$this->sistemasId}/materias/{$this->calculoId}/grupos"
         );
 
-        $response->assertStatus(500);
+        $response->assertStatus(409);
+        $response->assertJsonPath('motivo', 'sin_periodo_vigente');
         $this->assertNull($response->json('trace'));
         $this->assertStringContainsString('período académico vigente', $response->json('message'));
     }

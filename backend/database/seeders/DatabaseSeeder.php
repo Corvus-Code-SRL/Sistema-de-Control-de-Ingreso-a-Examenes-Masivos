@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             ExamTypeSeeder::class,
             IncidentTypeSeeder::class,
             AcademicCatalogSeeder::class,
+            AcademicPeriodSeeder::class,
         ]);
     }
 }
