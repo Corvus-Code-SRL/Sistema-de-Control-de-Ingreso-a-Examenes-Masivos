@@ -292,7 +292,7 @@ Las imágenes de marca (Berto, UMSS, el favicon animado) no son iconos y viven e
 
 | Tamaño | Clase | Dónde | Quién lo fija |
 |---|---|---|---|
-| 12 px | `size-3` | Insignias (`Badge`) y botones `xs` / `icon-xs`. | La primitiva (`Badge` con `!`). |
+| 12 px | `size-3` | Insignias (`Badge`) y botones `xs` / `icon-xs`. En una insignia es proporcional a su texto de 12 px. | La primitiva (`Badge` con `!`). |
 | 14 px | `size-3.5` | Botones `sm`; junto a texto pequeño (`text-xs`, `sciem-supporting`, `sciem-caption`). | La primitiva o la vista. |
 | 16 px | `size-4` | Botones `default` e `icon`, campos, `Alert`, menú lateral y junto a texto normal (`text-sm`). | La primitiva o la vista. |
 | 20 px | `size-5` | Botones `lg`, títulos (`sciem-h2`, `sciem-h3`) y encabezados de tarjeta. | La primitiva o la vista. |
@@ -318,7 +318,9 @@ icono lleva `aria-label`.
   vista arma el aviso con `flex`, usa `items-start`, no `items-center`.
 
 **Menú lateral.** Cada fila mide al menos 36 px y centra su contenido; dentro, el icono (16 px) y el contador se
-alinean con la primera línea de la etiqueta, y el contador queda a la derecha.
+alinean con la primera línea de la etiqueta, y el contador queda a la derecha. En el menú de cada rol ningún icono se
+repite, ni entre entradas ni entre una sección y sus entradas, y el icono describe la acción (registrar, editar,
+consultar, reporte). La misma acción en dos roles usa el mismo icono. Lo comprueba `navigation.test.ts`.
 
 **Ritmo vertical.**
 
@@ -374,12 +376,16 @@ RNF-19 si conviene subirles el tiempo o aligerarlas):
   compartir uno (como el de `ConfirmDialog`).
 - `GroupOwnerCell` usa `text-[10px]`, fuera de la escala tipográfica.
 - Los chips de grupos de `MyAssistantsPage` no siguen a `Badge`.
-- Iconos de insignia: el sistema los dibuja a 12 px (`Badge` fuerza `size-3!`). Si se decide que vayan a 14 px,
-  se cambia en la primitiva y afecta a todas las insignias.
 - Encabezados de sección del menú: el icono va en un cuadro de 24 px con 14 px de icono y las entradas a 16 px sin
   cuadro, en otra columna (sangría `ml-5 pl-2`). Unificarlos cambia el aspecto del menú.
+
+**Fase 3**
+
+- `IconBadge`: un componente para el círculo de icono con tonos, en los 8 diálogos y paneles que lo repiten.
 - `OpenEntryControlsPage` arma a mano su carga (`<p>`) y su estado vacío (icono de 36 px) en vez de `LoadingState`
   y `EmptyState`.
+- Control de ingreso: el enlace «← Control de ingreso» queda cortado bajo la barra superior.
+- Terminar examen: el horario se muestra como «23:24–2/12/26, 00:54»; es uno de los formatos de fecha sin unificar.
 - Insignias con borde de color (`variant="outline"` más `border-*`) en `RectifyRecordList`,
   `RectificationRequestItem`, `ExceptionalMark` y `EligibleListUploadFlow`: no hay una variante con borde.
 
@@ -403,4 +409,4 @@ RNF-19 si conviene subirles el tiempo o aligerarlas):
 | 1.0.0 | 2026-11-30 | RNF-19 | Escala de controles 48/40 · 40/32 · 32/24 · 48 en las primitivas, `Select` abre debajo del campo con su mismo ancho, `DatePicker` con calendario propio, se agregan `NumberInput` y `Checkbox`, se quitan las alturas escritas a mano en las pantallas y se agrega `designSizes.test.ts`. |
 | 1.1.0 | 2026-12-01 | RNF-19 | `NumberInput`: stepper fino (▲ ▼) en escritorio con repetición al mantener presionado, y número y sufijo juntos en el celular. Se agrega `SearchInput` y lo usan los 13 buscadores; filas de filtros de Bitácora y su reporte alineadas y sin recortes; guardián de lupas. |
 | 1.2.0 | 2026-12-01 | RNF-19 | Inventario de componentes (3.7): estados de página, `Badge` y `Alert` con sus variantes, `Spinner` decorativo, `ConfirmDialog` (centrado también en el celular), `Dialog`, `Textarea`, `RadioGroup`, `FilePicker`, `Tabs` `line`, `ToggleGroup`, `Table` y `FormSelect` `compact`. Guardianes nuevos: `<table>`, `animate-spin`, radio y `<label>` crudos, y tokens de texto como fondo. Pendientes B y C. |
-| 1.3.0 | 2026-12-01 | RNF-19 | Iconos (3.8): solo Lucide, escala 12/14/16/20 y 24 ilustrativo, con guardianes de `<svg>` y de escala. Espaciado, alineación y bordes (3.9): icono en la primera línea, ritmo vertical, radios y bordes. `ErrorState` sin período vigente. Pendientes nuevos. |
+| 1.3.0 | 2026-12-01 | RNF-19 | Iconos (3.8): solo Lucide, escala 12/14/16/20 y 24 ilustrativo, con guardianes de `<svg>` y de escala; el menú no repite iconos dentro de cada rol. Espaciado, alineación y bordes (3.9): icono en la primera línea, ritmo vertical, radios y bordes. `ErrorState` sin período vigente. Pendientes nuevos. |
