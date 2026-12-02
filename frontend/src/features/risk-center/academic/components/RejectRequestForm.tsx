@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { formatFileSize } from '../utils/format'
 import { validateRejectionImage } from '../utils/rejectionImage'
 import { MAX_REASON_LENGTH, MIN_REASON_LENGTH, validateReason } from '../utils/rectificationValidators'
+import { FilePicker } from '@/components/common/FilePicker'
 
 export interface RejectionDraft {
   /** Motivo ya recortado. */
@@ -94,11 +95,9 @@ export function RejectRequestForm({ requestId, onReview, onCancel }: RejectReque
         <Label htmlFor={`${id}-image`} className="text-sm font-medium">
           Imagen de respaldo (opcional)
         </Label>
-        <input
+        <FilePicker
           ref={fileInput}
           id={`${id}-image`}
-          type="file"
-          className="sr-only"
           accept="image/*"
           onChange={(event) => handleFile(event.target.files?.[0] ?? null)}
           aria-invalid={imageError !== null || undefined}

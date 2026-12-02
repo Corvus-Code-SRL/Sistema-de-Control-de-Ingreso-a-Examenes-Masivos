@@ -3,6 +3,7 @@ import { Camera, Images } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { formatFileSize, PHOTO_TYPES, validatePhoto } from '../lib/identityValidation'
+import { FilePicker } from '@/components/common/FilePicker'
 
 interface FacePhotoFieldProps {
   file: File | null
@@ -61,24 +62,20 @@ export function FacePhotoField({ file, error, disabled = false, onChange }: Face
         Fotografía del rostro <span aria-hidden="true">*</span>
       </Label>
 
-      <input
+      <FilePicker
         ref={galleryRef}
         id={PHOTO_INPUT_ID}
-        type="file"
         accept={PHOTO_TYPES.join(',')}
-        className="sr-only"
         disabled={disabled}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         onChange={handleChange}
       />
-      <input
+      <FilePicker
         ref={cameraRef}
         id={CAMERA_INPUT_ID}
-        type="file"
         accept={PHOTO_TYPES.join(',')}
         capture="user"
-        className="sr-only"
         tabIndex={-1}
         aria-hidden="true"
         disabled={disabled}

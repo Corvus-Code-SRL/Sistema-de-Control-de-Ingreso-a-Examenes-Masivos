@@ -31,6 +31,7 @@ import {
   rowIssues,
 } from '../utils/rosterRows'
 import { RosterStatusLabel } from './RosterStatusLabel'
+import { FilePicker } from '@/components/common/FilePicker'
 
 type PreviewFilter =
   | 'all'
@@ -121,11 +122,9 @@ export function RosterPreviewStep({
           </div>
 
           <div className="flex items-center gap-2">
-            <input
+            <FilePicker
               ref={inputRef}
-              type="file"
               accept=".csv,.xlsx"
-              className="sr-only"
               onChange={handleFileChange}
             />
 

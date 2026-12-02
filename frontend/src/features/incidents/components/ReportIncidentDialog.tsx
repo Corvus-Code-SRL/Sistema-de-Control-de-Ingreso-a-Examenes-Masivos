@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useReportIncident } from '../hooks/useReportIncident'
 import type { IncidentDialogContext } from '../types/incident.types'
+import { FilePicker } from '@/components/common/FilePicker'
 
 interface Props {
   context: IncidentDialogContext
@@ -120,11 +121,9 @@ export function ReportIncidentDialog({ context, onClose, onReported, readOnly = 
             </div>
             <div className="space-y-2">
               <Label htmlFor={`${fieldId}-evidence`}>Evidencia (opcional)</Label>
-              <input
+              <FilePicker
                 ref={fileInput}
                 id={`${fieldId}-evidence`}
-                type="file"
-                className="sr-only"
                 accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
                 disabled={disabled}
                 onChange={(event) => setEvidence(event.target.files?.[0] ?? null)}

@@ -16,6 +16,7 @@ import { Badge } from '@/components/ui/badge'
 import { useEligibleListUpload } from '../hooks/useEligibleListUpload'
 import { STORED_REASON_LABELS } from '../types/eligibleList.types'
 import { Spinner } from '@/components/ui/spinner'
+import { FilePicker } from '@/components/common/FilePicker'
 
 interface EligibleListUploadFlowProps {
   open: boolean
@@ -88,11 +89,9 @@ export function EligibleListUploadFlow({
         <div className="flex-1 overflow-y-auto space-y-4 p-6">
           {upload.step === 'idle' && (
             <>
-              <input
+              <FilePicker
                 ref={inputRef}
-                type="file"
                 accept=".csv,.xlsx"
-                className="sr-only"
                 onChange={handleFileChange}
               />
               <div
@@ -222,11 +221,9 @@ export function EligibleListUploadFlow({
               )}
 
               <div className="flex gap-2">
-                <input
+                <FilePicker
                   ref={inputRef}
-                  type="file"
                   accept=".csv,.xlsx"
-                  className="sr-only"
                   onChange={handleFileChange}
                 />
                 <Button variant="outline" size="sm" type="button" onClick={() => inputRef.current?.click()}>

@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import type { GroupCareer } from '@/features/groups'
 import { Label } from '@/components/ui/label'
+import { FilePicker } from '@/components/common/FilePicker'
 
 /** Opción «según el archivo»: Radix Select no admite un valor vacío. */
 const FROM_FILE = 'archivo'
@@ -83,11 +84,9 @@ export function RosterFileStep({
             Archivo de nómina
           </label>
 
-          <input
+          <FilePicker
             id={inputId}
-            type="file"
             accept=".csv,.xlsx"
-            className="sr-only"
             onChange={handleFileChange}
           />
 
