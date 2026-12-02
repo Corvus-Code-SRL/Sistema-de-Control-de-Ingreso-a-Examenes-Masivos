@@ -63,8 +63,8 @@ describe('escala de controles en las pantallas', () => {
     expect(offenders).toEqual([])
   })
 
-  it('no hay campos de texto crudos: solo archivos, casillas y el control invisible de un campo compuesto', () => {
-    const allowed = /type="(?:file|checkbox|radio|hidden)"|\bopacity-0\b/
+  it('no hay campos crudos: solo archivos, casillas, ocultos y el control invisible de un campo compuesto', () => {
+    const allowed = /type="(?:file|checkbox|hidden)"|\bopacity-0\b/
     const offenders = screens.flatMap(({ file, text }) =>
       [...text.matchAll(/<input\b[\s\S]*?\/>/g)]
         .filter((match) => !allowed.test(match[0]))
@@ -93,5 +93,47 @@ describe('escala de controles en las pantallas', () => {
 
   it('las listas de Select se abren bajo el campo (popper), nunca encima de él', () => {
     expect(sources.filter(({ text }) => /position="item-aligned"/.test(text)).map(({ file }) => file)).toEqual([])
+  })
+})
+
+// Excepciones con nombre: cada una dice por qué la primitiva no sirve.
+const RAW_TABLE_ALLOWED = new Set(['EligibleListCurrentTable.tsx']) // encabezado fijo dentro de su propio scroll
+const RAW_LABEL_ALLOWED = new Set([
+  // El <label> envuelve una tarjeta completa con su casilla o radio: toda la tarjeta es el área táctil.
+  'RoleOptions.tsx',
+  'AssignAssistantModal.tsx',
+  'AdditionalCareersField.tsx',
+  'ExamAmbientesForm.tsx',
+  'SisCodeStep.tsx',
+  'InvitationDetailPanel.tsx',
+  'ReportIncidentDialog.tsx',
+])
+
+const baseName = (file: string) => file.split(/[\\/]/).pop() ?? file
+const occurrences = (files: typeof sources, pattern: RegExp, allowed: Set<string> = new Set()) =>
+  files
+    .filter(({ file }) => !allowed.has(baseName(file)))
+    .flatMap(({ file, text }) => [...text.matchAll(pattern)].map((match) => `${file}:${lineOf(text, match.index ?? 0)}`))
+
+describe('primitivas en lugar de HTML crudo', () => {
+  it('las tablas usan Table (salvo la de encabezado fijo)', () => {
+    expect(occurrences(screens, /<table\b/g, RAW_TABLE_ALLOWED)).toEqual([])
+  })
+
+  it('los indicadores de carga usan Spinner: ningún animate-spin fuera de components/ui', () => {
+    expect(occurrences(screens, /\banimate-spin\b/g)).toEqual([])
+  })
+
+  it('las opciones únicas usan RadioGroup: ningún <input type="radio">', () => {
+    expect(occurrences(screens, /<input\b[^>]*type="radio"/g)).toEqual([])
+  })
+
+  it('las etiquetas usan Label (salvo las que envuelven una tarjeta completa)', () => {
+    expect(occurrences(screens, /<label\b/g, RAW_LABEL_ALLOWED)).toEqual([])
+  })
+
+  it('ningún token de texto se usa como fondo', () => {
+    // `subtle` y `muted-foreground` son colores de texto: como fondo no cumplen el contraste en uno de los temas.
+    expect(occurrences(sources, /\bbg-(?:subtle|muted-foreground)\b/g)).toEqual([])
   })
 })
