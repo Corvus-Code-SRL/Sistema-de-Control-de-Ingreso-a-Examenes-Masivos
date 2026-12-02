@@ -77,12 +77,9 @@ export function RosterFileStep({
 
       <CardContent className="space-y-5">
         <div className="space-y-2">
-          <label
-            htmlFor={inputId}
-            className="sciem-label block text-foreground"
-          >
+          <Label htmlFor={inputId} className="sciem-label text-foreground">
             Archivo de nómina
-          </label>
+          </Label>
 
           <FilePicker
             id={inputId}
@@ -90,7 +87,7 @@ export function RosterFileStep({
             onChange={handleFileChange}
           />
 
-          <label
+          <Label
             htmlFor={inputId}
             className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border-strong bg-sunken p-4 transition-colors hover:bg-muted focus-within:ring-2 focus-within:ring-ring"
           >
@@ -107,7 +104,7 @@ export function RosterFileStep({
                 CSV o XLSX, hasta 10 MB · una fila por estudiante
               </span>
             </span>
-          </label>
+          </Label>
         </div>
 
         {isMultiCareer && onSelectCareer && (
