@@ -46,18 +46,18 @@ export interface ConfirmDialogProps {
   onConfirm: () => void
   /** Contenido extra entre la descripción y los botones: un resumen, el motivo escrito, un error. */
   children?: ReactNode
-  /** Ancho propio desde `md` (por defecto `md:max-w-sm`), p. ej. `md:max-w-lg`. */
+  /** Ancho propio desde `md` (por defecto `sm:max-w-sm`), p. ej. `md:max-w-lg`. */
   contentClassName?: string
 }
 
-const ACTION_CLASSNAME = 'w-full text-base font-semibold md:w-auto md:text-sm'
+const ACTION_CLASSNAME = 'w-full text-base font-semibold sm:w-auto sm:text-sm'
 
 /**
  * Confirmación de una acción con dos pasos, para que un toque accidental no la dispare.
  *
- * En el celular es una hoja anclada abajo, con botones grandes al alcance del pulgar; desde `md`, un diálogo
- * centrado. El foco inicial va a Cancelar (lo seguro) y Esc cierra sin confirmar. Mientras `pending`, nada lo
- * cierra: la acción ya salió y la persona tiene que ver cómo termina.
+ * Un diálogo centrado en todos los tamaños; en el celular los botones ocupan el ancho y se apilan. Tocar fuera
+ * no lo cierra (es un `alertdialog`), el foco inicial va a Cancelar (lo seguro) y Esc o Cancelar cierran sin
+ * confirmar. Mientras `pending`, nada lo cierra: la acción ya salió y la persona tiene que ver cómo termina.
  */
 export function ConfirmDialog({
   open,
@@ -94,7 +94,6 @@ export function ConfirmDialog({
   return (
     <AlertDialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
       <AlertDialogContent
-        mobileSheet
         className={contentClassName}
         onEscapeKeyDown={(event) => pending && event.preventDefault()}
       >
@@ -117,7 +116,7 @@ export function ConfirmDialog({
         {/* Sin contenido (p. ej. un error que no ocurrió) no queda un hueco vacío en la rejilla. */}
         {children ? <div className="space-y-4 text-sm">{children}</div> : null}
 
-        <AlertDialogFooter className="mb-0 gap-3 rounded-none border-0 bg-transparent px-4 pt-0 pb-0 md:-mb-4 md:rounded-b-xl md:border-t md:bg-muted/50 md:p-4">
+        <AlertDialogFooter className="gap-3">
           <AlertDialogCancel disabled={pending} className={ACTION_CLASSNAME}>
             {cancelLabel}
           </AlertDialogCancel>

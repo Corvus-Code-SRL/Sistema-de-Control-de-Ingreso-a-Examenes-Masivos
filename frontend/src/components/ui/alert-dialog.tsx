@@ -43,24 +43,18 @@ function AlertDialogOverlay({
 }
 
 /*
- * `mobileSheet`: en pantallas angostas el diálogo se ancla al borde inferior, a todo el ancho y con los
- * botones al alcance del pulgar (la app se usa de pie, con el teléfono en una mano); desde `md` vuelve a
- * ser un diálogo centrado.
+ * Siempre centrado, también en el celular. El ancho del tamaño por defecto va sin `data-[size]` para que un
+ * `className` como `md:max-w-lg` lo pueda ampliar (un selector de atributo ganaría por especificidad).
  */
-const CENTERED_CLASSES =
-  "top-1/2 left-1/2 w-full -translate-x-1/2 -translate-y-1/2 rounded-xl data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm data-open:zoom-in-95 data-closed:zoom-out-95"
-
-const MOBILE_SHEET_CLASSES =
-  "inset-x-0 bottom-0 w-full rounded-t-2xl pb-[max(1rem,env(safe-area-inset-bottom))] data-open:slide-in-from-bottom-4 data-closed:slide-out-to-bottom-4 md:inset-x-auto md:bottom-auto md:top-1/2 md:left-1/2 md:max-w-sm md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-xl md:pb-4 md:data-open:slide-in-from-bottom-0 md:data-open:zoom-in-95"
+const CONTENT_SIZE_CLASSES =
+  "max-w-[calc(100%-2rem)] sm:max-w-sm data-[size=sm]:max-w-xs"
 
 function AlertDialogContent({
   className,
   size = "default",
-  mobileSheet = false,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
   size?: "default" | "sm"
-  mobileSheet?: boolean
 }) {
   return (
     <AlertDialogPortal>
@@ -68,10 +62,9 @@ function AlertDialogContent({
       <AlertDialogPrimitive.Content
         data-slot="alert-dialog-content"
         data-size={size}
-        data-mobile-sheet={mobileSheet || undefined}
         className={cn(
-          "group/alert-dialog-content fixed z-50 grid gap-4 bg-popover p-4 text-popover-foreground ring-1 ring-border duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
-          mobileSheet ? MOBILE_SHEET_CLASSES : CENTERED_CLASSES,
+          "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-popover-foreground ring-1 ring-border duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          CONTENT_SIZE_CLASSES,
           className
         )}
         {...props}
