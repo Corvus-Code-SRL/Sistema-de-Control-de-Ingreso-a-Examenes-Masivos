@@ -393,14 +393,14 @@ describe('AppLayout — desplazamiento del menú móvil', () => {
     const user = userEvent.setup()
     await renderDocente()
 
-    // El menú de escritorio (montado desde el inicio) no se ajusta: no recibe la restauración.
-    expect(scrollIntoView).not.toHaveBeenCalled()
+    // El menú de escritorio también acerca la entrada activa al cargar.
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
 
     const nav = await openMenu(user)
 
-    expect(scrollIntoView).toHaveBeenCalledTimes(1)
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
-    expect(scrollIntoView.mock.contexts[0]).toBe(within(nav).getByRole('link', { current: 'page' }))
+    expect(scrollIntoView).toHaveBeenCalledTimes(2)
+    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'nearest' })
+    expect(scrollIntoView.mock.contexts[1]).toBe(within(nav).getByRole('link', { current: 'page' }))
   })
 
   it('el menú de escritorio y el del panel llevan desplazamientos independientes', async () => {

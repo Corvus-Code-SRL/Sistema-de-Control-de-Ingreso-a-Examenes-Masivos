@@ -1,6 +1,6 @@
 # Componentes y tamaños de SCIEM
 
-Versión 1.3.0 · Requerimiento RNF-19 · Fuente de verdad: `frontend/src/components/ui/`
+Versión 1.3.1 · Requerimiento RNF-19 · Fuente de verdad: `frontend/src/components/ui/`
 
 ## 1. Propósito y alcance
 
@@ -322,6 +322,21 @@ alinean con la primera línea de la etiqueta, y el contador queda a la derecha. 
 repite, ni entre entradas ni entre una sección y sus entradas, y el icono describe la acción (registrar, editar,
 consultar, reporte). La misma acción en dos roles usa el mismo icono. Lo comprueba `navigation.test.ts`.
 
+**Desplazamiento del menú lateral** (escritorio y hoja del celular, `AppSidebar`):
+
+- Solo se desplaza la lista de entradas; la cabecera con el logo y «Cuenta» quedan fijas.
+- Barra fina de 6 px (`sciem-scroll-sidebar`): pulgar del color del texto del sidebar al 22 % (40 % al pasar el
+  cursor) y canal transparente, en ambos temas (`--sciem-sb-scroll-thumb` y `-hover`). El canal queda reservado
+  (`scrollbar-gutter: stable`) para que abrir una sección no corra el texto. En escritorio se ve siempre que haya
+  más contenido; en el celular, el sistema la muestra solo al deslizar.
+- Degradado de 16 px con el fondo del sidebar, arriba y abajo, solo del lado donde queda contenido oculto. Lo
+  deciden dos centinelas con `IntersectionObserver` (sin escuchar el scroll); no recibe clics y no tapa la barra.
+- Al cargar y al cambiar de ruta, la entrada activa queda a la vista con `scrollIntoView({ block: 'nearest' })`,
+  siempre instantáneo (respeta `prefers-reduced-motion`). Si ya se ve, no se mueve nada.
+
+**Barra de la página.** Ocupa el borde derecho de la ventana a toda la altura; su canal repite la línea inferior de
+la barra superior para que esa línea llegue hasta el borde sin un corte.
+
 **Ritmo vertical.**
 
 | Dónde | Valor |
@@ -410,3 +425,4 @@ RNF-19 si conviene subirles el tiempo o aligerarlas):
 | 1.1.0 | 2026-12-01 | RNF-19 | `NumberInput`: stepper fino (▲ ▼) en escritorio con repetición al mantener presionado, y número y sufijo juntos en el celular. Se agrega `SearchInput` y lo usan los 13 buscadores; filas de filtros de Bitácora y su reporte alineadas y sin recortes; guardián de lupas. |
 | 1.2.0 | 2026-12-01 | RNF-19 | Inventario de componentes (3.7): estados de página, `Badge` y `Alert` con sus variantes, `Spinner` decorativo, `ConfirmDialog` (centrado también en el celular), `Dialog`, `Textarea`, `RadioGroup`, `FilePicker`, `Tabs` `line`, `ToggleGroup`, `Table` y `FormSelect` `compact`. Guardianes nuevos: `<table>`, `animate-spin`, radio y `<label>` crudos, y tokens de texto como fondo. Pendientes B y C. |
 | 1.3.0 | 2026-12-01 | RNF-19 | Iconos (3.8): solo Lucide, escala 12/14/16/20 y 24 ilustrativo, con guardianes de `<svg>` y de escala; el menú no repite iconos dentro de cada rol. Espaciado, alineación y bordes (3.9): icono en la primera línea, ritmo vertical, radios y bordes. `ErrorState` sin período vigente. Pendientes nuevos. |
+| 1.3.1 | 2026-12-02 | RNF-19 | Desplazamiento del menú lateral (3.9): barra fina con los colores del sidebar, degradados de «hay más» y entrada activa a la vista al cambiar de ruta. La línea de la barra superior llega hasta el borde junto a la barra de la página. |
