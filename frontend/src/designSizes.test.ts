@@ -137,3 +137,41 @@ describe('primitivas en lugar de HTML crudo', () => {
     expect(occurrences(sources, /\bbg-(?:subtle|muted-foreground)\b/g)).toEqual([])
   })
 })
+
+// Escala de iconos (componentes.md §3.8): 12, 14, 16 y 20 px, y 24 para el icono ilustrativo de un círculo de 48.
+const ICON_SCALE = new Set(['size-3', 'size-3.5', 'size-4', 'size-5', 'size-6'])
+// Pendiente (§6): el estado vacío hecho a mano de la lista de controles, hasta que pase a EmptyState.
+const ICON_SIZE_ALLOWED = new Set(['OpenEntryControlsPage.tsx'])
+
+const lucideNames = (text: string) =>
+  [...text.matchAll(/import\s*\{([^}]*)\}\s*from\s*'lucide-react'/g)].flatMap((match) =>
+    match[1]
+      .split(',')
+      .map((name) => name.trim().split(/\s+as\s+/).pop() ?? '')
+      .filter((name) => /^[A-Z]\w*$/.test(name))
+  )
+
+describe('iconos', () => {
+  it('todos los iconos son de Lucide: ningún <svg> dibujado a mano', () => {
+    expect(occurrences(sources, /<svg\b/g)).toEqual([])
+  })
+
+  it('los iconos de las pantallas usan la escala 12/14/16/20 (y 24 ilustrativo)', () => {
+    const offenders = screens
+      .filter(({ file }) => !ICON_SIZE_ALLOWED.has(baseName(file)))
+      .flatMap(({ file, text }) => {
+        const names = lucideNames(text)
+        if (names.length === 0) return []
+        const icon = new RegExp(`<(${names.join('|')})\\b[^>]*?className=(?:"([^"]*)"|\\{cn\\(\\s*'([^']*)')`, 'g')
+
+        return [...text.matchAll(icon)].flatMap((match) => {
+          const sizes = (match[2] ?? match[3] ?? '').match(/(?:^|\s)(?:[a-z0-9@-]+:)*size-\S+/g) ?? []
+          const outside = sizes.map((size) => size.trim().split(':').pop() ?? '').filter((size) => !ICON_SCALE.has(size))
+
+          return outside.length > 0 ? [`${file}:${lineOf(text, match.index ?? 0)}  <${match[1]}> ${outside.join(' ')}`] : []
+        })
+      })
+
+    expect(offenders).toEqual([])
+  })
+})
