@@ -1,6 +1,6 @@
 # Componentes y tamaños de SCIEM
 
-Versión 1.2.0 · Requerimiento RNF-19 · Fuente de verdad: `frontend/src/components/ui/`
+Versión 1.3.0 · Requerimiento RNF-19 · Fuente de verdad: `frontend/src/components/ui/`
 
 ## 1. Propósito y alcance
 
@@ -210,6 +210,9 @@ Las fechas se calculan con `lib/calendarDate.ts`, sin zona horaria.
     `AssignAssistantModal`, `AdditionalCareersField`, `ExamAmbientesForm`, `SisCodeStep`, `InvitationDetailPanel`,
     `ReportIncidentDialog`);
 11. usa un token de texto como fondo (`bg-subtle`, `bg-muted-foreground`).
+12. dibuja un icono con `<svg>` en vez de usar Lucide;
+13. da a un icono de Lucide un tamaño fuera de la escala de la sección 3.8 (salvo el estado vacío de
+    `OpenEntryControlsPage`, pendiente).
 
 El fallo indica archivo, línea y clase. Las pruebas no ven cómo se dibuja una lista: la revisión visual recorre
 las vistas del menú de los tres roles, en ancho de celular y de escritorio y en los temas claro y oscuro,
@@ -241,7 +244,7 @@ piezas compuestas en `components/common/`.
 | `PageHeader` | Título, subtítulo, «volver» y acciones principales de una página. | `actions` se apilan en el celular. |
 | `LoadingState` | Espera de una consulta. | Esqueleto con `role="status"` y `label` para el lector de pantalla. |
 | `EmptyState` | Ausencia de datos como resultado normal. | Icono, título, descripción y una salida (`action`); sin lenguaje de fallo. |
-| `ErrorState` | Fallo de una consulta. | Muestra el mensaje del servidor; un 403 se rotula como falta de permiso; `onRetry` opcional. |
+| `ErrorState` | Fallo de una consulta. | Muestra el mensaje del servidor; un 403 se rotula como falta de permiso; `onRetry` opcional. Sin período académico vigente (409, `motivo` `sin_periodo_vigente`) lo rotula así y no ofrece reintentar: la respuesta no cambia hasta que el administrador lo configure. |
 | `StatePanel` | Ocupa el lugar de un formulario cuando reintentar no sirve. | Tonos `neutral` (no depende de la persona), `info` (tiene una acción), `success`. |
 | `DataPagination` | Paginar una consulta servida por páginas. | Solo cambia el número de página; nunca recorta ni reordena datos. |
 
@@ -278,6 +281,71 @@ piezas compuestas en `components/common/`.
 | `ToggleGroup` | Filtros segmentados (`type="single"`). | Cada opción es un `radio`: flechas para moverse, Espacio o Enter para elegir. El aspecto lo da la pantalla con `data-[state=on]`. |
 | `Table` | Toda tabla de datos. | Nada de `<table>` crudo, salvo `EligibleListCurrentTable` (encabezado fijo). |
 
+### 3.8. Iconos
+
+**Librería.** Todos los iconos son de [Lucide](https://lucide.dev) (`lucide-react`, ver `docs/architecture/stack.md`).
+No se dibujan iconos con `<svg>` en línea, no se usan otras librerías ni emojis o caracteres (✓, ✕, ▲) como iconos.
+Las imágenes de marca (Berto, UMSS, el favicon animado) no son iconos y viven en `src/assets/`.
+
+**Escala.** El tamaño lo pone la primitiva cuando el icono va dentro de un control; en una vista solo se escribe
+`size-*` para un icono suelto junto a texto.
+
+| Tamaño | Clase | Dónde | Quién lo fija |
+|---|---|---|---|
+| 12 px | `size-3` | Insignias (`Badge`) y botones `xs` / `icon-xs`. | La primitiva (`Badge` con `!`). |
+| 14 px | `size-3.5` | Botones `sm`; junto a texto pequeño (`text-xs`, `sciem-supporting`, `sciem-caption`). | La primitiva o la vista. |
+| 16 px | `size-4` | Botones `default` e `icon`, campos, `Alert`, menú lateral y junto a texto normal (`text-sm`). | La primitiva o la vista. |
+| 20 px | `size-5` | Botones `lg`, títulos (`sciem-h2`, `sciem-h3`) y encabezados de tarjeta. | La primitiva o la vista. |
+| 24 px | `size-6` | Ilustrativo dentro de un círculo de 48 px (`ErrorState`, `PermissionDenied`, resultados de un flujo). | El componente, no la vista. |
+
+Fuera de esta escala no se usan `size-2`, `size-7`, `size-9` ni medidas en píxeles (`size-[18px]`). La única
+excepción es el punto del `DropdownMenuRadioItem` (`size-2`), que es un indicador, no un icono.
+
+**Accesibilidad.** Lucide agrega `aria-hidden="true"`: un icono junto a texto es decorativo. Un botón solo con
+icono lleva `aria-label`.
+
+### 3.9. Espaciado, alineación y bordes
+
+**Icono y texto en la misma fila.**
+
+- Separación: `gap-1` (4 px) en insignias y texto `xs`; `gap-1.5` (6 px) junto a texto `sm` en una línea de
+  datos; `gap-2` (8 px) en avisos, filas y botones (la da la primitiva según su tamaño).
+- El icono siempre lleva `shrink-0`: con un texto largo, flexbox lo encogería.
+- Si el texto puede ocupar dos líneas, la fila es `items-start` y el icono baja hasta centrarse en la **primera**
+  línea: `mt-0.5` para 16 px junto a `text-sm` (línea de 20 px) y `mt-px` para 14 px junto a `text-xs` (línea de
+  16 px). Con una sola línea se ve igual que `items-center`, así que es la regla por defecto.
+- Dentro de un `Alert`, la primitiva ya baja 2 px los iconos que son hijos directos: no se suma `mt-0.5`, y si la
+  vista arma el aviso con `flex`, usa `items-start`, no `items-center`.
+
+**Menú lateral.** Cada fila mide al menos 36 px y centra su contenido; dentro, el icono (16 px) y el contador se
+alinean con la primera línea de la etiqueta, y el contador queda a la derecha.
+
+**Ritmo vertical.**
+
+| Dónde | Valor |
+|---|---|
+| Página (`AppFrame` › `main`) | `px-4 py-5` en el celular, `px-6 py-6` desde `sm`. |
+| Entre bloques de una página (`AppShell`) | `space-y-5` (20 px), con ancho máximo `max-w-7xl`. |
+| `PageHeader`: título y subtítulo / acciones | `space-y-1` / `gap-2`; título y acciones se separan `gap-4`. |
+| Tarjeta (`Card`) | 16 px de relleno y entre secciones (`--card-spacing`). |
+| Diálogo y hoja lateral | `p-4` y `gap-4`; los botones del pie, `gap-2`. |
+| Campo (`FormField`): etiqueta, control y ayuda | `gap-1.5` (6 px). |
+| Entre campos de un formulario | `space-y-4` (o `gap-4` en rejilla). |
+
+**Radios.** Solo los tokens (`--sciem-radius-*`), nunca un valor escrito (`rounded-[10px]`).
+
+| Clase | Medida | Para qué |
+|---|---|---|
+| `rounded-xl` | 14 px | Tarjetas, paneles, diálogos y zonas de carga. |
+| `rounded-lg` | 10 px | Cajas dentro de una tarjeta, avisos, filas seleccionables y botones. |
+| `rounded-md` | 8 px | Campos, botones pequeños, ítems de listas y del menú. |
+| `rounded-full` | — | Avatares, círculos de icono, insignias y contadores. |
+
+**Bordes.** 1 px con `border-border` (o `ring-1 ring-border`) en toda tarjeta, panel y diálogo, como manda
+`sistema-de-color.md`. 2 px (`border-2`) solo en dos casos: tarjetas seleccionables (el borde cambia a `primary` al
+elegir) y zonas para soltar un archivo (`border-dashed`). Un aviso con estado usa el borde de su familia
+(`border-warn-border`, etc.).
+
 ## 6. Pendientes
 
 Fase 3 (patrón de vistas), vistos en la revisión visual del 01/12:
@@ -286,12 +354,34 @@ Fase 3 (patrón de vistas), vistos en la revisión visual del 01/12:
   van en la misma fila.
 - **Tablas sin versión de celular:** «Mis auxiliares» y «Catálogo de materias» cortan columnas a 390 px.
 
+Pruebas que superan el límite de 5 s cuando corre la suite completa (pasan al correrlas solas; revisar al cierre de
+RNF-19 si conviene subirles el tiempo o aligerarlas):
+
+- `src/features/incidents/pages/ReportIncidentPage.test.tsx` › «Reportar incidencia desde el menú (HU-042)» ›
+  «envía el reporte, muestra el aviso y cuenta «2 incidencias» sin tocar rutas de HU-057».
+- `src/features/exams/components/ExamForm.test.tsx` › «ExamForm - hora» › «permite elegir hora y minutos en formato
+  AM/PM».
+- `src/features/exams/pages/FinishExamsPage.test.tsx` › «HU-047 · Terminar examen» › «permite cancelar una
+  ampliación y muestra el 422 de ambiente al volver a intentar».
+- `src/features/reports/security/pages/AuditLogReportPage.exports.test.tsx` › «AuditLogReportPage — pruebas
+  complementarias» › «exporta excel sin limitar los registros a la pagina actual».
+- `src/app/router/AppRouter.passwordChange.test.tsx` › «pantalla «Cambiar contraseña»» › «tras cambiarla, el
+  login con la contraseña nueva entra directo, sin volver a pedir el cambio».
+
 **B. Iconos y alineación**
 
 - Círculos de icono repetidos en los diálogos: cada uno arma su `span` redondo con tamaño y tono propios en vez de
   compartir uno (como el de `ConfirmDialog`).
 - `GroupOwnerCell` usa `text-[10px]`, fuera de la escala tipográfica.
 - Los chips de grupos de `MyAssistantsPage` no siguen a `Badge`.
+- Iconos de insignia: el sistema los dibuja a 12 px (`Badge` fuerza `size-3!`). Si se decide que vayan a 14 px,
+  se cambia en la primitiva y afecta a todas las insignias.
+- Encabezados de sección del menú: el icono va en un cuadro de 24 px con 14 px de icono y las entradas a 16 px sin
+  cuadro, en otra columna (sangría `ml-5 pl-2`). Unificarlos cambia el aspecto del menú.
+- `OpenEntryControlsPage` arma a mano su carga (`<p>`) y su estado vacío (icono de 36 px) en vez de `LoadingState`
+  y `EmptyState`.
+- Insignias con borde de color (`variant="outline"` más `border-*`) en `RectifyRecordList`,
+  `RectificationRequestItem`, `ExceptionalMark` y `EligibleListUploadFlow`: no hay una variante con borde.
 
 **C. Estructura**
 
@@ -313,3 +403,4 @@ Fase 3 (patrón de vistas), vistos en la revisión visual del 01/12:
 | 1.0.0 | 2026-11-30 | RNF-19 | Escala de controles 48/40 · 40/32 · 32/24 · 48 en las primitivas, `Select` abre debajo del campo con su mismo ancho, `DatePicker` con calendario propio, se agregan `NumberInput` y `Checkbox`, se quitan las alturas escritas a mano en las pantallas y se agrega `designSizes.test.ts`. |
 | 1.1.0 | 2026-12-01 | RNF-19 | `NumberInput`: stepper fino (▲ ▼) en escritorio con repetición al mantener presionado, y número y sufijo juntos en el celular. Se agrega `SearchInput` y lo usan los 13 buscadores; filas de filtros de Bitácora y su reporte alineadas y sin recortes; guardián de lupas. |
 | 1.2.0 | 2026-12-01 | RNF-19 | Inventario de componentes (3.7): estados de página, `Badge` y `Alert` con sus variantes, `Spinner` decorativo, `ConfirmDialog` (centrado también en el celular), `Dialog`, `Textarea`, `RadioGroup`, `FilePicker`, `Tabs` `line`, `ToggleGroup`, `Table` y `FormSelect` `compact`. Guardianes nuevos: `<table>`, `animate-spin`, radio y `<label>` crudos, y tokens de texto como fondo. Pendientes B y C. |
+| 1.3.0 | 2026-12-01 | RNF-19 | Iconos (3.8): solo Lucide, escala 12/14/16/20 y 24 ilustrativo, con guardianes de `<svg>` y de escala. Espaciado, alineación y bordes (3.9): icono en la primera línea, ritmo vertical, radios y bordes. `ErrorState` sin período vigente. Pendientes nuevos. |
