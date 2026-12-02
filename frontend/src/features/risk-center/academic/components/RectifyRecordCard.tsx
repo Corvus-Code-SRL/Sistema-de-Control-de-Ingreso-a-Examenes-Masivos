@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
-import { FileX, Lock, Paperclip } from 'lucide-react'
+import { Lock } from 'lucide-react'
 import { Card } from '@/components/ui/card'
-import { useEvidenceDownload } from '../hooks/useEvidenceDownload'
 import type { RectifiableRecordDetail } from '../types/riskRectification.types'
-import { formatDate, formatDayMonthTime, formatFileSize, formatPlainDate, formatTime } from '../utils/format'
+import { formatDate, formatDayMonthTime, formatPlainDate, formatTime } from '../utils/format'
+import { EvidenceLink } from './EvidenceLink'
 import { FaultTypeBadge } from './FaultTypeBadge'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -11,53 +11,6 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
     <div className="space-y-0.5">
       <dt className="sciem-overline text-muted-foreground">{label}</dt>
       <dd className="text-sm text-foreground">{children}</dd>
-    </div>
-  )
-}
-
-function Evidence({
-  recordId,
-  evidence,
-}: {
-  recordId: number
-  evidence: NonNullable<RectifiableRecordDetail['evidencia']>
-}) {
-  const { open, status, message } = useEvidenceDownload(recordId, evidence.nombre_archivo)
-
-  if (!evidence.disponible) {
-    return (
-      <p className="flex items-start gap-2 text-sm text-muted-foreground">
-        <FileX className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <span>
-          {evidence.nombre_archivo}
-          <span className="block text-xs">El archivo de la evidencia no está disponible.</span>
-        </span>
-      </p>
-    )
-  }
-
-  return (
-    <div className="space-y-1">
-      <button
-        type="button"
-        onClick={open}
-        disabled={status === 'loading'}
-        className="flex items-center gap-2 text-left text-sm font-medium text-brand-deep underline-offset-4 hover:underline focus-visible:underline disabled:opacity-60"
-      >
-        <Paperclip className="size-4 shrink-0" aria-hidden="true" />
-        <span className="break-all">{evidence.nombre_archivo}</span>
-      </button>
-
-      <p className="text-xs text-muted-foreground">
-        Evidencia{evidence.tamano_bytes !== null && ` · ${formatFileSize(evidence.tamano_bytes)}`}
-        {status === 'loading' && ' · Abriendo…'}
-      </p>
-
-      {status === 'error' && message && (
-        <p role="alert" className="text-xs text-danger-fg">
-          {message}
-        </p>
-      )}
     </div>
   )
 }
@@ -123,7 +76,7 @@ export function RectifyRecordCard({ record }: { record: RectifiableRecordDetail 
           {record.evidencia === null ? (
             <span className="text-muted-foreground">Sin evidencia</span>
           ) : (
-            <Evidence recordId={record.id_cr_estudiante} evidence={record.evidencia} />
+            <EvidenceLink id={record.id_cr_estudiante} evidence={record.evidencia} />
           )}
         </Field>
       </dl>
