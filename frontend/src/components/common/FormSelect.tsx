@@ -24,6 +24,11 @@ interface FormSelectProps {
   /** Nombre accesible para lectores de pantalla y `getByRole('combobox', { name })`. */
   ariaLabel?: string
   className?: string
+  /**
+   * Alto máximo de la lista abierta. `compact` muestra unas 5 opciones (≈ 200 px) y el resto con la barra fina;
+   * útil para listas largas y uniformes como horas y minutos. Por defecto, hasta el 60 % de la pantalla.
+   */
+  listSize?: 'default' | 'compact'
 }
 
 /** Selector controlado común para formularios; el contenido vive en un portal estable. */
@@ -37,6 +42,7 @@ export function FormSelect({
   invalid = false,
   ariaLabel,
   className,
+  listSize = 'default',
 }: FormSelectProps) {
   return (
     <Select value={value ?? ''} onValueChange={onValueChange} disabled={disabled}>
@@ -48,7 +54,11 @@ export function FormSelect({
       >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
-      <SelectContent position="popper" align="start">
+      <SelectContent
+        position="popper"
+        align="start"
+        className={listSize === 'compact' ? 'max-h-[min(13rem,var(--radix-select-content-available-height))]' : undefined}
+      >
         {options.map((option) => (
           <SelectItem key={option.value} value={option.value} disabled={option.disabled}>
             {option.label}

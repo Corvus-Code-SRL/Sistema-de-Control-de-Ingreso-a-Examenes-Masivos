@@ -83,13 +83,13 @@ export function ExamForm({ formData, subjects, errors, updateFormData }: Props) 
             <div className="space-y-1">
               <Label id="hora_inicio-label" htmlFor="hora_inicio" className="text-foreground">Hora de inicio <span className="text-danger">*</span></Label>
               <div role="group" aria-labelledby="hora_inicio-label" className="grid grid-cols-[1fr_1fr_1fr] gap-2">
-                <FormSelect id="hora_inicio" ariaLabel="Hora" placeholder="hh" options={HOUR_OPTIONS}
+                <FormSelect id="hora_inicio" listSize="compact" ariaLabel="Hora" placeholder="hh" options={HOUR_OPTIONS}
                   value={hasTime ? String(hour % 12 || 12) : undefined} invalid={Boolean(errors.hora_inicio)}
                   onValueChange={(value) => setTime(Number(value) % 12 + (period === 'PM' ? 12 : 0), minute)} />
-                <FormSelect id="hora_inicio-minutos" ariaLabel="Minutos" placeholder="mm" options={MINUTE_OPTIONS}
+                <FormSelect id="hora_inicio-minutos" listSize="compact" ariaLabel="Minutos" placeholder="mm" options={MINUTE_OPTIONS}
                   value={hasTime ? String(minute) : undefined} invalid={Boolean(errors.hora_inicio)}
                   onValueChange={(value) => setTime(hour, Number(value))} />
-                <FormSelect id="hora_inicio-periodo" ariaLabel="Período" placeholder="AM" options={PERIOD_OPTIONS}
+                <FormSelect id="hora_inicio-periodo" listSize="compact" ariaLabel="Período" placeholder="AM" options={PERIOD_OPTIONS}
                   value={hasTime ? period : undefined} invalid={Boolean(errors.hora_inicio)}
                   onValueChange={(value) => setTime(hour % 12 + (value === 'PM' ? 12 : 0), minute)} />
               </div>
