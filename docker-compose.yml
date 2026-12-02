@@ -5,12 +5,12 @@ x-logging: &logging
     max-file: "3"
 
 x-app: &app
-  image: sciem-app:${IMAGE_TAG:?Definir IMAGE_TAG}
+  image: sciem-app:${IMAGE_TAG:-production}
   restart: unless-stopped
   pull_policy: never
   init: true
   env_file:
-    - ${SCIEM_ENV_FILE:-./.env}
+    - .env
   environment:
     POSTGRES_PASSWORD: ""
     BOOTSTRAP_ADMIN_PASSWORD: ""
@@ -18,38 +18,16 @@ x-app: &app
     - app_storage:/var/www/sciem/backend/storage
     - backups:/respaldos
   depends_on:
-    db-finalize:
+    corvus-init:
       condition: service_completed_successfully
+  networks:
+    - corvus_internal
+    - coolify
   logging: *logging
 
 services:
-  postgres:
-    image: ${POSTGRES_IMAGE:?Definir POSTGRES_IMAGE}
-    restart: unless-stopped
-    # RNF-14: toda consulta de más de medio segundo y toda espera larga de lock quedan en el log
-    # (`logs postgres`). Evidencia del rendimiento con datos reales.
-    command: ["postgres", "-c", "log_min_duration_statement=500ms", "-c", "log_lock_waits=on"]
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:?Definir POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER:?Definir POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD}
-      DB_USERNAME: ${DB_USERNAME:?Definir DB_USERNAME}
-      DB_PASSWORD: ${DB_PASSWORD:?Definir DB_PASSWORD}
-    volumes:
-      - pg_data:/var/lib/postgresql/data
-      - ./deployment/docker/postgres/init/01-sciem.sh:/docker-entrypoint-initdb.d/01-sciem.sh:ro
-    healthcheck:
-      test: ["CMD-SHELL", 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -tAc "SELECT 1" >/dev/null']
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 20s
-    ports:
-      - "127.0.0.1:5433:5432"
-    logging: *logging
-
-  redis:
-    image: ${REDIS_IMAGE:?Definir REDIS_IMAGE}
+  corvus-redis:
+    image: ${REDIS_IMAGE:-redis:7.4.3}
     command: ["redis-server", "--appendonly", "yes"]
     restart: unless-stopped
     volumes:
@@ -59,19 +37,21 @@ services:
       interval: 10s
       timeout: 3s
       retries: 10
+    networks:
+      - corvus_internal
     logging: *logging
 
-  app-init:
-    image: sciem-app:${IMAGE_TAG:?Definir IMAGE_TAG}
+  corvus-init:
+    image: sciem-app:${IMAGE_TAG:-production}
     build:
       context: .
       dockerfile: deployment/docker/apache/Dockerfile
       args:
-        PHP_TAG: ${PHP_TAG:?Definir PHP_TAG}
-        NODE_TAG: ${NODE_TAG:?Definir NODE_TAG}
-        COMPOSER_TAG: ${COMPOSER_TAG:?Definir COMPOSER_TAG}
-        POSTGRES_TAG: ${POSTGRES_TAG:?Definir POSTGRES_TAG}
-        VITE_API_URL: ${VITE_API_URL:?Definir VITE_API_URL}
+        PHP_TAG: ${PHP_TAG:-8.0.30-apache-bullseye}
+        NODE_TAG: ${NODE_TAG:-22.23.2-bookworm-slim}
+        COMPOSER_TAG: ${COMPOSER_TAG:-2.9}
+        POSTGRES_TAG: ${POSTGRES_TAG:-15.0}
+        VITE_API_URL: ${VITE_API_URL:-/api}
         VITE_ATTENDANCE_POLL_INTERVAL_MS: ${VITE_ATTENDANCE_POLL_INTERVAL_MS:-10000}
         VITE_EXAM_SCHEDULE_POLL_ACTIVE_MS: ${VITE_EXAM_SCHEDULE_POLL_ACTIVE_MS:-3000}
         VITE_EXAM_SCHEDULE_POLL_INACTIVE_MS: ${VITE_EXAM_SCHEDULE_POLL_INACTIVE_MS:-15000}
@@ -79,44 +59,23 @@ services:
     restart: "no"
     init: true
     env_file:
-      - ${SCIEM_ENV_FILE:-./.env}
+      - .env
     environment:
       POSTGRES_PASSWORD: ""
     volumes:
       - app_storage:/var/www/sciem/backend/storage
       - backups:/respaldos
     depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
+      corvus-redis:
         condition: service_healthy
     command: ["sh", "/usr/local/bin/sciem-init-app"]
+    networks:
+      - corvus_internal
+      - coolify
     logging: *logging
 
-  db-finalize:
-    image: ${POSTGRES_IMAGE:?Definir POSTGRES_IMAGE}
-    restart: "no"
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:?Definir POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER:?Definir POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD}
-      DB_USERNAME: ${DB_USERNAME:?Definir DB_USERNAME}
-    volumes:
-      - ./deployment/docker/scripts/finalize-db.sh:/usr/local/bin/sciem-finalize-db:ro
-    depends_on:
-      postgres:
-        condition: service_healthy
-      app-init:
-        condition: service_completed_successfully
-    entrypoint: ["sh", "/usr/local/bin/sciem-finalize-db"]
-    logging: *logging
-
-  web:
+  corvus-web:
     <<: *app
-    ports:
-      - "${WEB_BIND_IP:-127.0.0.1}:${WEB_PORT:-18080}:80"
-    # Apache sirve la SPA y Laravel responde en /api (una ruta inexistente devuelve 404 de Laravel;
-    # si PHP o la configuración fallan, devuelve 500 o nada).
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS -o /dev/null http://localhost/ && test \"$$(curl -s -o /dev/null -w '%{http_code}' -H 'Accept: application/json' http://localhost/api/estado-salud-inexistente)\" = 404"]
       interval: 30s
@@ -124,12 +83,17 @@ services:
       retries: 3
       start_period: 30s
 
-  scheduler:
+  corvus-scheduler:
     <<: *app
     command: ["php", "artisan", "schedule:work"]
 
 volumes:
-  pg_data:
   redis_data:
   app_storage:
   backups:
+
+networks:
+  corvus_internal:
+    driver: bridge
+  coolify:
+    external: true
