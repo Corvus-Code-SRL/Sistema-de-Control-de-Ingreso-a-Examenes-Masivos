@@ -12,7 +12,7 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn()
 })
 
-function ControlledSelect() {
+function ControlledSelect({ emptyOptionLabel }: { emptyOptionLabel?: string }) {
   const [value, setValue] = useState('')
 
   return (
@@ -24,6 +24,7 @@ function ControlledSelect() {
         { value: 'one', label: 'Opción uno' },
         { value: 'two', label: 'Opción dos' },
       ]}
+      emptyOptionLabel={emptyOptionLabel}
       onValueChange={setValue}
     />
   )
@@ -42,5 +43,18 @@ describe('FormSelect', () => {
 
     expect(trigger).toHaveTextContent('Opción dos')
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('la opción vacía quita la selección y vuelve el texto de ayuda', async () => {
+    const user = userEvent.setup()
+    render(<ControlledSelect emptyOptionLabel="Sin elegir" />)
+    const trigger = screen.getByRole('combobox')
+
+    await user.click(trigger)
+    await user.click(screen.getByRole('option', { name: 'Opción dos' }))
+    await user.click(trigger)
+    await user.click(screen.getByRole('option', { name: 'Sin elegir' }))
+
+    expect(trigger).toHaveTextContent('Seleccione una opción')
   })
 })

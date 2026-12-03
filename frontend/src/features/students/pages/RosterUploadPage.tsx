@@ -130,6 +130,7 @@ function GroupPicker({ options, selectedId, isLoading, error, onRetry, onSelect 
       <FormSelect
         id={selectId}
         placeholder="Seleccione un grupo"
+        emptyOptionLabel="Seleccione un grupo"
         value={selectedId === null ? undefined : String(selectedId)}
         onValueChange={(value) => onSelect(groupIdFrom(value))}
         options={[

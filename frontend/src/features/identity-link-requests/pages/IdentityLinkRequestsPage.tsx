@@ -49,7 +49,10 @@ export function IdentityLinkRequestsPage() {
 
   const [groups, setGroups] = useState<GroupOption[] | null>(null)
   const [groupsError, setGroupsError] = useState<ApiError | null>(null)
-  const [summary, setSummary] = useState<RosterLinkSummary | null>(null)
+  const [loadedSummary, setSummary] = useState<RosterLinkSummary | null>(null)
+  // Solo vale el resumen del grupo elegido: sin grupo no queda nada que enviar, y una respuesta atrasada
+  // de otro grupo no lo vuelve a mostrar.
+  const summary = loadedSummary?.id_grupo === groupId ? loadedSummary : null
   const [summaryError, setSummaryError] = useState<ApiError | null>(null)
   const [filter, setFilter] = useState<StateFilter>('TODOS')
   const [confirming, setConfirming] = useState(false)
@@ -93,7 +96,9 @@ export function IdentityLinkRequestsPage() {
 
   useEffect(() => {
     setFilter('TODOS')
-    if (groupId !== null) loadSummary(groupId)
+    setConfirming(false)
+    if (groupId === null) setSummary(null)
+    else loadSummary(groupId)
   }, [groupId, loadSummary])
 
   const queued = summary?.totales.EN_COLA ?? 0
@@ -172,6 +177,7 @@ export function IdentityLinkRequestsPage() {
               <FormSelect
                 id={selectId}
                 placeholder="Seleccione un grupo"
+                emptyOptionLabel="Seleccione un grupo"
                 value={groupId === null ? undefined : String(groupId)}
                 onValueChange={(value) => {
                   const id = groupIdFrom(value)

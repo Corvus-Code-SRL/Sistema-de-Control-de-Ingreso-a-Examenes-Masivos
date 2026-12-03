@@ -121,6 +121,20 @@ describe('RosterUploadPage (HU-021, independiente)', () => {
     await waitFor(() => expect(api.calls.some((call) => call.url.endsWith('/grupos/101'))).toBe(true))
   })
 
+  it('«Seleccione un grupo» quita el grupo elegido', async () => {
+    const user = userEvent.setup()
+    stubApi({ myGroups: [makeGroupWithoutRoster(), makeGroup({ id_grupo: 101, num_grupo: '4' })] })
+
+    renderPage('/cargar-nomina?grupo=300')
+    await screen.findByText('Carga de nómina')
+
+    await user.click(screen.getByRole('combobox', { name: 'Grupo' }))
+    await user.click(screen.getByRole('option', { name: 'Seleccione un grupo' }))
+
+    await waitFor(() => expect(location()).toBe('/cargar-nomina'))
+    expect(screen.queryByText('Carga de nómina')).not.toBeInTheDocument()
+  })
+
   it('no ofrece los grupos inactivos ni los de otro docente', async () => {
     stubApi({
       myGroups: [
@@ -135,8 +149,8 @@ describe('RosterUploadPage (HU-021, independiente)', () => {
 
     await userEvent.click(await screen.findByRole('combobox', { name: 'Grupo' }))
 
-    // Solo los dos grupos activos propios («Seleccione un grupo» es el texto de ayuda, no una opción).
-    expect(screen.getAllByRole('option')).toHaveLength(2)
+    // La opción que quita la selección y los dos grupos activos propios.
+    expect(screen.getAllByRole('option')).toHaveLength(3)
   })
 
   it('sin grupos para cargar lo dice', async () => {
