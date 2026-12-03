@@ -32,7 +32,6 @@ interface AppSidebarProps {
   initialNavScroll?: number
 }
 
-/** `true` si el elemento cabe entero dentro del área visible del contenedor. */
 /** Si la entrada activa quedó fuera del área visible, la acerca lo justo (`nearest`) y sin animación. */
 function revealActiveLink(nav: HTMLElement) {
   const activeLink = nav.querySelector<HTMLElement>('[aria-current="page"]')
@@ -42,6 +41,7 @@ function revealActiveLink(nav: HTMLElement) {
   }
 }
 
+/** `true` si el elemento cabe entero dentro del área visible del contenedor. */
 function isFullyVisible(container: HTMLElement, element: HTMLElement): boolean {
   const area = container.getBoundingClientRect()
   const box = element.getBoundingClientRect()
