@@ -11,6 +11,7 @@ import {
   withoutGroups,
 } from '@/test/invitationFixtures'
 import { renderWithRouter } from '@/test/render'
+import { tabsWithoutPanel } from '@/test/tabs'
 import { INVITATIONS_CHANGED_EVENT } from '../hooks/usePendingInvitationsCount'
 import { InvitationsPage } from './InvitationsPage'
 
@@ -355,5 +356,21 @@ describe('InvitationsPage — rechazar y vencida (CA-8, CA-10)', () => {
 
     expect(screen.getByText(/Rechazada el 21\/10 09:00/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Rechazar' })).not.toBeInTheDocument()
+  })
+})
+
+describe('pestañas accesibles', () => {
+  it('cada pestaña controla un panel que existe, antes y después de cambiar', async () => {
+    const user = userEvent.setup()
+    stubInvitationsBackend([firstPartial, rejected])
+    renderPage()
+    await list()
+
+    expect(tabsWithoutPanel(screen.getAllByRole('tab'))).toEqual([])
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', screen.getByRole('tab', { selected: true }).id)
+
+    await user.click(screen.getByRole('tab', { name: /Cerradas/ }))
+
+    expect(tabsWithoutPanel(screen.getAllByRole('tab'))).toEqual([])
   })
 })

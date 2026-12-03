@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderWithRouter } from '@/test/render'
+import { tabsWithoutPanel } from '@/test/tabs'
 import { mockApiWith } from '@/test/http'
 import { IncidentsPage } from './IncidentsPage'
 import type { IncidentReview } from '../types/incident.types'
@@ -105,5 +106,21 @@ describe('IncidentsPage', () => {
     // Cada incidencia se dibuja dos veces (móvil y escritorio).
     expect(await screen.findAllByText('En Central de Riesgo')).toHaveLength(2)
     expect(screen.getAllByText('Retirado de la Central de Riesgo')).toHaveLength(2)
+  })
+})
+
+describe('pestañas accesibles', () => {
+  it('cada pestaña controla un panel que existe, antes y después de cambiar', async () => {
+    const user = userEvent.setup()
+    stubList([pendiente])
+    renderPage()
+    await screen.findAllByText('José Luis Pérez Núñez')
+
+    expect(tabsWithoutPanel(screen.getAllByRole('tab'))).toEqual([])
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', screen.getByRole('tab', { selected: true }).id)
+
+    await user.click(screen.getByRole('tab', { name: /Revisadas/ }))
+
+    expect(tabsWithoutPanel(screen.getAllByRole('tab'))).toEqual([])
   })
 })
