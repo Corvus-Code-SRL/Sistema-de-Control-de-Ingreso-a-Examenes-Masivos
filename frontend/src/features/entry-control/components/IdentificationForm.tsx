@@ -29,6 +29,7 @@ interface Props {
 export function IdentificationForm(props: Props) {
   const suggestions = props.suggestions ?? true
   function submit(event: FormEvent) { event.preventDefault(); props.onVerify() }
+  const sisField = <Input id="entry-sis" inputMode="numeric" autoComplete="off" value={props.sis} onChange={(event) => props.onSisChange(event.target.value)} placeholder="Ej: 202301903" className="sciem-tnum" maxLength={SIS_LENGTH} disabled={props.disabled} />
 
   return (
     <section className="rounded-xl border bg-card p-4 shadow-sm sm:p-6" aria-labelledby="verify-heading">
@@ -38,10 +39,11 @@ export function IdentificationForm(props: Props) {
       </div>
       <form onSubmit={submit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-          <div className="group/suggest relative self-start space-y-1.5">
+          <div className="self-start space-y-1.5">
             <Label htmlFor="entry-sis">Código SIS</Label>
-            <Input id="entry-sis" inputMode="numeric" autoComplete="off" value={props.sis} onChange={(event) => props.onSisChange(event.target.value)} placeholder="Ej: 202301903" className="sciem-tnum" maxLength={SIS_LENGTH} disabled={props.disabled} />
-            {suggestions && <IdentifierSuggestions examId={props.examId} query={props.sis} disabled={props.disabled} onSelect={props.onSelect} searchSource={props.searchSource} />}
+            {suggestions
+              ? <IdentifierSuggestions examId={props.examId} query={props.sis} disabled={props.disabled} onSelect={props.onSelect} searchSource={props.searchSource}>{sisField}</IdentifierSuggestions>
+              : sisField}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="entry-ci">Carnet de identidad (CI)</Label>

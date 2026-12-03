@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { StudentMatch, StudentSearchSource } from '../types/entry-control.types'
 import { ENTRY_CONTROL_SEARCH } from './studentSearchSource'
+import { SuggestionList, SuggestionMessage } from './SuggestionList'
 import { SuggestionPanel } from './SuggestionPanel'
 
 interface Props {
@@ -9,10 +10,12 @@ interface Props {
   disabled: boolean
   onSelect: (student: StudentMatch) => void
   searchSource?: StudentSearchSource
+  /** El campo del código SIS, al que se ancla el panel. */
+  children: ReactNode
 }
 
 export function IdentifierSuggestions({
-  examId, query, disabled, onSelect, searchSource = ENTRY_CONTROL_SEARCH,
+  examId, query, disabled, onSelect, searchSource = ENTRY_CONTROL_SEARCH, children,
 }: Props) {
   const [matches, setMatches] = useState<StudentMatch[]>([])
   const [loading, setLoading] = useState(false)
@@ -60,34 +63,26 @@ export function IdentifierSuggestions({
     return () => { window.clearTimeout(timer); controller.abort() }
   }, [disabled, examId, minLength, query, selectedQuery, searchSource])
 
-  if (disabled || query.length < minLength || query === selectedQuery) return null
+  const searched = searchedQuery === query
+  const open = !disabled && query.length >= minLength && query !== selectedQuery && (loading || error !== null || searched)
 
   return (
-    <SuggestionPanel>
-      {loading && <p role="status" className="px-3 py-2 text-xs text-muted-foreground">Buscando por {label}…</p>}
-      {error && <p role="alert" className="px-3 py-2 text-xs text-danger-fg">{error}</p>}
-      {!loading && searchedQuery === query && !error && matches.length === 0 && (
-        <p role="status" className="px-3 py-2 text-xs text-muted-foreground">No hay coincidencias por {label}.</p>
+    <SuggestionPanel field={children} open={open} label={`Resultados por ${label}`}>
+      {loading && <SuggestionMessage>{`Buscando por ${label}…`}</SuggestionMessage>}
+      {error && <SuggestionMessage error>{error}</SuggestionMessage>}
+      {!loading && searched && !error && matches.length === 0 && (
+        <SuggestionMessage>{`No hay coincidencias por ${label}.`}</SuggestionMessage>
       )}
-      {searchedQuery === query && matches.length > 0 && (
-        <ul aria-label={`Sugerencias por ${label}`} className="sciem-scroll-thin max-h-72 divide-y divide-border overflow-y-auto">
-          {matches.slice(0, 5).map((student) => (
-            <li key={student.id_estudiante}>
-              <button
-                type="button"
-                className="flex w-full flex-wrap items-center justify-between gap-1 px-3 py-2.5 text-left text-base hover:bg-brand-soft md:text-sm focus-visible:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                onClick={() => {
-                  setSelectedQuery(student.cod_sis)
-                  setMatches([])
-                  onSelect(student)
-                }}
-              >
-                <span className="text-sm font-medium">{student.nombre_completo}</span>
-                <span className="sciem-tnum text-xs text-muted-foreground">{student.cod_sis}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+      {searched && matches.length > 0 && (
+        <SuggestionList
+          label={`Sugerencias por ${label}`}
+          matches={matches}
+          onPick={(student) => {
+            setSelectedQuery(student.cod_sis)
+            setMatches([])
+            onSelect(student)
+          }}
+        />
       )}
     </SuggestionPanel>
   )
