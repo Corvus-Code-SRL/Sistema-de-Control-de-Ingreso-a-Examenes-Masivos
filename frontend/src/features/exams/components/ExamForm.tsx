@@ -89,7 +89,7 @@ export function ExamForm({ formData, subjects, errors, updateFormData }: Props) 
                 <FormSelect id="hora_inicio-minutos" listSize="compact" ariaLabel="Minutos" placeholder="mm" options={MINUTE_OPTIONS}
                   value={hasTime ? String(minute) : undefined} invalid={Boolean(errors.hora_inicio)}
                   onValueChange={(value) => setTime(hour, Number(value))} />
-                <FormSelect id="hora_inicio-periodo" listSize="compact" ariaLabel="Período" placeholder="AM" options={PERIOD_OPTIONS}
+                <FormSelect id="hora_inicio-periodo" listSize="compact" ariaLabel="Período" placeholder="--" options={PERIOD_OPTIONS}
                   value={hasTime ? period : undefined} invalid={Boolean(errors.hora_inicio)}
                   onValueChange={(value) => setTime(hour % 12 + (value === 'PM' ? 12 : 0), minute)} />
               </div>
