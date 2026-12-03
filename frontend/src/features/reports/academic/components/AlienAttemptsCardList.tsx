@@ -2,7 +2,7 @@ import { ShieldAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
-import { initialsOf } from '@/features/risk-center/academic/utils/format'
+import { initialsOf } from '@/lib/format'
 import type { AlienAttemptsStudent } from '../types/alienAttempts.types'
 import { examenesLabel } from './AlienAttemptsTable'
 

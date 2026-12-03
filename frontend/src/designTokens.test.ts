@@ -88,8 +88,10 @@ describe('regla de tokens en index.css', () => {
 
   it('cada var(--x) de index.css apunta a una propiedad declarada', () => {
     const referenced = [...withoutComments(indexCss).matchAll(/var\((--[a-z0-9-]+)/g)].map(([, name]) => name)
+    // Radix publica estas variables al abrir un panel (p. ej. el alto disponible del calendario); no se declaran aquí.
+    const providedByRadix = (name: string) => name.startsWith('--radix-')
 
-    expect(referenced.filter((name) => !declaredProperties.has(name))).toEqual([])
+    expect(referenced.filter((name) => !declaredProperties.has(name) && !providedByRadix(name))).toEqual([])
   })
 
   it('docs/design/sciem-tokens.css reproduce todo lo que sigue a los @import', () => {

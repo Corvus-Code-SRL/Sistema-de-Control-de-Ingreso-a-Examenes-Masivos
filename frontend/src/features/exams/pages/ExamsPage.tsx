@@ -18,7 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useExams } from '../hooks/useExams';
-import { ExamStatusBadge } from '../components/ExamStatusBadge';
+import { ExamStatusBadge } from '@/components/common/ExamStatusBadge';
 import { Exam } from '../types/exams.types';
 
 function totalStudents(exam: Exam): number {

@@ -8,11 +8,12 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { ExamStatusBadge } from '../components/ExamStatusBadge'
+import { ExamStatusBadge } from '@/components/common/ExamStatusBadge'
 import { useExamSchedules } from '../hooks/useExamSchedules'
 import { EXAM_STATUS, type OfficialExamSchedule } from '../types/exams.types'
 import { formatDate } from '../utils/eligibleListUtils'
 import { canManageExamSchedule, examSchedulePhase, formatScheduleTime, getSelectedExam } from '../utils/officialExamSchedule'
+import { Label } from '@/components/ui/label'
 
 function SelectedExam({ exam }: { exam: OfficialExamSchedule }) {
   const { now, setAction } = useExamSchedules()
@@ -137,8 +138,8 @@ function SelectedExam({ exam }: { exam: OfficialExamSchedule }) {
                 <Button
                   type="button"
                   variant="outline"
-                  size="xl"
-                  className="h-16 w-full gap-3 rounded-lg px-10 text-lg font-semibold sm:w-auto sm:min-w-[280px]"
+                  size="lg"
+                  className="w-full text-base sm:w-auto sm:min-w-64"
                   onClick={(event) =>
                     setAction({
                       examId: exam.id_examen,
@@ -147,7 +148,7 @@ function SelectedExam({ exam }: { exam: OfficialExamSchedule }) {
                     })
                   }
                 >
-                  <CalendarPlus className="size-6" aria-hidden="true" />
+                  <CalendarPlus aria-hidden="true" />
                   Ampliar tiempo
                 </Button>
               )}
@@ -155,8 +156,8 @@ function SelectedExam({ exam }: { exam: OfficialExamSchedule }) {
               <Button
                 type="button"
                 variant="danger"
-                size="xl"
-                className="h-16 w-full gap-3 rounded-lg px-10 text-lg font-semibold sm:w-auto sm:min-w-[280px]"
+                size="lg"
+                className="w-full text-base sm:w-auto sm:min-w-64"
                 onClick={(event) =>
                   setAction({
                     examId: exam.id_examen,
@@ -165,10 +166,7 @@ function SelectedExam({ exam }: { exam: OfficialExamSchedule }) {
                   })
                 }
               >
-                <CircleStop
-                  className="size-6"
-                  aria-hidden="true"
-                />
+                <CircleStop aria-hidden="true" />
                 Terminar examen
               </Button>
             </div>
@@ -203,7 +201,7 @@ export function FinishExamsPage() {
         <div className="space-y-4">
           <Card className="p-4">
             <div className="w-full max-w-2xl space-y-2">
-              <label htmlFor="finish-exam-select" className="sciem-label">Examen</label>
+              <Label htmlFor="finish-exam-select">Examen</Label>
               <FormSelect id="finish-exam-select" ariaLabel="Examen" value={String(selected.id_examen)}
                 placeholder="Seleccione un examen" onValueChange={(value) => setSearch({ exam: value }, { replace: true })}
                 options={candidates.map((exam) => ({

@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react'
+import type { LucideIcon } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -10,33 +11,53 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
+import { cn } from '@/lib/utils'
 
 type ButtonVariant = ComponentProps<typeof Button>['variant']
+
+const ICON_TONES = {
+  brand: 'bg-brand-soft text-brand-deep',
+  danger: 'bg-danger-soft text-danger',
+} as const
 
 export interface ConfirmDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  title: string
-  description: ReactNode
+  title: ReactNode
+  /** Puede llevar bloques (listas, varios párrafos): se dibuja en un `div`. */
+  description?: ReactNode
   confirmLabel: string
   /** Texto del botón mientras la acción está en curso; por defecto, el mismo `confirmLabel`. */
   pendingLabel?: string
   cancelLabel?: string
   /** `danger` para acciones que sacan a la persona de lo que estaba haciendo (cerrar sesión, descartar). */
   tone?: 'default' | 'danger'
-  /** Acción en curso: el diálogo no se cierra y los botones quedan deshabilitados. */
+  /** Variante propia del botón de confirmar; por defecto la da `tone`. */
+  confirmVariant?: ButtonVariant
+  /** Icono del botón de confirmar (a la izquierda del texto). */
+  confirmIcon?: LucideIcon
+  /** Deshabilita solo el botón de confirmar (p. ej. no hay nada que enviar). */
+  confirmDisabled?: boolean
+  /** Icono en un círculo junto al título. */
+  icon?: LucideIcon
+  iconTone?: keyof typeof ICON_TONES
+  /** Acción en curso: el diálogo no se cierra y los botones quedan deshabilitados (no hay doble clic). */
   pending?: boolean
   onConfirm: () => void
+  /** Contenido extra entre la descripción y los botones: un resumen, el motivo escrito, un error. */
+  children?: ReactNode
+  /** Ancho propio desde `md` (por defecto `sm:max-w-sm`), p. ej. `md:max-w-lg`. */
+  contentClassName?: string
 }
 
-const ACTION_CLASSNAME = 'h-12 w-full text-base font-semibold md:h-9 md:w-auto md:text-sm'
+const ACTION_CLASSNAME = 'w-full text-base font-semibold sm:w-auto sm:text-sm'
 
 /**
  * Confirmación de una acción con dos pasos, para que un toque accidental no la dispare.
  *
- * En el celular es una hoja anclada abajo, con botones grandes al alcance del pulgar; desde `md`, un diálogo
- * centrado. El foco inicial va a Cancelar (lo seguro) y Esc cierra sin confirmar. Mientras `pending`, nada lo
- * cierra: la acción ya salió y la persona tiene que ver cómo termina.
+ * Un diálogo centrado en todos los tamaños; en el celular los botones ocupan el ancho y se apilan. Tocar fuera
+ * no lo cierra (es un `alertdialog`), el foco inicial va a Cancelar (lo seguro) y Esc o Cancelar cierran sin
+ * confirmar. Mientras `pending`, nada lo cierra: la acción ya salió y la persona tiene que ver cómo termina.
  */
 export function ConfirmDialog({
   open,
@@ -47,32 +68,67 @@ export function ConfirmDialog({
   pendingLabel,
   cancelLabel = 'Cancelar',
   tone = 'default',
+  confirmVariant,
+  confirmIcon: ConfirmIcon,
+  confirmDisabled = false,
+  icon: Icon,
+  iconTone = 'brand',
   pending = false,
   onConfirm,
+  children,
+  contentClassName,
 }: ConfirmDialogProps) {
-  const confirmVariant: ButtonVariant = tone === 'danger' ? 'danger' : 'default'
+  const variant: ButtonVariant = confirmVariant ?? (tone === 'danger' ? 'danger' : 'default')
+
+  const heading = (
+    <>
+      <AlertDialogTitle className="text-lg leading-snug font-semibold">{title}</AlertDialogTitle>
+      {description !== undefined && (
+        <AlertDialogDescription asChild>
+          <div className="text-pretty">{description}</div>
+        </AlertDialogDescription>
+      )}
+    </>
+  )
 
   return (
     <AlertDialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
-      <AlertDialogContent mobileSheet onEscapeKeyDown={(event) => pending && event.preventDefault()}>
+      <AlertDialogContent
+        className={contentClassName}
+        onEscapeKeyDown={(event) => pending && event.preventDefault()}
+      >
         <AlertDialogHeader className="place-items-start text-left">
-          <AlertDialogTitle className="text-lg font-semibold">{title}</AlertDialogTitle>
-          <AlertDialogDescription className="text-pretty">{description}</AlertDialogDescription>
+          {Icon ? (
+            <div className="flex items-start gap-3">
+              <span
+                aria-hidden="true"
+                className={cn('flex size-10 shrink-0 items-center justify-center rounded-full', ICON_TONES[iconTone])}
+              >
+                <Icon className="size-5" />
+              </span>
+              <div className="min-w-0 space-y-1">{heading}</div>
+            </div>
+          ) : (
+            heading
+          )}
         </AlertDialogHeader>
 
-        <AlertDialogFooter className="mb-0 gap-3 rounded-none border-0 bg-transparent px-4 pt-0 pb-0 md:-mb-4 md:rounded-b-xl md:border-t md:bg-muted/50 md:p-4">
+        {/* Sin contenido (p. ej. un error que no ocurrió) no queda un hueco vacío en la rejilla. */}
+        {children ? <div className="space-y-4 text-sm">{children}</div> : null}
+
+        <AlertDialogFooter className="gap-3">
           <AlertDialogCancel disabled={pending} className={ACTION_CLASSNAME}>
             {cancelLabel}
           </AlertDialogCancel>
           {/* Un botón propio y no AlertDialogAction: esa primitiva cierra el diálogo antes de que la acción termine. */}
           <Button
             type="button"
-            variant={confirmVariant}
-            disabled={pending}
+            variant={variant}
+            disabled={pending || confirmDisabled}
             onClick={onConfirm}
             className={ACTION_CLASSNAME}
           >
-            {pending && <Spinner aria-hidden="true" role="presentation" />}
+            {pending ? <Spinner aria-hidden="true" role="presentation" /> : ConfirmIcon && <ConfirmIcon aria-hidden="true" />}
             {pending ? pendingLabel ?? confirmLabel : confirmLabel}
           </Button>
         </AlertDialogFooter>

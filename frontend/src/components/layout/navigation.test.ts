@@ -23,6 +23,19 @@ describe('NAVIGATION', () => {
     expect(new Set(ids).size).toBe(ids.length)
   })
 
+  // Un mismo icono en dos entradas (o en una sección y una de sus entradas) obliga a leer la etiqueta para
+  // distinguirlas. La misma acción en dos roles sí comparte icono: cada rol solo ve su menú.
+  it.each<RoleName>(['Administrador', 'Docente', 'Auxiliar'])('el menú de %s no repite iconos', (role) => {
+    const owners = new Map<unknown, string[]>()
+    for (const section of visibleSections(capabilitiesOf(role))) {
+      for (const { icon, label } of [section, ...section.items]) {
+        owners.set(icon, [...(owners.get(icon) ?? []), label])
+      }
+    }
+
+    expect([...owners.values()].filter((labels) => labels.length > 1)).toEqual([])
+  })
+
   it('ninguna entrada muestra códigos de historia ni avisos de estado en su texto', () => {
     const labels = NAVIGATION.flatMap((section) => [
       section.label,

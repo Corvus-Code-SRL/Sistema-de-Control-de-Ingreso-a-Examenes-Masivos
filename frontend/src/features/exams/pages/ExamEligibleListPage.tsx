@@ -14,6 +14,7 @@ import { EligibleListCurrentTable } from '../components/EligibleListCurrentTable
 import { EligibleListShell, ELIGIBLE_LIST_TITLE } from '../components/EligibleListShell'
 import { EligibleListUploadFlow } from '../components/EligibleListUploadFlow'
 import { formatDate, formatTime, readOnlyMessage } from '../utils/eligibleListUtils'
+import { Label } from '@/components/ui/label'
 
 const SELECT_SUBTITLE = 'Seleccione un examen y cargue el archivo con los estudiantes habilitados.'
 const REPLACE_SUBTITLE =
@@ -92,9 +93,9 @@ export function ExamEligibleListPage() {
     <EligibleListShell subtitle={REPLACE_SUBTITLE}>
       <Card className="p-4">
         <div className="w-full space-y-2 sm:max-w-xl">
-          <label htmlFor="exam-selector" className="sciem-label">
+          <Label htmlFor="exam-selector">
             Examen
-          </label>
+          </Label>
           <FormSelect
             id="exam-selector"
             value={eligible.selectedExamId ? String(eligible.selectedExamId) : ''}
@@ -102,7 +103,6 @@ export function ExamEligibleListPage() {
             options={examOptions}
             onValueChange={(v) => eligible.selectExam(Number(v))}
             ariaLabel="Examen"
-            className="h-12 text-base"
           />
         </div>
 
@@ -147,7 +147,7 @@ export function ExamEligibleListPage() {
       {!eligible.isLoadingList && eligible.listData && (
         <>
           {readOnly && (
-            <Alert className="border-info-border bg-info-soft text-info">
+            <Alert variant="info">
               <Lock aria-hidden="true" />
               <AlertTitle>{readOnly.title}</AlertTitle>
               <AlertDescription>{readOnly.description}</AlertDescription>

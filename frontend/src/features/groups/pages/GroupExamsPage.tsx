@@ -9,7 +9,8 @@ import { Card } from '@/components/ui/card'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
-import { ExamStatusBadge, examDetailPath } from '@/features/exams'
+import { ExamStatusBadge } from '@/components/common/ExamStatusBadge'
+import { examDetailPath } from '@/features/exams'
 import { GroupContextLayout } from '../components/GroupContextLayout'
 import { useGroupExams } from '../hooks/useGroupExams'
 import { courseTitle, type GroupDetail } from '../types/group.types'

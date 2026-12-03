@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { AssistantWithGroups } from '../types/assistant.types'
+import { initialsFromNames } from '@/lib/format'
 
 interface EnableAssistantExamModalProps {
   open: boolean
@@ -73,7 +74,7 @@ export function EnableAssistantExamModal({
         {assistant && (
           <div className="flex items-center gap-3 rounded-md border border-input bg-muted/30 px-3 py-2">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-on-solid text-xs font-medium">
-              {initialsOf(assistant)}
+              {initialsFromNames(assistant.nombre, assistant.apellido_paterno)}
             </span>
             <div className="min-w-0">
               <p className="text-sm font-medium truncate">{assistant.nombre_completo}</p>
@@ -93,7 +94,7 @@ export function EnableAssistantExamModal({
             onValueChange={(v) => setExamId(Number(v))}
             disabled={isSubmitting || availableExams.length === 0}
           >
-            <SelectTrigger>
+            <SelectTrigger className="w-full">
               <SelectValue placeholder="Seleccione un examen" />
             </SelectTrigger>
             <SelectContent>
@@ -106,7 +107,7 @@ export function EnableAssistantExamModal({
           </Select>
 
           {availableExams.length === 0 && (
-            <Alert className="border-info-border bg-info-soft text-info py-2 px-3">
+            <Alert variant="info" className="py-2">
               <AlertCircle className="size-4" />
               <AlertTitle>No hay exámenes disponibles</AlertTitle>
               <AlertDescription>
@@ -118,7 +119,7 @@ export function EnableAssistantExamModal({
           )}
 
           {error && (
-            <Alert className="border-danger-border bg-danger-soft text-danger-fg py-2 px-3">
+            <Alert variant="destructive" className="py-2">
               <AlertDescription className="text-xs font-medium">
                 {error}
               </AlertDescription>
@@ -141,10 +142,4 @@ export function EnableAssistantExamModal({
       </DialogContent>
     </Dialog>
   )
-}
-
-function initialsOf(assistant: AssistantWithGroups): string {
-  const n = assistant.nombre?.[0] ?? ''
-  const a = assistant.apellido_paterno?.[0] ?? ''
-  return (n + a).toUpperCase()
 }

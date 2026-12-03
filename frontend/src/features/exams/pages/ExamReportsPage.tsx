@@ -17,11 +17,7 @@ import {
 } from '@/components/ui/table'
 import { useFinishedExams } from '../hooks/useFinishedExams'
 import { examFinalReportPath } from '../utils/paths'
-
-function formatDate(date: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)
-  return match ? `${match[3]}/${match[2]}/${match[1]}` : date
-}
+import { formatDateShort } from '@/lib/format'
 
 /**
  * Punto de entrada del reporte final (HU-051): lista los exámenes finalizados del docente para
@@ -80,7 +76,7 @@ export function ExamReportsPage() {
                   </TableCell>
 
                   <TableCell>
-                    <p className="sciem-tnum">{formatDate(exam.fecha)}</p>
+                    <p className="sciem-tnum">{formatDateShort(exam.fecha)}</p>
                     <p className="text-xs text-muted-foreground">
                       {exam.hora_inicio.slice(0, 5)}–{exam.hora_fin.slice(0, 5)}
                     </p>

@@ -39,7 +39,6 @@ export function SearchAssistantInput({
         onChange={(event) => setCriterion(event.target.value)}
         placeholder="Buscar por código SIS o nombre"
         disabled={isLoading}
-        className="h-9"
       />
       <Button
         type="submit"

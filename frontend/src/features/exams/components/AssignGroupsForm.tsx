@@ -1,5 +1,6 @@
 import { AlertTriangle, Check } from 'lucide-react'
 import type { Group, SubjectCareerOption } from '../types/exams.types'
+import { Alert } from '@/components/ui/alert'
 
 interface Props {
   selectedSubject?: SubjectCareerOption
@@ -31,9 +32,9 @@ export function AssignGroupsForm({
 
       <div className="p-3">
         {errors.grupos && (
-          <p role="alert" className="mb-4 flex gap-2 rounded-lg border border-danger-border bg-danger-soft p-3 text-xs font-medium text-danger-fg">
+          <Alert variant="destructive" className="mb-4 flex gap-2 font-medium">
             <AlertTriangle className="size-4 shrink-0" />{errors.grupos}
-          </p>
+          </Alert>
         )}
         {!selectedSubject ? (
           <p className="py-3 text-center text-sm text-muted-foreground">Seleccione primero una materia.</p>

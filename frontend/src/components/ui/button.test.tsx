@@ -30,15 +30,15 @@ describe('Button variant="success"', () => {
     expect(classes).toContain('focus-visible:border-ok-solid')
   })
 
-  it('el tamaño xl es grande (h-11) y deja espacio al icono', () => {
+  it('el tamaño lg es la acción destacada (48 px) y deja espacio al icono', () => {
     render(
-      <Button variant="success" size="xl">
+      <Button variant="success" size="lg">
         <svg aria-hidden="true" />
         Rectificar
       </Button>
     )
 
-    expect(screen.getByRole('button', { name: 'Rectificar' })).toHaveClass('h-11', 'gap-2', 'px-5')
+    expect(screen.getByRole('button', { name: 'Rectificar' })).toHaveClass('h-12', 'gap-2', 'px-5', 'font-semibold')
   })
 
   describe.each(THEMES)('tema %s', (theme) => {

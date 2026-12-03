@@ -20,6 +20,7 @@ import { ConfirmTemporaryActionDialog } from './ConfirmTemporaryActionDialog'
 import { CreateTemporaryAssistantDialog } from './CreateTemporaryAssistantDialog'
 import { GeneratedCredentialsDialog } from './GeneratedCredentialsDialog'
 import { TemporaryAssistantRow } from './TemporaryAssistantRow'
+import { Alert } from '@/components/ui/alert'
 
 interface TemporaryAssistantsSectionProps {
   examId: number
@@ -100,9 +101,9 @@ export function TemporaryAssistantsSection({ examId }: TemporaryAssistantsSectio
       {data && (
         <>
           {!data.editable && (
-            <p role="status" className="mb-3 rounded-lg border border-border-soft bg-neutral-soft p-3 text-sm">
+            <Alert variant="neutral" role="status" className="mb-3">
               {READ_ONLY_NOTICE}
-            </p>
+            </Alert>
           )}
 
           {data.auxiliares.length === 0 ? (

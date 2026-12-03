@@ -1,8 +1,10 @@
 /** Valores de public.categoria_examen. */
 export type ExamCategory = 'REGULAR' | 'MESA';
 
-/** Valores de public.estado_examen. */
-export type ExamStatus = 'PROGRAMADO' | 'EN_CURSO' | 'FINALIZADO' | 'CANCELADO';
+import type { ExamStatus } from '@/types/exam.types';
+
+/** Valores de public.estado_examen (el tipo vive en `@/types` porque también lo usa `components/common`). */
+export type { ExamStatus };
 
 /** Los mismos valores en tiempo de ejecución, para comparar sin literales sueltos. */
 export const EXAM_STATUS = {

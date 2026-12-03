@@ -24,7 +24,7 @@ export function PageHeader({
     <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
       <div className="flex min-w-0 items-start gap-2 sm:flex-1 sm:basis-80">
         {backTo && (
-          <Button variant="ghost" size="icon" className="mt-0.5 shrink-0" asChild>
+          <Button variant="ghost" size="icon-sm" className="mt-0.5 shrink-0" asChild>
             <Link to={backTo} aria-label={backLabel}>
               <ArrowLeft className="size-4" />
             </Link>

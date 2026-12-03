@@ -5,6 +5,7 @@ import { ApiError } from '@/lib/api-client'
 import type { ExamIncidentContext } from '../types/incident.types'
 import { canReport, loadIncidentReportContext } from './incidentReportContext'
 import { ReportIncidentDialog } from './ReportIncidentDialog'
+import { Badge } from '@/components/ui/badge'
 
 interface Props { exam: ExamInProgress; student: InProgressStudent }
 
@@ -73,9 +74,9 @@ export function InProgressIncidentAction({ exam, student }: Props) {
 
 export function InProgressIncidentsCount({ exam }: { exam: ExamInProgress }) {
   // Solo advierte cuando hay algo pendiente; en cero es un dato neutro.
-  const tone = exam.totales.incidencias_pendientes > 0 ? 'bg-warn-soft text-warn-fg' : 'bg-neutral-soft text-neutral-fg'
+  const variant = exam.totales.incidencias_pendientes > 0 ? 'warning' : 'neutral'
 
-  return <span role="status" className={`rounded-full px-3 py-1 text-xs font-medium ${tone}`}>
+  return <Badge role="status" variant={variant}>
     Incidencias pendientes: {exam.totales.incidencias_pendientes}
-  </span>
+  </Badge>
 }

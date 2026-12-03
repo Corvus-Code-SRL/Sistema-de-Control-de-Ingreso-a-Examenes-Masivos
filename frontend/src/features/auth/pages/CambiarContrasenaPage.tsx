@@ -209,7 +209,7 @@ export function CambiarContrasenaPage() {
           <Button
             type="submit"
             disabled={isSubmitting}
-            className={cn('h-12 w-full text-base font-semibold md:h-10 md:text-sm', isSubmitting && 'disabled:opacity-70')}
+            className={cn('w-full text-base font-semibold md:text-sm', isSubmitting && 'disabled:opacity-70')}
           >
             {isSubmitting ? (
               <>
@@ -227,7 +227,7 @@ export function CambiarContrasenaPage() {
             onClick={() => setConfirmingLogout(true)}
             aria-haspopup="dialog"
             disabled={isSubmitting}
-            className="h-12 w-full text-base font-semibold md:h-10 md:text-sm"
+            className="w-full text-base font-semibold md:text-sm"
           >
             Cerrar sesión
           </Button>

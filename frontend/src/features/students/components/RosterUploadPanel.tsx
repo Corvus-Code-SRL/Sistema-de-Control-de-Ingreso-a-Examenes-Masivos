@@ -1,8 +1,6 @@
 import {
   CheckCircle2,
-  FileClock,
-  LoaderCircle,
-} from 'lucide-react'
+  FileClock } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 import {
@@ -23,6 +21,8 @@ import { RosterConfirmStep } from './RosterConfirmStep'
 import { RosterFileStep } from './RosterFileStep'
 import { RosterPreviewStep } from './RosterPreviewStep'
 import { RosterResultStep } from './RosterResultStep'
+import { Button } from '@/components/ui/button'
+import { Spinner } from '@/components/ui/spinner'
 
 interface RosterUploadPanelProps {
   group: Group
@@ -166,10 +166,7 @@ function ProcessingState({
           className="flex flex-col items-center justify-center rounded-xl border border-border-soft bg-sunken px-6 py-12 text-center"
         >
           <span className="flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand-fg">
-            <LoaderCircle
-              aria-hidden="true"
-              className="size-6 animate-spin"
-            />
+            <Spinner aria-hidden="true" className="size-6" />
           </span>
 
           <p className="sciem-h3 mt-4">Procesando…</p>
@@ -191,13 +188,9 @@ function ProcessingState({
       </CardContent>
 
       <div className="flex justify-end border-t bg-surface p-4">
-        <button
-          type="button"
-          className="inline-flex h-8 items-center justify-center rounded-lg border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
-          onClick={onCancel}
-        >
+        <Button type="button" variant="outline" size="sm" onClick={onCancel}>
           Cancelar
-        </button>
+        </Button>
       </div>
     </>
   )

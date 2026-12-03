@@ -2,6 +2,7 @@ import { CheckCircle2, SearchX, UserRoundPlus } from 'lucide-react'
 import { EmptyState } from '@/components/common/EmptyState'
 import { Button } from '@/components/ui/button'
 import type { CollaboratorCandidate } from '../types/collaborator.types'
+import { Badge } from '@/components/ui/badge'
 
 /** Texto exacto de la historia cuando ningún docente de la materia coincide con la búsqueda. */
 export const NO_COLLABORATORS_FOUND = 'No hay docentes de esta materia que coincidan con la búsqueda'
@@ -27,12 +28,12 @@ export function CollaboratorResults({ results, onInvite }: CollaboratorResultsPr
           </div>
 
           {candidate.ya_invitado ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-ok-soft px-2 py-0.5 text-xs font-medium text-ok-fg">
-              <CheckCircle2 className="size-3" aria-hidden="true" />
+            <Badge variant="success">
+              <CheckCircle2 aria-hidden="true" />
               Ya invitado
-            </span>
+            </Badge>
           ) : (
-            <Button type="button" variant="outline" className="h-11" onClick={() => onInvite(candidate)}>
+            <Button type="button" variant="outline" onClick={() => onInvite(candidate)}>
               <UserRoundPlus className="size-4" aria-hidden="true" />
               Invitar
               <span className="sr-only"> a {candidate.nombre_completo}</span>

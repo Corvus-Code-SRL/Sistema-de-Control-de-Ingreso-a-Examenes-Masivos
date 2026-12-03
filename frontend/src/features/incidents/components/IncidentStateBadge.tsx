@@ -9,7 +9,7 @@ interface IncidentStateBadgeProps {
 export function IncidentStateBadge({ estado }: IncidentStateBadgeProps) {
   if (estado === 'PENDIENTE') {
     return (
-      <Badge className="gap-1 bg-warn-soft text-warn-fg hover:bg-warn-soft">
+      <Badge variant="warning">
         <Clock className="size-3" aria-hidden="true" />
         Pendiente
       </Badge>
@@ -18,7 +18,7 @@ export function IncidentStateBadge({ estado }: IncidentStateBadgeProps) {
 
   if (estado === 'APROBADO') {
     return (
-      <Badge className="gap-1 bg-ok-soft text-ok-fg hover:bg-ok-soft">
+      <Badge variant="success">
         <CheckCircle2 className="size-3" aria-hidden="true" />
         Aprobado
       </Badge>
@@ -26,7 +26,7 @@ export function IncidentStateBadge({ estado }: IncidentStateBadgeProps) {
   }
 
   return (
-    <Badge className="gap-1 bg-neutral-soft text-neutral-fg hover:bg-neutral-soft">
+    <Badge variant="neutral">
       <XCircle className="size-3" aria-hidden="true" />
       Rechazado
     </Badge>

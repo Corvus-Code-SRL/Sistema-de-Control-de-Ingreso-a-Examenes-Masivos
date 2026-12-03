@@ -40,7 +40,7 @@ export function AssistantRowMenu({
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          size="icon"
+          size="icon-sm"
           disabled={disabled}
           aria-label="Más acciones"
         >

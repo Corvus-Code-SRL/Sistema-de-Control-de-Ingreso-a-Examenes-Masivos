@@ -3,19 +3,20 @@ import { useSearchParams } from 'react-router-dom'
 import { Clock } from 'lucide-react'
 import { EmptyState } from '@/components/common/EmptyState'
 import { LoadingState } from '@/components/common/LoadingState'
+import { NumberInput } from '@/components/common/NumberInput'
 import { PageHeader } from '@/components/common/PageHeader'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ApiError } from '@/lib/api-client'
-import { ExamStatusBadge } from '../components/ExamStatusBadge'
+import { ExamStatusBadge } from '@/components/common/ExamStatusBadge'
 import { formatExamTimer, TIMER_WARNING_SECONDS, useExamTimerRemaining } from '../hooks/useExamTimerRemaining'
 import { useExamTimers } from '../hooks/useExamTimers'
 import { examTimerService, type ExamTimer } from '../services/examTimerService'
 import { EXAM_STATUS } from '../types/exams.types'
 import { formatScheduleTime } from '../utils/officialExamSchedule'
+import { Alert } from '@/components/ui/alert'
 
 const TITLE = 'Controlar tiempo del examen'
 const MINUTE_MS = 60_000
@@ -163,8 +164,8 @@ function ExamCountdown({ exam, onCancelStart }: { exam: ExamTimer; onCancelStart
           {(!timer || adjusting) && (
             <div className="mt-4 space-y-2">
               <Label htmlFor="exam-timer-minutes">{adjusting ? 'Duración total en minutos' : 'Minutos concedidos'}</Label>
-              <Input id="exam-timer-minutes" type="number" min={1} max={MAX_MINUTES} step={1} value={minutes} disabled={checking || expired}
-                onChange={(event) => setMinutes(event.target.value)} />
+              <NumberInput id="exam-timer-minutes" label="minutos" suffix="min" min={1} max={MAX_MINUTES} value={minutes}
+                disabled={checking || expired} onValueChange={setMinutes} />
               {adjusting && (
                 <p className="text-sm text-muted-foreground">
                   Se cuentan desde el inicio del cronómetro. El límite programado es {formatScheduleTime(exam.fin_permitido_en)}.
@@ -201,9 +202,9 @@ export function ExamTimerPage() {
   return (
     <AppShell mobileTitle={TITLE} breadcrumbs={[{ label: TITLE }]}>
       <PageHeader title={TITLE} subtitle="Seleccione un examen para controlar su tiempo de resolución." />
-      {closedExam && <p role="alert" className="rounded-lg border border-warn-border bg-warn-soft p-3 text-sm text-warn-fg">
+      {closedExam && <Alert variant="warning">
         El examen «{closedExam.nombre_examen}» ya no está disponible para controlar el tiempo.
-      </p>}
+      </Alert>}
       {pollError && <p role="alert" className="text-sm text-warn-fg">{pollError}</p>}
       {!ready && !pollError && <LoadingState rows={1} label="Recuperando cronómetros" />}
       {ready && exams.length === 0 && (

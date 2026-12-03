@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react'
-import { ArrowRight, Loader2 } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -8,6 +8,7 @@ import { IdentifierSuggestions } from './IdentifierSuggestions'
 import type { StudentMatch, StudentSearchSource } from '../types/entry-control.types'
 import { CI_INPUT_MAX_LENGTH } from '@/lib/ci'
 import { isValidCi, isValidSis, SIS_LENGTH } from '../utils/identificationValidation'
+import { Spinner } from '@/components/ui/spinner'
 
 interface Props {
   examId: number
@@ -28,6 +29,7 @@ interface Props {
 export function IdentificationForm(props: Props) {
   const suggestions = props.suggestions ?? true
   function submit(event: FormEvent) { event.preventDefault(); props.onVerify() }
+  const sisField = <Input id="entry-sis" inputMode="numeric" autoComplete="off" value={props.sis} onChange={(event) => props.onSisChange(event.target.value)} placeholder="Ej: 202301903" className="sciem-tnum" maxLength={SIS_LENGTH} disabled={props.disabled} />
 
   return (
     <section className="rounded-xl border bg-card p-4 shadow-sm sm:p-6" aria-labelledby="verify-heading">
@@ -37,20 +39,21 @@ export function IdentificationForm(props: Props) {
       </div>
       <form onSubmit={submit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-          <div className="space-y-1.5">
+          <div className="self-start space-y-1.5">
             <Label htmlFor="entry-sis">Código SIS</Label>
-            <Input id="entry-sis" inputMode="numeric" autoComplete="off" value={props.sis} onChange={(event) => props.onSisChange(event.target.value)} placeholder="Ej: 202301903" className="h-12 sciem-tnum text-base" maxLength={SIS_LENGTH} disabled={props.disabled} />
-            {suggestions && <IdentifierSuggestions examId={props.examId} query={props.sis} disabled={props.disabled} onSelect={props.onSelect} searchSource={props.searchSource} />}
+            {suggestions
+              ? <IdentifierSuggestions examId={props.examId} query={props.sis} disabled={props.disabled} onSelect={props.onSelect} searchSource={props.searchSource}>{sisField}</IdentifierSuggestions>
+              : sisField}
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="entry-ci">Carnet de identidad (CI)</Label>
-            <Input id="entry-ci" autoComplete="off" autoCapitalize="characters" value={props.ci} onChange={(event) => props.onCiChange(event.target.value)} placeholder="Ej: 9342145 o 9342145-1B" className="h-12 sciem-tnum text-base" maxLength={CI_INPUT_MAX_LENGTH} disabled={props.disabled} />
+            <Input id="entry-ci" autoComplete="off" autoCapitalize="characters" value={props.ci} onChange={(event) => props.onCiChange(event.target.value)} placeholder="Ej: 9342145 o 9342145-1B" className="sciem-tnum" maxLength={CI_INPUT_MAX_LENGTH} disabled={props.disabled} />
             <p className="text-xs text-muted-foreground">El CI no se muestra ni se guarda: el sistema solo lo compara.</p>
           </div>
         </div>
         {suggestions && <StudentSearch examId={props.examId} onSelect={props.onSelect} disabled={props.disabled} searchSource={props.searchSource} />}
-        <Button type="submit" className="h-12 w-full text-sm" disabled={props.disabled || props.busy || (props.sis === '' && props.ci === '') || (props.sis !== '' && !isValidSis(props.sis)) || !isValidCi(props.ci)}>
-          {props.busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="size-4" aria-hidden="true" />}
+        <Button type="submit" size="lg" className="w-full" disabled={props.disabled || props.busy || (props.sis === '' && props.ci === '') || (props.sis !== '' && !isValidSis(props.sis)) || !isValidCi(props.ci)}>
+          {props.busy ? <Spinner aria-hidden="true" /> : <ArrowRight className="size-4" aria-hidden="true" />}
           {props.busy ? 'Verificando…' : 'Verificar estudiante'}
         </Button>
       </form>

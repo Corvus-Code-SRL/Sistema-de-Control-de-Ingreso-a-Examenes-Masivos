@@ -24,7 +24,7 @@ export function PasswordInput({ groupClassName, className, ...props }: PasswordI
   const [visible, setVisible] = useState(false)
 
   return (
-    <InputGroup className={cn('h-12 rounded-lg md:h-10', groupClassName)}>
+    <InputGroup className={cn('rounded-lg', groupClassName)}>
       <InputGroupAddon>
         <Lock aria-hidden="true" />
       </InputGroupAddon>

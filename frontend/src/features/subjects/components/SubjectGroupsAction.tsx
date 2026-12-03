@@ -31,7 +31,7 @@ export function SubjectGroupsAction({ subject, compact = false }: SubjectGroupsA
 
   if (compact) {
     return (
-      <Button variant="ghost" size="icon" asChild>
+      <Button variant="ghost" size="icon-sm" asChild>
         <Link to={to} aria-label={label}>
           <ChevronRight className="size-4" />
         </Link>

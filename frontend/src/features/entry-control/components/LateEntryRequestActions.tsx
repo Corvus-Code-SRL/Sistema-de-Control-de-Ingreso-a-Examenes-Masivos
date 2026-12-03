@@ -18,7 +18,7 @@ export function LateEntryRequestActions({ request, busy, onApprove, onReject }: 
       <Button
         type="button"
         variant="outline"
-        className="h-11 w-full sm:w-auto sm:min-w-28"
+        className="w-full sm:w-auto sm:min-w-28"
         disabled={busy}
         aria-label={`${LATE_ENTRY_MESSAGES.reject}: ${student}`}
         onClick={() => onReject(request.id_solicitud)}
@@ -27,7 +27,7 @@ export function LateEntryRequestActions({ request, busy, onApprove, onReject }: 
       </Button>
       <Button
         type="button"
-        className="h-11 w-full sm:w-auto sm:min-w-28"
+        className="w-full sm:w-auto sm:min-w-28"
         disabled={busy}
         aria-label={`${LATE_ENTRY_MESSAGES.approve}: ${student}`}
         onClick={() => onApprove(request)}

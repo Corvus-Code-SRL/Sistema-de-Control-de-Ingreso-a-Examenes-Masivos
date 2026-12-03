@@ -4,6 +4,7 @@ import { ExceptionalMark } from '@/components/common/ExceptionalMark'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import type { CiState, EntryStudent, Verification, VerificationActions } from '../types/entry-control.types'
+import { Alert } from '@/components/ui/alert'
 
 /** Acciones del control de ingreso normal (HU-032). */
 export const ENTRY_VERIFICATION_ACTIONS: VerificationActions = {
@@ -41,8 +42,8 @@ interface Props {
 }
 
 const ACTION_LAYOUT = {
-  viewport: { row: 'flex flex-col gap-2 sm:flex-row', button: 'h-11 w-full sm:w-auto sm:flex-1' },
-  card: { row: 'flex flex-col gap-2 @xl:flex-row', button: 'h-11 w-full @xl:w-auto @xl:flex-1' },
+  viewport: { row: 'flex flex-col gap-2 sm:flex-row', button: 'w-full sm:w-auto sm:flex-1' },
+  card: { row: 'flex flex-col gap-2 @xl:flex-row', button: 'w-full @xl:w-auto @xl:flex-1' },
 } as const
 
 function verdictLabel(value: string): string {
@@ -143,12 +144,12 @@ export function VerificationResult({
     {actions.recordsAttempt && !allowed && !isAssistant && result.veredicto !== 'AULA_NO_ASIGNADA' && <p className="rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground">Intento registrado con hora, ambiente y controlador.</p>}
     <StudentDetails result={result} presentedCi={presentedCi} subjectName={subjectName} />
     <AssistantDetails result={result} />
-    {result.reporte_pendiente && <p role="status" className="flex items-center gap-2 rounded-lg border border-warn-border bg-warn-soft p-3 text-sm font-medium text-warn-fg"><ShieldAlert className="size-4" />Este estudiante tiene un reporte pendiente en este examen.</p>}
-    {result.ambiente_asignado && result.veredicto === 'AULA_INCORRECTA' && <p className="flex items-center gap-2 rounded-lg border border-warn-border bg-warn-soft p-3 text-sm font-medium text-warn-fg"><DoorOpen className="size-4" />Dirija al estudiante a {result.ambiente_asignado.nro_aula}.</p>}
-    {result.avisos_ambiente?.map((warning) => <p key={warning.tipo} role="status" className="flex items-center gap-2 rounded-lg border border-warn-border bg-warn-soft p-3 text-sm font-medium text-warn-fg"><DoorOpen className="size-4" />{warning.mensaje}</p>)}
+    {result.reporte_pendiente && <Alert variant="warning" role="status" className="flex items-start gap-2 font-medium"><ShieldAlert className="size-4 shrink-0" />Este estudiante tiene un reporte pendiente en este examen.</Alert>}
+    {result.ambiente_asignado && result.veredicto === 'AULA_INCORRECTA' && <p className="flex items-start gap-2 rounded-lg border border-warn-border bg-warn-soft p-3 text-sm font-medium text-warn-fg"><DoorOpen className="mt-0.5 size-4 shrink-0" />Dirija al estudiante a {result.ambiente_asignado.nro_aula}.</p>}
+    {result.avisos_ambiente?.map((warning) => <Alert variant="warning" role="status" key={warning.tipo} className="flex items-start gap-2 font-medium"><DoorOpen className="size-4 shrink-0" />{warning.mensaje}</Alert>)}
     {result.ingreso_previo && <div className="rounded-lg border border-danger/25 bg-card p-4 text-sm"><p className="font-semibold text-danger-fg">Ingreso ya registrado</p><p className="mt-1">Hora: {result.ingreso_previo.hora_ingreso ?? '—'} · Ambiente: {result.ingreso_previo.nro_aula ?? '—'}</p><p className="text-muted-foreground">Controló: {result.ingreso_previo.controlador || '—'}</p></div>}
     {result.antecedentes.total > 0 && <div className="rounded-lg border border-warn-border bg-warn-soft p-4 text-sm">
-      <p className="flex items-center gap-2 font-semibold text-warn-fg"><ShieldAlert className="size-4" />Este estudiante tiene {result.antecedentes.total === 1 ? 'un registro' : `${result.antecedentes.total} registros`} en la Central de Riesgo</p>
+      <p className="flex items-start gap-2 font-semibold text-warn-fg"><ShieldAlert className="mt-0.5 size-4 shrink-0" />Este estudiante tiene {result.antecedentes.total === 1 ? 'un registro' : `${result.antecedentes.total} registros`} en la Central de Riesgo</p>
       {result.antecedentes.latest && <p className="mt-1">{result.antecedentes.latest.tipo_falta} · {result.antecedentes.latest.fecha_registro}</p>}
     </div>}
     {allowed && <p className={`flex items-start gap-2 text-sm ${cautious ? 'font-medium text-danger-fg' : 'text-ok-fg'}`}><AlertTriangle className="mt-0.5 size-4 shrink-0" />Compare el nombre y el código SIS con la documentación disponible antes de decidir.</p>}

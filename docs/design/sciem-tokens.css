@@ -133,6 +133,10 @@
   --sciem-sb-active: #1E5A61;
   /* Foco dentro del sidebar: teal claro legible sobre su fondo oscuro. */
   --sciem-sb-focus: var(--sciem-sb-sub);
+  /* Pulgar de la barra del menú: su texto a baja opacidad, así sigue al sidebar en ambos temas (el gris de las
+     barras de la página no se vería sobre el teal profundo). */
+  --sciem-sb-scroll-thumb: color-mix(in srgb, var(--sciem-sb-text) 22%, transparent);
+  --sciem-sb-scroll-thumb-hover: color-mix(in srgb, var(--sciem-sb-text) 40%, transparent);
 
   /* Barras de desplazamiento finas */
   --sciem-scrollbar-thumb: var(--sciem-border-strong);
@@ -483,6 +487,22 @@
     background-color: var(--sciem-scrollbar-thumb-hover);
   }
 
+  /*
+   * La barra de la página ocupa el borde derecho de la ventana a toda la altura, también junto a la barra superior
+   * (fija): su canal lleva la línea inferior de esa barra para que llegue hasta el borde sin un corte. Va en el tramo
+   * de arriba del canal (`track-piece:start`), que empieza siempre en el borde superior; Chromium pinta los tramos
+   * encima del canal y toma de `body` (no de `html`) el estilo de la barra de la ventana. Cuando el pulgar está
+   * arriba, él mismo ocupa ese lugar.
+   */
+  body::-webkit-scrollbar-track-piece:start {
+    background: linear-gradient(
+      to bottom,
+      transparent calc(var(--sciem-topbar-height) - 1px),
+      var(--border) calc(var(--sciem-topbar-height) - 1px) var(--sciem-topbar-height),
+      transparent var(--sciem-topbar-height)
+    );
+  }
+
   @supports not selector(::-webkit-scrollbar) {
     * {
       scrollbar-width: thin;
@@ -561,6 +581,132 @@
 /* En móvil el título de página baja de 28px a 22px. */
 @media (max-width: 767px) {
   .sciem-h1 { font-size: 22px; line-height: 28px; }
+}
+
+/* Barra fina para listas desplegables y columnas (docs/design/componentes.md). Va fuera de las capas y con la
+   clase repetida a propósito: Radix oculta la barra de su lista con un estilo propio sin capa, y `no-scrollbar`
+   hace lo mismo en la de cmdk. Chromium y Safari usan los pseudoelementos (6 px); si recibieran
+   `scrollbar-width`, los ignorarían, así que `thin` queda para donde no existen (Firefox). */
+.sciem-scroll-thin.sciem-scroll-thin {
+  overflow-y: auto;
+  scrollbar-width: auto;
+  -ms-overflow-style: auto;
+}
+
+.sciem-scroll-thin.sciem-scroll-thin::-webkit-scrollbar {
+  display: block;
+  width: 6px;
+}
+
+.sciem-scroll-thin.sciem-scroll-thin::-webkit-scrollbar-track {
+  background: var(--sciem-scrollbar-track);
+}
+
+.sciem-scroll-thin.sciem-scroll-thin::-webkit-scrollbar-thumb {
+  background-color: var(--sciem-scrollbar-thumb);
+  border-radius: var(--sciem-radius-pill);
+}
+
+.sciem-scroll-thin.sciem-scroll-thin::-webkit-scrollbar-thumb:hover {
+  background-color: var(--sciem-scrollbar-thumb-hover);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .sciem-scroll-thin.sciem-scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--sciem-scrollbar-thumb) var(--sciem-scrollbar-track);
+  }
+}
+
+/* Barra del menú lateral (docs/design/componentes.md §3.9): fina como `sciem-scroll-thin`, con los colores del
+   sidebar. El canal queda reservado (`scrollbar-gutter`) para que abrir o cerrar una sección no corra el texto. */
+.sciem-scroll-sidebar {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.sciem-scroll-sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sciem-scroll-sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sciem-scroll-sidebar::-webkit-scrollbar-thumb {
+  background-color: var(--sciem-sb-scroll-thumb);
+  border: 0;
+  border-radius: var(--sciem-radius-pill);
+}
+
+.sciem-scroll-sidebar::-webkit-scrollbar-thumb:hover {
+  background-color: var(--sciem-sb-scroll-thumb-hover);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .sciem-scroll-sidebar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--sciem-sb-scroll-thumb) transparent;
+  }
+}
+
+/* Calendario propio (docs/design/componentes.md): nunca lleva desplazamiento. El alto de cada día sale del espacio
+   que queda en el lado donde se abre, entre 24 px (mínimo táctil de WCAG 2.2) y su tamaño normal.
+   `--cal-overhead` es lo que ocupa todo lo que no son las seis semanas. */
+.sciem-calendar {
+  --cal-cell-max: 36px;
+  --cal-overhead: 160px;
+  --cal-weekday: 28px;
+  --cal-space: var(--radix-popover-content-available-height, 100dvh);
+  --cal-cell: clamp(24px, calc((var(--cal-space) - var(--cal-overhead)) / 6 - 2px), var(--cal-cell-max));
+  gap: 8px;
+  padding: 12px;
+}
+
+.sciem-calendar-body { gap: 8px; }
+.sciem-calendar-weekday { height: var(--cal-weekday); }
+.sciem-calendar-day { height: var(--cal-cell); }
+.sciem-calendar-months { height: calc(var(--cal-weekday) + 6 * (var(--cal-cell) + 2px)); }
+.sciem-calendar-footer { padding-top: 8px; }
+
+@media (min-width: 768px) {
+  .sciem-calendar {
+    --cal-cell-max: 32px;
+    --cal-overhead: 144px;
+  }
+}
+
+/* Ventana baja: menos aire para que el calendario siga junto a su campo. */
+@media (max-height: 759px) {
+  .sciem-calendar {
+    --cal-overhead: 128px;
+    --cal-weekday: 20px;
+    gap: 4px;
+    padding: 8px;
+  }
+
+  .sciem-calendar-body { gap: 4px; }
+  .sciem-calendar-footer { padding-top: 4px; }
+}
+
+@media (min-width: 768px) and (max-height: 759px) {
+  .sciem-calendar { --cal-overhead: 114px; }
+}
+
+/* Ventana muy baja (celular apaisado): junto al campo no cabe en ningún lado, así que va centrado en la pantalla.
+   Radix escribe la posición en línea; `!important` es la única forma de reemplazarla. */
+@media (max-height: 639px) {
+  [data-radix-popper-content-wrapper]:has(> .sciem-calendar) {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+  }
+
+  .sciem-calendar {
+    --cal-space: calc(100dvh - 16px);
+    box-shadow: var(--sciem-shadow-overlay), 0 0 0 100vmax var(--sciem-scrim);
+  }
 }
 
 /* Cifras tabulares: obligatorio en códigos SIS, números de grupo,

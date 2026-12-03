@@ -6,11 +6,12 @@ import { LoadingState } from '@/components/common/LoadingState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
-import { ExamStatusBadge } from '../components/ExamStatusBadge'
+import { ExamStatusBadge } from '@/components/common/ExamStatusBadge'
 import { EXAM_ATTENDANCE_DETAIL_PATH } from '../examAttendancePaths'
 import { isAttendanceUnavailable, useExamAttendancePolling } from '../hooks/useExamAttendancePolling'
 import { examAttendanceService } from '../services/examAttendanceService'
 import { formatDate, formatTime } from '../utils/eligibleListUtils'
+import { Alert } from '@/components/ui/alert'
 
 const TITLE = 'Seguimiento de ingreso'
 
@@ -22,9 +23,9 @@ export function ExamAttendanceCatalogPage() {
       <PageHeader title={TITLE} subtitle="Seleccione un examen para consultar el ingreso de sus estudiantes." />
 
       {(notice || (data && error)) && (
-        <p role="status" className="rounded-lg border border-warn-border bg-warn-soft p-3 text-sm text-warn-fg">
+        <Alert variant="warning" role="status">
           {notice ?? 'No se pudo actualizar el catálogo. Se reintentará automáticamente.'}
-        </p>
+        </Alert>
       )}
       {!data && !error && !notice && <LoadingState rows={3} label="Cargando exámenes disponibles" />}
       {!data && error && <ErrorState error={error} onRetry={isAttendanceUnavailable(error) ? undefined : reload} />}

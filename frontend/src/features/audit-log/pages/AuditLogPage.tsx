@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { DataPagination } from '@/components/common/DataPagination'
 import { ErrorState } from '@/components/common/ErrorState'
@@ -42,6 +42,14 @@ export function AuditLogPage() {
   } = useAuditLogFilters()
   const { options, status: optionsStatus } = useAuditLogOptions()
   const { page, isStale, status, error, reload } = useAuditLog(filters, rangeError === null)
+
+  // Al limpiar, las fechas escritas a medias también se borran (ver `DatePicker.resetKey`).
+  const [filtersResetKey, setFiltersResetKey] = useState(0)
+
+  const clearFilters = () => {
+    clear()
+    setFiltersResetKey((key) => key + 1)
+  }
 
   const detail = detailIdFrom(searchParams)
   const settled = page !== null && !isStale && status !== 'error'
@@ -110,6 +118,7 @@ export function AuditLogPage() {
           onSinceChange={setSince}
           onUntilChange={setUntil}
           rangeError={rangeError}
+          resetKey={filtersResetKey}
         />
 
         {rangeError === null && (
@@ -120,7 +129,7 @@ export function AuditLogPage() {
 
             {correctingPage && <LoadingState rows={6} label="Cargando operaciones" />}
 
-            {showEmpty && hasActiveFilters && <AuditLogNoMatches onClear={clear} />}
+            {showEmpty && hasActiveFilters && <AuditLogNoMatches onClear={clearFilters} />}
 
             {showEmpty && !hasActiveFilters && <AuditLogEmpty />}
 

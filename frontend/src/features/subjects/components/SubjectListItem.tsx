@@ -2,6 +2,7 @@ import { Ban, BookmarkCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SubjectGroupsAction } from './SubjectGroupsAction'
 import type { SubjectCareer } from '../types/subject.types'
+import { Badge } from '@/components/ui/badge'
 
 interface SubjectListItemProps {
   subject: SubjectCareer
@@ -26,17 +27,17 @@ export function SubjectListItem({ subject }: SubjectListItemProps) {
           <span className="sciem-tnum text-xs font-semibold tracking-wider text-muted-foreground">{subject.codigo}</span>
 
           {subject.es_mia && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-deep">
-              <BookmarkCheck className="size-3" aria-hidden="true" />
+            <Badge variant="brand">
+              <BookmarkCheck aria-hidden="true" />
               Mía
-            </span>
+            </Badge>
           )}
 
           {!subject.activa && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-muted-foreground">
-              <Ban className="size-3" aria-hidden="true" />
+            <Badge variant="neutral">
+              <Ban aria-hidden="true" />
               Inactiva
-            </span>
+            </Badge>
           )}
         </div>
 

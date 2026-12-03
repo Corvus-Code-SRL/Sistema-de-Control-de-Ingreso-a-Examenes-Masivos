@@ -5,7 +5,7 @@ import { makeLateEntryRequest } from '@/test/lateEntryFixtures'
 import { LateEntryRequestActions } from './LateEntryRequestActions'
 
 describe('LateEntryRequestActions', () => {
-  it('rechaza y autoriza la solicitud con botones de 44 px', async () => {
+  it('rechaza y autoriza la solicitud con botones de 48 px en el celular', async () => {
     const onApprove = vi.fn()
     const onReject = vi.fn()
     const request = makeLateEntryRequest()
@@ -14,7 +14,7 @@ describe('LateEntryRequestActions', () => {
     const reject = screen.getByRole('button', { name: 'Rechazar: Lucía Fernández Rojas' })
     const approve = screen.getByRole('button', { name: 'Autorizar: Lucía Fernández Rojas' })
     for (const button of [reject, approve]) {
-      expect(button).toHaveClass('h-11', 'w-full')
+      expect(button).toHaveClass('h-12', 'md:h-10', 'w-full')
       expect(button.className.split(/\s+/)).not.toContain('flex-1')
     }
 

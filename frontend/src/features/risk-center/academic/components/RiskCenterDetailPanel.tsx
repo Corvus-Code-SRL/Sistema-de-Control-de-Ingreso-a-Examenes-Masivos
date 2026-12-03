@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { FileX, Lock, Paperclip, X } from 'lucide-react'
+import { FileX, Lock, X } from 'lucide-react'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { LoadingState } from '@/components/common/LoadingState'
@@ -15,10 +15,11 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
-import { useEvidenceDownload } from '../hooks/useEvidenceDownload'
 import { useRiskCenterRecord } from '../hooks/useRiskCenterRecord'
 import type { RiskCenterEvidence, RiskCenterRecordDetail } from '../types/riskCenter.types'
-import { formatDate, formatDayMonthTime, formatFileSize, formatPlainDate, formatTime, initialsOf } from '../utils/format'
+import { initialsOf } from '@/lib/format'
+import { formatDate, formatDayMonthTime, formatPlainDate, formatTime } from '../utils/format'
+import { EvidenceLink } from './EvidenceLink'
 import { FaultTypeBadge } from './FaultTypeBadge'
 
 interface RiskCenterDetailPanelProps {
@@ -32,47 +33,6 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
     <div className="space-y-0.5">
       <dt className="sciem-overline text-muted-foreground">{label}</dt>
       <dd className="text-sm text-foreground">{children}</dd>
-    </div>
-  )
-}
-
-function Evidence({ recordId, evidence }: { recordId: number; evidence: RiskCenterEvidence }) {
-  const { open, status, message } = useEvidenceDownload(recordId, evidence.nombre_archivo)
-
-  if (!evidence.disponible) {
-    return (
-      <p className="flex items-start gap-2 text-sm text-muted-foreground">
-        <FileX className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-        <span>
-          {evidence.nombre_archivo}
-          <span className="block text-xs">El archivo de la evidencia no está disponible.</span>
-        </span>
-      </p>
-    )
-  }
-
-  return (
-    <div className="space-y-1">
-      <button
-        type="button"
-        onClick={open}
-        disabled={status === 'loading'}
-        className="flex items-center gap-2 text-left text-sm font-medium text-brand-deep underline-offset-4 hover:underline focus-visible:underline disabled:opacity-60"
-      >
-        <Paperclip className="size-4 shrink-0" aria-hidden="true" />
-        <span className="break-all">{evidence.nombre_archivo}</span>
-      </button>
-
-      <p className="text-xs text-muted-foreground">
-        Evidencia{evidence.tamano_bytes !== null && ` · ${formatFileSize(evidence.tamano_bytes)}`}
-        {status === 'loading' && ' · Abriendo…'}
-      </p>
-
-      {status === 'error' && message && (
-        <p role="alert" className="text-xs text-danger-fg">
-          {message}
-        </p>
-      )}
     </div>
   )
 }
@@ -130,7 +90,7 @@ function Detail({ record }: { record: RiskCenterRecordDetail }) {
 
         {record.evidencia && (
           <Field label="Evidencia">
-            <Evidence recordId={record.id_cr_estudiante} evidence={record.evidencia} />
+            <EvidenceLink id={record.id_cr_estudiante} evidence={record.evidencia} />
           </Field>
         )}
       </dl>
@@ -158,7 +118,7 @@ export function RiskCenterDetailPanel({ id, onClose }: RiskCenterDetailPanelProp
           <div className="space-y-1">
             <SheetTitle>Registro de la Central de Riesgo</SheetTitle>
             <SheetDescription className="flex items-center gap-1 text-xs">
-              <Lock className="size-3" aria-hidden="true" />
+              <Lock className="size-3.5" aria-hidden="true" />
               Solo lectura
             </SheetDescription>
           </div>

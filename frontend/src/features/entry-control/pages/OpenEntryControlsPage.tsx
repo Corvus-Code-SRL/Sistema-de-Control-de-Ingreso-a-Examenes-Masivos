@@ -8,6 +8,8 @@ import { ApiError } from '@/lib/api-client'
 import { OPEN_ENTRY_CONTROLS_POLL_MS } from '../constants'
 import { entryControlService } from '../services/entryControlService'
 import type { OpenEntryExam } from '../types/entry-control.types'
+import { Badge } from '@/components/ui/badge'
+import { Alert } from '@/components/ui/alert'
 
 const CAMPUS_TIME_ZONE = 'America/La_Paz'
 
@@ -82,8 +84,8 @@ export function OpenEntryControlsPage() {
       <Button type="button" variant="outline" size="sm" onClick={() => setRetry((value) => value + 1)}><RefreshCw className="size-4" />Actualizar</Button>
     </div>
     {loading && !hasLoaded.current && !error && <p role="status" className="rounded-xl border bg-card p-5 text-muted-foreground">Cargando controles de ingreso…</p>}
-    {error && !hasLoaded.current && <div role="alert" className="rounded-xl border border-danger/30 bg-danger-soft p-5"><p className="font-medium text-danger-fg">No se pudieron cargar los controles de ingreso.</p><p className="mt-1 text-sm">{error}</p><Button variant="outline" className="mt-3" onClick={() => setRetry((value) => value + 1)}>Reintentar</Button></div>}
-    {refreshError && hasLoaded.current && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-warn-border bg-warn-soft p-4 text-sm text-warn-fg"><AlertTriangle className="size-5 shrink-0" aria-hidden="true" /><span className="flex-1">Datos sin actualizar{updatedAt === null ? '' : ` desde ${timeLabel(new Date(updatedAt).toISOString())}`}. {refreshError}</span></div>}
+    {error && !hasLoaded.current && <Alert variant="destructive"><p className="font-medium text-danger-fg">No se pudieron cargar los controles de ingreso.</p><p className="mt-1 text-sm">{error}</p><Button variant="outline" className="mt-3" onClick={() => setRetry((value) => value + 1)}>Reintentar</Button></Alert>}
+    {refreshError && hasLoaded.current && <Alert variant="warning" className="flex flex-wrap items-start gap-3"><AlertTriangle className="size-4 shrink-0" aria-hidden="true" /><span className="flex-1">Datos sin actualizar{updatedAt === null ? '' : ` desde ${timeLabel(new Date(updatedAt).toISOString())}`}. {refreshError}</span></Alert>}
     {hasLoaded.current && updatedAt !== null && !refreshError && <p role="status" className="text-xs text-muted-foreground">Lista actualizada a las {timeLabel(new Date(updatedAt).toISOString())}.</p>}
     {hasLoaded.current && exams.length === 0 && <div className="rounded-xl border bg-card p-8 text-center"><DoorOpen className="mx-auto size-9 text-muted-foreground" /><h2 className="mt-3 font-semibold">No hay exámenes disponibles</h2><p className="mt-1 text-sm text-muted-foreground">Sus exámenes programados y los controles que tenga asignados aparecerán aquí.</p></div>}
     {hasLoaded.current && exams.length > 0 && <ul className="grid gap-4 md:grid-cols-2">
@@ -92,21 +94,21 @@ export function OpenEntryControlsPage() {
         return <li key={exam.id_examen} className="flex min-w-0 flex-col rounded-xl border border-border bg-card p-5 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0"><p className="text-sm text-muted-foreground">{[exam.materia, exam.carrera].filter(Boolean).join(' · ')}</p><h2 className="mt-1 text-lg font-semibold">{exam.nombre_examen}</h2></div>
-            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${failed ? 'bg-danger-soft text-danger-fg' : exam.control_abierto ? 'bg-ok-soft text-ok-fg' : 'bg-warn-soft text-warn-fg'}`}>{failed ? 'No se pudo abrir' : exam.control_abierto ? 'Ingreso abierto' : 'Programado'}</span>
+            <Badge variant={failed ? 'destructive' : exam.control_abierto ? 'success' : 'warning'}>{failed ? 'No se pudo abrir' : exam.control_abierto ? 'Ingreso abierto' : 'Programado'}</Badge>
           </div>
           <div className="mt-3 space-y-1.5 text-sm text-muted-foreground">
-            <p className="flex items-center gap-2"><Clock3 className="size-4 shrink-0" aria-hidden="true" />{exam.fecha ?? '—'} · examen {exam.hora_inicio ?? '—'}</p>
-            <p className="flex items-center gap-2"><MapPin className="size-4 shrink-0" aria-hidden="true" />{exam.rol_controlador === 'AUXILIAR' ? `Usted controla en ${exam.ambiente_asignado ?? 'su ambiente asignado'}` : exam.ambientes.join(', ') || 'Ambiente pendiente'}</p>
-            {exam.control_abierto && <p className="flex items-center gap-2"><Users className="size-4 shrink-0" aria-hidden="true" />{exam.ingresados} de {exam.total} ingresaron · {exam.pendientes} pendientes</p>}
+            <p className="flex items-start gap-2"><Clock3 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{exam.fecha ?? '—'} · examen {exam.hora_inicio ?? '—'}</p>
+            <p className="flex items-start gap-2"><MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{exam.rol_controlador === 'AUXILIAR' ? `Usted controla en ${exam.ambiente_asignado ?? 'su ambiente asignado'}` : exam.ambientes.join(', ') || 'Ambiente pendiente'}</p>
+            {exam.control_abierto && <p className="flex items-start gap-2"><Users className="mt-0.5 size-4 shrink-0" aria-hidden="true" />{exam.ingresados} de {exam.total} ingresaron · {exam.pendientes} pendientes</p>}
             {!failed && <p>{openingMessage(exam, now)}</p>}
           </div>
-          {failed && <div role="alert" className="mt-3 flex gap-3 rounded-lg border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger-fg">
-            <AlertOctagon className="mt-0.5 size-[18px] shrink-0" aria-hidden="true" />
+          {failed && <Alert variant="destructive" className="mt-3 flex gap-3">
+            <AlertOctagon className="size-4 shrink-0" aria-hidden="true" />
             <div><p className="font-semibold">{exam.motivo_apertura?.mensaje}</p>
               {exam.motivo_apertura?.codigo === 'CAPACIDAD_INSUFICIENTE' && <p className="mt-1 text-xs">Agregue un ambiente al examen para que el control se abra.</p>}
             </div>
-          </div>}
-          <Button className="mt-4 h-11 w-full sm:w-auto sm:self-start" asChild><Link to={failed && exam.es_creador ? `/examenes/${exam.id_examen}/editar` : `/examenes/${exam.id_examen}/control-ingreso`}>{exam.control_abierto ? 'Controlar ingreso' : failed && exam.es_creador ? 'Modificar examen' : failed ? 'Ver detalle del examen' : 'Ver estado del control'} <ArrowRight className="size-4" /></Link></Button>
+          </Alert>}
+          <Button className="mt-4 w-full sm:w-auto sm:self-start" asChild><Link to={failed && exam.es_creador ? `/examenes/${exam.id_examen}/editar` : `/examenes/${exam.id_examen}/control-ingreso`}>{exam.control_abierto ? 'Controlar ingreso' : failed && exam.es_creador ? 'Modificar examen' : failed ? 'Ver detalle del examen' : 'Ver estado del control'} <ArrowRight className="size-4" /></Link></Button>
         </li>
       })}
     </ul>}

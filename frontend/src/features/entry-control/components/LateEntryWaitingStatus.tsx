@@ -39,7 +39,7 @@ export function LateEntryWaitingStatus({ request, onNext }: LateEntryWaitingStat
       <div className="@container">
         <div className="flex flex-col gap-2 @xl:flex-row">
         {pending && (
-          <Button type="button" className="h-11 w-full @xl:w-auto @xl:flex-1" disabled>
+          <Button type="button" className="w-full @xl:w-auto @xl:flex-1" disabled>
             {ASSISTANT_LATE_ENTRY_ACTIONS.confirmLabel}
           </Button>
         )}

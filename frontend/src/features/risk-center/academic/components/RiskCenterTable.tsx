@@ -12,7 +12,8 @@ import {
 } from '@/components/ui/table'
 import { cn } from '@/lib/utils'
 import type { RiskCenterRecordSummary } from '../types/riskCenter.types'
-import { formatDate, initialsOf } from '../utils/format'
+import { initialsOf } from '@/lib/format'
+import { formatDate } from '../utils/format'
 import { FaultTypeBadge } from './FaultTypeBadge'
 import { useDetailLink } from '../hooks/useDetailLink'
 

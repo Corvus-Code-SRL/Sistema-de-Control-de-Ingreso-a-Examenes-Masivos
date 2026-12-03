@@ -2,10 +2,10 @@ import { useCallback, useState, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
+import { FormField } from '@/components/common/FormField'
 import { FormSelect } from '@/components/common/FormSelect'
 import { LoadingState } from '@/components/common/LoadingState'
 import { Card } from '@/components/ui/card'
-import { Label } from '@/components/ui/label'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
 import type { SituationExam, SituationExamsPage } from '../types/exam-situation.types'
 import { ExamPagination } from './ExamPagination'
@@ -52,13 +52,12 @@ function ExamSelectionPage({
   }
   const selected = examId || (autoSelectSingle && catalog.data.length === 1 ? String(catalog.data[0].id_examen) : '')
   return <>
-    <Card className="space-y-3 p-4">
-      <Label htmlFor={selectId}>Examen</Label>
-      {catalog.data.length ? <FormSelect id={selectId} value={selected} placeholder="Seleccione un examen"
+    <Card className="p-4">
+      {catalog.data.length ? <FormField id={selectId} label="Examen"><FormSelect id={selectId} value={selected} placeholder="Seleccione un examen"
         onValueChange={onSelect} options={catalog.data.map((exam) => ({
           value: String(exam.id_examen),
           label: `${exam.nombre_examen} · ${exam.fecha} · ${stateLabels[exam.estado]} · #${exam.id_examen}`,
-        }))} /> : <p role="status">No hay más exámenes en esta página.</p>}
+        }))} /></FormField> : <p role="status">No hay más exámenes en esta página.</p>}
       <ExamPagination page={catalog.meta.current_page} lastPage={catalog.meta.last_page} onChange={onPage} label="exámenes" />
     </Card>
     {selected && children(Number(selected))}

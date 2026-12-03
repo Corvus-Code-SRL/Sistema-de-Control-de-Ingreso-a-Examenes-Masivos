@@ -3,35 +3,42 @@ import {
   BookOpen,
   BookPlus,
   Building2,
+  CalendarCheck,
   CalendarClock,
+  CalendarPlus,
+  CircleStop,
   ClipboardList,
-  Clock,
+  ClockAlert,
   DoorOpen,
   FilePenLine,
   FileSearch,
   FileText,
-  FileWarning,
   FileUp,
+  FileWarning,
   GraduationCap,
   History,
+  KeyRound,
   Landmark,
   Library,
   Link2,
+  ListChecks,
   MailCheck,
   MailOpen,
+  NotebookPen,
   PlaySquare,
   ScanFace,
   ScanSearch,
   ScrollText,
-  Square,
   ShieldAlert,
   Shuffle,
   SquarePen,
+  Timer,
   Unlink,
   UserCheck,
   UserCog,
   UserPlus,
   UserRoundPlus,
+  UserStar,
   Users
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -271,7 +278,7 @@ export const NAVIGATION: readonly NavSection[] = [
   {
     id: 'teacher-exam-prep',
     label: 'Preparación de exámenes',
-    icon: ClipboardList,
+    icon: NotebookPen,
     capability: 'examenes.gestionar',
     items: [
       {
@@ -285,14 +292,14 @@ export const NAVIGATION: readonly NavSection[] = [
       {
         id: 'teacher-create-exam',
         label: 'Registrar examen',
-        icon: SquarePen,
+        icon: CalendarPlus,
         capability: 'examenes.gestionar',
         to: '/examenes/nuevo'
       },
       {
         id: 'teacher-edit-exam',
         label: 'Editar examen',
-        icon: FilePenLine,
+        icon: SquarePen,
         capability: 'examenes.gestionar',
         to: '/examenes/editar',
         matches: ['/examenes/:examId/editar']
@@ -300,7 +307,7 @@ export const NAVIGATION: readonly NavSection[] = [
       {
         id: 'teacher-enable-assistant',
         label: 'Habilitar auxiliar para el examen',
-        icon: UserPlus,
+        icon: KeyRound,
         capability: 'auxiliares.examen',
         to: '/examenes/auxiliares',
         matches: ['/examenes/:examId/auxiliares']
@@ -323,7 +330,7 @@ export const NAVIGATION: readonly NavSection[] = [
       {
         id: 'teacher-upload-eligible',
         label: 'Cargar lista de habilitados',
-        icon: UserCheck,
+        icon: ListChecks,
         capability: 'examenes.cargar-habilitados',
         to: '/examenes/habilitados'
       },
@@ -354,7 +361,7 @@ export const NAVIGATION: readonly NavSection[] = [
       {
         id: 'teacher-exam-timer',
         label: 'Controlar tiempo del examen',
-        icon: Clock,
+        icon: Timer,
         capability: 'examenes.controlar-tiempo',
         to: '/examenes/controlar-tiempo'
       },
@@ -369,14 +376,14 @@ export const NAVIGATION: readonly NavSection[] = [
       {
         id: 'teacher-finish-exam',
         label: 'Terminar examen',
-        icon: Square,
+        icon: CircleStop,
         capability: 'examenes.gestionar',
         to: '/examenes/terminar'
       },
       {
         id: 'teacher-late-student',
         label: 'Registrar estudiante con retraso',
-        icon: Clock,
+        icon: ClockAlert,
         to: '/retrasos',
         capability: 'ingreso.operar',
         matches: ['/examenes/:examId/retrasos']
@@ -391,7 +398,7 @@ export const NAVIGATION: readonly NavSection[] = [
       {
         id: 'teacher-exceptional-student',
         label: 'Registrar estudiante excepcional',
-        icon: UserPlus,
+        icon: UserStar,
         capability: 'casos-especiales.gestionar',
         to: '/estudiante-excepcional'
       },
@@ -413,7 +420,7 @@ export const NAVIGATION: readonly NavSection[] = [
       {
         id: 'teacher-incident-reports',
         label: 'Revisar reportes de incidencias',
-        icon: AlertTriangle,
+        icon: FileSearch,
         capability: 'incidencias.revisar',
         to: '/incidencias',
         badge: 'pendingIncidents'
@@ -421,7 +428,7 @@ export const NAVIGATION: readonly NavSection[] = [
       {
         id: 'teacher-risk-query',
         label: 'Central de riesgo',
-        icon: ShieldAlert,
+        icon: ScanSearch,
         capability: 'riesgo.consultar',
         to: '/central-riesgo'
       },
@@ -444,7 +451,7 @@ export const NAVIGATION: readonly NavSection[] = [
       {
         id: 'teacher-exam-history',
         label: 'Historial de mis exámenes',
-        icon: History,
+        icon: CalendarCheck,
         capability: 'examenes.gestionar',
         to: '/historial'
       },
@@ -521,7 +528,7 @@ export const NAVIGATION: readonly NavSection[] = [
       {
         id: 'assistant-late-student',
         label: 'Registrar estudiante con retraso',
-        icon: Clock,
+        icon: ClockAlert,
         to: '/retrasos',
         capability: 'ingreso.operar',
         matches: ['/examenes/:examId/retrasos']

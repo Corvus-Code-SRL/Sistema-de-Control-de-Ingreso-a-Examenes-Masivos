@@ -101,6 +101,49 @@ describe('IdentityLinkRequestsPage', () => {
     expect(calls.some((call) => call.url.includes('/grupos/11/registro-identidad'))).toBe(true)
   })
 
+  it('«Seleccione un grupo» quita el grupo elegido', async () => {
+    mockApiWith(({ url }) => {
+      if (url.includes('/registro-previo/grupos')) return { body: { data: [...GROUPS.data, { id_grupo: 12, label: 'Cálculo I · G3', num_grupo: '3' }] } }
+      if (url.includes('/grupos/11/registro-identidad')) return { body: summary(MIXED) }
+
+      return undefined
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Estudiante 3')
+
+    await user.click(screen.getByRole('combobox', { name: 'Grupo-materia' }))
+    await user.click(screen.getByRole('option', { name: 'Seleccione un grupo' }))
+
+    expect(screen.getByRole('combobox', { name: 'Grupo-materia' })).toHaveTextContent('Seleccione un grupo')
+  })
+
+  it('sin grupo no queda el resumen anterior ni se pueden enviar enlaces hasta elegir otro', async () => {
+    const { calls } = mockApiWith(({ url }) => {
+      if (url.includes('/registro-previo/grupos')) return { body: { data: [...GROUPS.data, { id_grupo: 12, label: 'Cálculo I · G3', num_grupo: '3' }] } }
+      if (url.includes('/grupos/11/registro-identidad')) return { body: summary(MIXED) }
+
+      return undefined
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByRole('button', { name: 'Enviar enlaces (3)' })
+    const picker = screen.getByRole('combobox', { name: 'Grupo-materia' })
+
+    await user.click(picker)
+    await user.click(screen.getByRole('option', { name: 'Seleccione un grupo' }))
+
+    expect(screen.queryByRole('region', { name: 'Resumen de la nómina' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Estudiante 3')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Enviar enlaces/ })).not.toBeInTheDocument()
+    expect(calls.some((call) => call.method !== 'GET')).toBe(false)
+
+    await user.click(picker)
+    await user.click(screen.getByRole('option', { name: 'Cálculo I · G2' }))
+
+    expect(await screen.findByRole('button', { name: 'Enviar enlaces (3)' })).toBeEnabled()
+  })
+
   it('filtra por estado', async () => {
     mockApiWith(({ url }) => {
       if (url.includes('/registro-previo/grupos')) return { body: GROUPS }
@@ -129,7 +172,7 @@ describe('IdentityLinkRequestsPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Enviar enlaces (3)' }))
 
-    const dialog = await screen.findByRole('dialog', { name: '¿Enviar 3 enlaces de registro?' })
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Enviar 3 enlaces de registro?' })
     expect(within(dialog).getByText('Pendientes · se envían').nextSibling).toHaveTextContent('2')
     expect(within(dialog).getByText('Con error o en revisión · se reenvían').nextSibling).toHaveTextContent('1')
     expect(within(dialog).getByText('Ya registrados · se omiten').nextSibling).toHaveTextContent('1')

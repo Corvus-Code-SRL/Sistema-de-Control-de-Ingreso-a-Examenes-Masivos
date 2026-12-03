@@ -10,6 +10,7 @@ import {
 import { cn } from '@/lib/utils'
 import { SubjectGroupsAction } from './SubjectGroupsAction'
 import { subjectCareerKey, type SubjectCareer } from '../types/subject.types'
+import { Badge } from '@/components/ui/badge'
 
 interface SubjectsTableProps {
   subjects: SubjectCareer[]
@@ -51,21 +52,19 @@ export function SubjectsTable({ subjects }: SubjectsTableProps) {
             <TableCell>
               <div className="flex flex-wrap items-center gap-1.5">
                 {subject.activa ? (
-                  <span className="inline-flex w-fit items-center rounded-full bg-ok-soft px-2 py-0.5 text-xs font-medium text-ok-fg">
-                    Activa
-                  </span>
+                  <Badge variant="success">Activa</Badge>
                 ) : (
-                  <span className="inline-flex w-fit items-center gap-1 rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                    <Ban className="size-3" aria-hidden="true" />
+                  <Badge variant="neutral">
+                    <Ban aria-hidden="true" />
                     Inactiva
-                  </span>
+                  </Badge>
                 )}
 
                 {subject.es_mia && (
-                  <span className="inline-flex w-fit items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-deep">
-                    <BookmarkCheck className="size-3" aria-hidden="true" />
+                  <Badge variant="brand">
+                    <BookmarkCheck aria-hidden="true" />
                     Mis materias
-                  </span>
+                  </Badge>
                 )}
               </div>
             </TableCell>

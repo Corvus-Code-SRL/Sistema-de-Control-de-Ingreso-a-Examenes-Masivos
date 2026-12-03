@@ -19,6 +19,9 @@ import { IncidentsList } from '../components/IncidentsList'
 import { IncidentDetailPanel } from '../components/IncidentDetailPanel'
 import { listIncidents } from '../services/incidentsService'
 import type { IncidentFilter, IncidentReview } from '../types/incident.types'
+import { Label } from '@/components/ui/label'
+import { Badge } from '@/components/ui/badge'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 interface TabDefinition {
   value: IncidentFilter
@@ -82,112 +85,118 @@ export function IncidentsPage() {
         subtitle="Reportes de sus exámenes que esperan su revisión. Solo lo aprobado llega a la Central de Riesgo."
         actions={
           totalPendientes > 0 && (
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-warn-soft px-2.5 py-1 text-xs font-medium text-warn-fg">
-              <AlertTriangle className="size-3.5" aria-hidden="true" />
+            <Badge variant="warning">
+              <AlertTriangle aria-hidden="true" />
               {totalPendientes} {totalPendientes === 1 ? 'pendiente' : 'pendientes'}
-            </span>
+            </Badge>
           )
         }
       />
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <Tabs
-          filter={filter}
-          onChange={handleFilterChange}
-          totalPendientes={totalPendientes}
-          totalRevisadas={totalRevisadas}
-        />
-
-        <div className="flex items-center gap-2">
-          <label htmlFor="orden" className="text-sm text-muted-foreground">
-            Ordenar por
-          </label>
-          <Select value={orden} onValueChange={(value) => setOrden(value as Orden)}>
-            <SelectTrigger id="orden" className="h-9 w-[200px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="asc">Más antiguas primero</SelectItem>
-              <SelectItem value="desc">Más recientes primero</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      {resource.status === 'loading' && (
-        <Card className="p-0">
-          <LoadingState rows={4} label="Cargando incidencias" />
-        </Card>
-      )}
-
-      {resource.status === 'error' && resource.error && (
-        <Card className="p-0">
-          <ErrorState error={resource.error} onRetry={resource.reload} />
-        </Card>
-      )}
-
-      {isEmpty && (
-        <Card className="p-0">
-          <EmptyState
-            icon={isPendiente ? AlertTriangle : Inbox}
-            title={
-              isPendiente
-                ? 'No hay incidencias pendientes de revisión'
-                : 'No hay incidencias revisadas'
-            }
-            description={
-              isPendiente
-                ? 'Cuando un controlador reporte un intento en uno de sus exámenes, aparecerá aquí.'
-                : 'Las incidencias aprobadas o rechazadas aparecerán aquí.'
-            }
+      <Tabs value={filter} onValueChange={(value) => handleFilterChange(value as IncidentFilter)} className="gap-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <IncidentTabList
+            filter={filter}
+            totalPendientes={totalPendientes}
+            totalRevisadas={totalRevisadas}
           />
-        </Card>
-      )}
 
-      {!isEmpty && resource.status === 'success' && (
-        <>
-          {/* Móvil: el detalle reemplaza la lista */}
-          <div className="lg:hidden">
-            {selectedIncident ? (
-              <IncidentDetailPanel
-                incidentId={selectedIncident.id}
-                onReviewed={handleReviewed}
-                onBack={() => setSelectedId(null)}
-              />
-            ) : (
-              <IncidentsList
-                incidents={incidents}
-                selectedId={selectedId}
-                onSelect={setSelectedId}
-                filter={filter}
-              />
-            )}
+          <div className="flex items-center gap-2">
+            <Label htmlFor="orden" className="font-normal text-muted-foreground">
+              Ordenar por
+            </Label>
+            <Select value={orden} onValueChange={(value) => setOrden(value as Orden)}>
+              <SelectTrigger id="orden" className="w-full sm:w-52">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="asc">Más antiguas primero</SelectItem>
+                <SelectItem value="desc">Más recientes primero</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
+        </div>
 
-          {/* Escritorio: lista + detalle */}
-          <div className="hidden gap-5 lg:grid lg:grid-cols-[420px_1fr]">
-            <IncidentsList
-              incidents={incidents}
-              selectedId={selectedId}
-              onSelect={setSelectedId}
-              filter={filter}
-            />
-
-            {selectedIncident ? (
-              <IncidentDetailPanel
-                incidentId={selectedIncident.id}
-                onReviewed={handleReviewed}
-              />
-            ) : (
-              <Card className="flex w-full items-center justify-center p-12">
-                <p className="text-sm text-muted-foreground">
-                  Seleccione una incidencia para ver el detalle.
-                </p>
+        {/* Un panel por pestaña, para que cada `aria-controls` apunte a algo; solo el activo se dibuja. */}
+        {TABS.map((tab) => (
+          <TabsContent key={tab.value} value={tab.value} className="space-y-5 text-[length:inherit]">
+            {resource.status === 'loading' && (
+              <Card className="p-0">
+                <LoadingState rows={4} label="Cargando incidencias" />
               </Card>
             )}
-          </div>
-        </>
-      )}
+
+            {resource.status === 'error' && resource.error && (
+              <Card className="p-0">
+                <ErrorState error={resource.error} onRetry={resource.reload} />
+              </Card>
+            )}
+
+            {isEmpty && (
+              <Card className="p-0">
+                <EmptyState
+                  icon={isPendiente ? AlertTriangle : Inbox}
+                  title={
+                    isPendiente
+                      ? 'No hay incidencias pendientes de revisión'
+                      : 'No hay incidencias revisadas'
+                  }
+                  description={
+                    isPendiente
+                      ? 'Cuando un controlador reporte un intento en uno de sus exámenes, aparecerá aquí.'
+                      : 'Las incidencias aprobadas o rechazadas aparecerán aquí.'
+                  }
+                />
+              </Card>
+            )}
+
+            {!isEmpty && resource.status === 'success' && (
+              <>
+                {/* Móvil: el detalle reemplaza la lista */}
+                <div className="lg:hidden">
+                  {selectedIncident ? (
+                    <IncidentDetailPanel
+                      incidentId={selectedIncident.id}
+                      onReviewed={handleReviewed}
+                      onBack={() => setSelectedId(null)}
+                    />
+                  ) : (
+                    <IncidentsList
+                      incidents={incidents}
+                      selectedId={selectedId}
+                      onSelect={setSelectedId}
+                      filter={filter}
+                    />
+                  )}
+                </div>
+
+                {/* Escritorio: lista + detalle */}
+                <div className="hidden gap-5 lg:grid lg:grid-cols-[420px_1fr]">
+                  <IncidentsList
+                    incidents={incidents}
+                    selectedId={selectedId}
+                    onSelect={setSelectedId}
+                    filter={filter}
+                  />
+
+                  {selectedIncident ? (
+                    <IncidentDetailPanel
+                      incidentId={selectedIncident.id}
+                      onReviewed={handleReviewed}
+                    />
+                  ) : (
+                    <Card className="flex w-full items-center justify-center p-12">
+                      <p className="text-sm text-muted-foreground">
+                        Seleccione una incidencia para ver el detalle.
+                      </p>
+                    </Card>
+                  )}
+                </div>
+              </>
+            )}
+          </TabsContent>
+        ))}
+      </Tabs>
 
       {toast && (
         <Toast
@@ -202,31 +211,22 @@ export function IncidentsPage() {
 
 /* ========================================================================= */
 
-interface TabsProps {
+interface TabListProps {
   filter: IncidentFilter
-  onChange: (value: IncidentFilter) => void
   totalPendientes: number
   totalRevisadas: number
 }
 
-function Tabs({ filter, onChange, totalPendientes, totalRevisadas }: TabsProps) {
+function IncidentTabList({ filter, totalPendientes, totalRevisadas }: TabListProps) {
   return (
-    <div role="tablist" className="flex gap-1 border-b border-border">
+    // La fila comparte ancho con «Ordenar por»: la línea de las pestañas no ocupa la fila entera.
+    <TabsList variant="line" className="w-auto">
       {TABS.map((tab) => {
         const isActive = tab.value === filter
         const count = tab.value === 'pendiente' ? totalPendientes : totalRevisadas
 
         return (
-          <button
-            key={tab.value}
-            role="tab"
-            type="button"
-            aria-selected={isActive}
-            onClick={() => onChange(tab.value)}
-            className={`relative flex h-10 shrink-0 items-center gap-2 px-3.5 text-sm font-medium transition-colors ${
-              isActive ? 'text-brand-fg' : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
+          <TabsTrigger key={tab.value} value={tab.value}>
             {tab.label}
             {count > 0 && (
               <span
@@ -237,12 +237,9 @@ function Tabs({ filter, onChange, totalPendientes, totalRevisadas }: TabsProps) 
                 {count}
               </span>
             )}
-            {isActive && (
-              <span aria-hidden="true" className="absolute inset-x-0 -bottom-px h-0.5 bg-brand" />
-            )}
-          </button>
+          </TabsTrigger>
         )
       })}
-    </div>
+    </TabsList>
   )
 }

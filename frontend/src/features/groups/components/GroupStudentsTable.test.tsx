@@ -44,12 +44,13 @@ function renderTable(careers: GroupCareer[], onCareerChange = vi.fn()) {
 }
 
 describe('GroupStudentsTable — filtro por carrera (HU-021)', () => {
-  it('con una sola carrera igual ofrece el filtro, sin la columna Carrera', () => {
+  it('con una sola carrera igual ofrece el filtro, sin la columna Carrera', async () => {
     renderTable([sistemas])
 
     const filter = screen.getByRole('combobox', { name: 'Filtrar por carrera' })
 
     expect(filter).toHaveTextContent('Todas las carreras')
+    await userEvent.click(filter)
     expect(screen.getByRole('option', { name: 'Ingeniería de Sistemas (30)' })).toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: 'Carrera' })).not.toBeInTheDocument()
   })
@@ -59,7 +60,8 @@ describe('GroupStudentsTable — filtro por carrera (HU-021)', () => {
 
     expect(screen.getByRole('columnheader', { name: 'Carrera' })).toBeInTheDocument()
 
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Filtrar por carrera' }), '2')
+    await userEvent.click(screen.getByRole('combobox', { name: 'Filtrar por carrera' }))
+    await userEvent.click(screen.getByRole('option', { name: new RegExp(informatica.nombre) }))
 
     expect(onCareerChange).toHaveBeenCalledWith(2)
   })

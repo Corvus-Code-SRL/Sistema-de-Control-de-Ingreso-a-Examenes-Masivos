@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Search } from 'lucide-react'
-import { Input } from '@/components/ui/input'
+import { SearchInput } from '@/components/common/SearchInput'
 import type { StudentMatch, StudentSearchSource } from '../types/entry-control.types'
 import { ENTRY_CONTROL_SEARCH } from './studentSearchSource'
+import { SuggestionList, SuggestionMessage } from './SuggestionList'
+import { SuggestionPanel } from './SuggestionPanel'
+import { Label } from '@/components/ui/label'
 
 interface Props {
   examId: number
@@ -48,23 +50,31 @@ export function StudentSearch({ examId, onSelect, disabled, searchSource = ENTRY
     return () => { window.clearTimeout(timer); controller.abort() }
   }, [examId, query, disabled, searchSource])
 
+  const trimmed = query.trim()
+  const searched = searchedQuery === trimmed
+  const open = !disabled && trimmed.length >= 2 && (loading || error !== null || matches.length > 0 || searched)
+
   return (
     <div className="space-y-2">
-      <label htmlFor="student-name" className="block text-sm font-medium">Buscar estudiante por nombre</label>
-      <div className="relative">
-        <Search className="pointer-events-none absolute left-3 top-3 size-4 text-muted-foreground" aria-hidden="true" />
-        <Input id="student-name" value={query} onChange={(event) => { setQuery(event.target.value); setSearchedQuery(null); setMatches([]); setError(null) }} placeholder="Escriba al menos 2 caracteres" className="h-11 pl-9" autoComplete="off" aria-describedby="student-search-hint" disabled={disabled} />
-      </div>
-      {!disabled && loading && <p role="status" className="text-sm text-muted-foreground">Buscando…</p>}
-      {!disabled && error && <p role="alert" className="text-sm text-danger-fg">{error}</p>}
-      {!disabled && !loading && searchedQuery === query.trim() && !error && matches.length === 0 && <p role="status" className="text-sm text-muted-foreground">No hay coincidencias en este examen.</p>}
-      {!disabled && matches.length > 0 && <ul aria-label="Coincidencias de estudiantes" className="divide-y rounded-md border border-border bg-card">
-        {matches.slice(0, 5).map((student) => <li key={student.id_estudiante}>
-          <button type="button" className="flex w-full flex-wrap items-center justify-between gap-1 px-3 py-2.5 text-left hover:bg-brand-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => { onSelect(student); setQuery(''); setMatches([]) }}>
-            <span className="font-medium">{student.nombre_completo}</span><span className="sciem-tnum text-xs text-muted-foreground">{student.cod_sis}</span>
-          </button>
-        </li>)}
-      </ul>}
+      <Label htmlFor="student-name">Buscar estudiante por nombre</Label>
+      <SuggestionPanel
+        open={open}
+        label="Resultados por nombre"
+        field={
+          <SearchInput id="student-name" value={query} onChange={(event) => { setQuery(event.target.value); setSearchedQuery(null); setMatches([]); setError(null) }} placeholder="Escriba al menos 2 caracteres" autoComplete="off" aria-describedby="student-search-hint" disabled={disabled} />
+        }
+      >
+        {loading && <SuggestionMessage>Buscando…</SuggestionMessage>}
+        {error && <SuggestionMessage error>{error}</SuggestionMessage>}
+        {!loading && searched && !error && matches.length === 0 && <SuggestionMessage>No hay coincidencias en este examen.</SuggestionMessage>}
+        {matches.length > 0 && (
+          <SuggestionList
+            label="Coincidencias de estudiantes"
+            matches={matches}
+            onPick={(student) => { onSelect(student); setQuery(''); setMatches([]) }}
+          />
+        )}
+      </SuggestionPanel>
     </div>
   )
 }

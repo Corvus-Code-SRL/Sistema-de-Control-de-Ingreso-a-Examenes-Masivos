@@ -280,7 +280,7 @@ describe('TemporaryAssistantsSection — desactivar y regenerar', () => {
     await user.click(await screen.findByRole('button', { name: 'Cancelar' }))
 
     expect(deactivate).not.toHaveBeenCalled()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('criterio 9: «Regenerar contraseña» confirma y muestra la contraseña nueva una sola vez', async () => {
@@ -312,6 +312,6 @@ describe('TemporaryAssistantsSection — desactivar y regenerar', () => {
     await user.click(await screen.findByRole('button', { name: 'Sí, desactivar' }))
 
     expect(await screen.findByText(/ya no está vigente: su cuenta no admite más cambios/)).toBeInTheDocument()
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
   })
 })

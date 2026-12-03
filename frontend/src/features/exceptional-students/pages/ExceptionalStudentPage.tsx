@@ -3,11 +3,11 @@ import { ClipboardList } from 'lucide-react'
 import { AppShell } from '@/components/layout/AppShell'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
+import { FormField } from '@/components/common/FormField'
 import { FormSelect } from '@/components/common/FormSelect'
 import { LoadingState } from '@/components/common/LoadingState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Card } from '@/components/ui/card'
-import { Label } from '@/components/ui/label'
 import { EXCEPTIONAL_MESSAGES } from '../components/exceptionalStudentMessages'
 import { ExceptionalStudentWorkspace } from '../components/ExceptionalStudentWorkspace'
 import { useExceptionalExams } from '../hooks/useExceptionalExams'
@@ -69,8 +69,8 @@ export function ExceptionalStudentPage() {
       )}
 
       {list.length > 0 && (
-        <Card className="space-y-2 p-4">
-          <Label htmlFor="exceptional-exam">Examen</Label>
+        <Card className="p-4">
+          <FormField id="exceptional-exam" label="Examen">
           <FormSelect
             id="exceptional-exam"
             value={selectedId === null ? '' : String(selectedId)}
@@ -80,8 +80,9 @@ export function ExceptionalStudentPage() {
               setNotice('')
               setSelectedId(Number(value))
             }}
-            className="sm:w-[32rem]"
+            className="sm:max-w-lg"
           />
+          </FormField>
         </Card>
       )}
 

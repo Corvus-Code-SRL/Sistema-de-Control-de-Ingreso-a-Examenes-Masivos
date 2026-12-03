@@ -25,9 +25,9 @@ async function renderPage(route = '/examenes/7/retrasos') {
   await act(async () => { await Promise.resolve() })
 }
 
-/** En flex-col, `flex-1` sin prefijo gana al `h-11` y aplasta el botón en móvil. */
+/** En flex-col, `flex-1` sin prefijo gana al `h-12` y aplasta el botón en móvil. */
 function expectTouchButton(button: HTMLElement) {
-  expect(button).toHaveClass('h-11', 'w-full')
+  expect(button).toHaveClass('h-12', 'w-full')
   expect(button.className.split(/\s+/)).not.toContain('flex-1')
 }
 
@@ -239,7 +239,7 @@ describe('HU-037: registrar estudiante con retraso', () => {
     await user.click(screen.getByRole('button', { name: 'Registrar de todos modos' }))
 
     expect(register).not.toHaveBeenCalled()
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('alertdialog')
     await user.click(within(dialog).getByRole('button', { name: 'Registrar de todos modos' }))
 
     expect(register).toHaveBeenCalledWith(7, {

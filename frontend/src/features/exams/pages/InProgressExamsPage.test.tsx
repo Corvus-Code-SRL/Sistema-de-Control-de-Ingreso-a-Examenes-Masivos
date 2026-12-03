@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useCurrentUser } from '@/features/auth';
-import { assistantsService } from '@/features/assistants/services/assistantsService';
+import { assistantsService } from '@/features/assistants';
 import { renderWithRouter } from '@/test/render';
 
 import { examsService } from '../services/examsService';

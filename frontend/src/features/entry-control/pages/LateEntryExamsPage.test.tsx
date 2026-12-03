@@ -62,7 +62,7 @@ describe('HU-037: exámenes para registrar con retraso', () => {
     expect(screen.getAllByText('Ambientes: 691A, 692B')).toHaveLength(2)
     const links = screen.getAllByRole('link', { name: 'Registrar con retraso' })
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['/examenes/7/retrasos', '/examenes/8/retrasos'])
-    expect(links[0]).toHaveClass('h-11')
+    expect(links[0]).toHaveClass('h-12')
   })
 
   it('muestra la carga y el error con reintento', () => {

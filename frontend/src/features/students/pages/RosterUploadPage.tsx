@@ -5,6 +5,8 @@ import { useSearchParams } from 'react-router-dom'
 import { AppShell } from '@/components/layout/AppShell'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
+import { FormField } from '@/components/common/FormField'
+import { FormSelect } from '@/components/common/FormSelect'
 import { LoadingState } from '@/components/common/LoadingState'
 import { PageHeader } from '@/components/common/PageHeader'
 import { Card } from '@/components/ui/card'
@@ -123,29 +125,20 @@ function GroupPicker({ options, selectedId, isLoading, error, onRetry, onSelect 
   const listed = selectedId === null || options.some((course) => course.group.id_grupo === selectedId)
 
   return (
-    <Card className="space-y-2 p-4">
-      <label htmlFor={selectId} className="sciem-label block text-foreground">
-        Grupo
-      </label>
-
-      <select
+    <Card className="p-4">
+      <FormField id={selectId} label="Grupo" hint="Aparecen sus grupos activos. Al cambiar de grupo, la carga empieza de nuevo.">
+      <FormSelect
         id={selectId}
-        value={selectedId === null ? '' : String(selectedId)}
-        onChange={(event) => onSelect(groupIdFrom(event.currentTarget.value))}
-        className="h-10 w-full rounded-md border border-input bg-field px-3 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-      >
-        <option value="">Seleccione un grupo</option>
-        {!listed && <option value={String(selectedId)}>Grupo seleccionado</option>}
-        {options.map((course) => (
-          <option key={course.group.id_grupo} value={String(course.group.id_grupo)}>
-            {courseOptionLabel(course)}
-          </option>
-        ))}
-      </select>
-
-      <p className="sciem-supporting text-muted-foreground">
-        Aparecen sus grupos activos. Al cambiar de grupo, la carga empieza de nuevo.
-      </p>
+        placeholder="Seleccione un grupo"
+        emptyOptionLabel="Seleccione un grupo"
+        value={selectedId === null ? undefined : String(selectedId)}
+        onValueChange={(value) => onSelect(groupIdFrom(value))}
+        options={[
+          ...(listed ? [] : [{ value: String(selectedId), label: 'Grupo seleccionado' }]),
+          ...options.map((course) => ({ value: String(course.group.id_grupo), label: courseOptionLabel(course) })),
+        ]}
+      />
+      </FormField>
     </Card>
   )
 }

@@ -1,5 +1,6 @@
 import { CheckCircle2, FileWarning } from 'lucide-react'
 import { hasRoster, type Group } from '../types/group.types'
+import { Badge } from '@/components/ui/badge'
 
 interface RosterStatusBadgeProps {
   group: Group
@@ -14,18 +15,18 @@ interface RosterStatusBadgeProps {
 export function RosterStatusBadge({ group }: RosterStatusBadgeProps) {
   if (hasRoster(group)) {
     return (
-      <span className="inline-flex w-fit shrink-0 items-center gap-1 rounded-full bg-ok-soft px-2 py-0.5 text-xs font-medium text-ok-fg">
-        <CheckCircle2 className="size-3" aria-hidden="true" />
+      <Badge variant="success">
+        <CheckCircle2 aria-hidden="true" />
         Nómina cargada
-      </span>
+      </Badge>
     )
   }
 
   return (
-    <span className="inline-flex w-fit shrink-0 items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn-fg">
-      <FileWarning className="size-3" aria-hidden="true" />
+    <Badge variant="warning">
+      <FileWarning aria-hidden="true" />
       Sin nómina
-    </span>
+    </Badge>
   )
 }
 
