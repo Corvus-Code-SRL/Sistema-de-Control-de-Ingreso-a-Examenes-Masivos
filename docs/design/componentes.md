@@ -1,6 +1,6 @@
 # Componentes y tamaños de SCIEM
 
-Versión 1.3.1 · Requerimiento RNF-19 · Fuente de verdad: `frontend/src/components/ui/`
+Versión 1.3.2 · Requerimiento RNF-19 · Fuente de verdad: `frontend/src/components/ui/`
 
 ## 1. Propósito y alcance
 
@@ -179,7 +179,10 @@ marca inválido. Una flecha se apaga solo si no queda ninguna fecha permitida en
 **Teclado en el calendario:** flechas por día y por semana; Inicio y Fin de la semana; RePág y AvPág por mes (con
 Mayús, por año); Enter o Espacio eligen; Esc cierra y devuelve el foco.
 
-**Propiedades:** `value`, `onChange(texto)`, `min`, `max`, `disabled`, `required`, `aria-invalid` y las del campo.
+**Restablecer desde fuera:** al limpiar un formulario o unos filtros se cambia `resetKey`. Con una fecha escrita a
+medias el valor ya era vacío, así que `value` solo no basta para borrar el texto.
+
+**Propiedades:** `value`, `onChange(texto)`, `resetKey`, `min`, `max`, `disabled`, `required`, `aria-invalid` y las del campo.
 Las fechas se calculan con `lib/calendarDate.ts`, sin zona horaria.
 
 ## 4. Casos especiales permitidos
@@ -261,6 +264,7 @@ piezas compuestas en `components/common/`.
 | Componente | Para qué | Notas |
 |---|---|---|
 | `ConfirmDialog` | Confirmar una acción en dos pasos. | Centrado en todos los tamaños (también en el celular). Tocar fuera no lo cierra; Esc y Cancelar sí; el foco empieza en Cancelar. Con `pending`, nada lo cierra y los botones quedan deshabilitados. `tone="danger"` para acciones que sacan a la persona de lo que hacía; `icon`, `children` (resumen, motivo, error) y `contentClassName` (ancho desde `md`). |
+| `AlertDialog` | Base de `ConfirmDialog`. | Nunca pasa del alto de la ventana (deja 1 rem arriba y abajo): un texto o resumen largo se desplaza dentro del diálogo. |
 | `Dialog` | Formularios y detalles en ventana. | Centrado, `max-w-[calc(100%-2rem)]` en el celular. Para confirmar se usa `ConfirmDialog`, no un `Dialog` armado. |
 
 **Formularios** (además de la sección 3)
@@ -269,6 +273,7 @@ piezas compuestas en `components/common/`.
 |---|---|---|
 | `Textarea` | Texto de varias líneas (motivos, observaciones). | Mismo borde, foco y error que `Input`. |
 | `RadioGroup` | Elegir una opción entre pocas, visibles. | Nada de `<input type="radio">`. Si la opción es una tarjeta, el `<label>` la envuelve (sección 5). |
+| `FormSelect` `emptyOptionLabel` | Quitar una selección ya hecha (grupo en la carga de nómina y en el registro previo). | Agrega esa opción al inicio de la lista; al elegirla, `onValueChange` recibe una cadena vacía. |
 | `FormSelect` `listSize="compact"` | Listas cortas en filas densas (la hora del examen). | La lista abierta mide ≈ 200 px (unas 5 opciones) y el resto se desplaza. |
 | `FilePicker` | Elegir archivos. | `<input type="file">` oculto y accesible más el disparador que dibuja la pantalla (por *render prop* con `open()`); la validación de tipo y tamaño sigue en cada feature. |
 | `Label` | Etiqueta suelta de un control. | Dentro de un formulario va con `FormField` (3.2). |
@@ -363,6 +368,26 @@ la barra superior para que esa línea llegue hasta el borde sin un corte.
 elegir) y zonas para soltar un archivo (`border-dashed`). Un aviso con estado usa el borde de su familia
 (`border-warn-border`, etc.).
 
+### 3.10. Panel de sugerencias (control de ingreso)
+
+`SuggestionPanel` y `SuggestionList` (`features/entry-control/components`) muestran los resultados de la búsqueda
+por código SIS y por nombre. El panel es un `Popover` anclado al campo, con `portal={false}` para que las opciones
+sigan el orden de tabulación.
+
+- Flota sobre el contenido: nunca empuja los campos de abajo ni alarga la página. Tiene el ancho del campo.
+- Se ven hasta 4 sugerencias (`VISIBLE_SUGGESTIONS`) y el resto se desplaza dentro. Si la ventana deja menos
+  espacio, el panel se achica o se abre hacia arriba. Los avisos (buscando, error, sin coincidencias) siguen los
+  mismos límites.
+- Nunca elige solo, tampoco cuando queda una única coincidencia.
+- Teclado: Tab y las flechas recorren las opciones, que se desplazan a la vista; Enter elige y el foco vuelve al
+  campo; Esc cierra hasta que se vuelve a escribir.
+- Se cierra al elegir, al borrar el campo y al salir de él.
+
+### 3.11. Pestañas
+
+Cada `TabsTrigger` tiene su `TabsContent`: sin él, `aria-controls` apunta a un elemento que no existe. Solo el panel
+activo se dibuja.
+
 ## 6. Pendientes
 
 Fase 3 (patrón de vistas), vistos en la revisión visual del 01/12:
@@ -409,8 +434,8 @@ RNF-19 si conviene subirles el tiempo o aligerarlas):
 - Tablas que se cortan en el celular: Mis auxiliares, Catálogo de materias, Programados, Reportes, Invitaciones
   enviadas y Asignaciones.
 - «Ordenar por» de Incidencias en el celular (ver arriba).
-- Filas seleccionables duplicadas: `IncidentItem`, `InvitationsList`, `RectifyStudentMatches`, `StudentSearch`,
-  `IdentifierSuggestions` y `AssignGroupsForm` resuelven cada una la fila clicable, su foco y su estado elegido.
+- Filas seleccionables duplicadas: `IncidentItem`, `InvitationsList`, `RectifyStudentMatches`, `SuggestionList`
+  y `AssignGroupsForm` resuelven cada una la fila clicable, su foco y su estado elegido.
 - Ciclos de imports: `components/layout` → features, y `exams` ↔ `groups`.
 - Avisos sin pasar a `Alert`: las 2 franjas de `LateEntryRequestList` y los 3 avisos sin rol de
   `VerificationResult`; el aviso de capacidad de `AcceptInvitationDialog` sigue hecho a mano.
@@ -426,3 +451,4 @@ RNF-19 si conviene subirles el tiempo o aligerarlas):
 | 1.2.0 | 2026-12-01 | RNF-19 | Inventario de componentes (3.7): estados de página, `Badge` y `Alert` con sus variantes, `Spinner` decorativo, `ConfirmDialog` (centrado también en el celular), `Dialog`, `Textarea`, `RadioGroup`, `FilePicker`, `Tabs` `line`, `ToggleGroup`, `Table` y `FormSelect` `compact`. Guardianes nuevos: `<table>`, `animate-spin`, radio y `<label>` crudos, y tokens de texto como fondo. Pendientes B y C. |
 | 1.3.0 | 2026-12-01 | RNF-19 | Iconos (3.8): solo Lucide, escala 12/14/16/20 y 24 ilustrativo, con guardianes de `<svg>` y de escala; el menú no repite iconos dentro de cada rol. Espaciado, alineación y bordes (3.9): icono en la primera línea, ritmo vertical, radios y bordes. `ErrorState` sin período vigente. Pendientes nuevos. |
 | 1.3.1 | 2026-12-02 | RNF-19 | Desplazamiento del menú lateral (3.9): barra fina con los colores del sidebar, degradados de «hay más» y entrada activa a la vista al cambiar de ruta. La línea de la barra superior llega hasta el borde junto a la barra de la página. |
+| 1.3.2 | 2026-12-02 | RNF-19 | Panel de sugerencias del control de ingreso (3.10): flotante, 4 filas visibles, dentro de la ventana y con flechas. `DatePicker` `resetKey`, `FormSelect` `emptyOptionLabel`, `AlertDialog` con desplazamiento, pestañas con su panel (3.11) y objetivos táctiles de los botones de cerrar avisos. |
