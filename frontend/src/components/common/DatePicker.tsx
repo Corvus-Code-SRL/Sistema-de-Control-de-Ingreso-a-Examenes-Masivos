@@ -14,6 +14,11 @@ type DatePickerProps = Omit<ComponentProps<'input'>, 'type' | 'value' | 'onChang
   onChange: (value: string) => void
   min?: string
   max?: string
+  /**
+   * Cambiarlo vuelve a mostrar `value` y descarta lo escrito a medias. Hace falta al limpiar un formulario: con una
+   * fecha incompleta el valor ya era vacío, así que `value` por sí solo no avisa del restablecimiento.
+   */
+  resetKey?: number
 }
 
 /** Posición del cursor que deja a su izquierda la misma cantidad de cifras. */
@@ -37,6 +42,7 @@ export function DatePicker({
   onChange,
   min,
   max,
+  resetKey,
   placeholder = 'dd/mm/aaaa',
   className,
   disabled = false,
@@ -54,12 +60,14 @@ export function DatePicker({
   const pendingCaret = useRef<number | null>(null)
   // El último valor que este campo conoce: distingue un cambio de afuera de lo que se está escribiendo.
   const knownValue = useRef(value)
+  const knownResetKey = useRef(resetKey)
 
   useEffect(() => {
-    if (value === knownValue.current) return
+    if (value === knownValue.current && resetKey === knownResetKey.current) return
     knownValue.current = value
+    knownResetKey.current = resetKey
     setText(isoToDisplay(value))
-  }, [value])
+  }, [value, resetKey])
 
   // Al reescribir el texto con las barras, el cursor volvería al final si no se repone.
   useLayoutEffect(() => {

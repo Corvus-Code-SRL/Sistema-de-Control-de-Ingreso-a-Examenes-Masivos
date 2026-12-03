@@ -24,6 +24,8 @@ interface AuditLogFiltersProps {
   onUntilChange: (hasta: string | null) => void
   /** Mensaje cuando «Desde» es posterior a «Hasta»; null si el rango es válido. */
   rangeError: string | null
+  /** Cambia al limpiar los filtros, para descartar fechas escritas a medias. */
+  resetKey?: number
 }
 
 /** Usuario, acción, módulo y rango de fechas (día de La Paz) del listado. */
@@ -41,6 +43,7 @@ export function AuditLogFilters({
   onSinceChange,
   onUntilChange,
   rangeError,
+  resetKey,
 }: AuditLogFiltersProps) {
   return (
     <div className="space-y-3">
@@ -102,6 +105,7 @@ export function AuditLogFilters({
           <DatePicker
             id="audit-log-since"
             value={desde ?? ''}
+            resetKey={resetKey}
             aria-invalid={rangeError !== null || undefined}
             aria-describedby={rangeError ? 'audit-log-range-error' : undefined}
             onChange={(value) => onSinceChange(value || null)}
@@ -115,6 +119,7 @@ export function AuditLogFilters({
           <DatePicker
             id="audit-log-until"
             value={hasta ?? ''}
+            resetKey={resetKey}
             aria-invalid={rangeError !== null || undefined}
             aria-describedby={rangeError ? 'audit-log-range-error' : undefined}
             onChange={(value) => onUntilChange(value || null)}

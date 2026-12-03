@@ -352,6 +352,20 @@ describe('AuditLogPage — sin resultados (CA-10)', () => {
     expect(screen.getByRole('searchbox', { name: /Buscar usuario/ })).toHaveValue('')
   })
 
+  it('«Limpiar filtros» borra también una fecha escrita a medias', async () => {
+    const user = userEvent.setup()
+    stubAuditLogApi()
+    renderPage('/bitacora?q=zzzz')
+
+    const since = screen.getByLabelText('Desde')
+    await user.type(since, '1512')
+    expect(since).toHaveValue('15/12')
+
+    await user.click(await screen.findByRole('button', { name: 'Limpiar filtros' }))
+
+    expect(since).toHaveValue('')
+  })
+
   it('«Limpiar filtros» conserva el detalle abierto', async () => {
     stubAuditLogApi()
     renderPage('/bitacora?q=zzzz&detalle=130')
