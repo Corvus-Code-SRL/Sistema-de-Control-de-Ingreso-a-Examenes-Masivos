@@ -133,6 +133,10 @@
   --sciem-sb-active: #1E5A61;
   /* Foco dentro del sidebar: teal claro legible sobre su fondo oscuro. */
   --sciem-sb-focus: var(--sciem-sb-sub);
+  /* Pulgar de la barra del menú: su texto a baja opacidad, así sigue al sidebar en ambos temas (el gris de las
+     barras de la página no se vería sobre el teal profundo). */
+  --sciem-sb-scroll-thumb: color-mix(in srgb, var(--sciem-sb-text) 22%, transparent);
+  --sciem-sb-scroll-thumb-hover: color-mix(in srgb, var(--sciem-sb-text) 40%, transparent);
 
   /* Barras de desplazamiento finas */
   --sciem-scrollbar-thumb: var(--sciem-border-strong);
@@ -483,6 +487,22 @@
     background-color: var(--sciem-scrollbar-thumb-hover);
   }
 
+  /*
+   * La barra de la página ocupa el borde derecho de la ventana a toda la altura, también junto a la barra superior
+   * (fija): su canal lleva la línea inferior de esa barra para que llegue hasta el borde sin un corte. Va en el tramo
+   * de arriba del canal (`track-piece:start`), que empieza siempre en el borde superior; Chromium pinta los tramos
+   * encima del canal y toma de `body` (no de `html`) el estilo de la barra de la ventana. Cuando el pulgar está
+   * arriba, él mismo ocupa ese lugar.
+   */
+  body::-webkit-scrollbar-track-piece:start {
+    background: linear-gradient(
+      to bottom,
+      transparent calc(var(--sciem-topbar-height) - 1px),
+      var(--border) calc(var(--sciem-topbar-height) - 1px) var(--sciem-topbar-height),
+      transparent var(--sciem-topbar-height)
+    );
+  }
+
   @supports not selector(::-webkit-scrollbar) {
     * {
       scrollbar-width: thin;
@@ -595,6 +615,38 @@
   .sciem-scroll-thin.sciem-scroll-thin {
     scrollbar-width: thin;
     scrollbar-color: var(--sciem-scrollbar-thumb) var(--sciem-scrollbar-track);
+  }
+}
+
+/* Barra del menú lateral (docs/design/componentes.md §3.9): fina como `sciem-scroll-thin`, con los colores del
+   sidebar. El canal queda reservado (`scrollbar-gutter`) para que abrir o cerrar una sección no corra el texto. */
+.sciem-scroll-sidebar {
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+.sciem-scroll-sidebar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sciem-scroll-sidebar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sciem-scroll-sidebar::-webkit-scrollbar-thumb {
+  background-color: var(--sciem-sb-scroll-thumb);
+  border: 0;
+  border-radius: var(--sciem-radius-pill);
+}
+
+.sciem-scroll-sidebar::-webkit-scrollbar-thumb:hover {
+  background-color: var(--sciem-sb-scroll-thumb-hover);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .sciem-scroll-sidebar {
+    scrollbar-width: thin;
+    scrollbar-color: var(--sciem-sb-scroll-thumb) transparent;
   }
 }
 

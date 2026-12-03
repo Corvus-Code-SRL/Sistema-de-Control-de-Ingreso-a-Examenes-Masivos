@@ -1,6 +1,6 @@
 # Sistema de color de SCIEM
 
-Versión 1.1.0 · Requerimiento RNF-19 · Fuente de verdad: `frontend/src/index.css`
+Versión 1.1.1 · Requerimiento RNF-19 · Fuente de verdad: `frontend/src/index.css`
 
 ## 1. Propósito y alcance
 
@@ -248,6 +248,8 @@ Los valores se muestran tal como están escritos en `index.css`; un valor `var(-
 | `--sciem-sb-hover` | `#0B474E` | `#171F1D` | Hover de ítems y sección abierta. | `bg-sb-hover` |
 | `--sciem-sb-active` | `#1E5A61` | `#1F2927` | Fondo del avatar de la cuenta. | `bg-sidebar-accent` |
 | `--sciem-sb-focus` | `var(--sciem-sb-sub)` | `var(--sciem-brand-fg)` | Anillo de foco dentro del sidebar. | `ring-sidebar-ring` |
+| `--sciem-sb-scroll-thumb` | `color-mix(in srgb, var(--sciem-sb-text) 22%, transparent)` | Igual que el claro | Pulgar en reposo de la barra del menú lateral. | — (CSS base) |
+| `--sciem-sb-scroll-thumb-hover` | `color-mix(in srgb, var(--sciem-sb-text) 40%, transparent)` | Igual que el claro | Pulgar de la barra del menú al pasar el cursor. | — (CSS base) |
 
 #### 4.1.11. Barras de desplazamiento
 
@@ -524,3 +526,4 @@ En cada pantalla se revisa: borde visible en tarjetas y diálogos, hover y selec
 |---|---|---|---|
 | 1.0.0 | 2026-11-26 | RNF-19 | Tokens en tres capas para tema claro y oscuro, correcciones de contraste del tema claro, modo oscuro por `prefers-color-scheme`, pruebas de tokens y contraste. |
 | 1.1.0 | 2026-11-26 | RNF-19 | Sidebar oscuro neutro, campos unificados, menús en teal, barras de desplazamiento finas, altura común de la barra superior y este documento con su prueba de sincronización. |
+| 1.1.1 | 2026-12-02 | RNF-19 | Se documentan los tokens de la barra de desplazamiento del menú lateral (`--sciem-sb-scroll-thumb` y `-hover`) y se sincroniza `sciem-tokens.css`. |
