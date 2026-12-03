@@ -204,7 +204,7 @@ function EntryControlContent({ examId }: { examId: number }) {
       {!open && !(ordinaryClosed || finalized) && <Alert variant="warning" role="status">{ended ? 'El control de ingreso ha terminado.' : openingFailure?.mensaje ?? `El control de ingreso no está abierto. Estado del examen: ${context.estado.replace(/_/g, ' ')}.`}</Alert>}
       {!hasRoom && !openingFailure && <Alert variant="destructive">No hay un ambiente de control asignado. Solicite al docente que asigne uno.</Alert>}
       {statusError && <Alert variant="warning">Datos sin actualizar desde {timeLabel(lastUpdatedAt ?? Date.now())}. {statusError}</Alert>}
-      {verification.notice && <Alert variant="success" role="status" className="flex items-center justify-between gap-2 font-medium"><span>{verification.notice}</span><Button type="button" variant="ghost" size="icon-xs" onClick={() => verification.setNotice(null)} aria-label="Cerrar aviso" className="shrink-0 text-ok-fg hover:bg-ok/10 hover:text-ok-fg"><X aria-hidden="true" /></Button></Alert>}
+      {verification.notice && <Alert variant="success" role="status" className="flex items-center justify-between gap-2 font-medium"><span>{verification.notice}</span><Button type="button" variant="ghost" size="icon" onClick={() => verification.setNotice(null)} aria-label="Cerrar aviso" className="shrink-0 text-ok-fg hover:bg-ok/10 hover:text-ok-fg"><X aria-hidden="true" /></Button></Alert>}
       {verification.error && <Alert variant="destructive">{verification.error}</Alert>}
       {open && <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
         <div className={verification.result ? 'hidden lg:block' : ''}>

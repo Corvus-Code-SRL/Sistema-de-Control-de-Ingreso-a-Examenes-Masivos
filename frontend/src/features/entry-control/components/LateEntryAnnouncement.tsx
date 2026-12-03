@@ -23,7 +23,7 @@ export function LateEntryAnnouncement({ message, error = null, onClose }: LateEn
             <Button
               type="button"
               variant="ghost"
-              size="icon-sm"
+              size="icon"
               onClick={onClose}
               aria-label={LATE_ENTRY_MESSAGES.closeNotice}
               className="shrink-0 text-ok-fg hover:bg-ok/10 hover:text-ok-fg"
