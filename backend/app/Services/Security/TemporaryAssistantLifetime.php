@@ -6,6 +6,7 @@ use App\Exceptions\Security\TemporaryAccountEndedException;
 use App\Models\Session;
 use App\Models\TemporaryAssistant;
 use App\Models\User;
+use App\Services\EntryControl\EntryControlSnapshotService;
 use App\Support\SisCode;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -29,10 +30,16 @@ class TemporaryAssistantLifetime
     private AuditLogService $auditLog;
     private SessionRegistry $sessions;
 
-    public function __construct(AuditLogService $auditLog, SessionRegistry $sessions)
-    {
+    private EntryControlSnapshotService $snapshots;
+
+    public function __construct(
+        AuditLogService $auditLog,
+        SessionRegistry $sessions,
+        EntryControlSnapshotService $snapshots
+    ) {
         $this->auditLog = $auditLog;
         $this->sessions = $sessions;
+        $this->snapshots = $snapshots;
     }
 
     /** Momento en que vence la cuenta de un examen de la fecha dada (Y-m-d). */
@@ -115,11 +122,11 @@ class TemporaryAssistantLifetime
      */
     public function close(string $userId, string $reason, string $actorId): bool
     {
-        return DB::transaction(function () use ($userId, $reason, $actorId): bool {
+        $closed = DB::transaction(function () use ($userId, $reason, $actorId): ?array {
             $profile = TemporaryAssistant::query()->whereKey($userId)->lockForUpdate()->first();
 
             if ($profile === null || $profile->isClosed()) {
-                return false;
+                return null;
             }
 
             $user = User::query()->whereKey($userId)->lockForUpdate()->firstOrFail();
@@ -141,8 +148,17 @@ class TemporaryAssistantLifetime
                 $actorId
             );
 
-            return true;
+            return [(int) $profile->id_examen, $user];
         });
+
+        if ($closed === null) {
+            return false;
+        }
+
+        // La cuenta ya no entra; si Redis falla, sacarla de la foto del control no deshace el cierre.
+        rescue(fn () => $this->snapshots->removeAssistant(...$closed));
+
+        return true;
     }
 
     /**
