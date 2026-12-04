@@ -1,7 +1,7 @@
 import type { ResourceResponse } from '@/types/api.types'
 import type { Classroom, Exam, ExamStatus, Group } from './exams.types'
 
-export const ATTENDANCE_STATUSES = ['PENDIENTE', 'A_TIEMPO', 'CON_RETRASO', 'NO_APLICA'] as const
+export const ATTENDANCE_STATUSES = ['PENDIENTE', 'A_TIEMPO', 'CON_RETRASO', 'AUSENTE', 'NO_APLICA'] as const
 export const ATTENDANCE_ELIGIBILITIES = ['HABILITADO', 'NO_HABILITADO', 'CASO_ESPECIAL'] as const
 export const ATTENDANCE_STUDENT_TYPES = ['regular', 'excepcional'] as const
 export const ATTENDANCE_UNASSIGNED_ROOM = 'sin_asignar'
@@ -12,9 +12,10 @@ export type AttendanceStudentType = typeof ATTENDANCE_STUDENT_TYPES[number]
 export type AttendanceRoomOrigin = 'real' | 'excepcional' | 'planificado' | 'disponible'
 export type AttendanceCareer = { id_carrera: number; nombre: string }
 export type AttendanceGroup = Pick<Group, 'id_grupo' | 'num_grupo'>
+export type AttendanceTeacherGroup = AttendanceGroup & { docente: string | null }
 
 interface ExamAttendanceContext extends Pick<Exam, 'id_examen' | 'nombre_examen'> {
-  estado: Extract<ExamStatus, 'PROGRAMADO' | 'EN_CURSO'>
+  estado: Extract<ExamStatus, 'PROGRAMADO' | 'EN_CURSO' | 'FINALIZADO'>
   ingreso_abierto_en: string | null
   grupos: AttendanceGroup[]
 }
@@ -43,6 +44,9 @@ export interface ExamAttendanceStudent {
 
 export interface ExamAttendanceDetail extends ExamAttendanceContext {
   id_ambiente_asignado: number | null
+  /** HU-027: con «lista por grupo» las filas vienen ordenadas por grupo. */
+  lista_por_grupo: boolean
+  grupos: AttendanceTeacherGroup[]
   estudiantes: ExamAttendanceStudent[]
 }
 
@@ -59,6 +63,8 @@ export interface ExamAttendanceMeta {
     a_tiempo: number
     con_retraso: number
     pendientes: number
+    ausentes: number
+    expulsados: number
   }
   filtros: {
     carreras: AttendanceCareer[]
@@ -66,6 +72,15 @@ export interface ExamAttendanceMeta {
     habilitaciones: AttendanceEligibility[]
     estados_ingreso: AttendanceStatus[]
   }
+}
+
+export interface ExamAttendanceSummary {
+  id_examen: number
+  estado: ExamAttendanceDetail['estado']
+  /** Aula del auxiliar; null cuando se ven todos los ambientes. */
+  ambiente_asignado: string | null
+  estadisticas: ExamAttendanceMeta['estadisticas']
+  incidencias_pendientes: number
 }
 
 export type ExamAttendanceDetailResponse = ResourceResponse<ExamAttendanceDetail, ExamAttendanceMeta>
@@ -77,5 +92,6 @@ export interface ExamAttendanceFilters {
   habilitacion?: AttendanceEligibility
   estado_ingreso?: AttendanceStatus
   tipo_estudiante?: AttendanceStudentType
+  expulsados?: '1'
   page?: number
 }

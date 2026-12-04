@@ -18,8 +18,9 @@ class ShowExamAttendanceRequest extends FormRequest
             'carrera' => $id,
             'ambiente' => $this->input('ambiente') === $unassigned ? [Rule::in([$unassigned])] : $id,
             'habilitacion' => ['nullable', Rule::in(['HABILITADO', 'NO_HABILITADO', 'CASO_ESPECIAL'])],
-            'estado_ingreso' => ['nullable', Rule::in(['PENDIENTE', 'A_TIEMPO', 'CON_RETRASO', 'NO_APLICA'])],
+            'estado_ingreso' => ['nullable', Rule::in(['PENDIENTE', 'A_TIEMPO', 'CON_RETRASO', 'AUSENTE', 'NO_APLICA'])],
             'tipo_estudiante' => ['nullable', Rule::in(['regular', 'excepcional'])],
+            'expulsados' => ['nullable', Rule::in(['1'])],
             'page' => ['nullable', 'integer', 'min:1', 'max:100000'],
         ];
     }

@@ -6,7 +6,7 @@ import {
   type ExamAttendanceFilters,
 } from '../types/examAttendance.types'
 
-export const ATTENDANCE_FILTER_KEYS = ['q', 'carrera', 'ambiente', 'habilitacion', 'estado_ingreso', 'tipo_estudiante'] as const
+export const ATTENDANCE_FILTER_KEYS = ['q', 'carrera', 'ambiente', 'habilitacion', 'estado_ingreso', 'tipo_estudiante', 'expulsados'] as const
 export const ATTENDANCE_SEARCH_MAX_LENGTH = 100
 const MAX_FILTER_ID = 2_147_483_647
 
@@ -31,6 +31,7 @@ export function attendanceFilters(params: URLSearchParams): ExamAttendanceFilter
     habilitacion: ATTENDANCE_ELIGIBILITIES.find((value) => value === params.get('habilitacion')),
     estado_ingreso: ATTENDANCE_STATUSES.find((value) => value === params.get('estado_ingreso')),
     tipo_estudiante: ATTENDANCE_STUDENT_TYPES.find((value) => value === params.get('tipo_estudiante')),
+    expulsados: params.get('expulsados') === '1' ? '1' : undefined,
     page: boundedAttendanceId(params.get('page'), 100_000) ?? 1,
   }
 }

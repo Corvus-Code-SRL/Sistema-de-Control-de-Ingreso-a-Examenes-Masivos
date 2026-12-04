@@ -3,7 +3,7 @@ import { incidentService } from '../services/incidentService'
 import { formatSituationTime } from '../types/exam-situation.types'
 import type { ExamIncidentContext } from '../types/incident.types'
 
-/** ¿Se puede reportar a este estudiante ahora? Misma regla en la fila de En curso y en el acceso del menú. */
+/** ¿Se puede reportar a este estudiante ahora? Regla del acceso «Reportar incidencia». */
 export function canReport(exam: ExamInProgress, student: InProgressStudent): boolean {
   return exam.estado === 'EN_CURSO' && exam.incidencias_habilitadas !== false
     && !student.expulsado_en && student.id_ambiente !== null
@@ -17,7 +17,7 @@ export interface LoadedIncidentContext {
 }
 
 /**
- * Consulta En curso al abrir el formulario para no usar un ambiente ni una hora de una carga anterior.
+ * Consulta el estado del examen al abrir el formulario para no usar un ambiente ni una hora de una carga anterior.
  * Devuelve null si el examen o el estudiante ya no admiten reportes.
  */
 export async function loadIncidentReportContext(

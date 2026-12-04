@@ -23,7 +23,8 @@ const detail: ExamAttendanceDetailResponse = {
     nombre_examen: exam.nombre_examen,
     estado: exam.estado,
     ingreso_abierto_en: exam.ingreso_abierto_en,
-    grupos: exam.grupos,
+    grupos: exam.grupos.map((group) => ({ ...group, docente: 'Rojas Ana' })),
+    lista_por_grupo: false,
     id_ambiente_asignado: null,
     estudiantes: [{
       id_estudiante: 9,
@@ -46,7 +47,7 @@ const detail: ExamAttendanceDetailResponse = {
     last_page: 2,
     per_page: 50,
     total: 51,
-    estadisticas: { total: 120, habilitados: 120, no_habilitados: 0, a_tiempo: 40, con_retraso: 10, pendientes: 70 },
+    estadisticas: { total: 120, habilitados: 120, no_habilitados: 0, a_tiempo: 40, con_retraso: 10, pendientes: 70, ausentes: 0, expulsados: 0 },
     filtros: {
       carreras: [{ id_carrera: 3, nombre: 'Informática' }],
       ambientes: [{ id_ambiente: null, nro_aula: 'Sin ambiente asignado' }],

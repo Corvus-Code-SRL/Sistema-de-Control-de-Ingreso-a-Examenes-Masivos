@@ -37,7 +37,8 @@ const detail: ExamAttendanceDetailResponse = {
     nombre_examen: exam.nombre_examen,
     estado: exam.estado,
     ingreso_abierto_en: exam.ingreso_abierto_en,
-    grupos: exam.grupos,
+    grupos: exam.grupos.map((group) => ({ ...group, docente: 'Rojas Ana' })),
+    lista_por_grupo: false,
     id_ambiente_asignado: null,
     estudiantes: [{
       id_estudiante: 24,
@@ -60,7 +61,7 @@ const detail: ExamAttendanceDetailResponse = {
     last_page: 3,
     per_page: 50,
     total: 120,
-    estadisticas: { total: 125, habilitados: 111, no_habilitados: 14, a_tiempo: 60, con_retraso: 23, pendientes: 29 },
+    estadisticas: { total: 125, habilitados: 111, no_habilitados: 14, a_tiempo: 60, con_retraso: 23, pendientes: 29, ausentes: 0, expulsados: 1 },
     filtros: {
       carreras: [{ id_carrera: 3, nombre: 'Informática' }],
       ambientes: [...exam.ambientes, { id_ambiente: null, nro_aula: 'Sin ambiente asignado' }],
@@ -122,10 +123,10 @@ describe('HU-066: vistas de seguimiento de ingreso', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Consulta fallida')
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
-    expect(await screen.findByText('No tiene exámenes con ingreso abierto ni en curso')).toBeInTheDocument()
+    expect(await screen.findByText('No tiene exámenes para consultar')).toBeInTheDocument()
   })
 
-  it('muestra las ocho columnas y los seis indicadores con la página que devuelve la API', async () => {
+  it('muestra las ocho columnas y los siete indicadores con la página que devuelve la API', async () => {
     show.mockResolvedValue(atPage(2))
     renderPages(`${detailPath}?q=P%C3%A9rez&carrera=3&ambiente=4&habilitacion=CASO_ESPECIAL&estado_ingreso=CON_RETRASO&page=2`)
 
@@ -141,7 +142,7 @@ describe('HU-066: vistas de seguimiento de ingreso', () => {
     expect(row).toHaveTextContent('Con retrasoExpulsado')
     expect(within(row).getAllByRole('cell')[7]).toHaveTextContent('—')
     const stats = screen.getByLabelText('Estadísticas de ingreso')
-    expect(within(stats).getAllByRole('definition').map((node) => node.textContent)).toEqual(['125', '111', '14', '60', '23', '29'])
+    expect(within(stats).getAllByRole('definition').map((node) => node.textContent)).toEqual(['125', '111', '14', '60', '23', '29', '1'])
     expect(screen.getByText('Mostrando 51–100 de 120 estudiantes')).toBeInTheDocument()
     expect(screen.getByRole('searchbox')).toHaveValue('Pérez')
     expect(screen.getByRole('combobox', { name: 'Ambiente' })).toHaveTextContent('691A')
@@ -231,7 +232,7 @@ describe('HU-066: vistas de seguimiento de ingreso', () => {
     const signal = show.mock.calls[0][2]
     await userEvent.click(screen.getByRole('link', { name: 'Volver al catálogo' }))
     expect(signal?.aborted).toBe(true)
-    expect(await screen.findByText('No tiene exámenes con ingreso abierto ni en curso')).toBeInTheDocument()
+    expect(await screen.findByText('No tiene exámenes para consultar')).toBeInTheDocument()
   })
 
   it('muestra el error del detalle conservando la consulta para reintentar', async () => {
@@ -242,6 +243,85 @@ describe('HU-066: vistas de seguimiento de ingreso', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(await screen.findByRole('table')).toBeInTheDocument()
     expect(show).toHaveBeenLastCalledWith(8, expect.objectContaining({ carrera: 3, page: 2 }), expect.any(AbortSignal))
+  })
+})
+
+describe('HU-066: filtros, grupos y examen finalizado', () => {
+  const second = { id_grupo: 6, num_grupo: '10', docente: null }
+  const byGroup: ExamAttendanceDetailResponse = {
+    ...detail,
+    data: {
+      ...detail.data,
+      lista_por_grupo: true,
+      grupos: [...detail.data.grupos, second],
+      estudiantes: [
+        detail.data.estudiantes[0],
+        { ...detail.data.estudiantes[0], id_estudiante: 25, nombre_completo: 'Soto Luis', grupo: second },
+      ],
+    },
+  }
+  const finished: ExamAttendanceDetailResponse = {
+    ...detail,
+    data: {
+      ...detail.data,
+      estado: 'FINALIZADO',
+      estudiantes: [{ ...detail.data.estudiantes[0], estado_ingreso: 'AUSENTE', expulsado_en: null }],
+    },
+    meta: { ...detail.meta, estadisticas: { ...detail.meta.estadisticas, pendientes: 0, ausentes: 29 } },
+  }
+
+  it.each([
+    ['No habilitados (14)', 'habilitacion', 'NO_HABILITADO'],
+    ['Expulsados (1)', 'expulsados', '1'],
+  ])('aplica y quita el filtro rápido %s', async (name, key, value) => {
+    show.mockResolvedValue(detail)
+    renderPages(detailPath)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name }))
+    await waitFor(() => expect(show).toHaveBeenLastCalledWith(8, expect.objectContaining({ [key]: value, page: 1 }), expect.any(AbortSignal)))
+    expect(screen.getByLabelText('Consulta en la URL')).toHaveTextContent(`?${key}=${value}`)
+    expect(await screen.findByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name }))
+    await waitFor(() => expect(screen.getByLabelText('Consulta en la URL')).toHaveTextContent(/^$/))
+  })
+
+  it('separa la lista por grupo, con el docente de cada uno', async () => {
+    show.mockResolvedValue(byGroup)
+    renderPages(detailPath)
+    const first = await screen.findByRole('region', { name: 'Grupo 2' })
+    const other = screen.getByRole('region', { name: 'Grupo 10' })
+    expect(first).toHaveTextContent('Docente: Rojas Ana')
+    expect(first).toHaveTextContent('Pérez Rojas Ana')
+    expect(first).not.toHaveTextContent('Soto Luis')
+    expect(other).toHaveTextContent('Docente: Sin docente asignado')
+    expect(other).toHaveTextContent('Soto Luis')
+  })
+
+  it('muestra un examen finalizado de solo lectura, con ausentes y sin seguir consultando', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
+    try {
+      show.mockResolvedValue(finished)
+      renderPages(detailPath)
+      await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+      expect(screen.getByText(/seguimiento es de solo lectura/)).toBeInTheDocument()
+      const totals = screen.getByLabelText('Estadísticas de ingreso')
+      expect(totals).toHaveTextContent('Ausentes29')
+      expect(totals).not.toHaveTextContent('Pendientes')
+      expect(within(screen.getByRole('table')).getByText('Ausente')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Reportar|Registrar situación/ })).not.toBeInTheDocument()
+      await act(async () => { await vi.advanceTimersByTimeAsync(POLL * 4) })
+      expect(show).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('abre directamente el examen de un enlace ?examen= y no muestra CI', async () => {
+    show.mockResolvedValue(detail)
+    renderPages(`${EXAM_ATTENDANCE_CATALOG_PATH}?examen=8`)
+    expect(await screen.findByRole('table', { name: 'Estudiantes del examen' })).toBeInTheDocument()
+    expect(list).not.toHaveBeenCalled()
+    expect(document.body).not.toHaveTextContent(/\bCI\b|Carnet/)
   })
 })
 
@@ -362,7 +442,7 @@ describe('HU-066: actualización automática de las vistas', () => {
     expect(screen.getByRole('article')).toHaveTextContent('En curso')
     await advance(POLL)
     expect(screen.queryByRole('article')).toBeNull()
-    expect(screen.getByText('No tiene exámenes con ingreso abierto ni en curso')).toBeInTheDocument()
+    expect(screen.getByText('No tiene exámenes para consultar')).toBeInTheDocument()
   })
 
   it('conserva la página que el backend ajusta si baja el número de resultados', async () => {

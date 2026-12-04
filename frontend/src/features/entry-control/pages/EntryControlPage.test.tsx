@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { mockApi, mockApiWith, mockNetworkFailure } from '@/test/http'
@@ -781,6 +781,26 @@ describe('EntryControlPage', () => {
           (options as RequestInit | undefined)?.method === 'POST'
       )
     ).toBe(true)
+  })
+
+  it('de un examen finalizado, «Ver examen» abre su seguimiento de ingreso', async () => {
+    mockApi(routes(allowed, { ...context, estado: 'FINALIZADO' }))
+    function Destination() {
+      const { pathname, search } = useLocation()
+      return <p>Destino {pathname + search}</p>
+    }
+    render(
+      <MemoryRouter initialEntries={['/examenes/7/control-ingreso']}>
+        <Routes>
+          <Route path="/examenes/:examId/control-ingreso" element={<EntryControlPage />} />
+          <Route path="*" element={<Destination />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Ver examen' }))
+
+    expect(screen.getByText('Destino /examenes/seguimiento-ingreso?examen=7')).toBeInTheDocument()
   })
 
   it('avisa cuando el ingreso ordinario terminó en otra sesión', async () => {

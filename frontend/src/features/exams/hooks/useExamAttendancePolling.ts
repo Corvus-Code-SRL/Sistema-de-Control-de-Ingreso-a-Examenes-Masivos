@@ -5,7 +5,8 @@ import { usePolling, type PollStep } from '@/hooks/usePolling'
 import { ApiError } from '@/lib/api-client'
 import { throttleNotice } from '@/lib/throttle'
 
-const POLL_INTERVAL_MS = env.attendancePollIntervalMs
+const MIN_INTERVAL_MS = 5_000
+const POLL_INTERVAL_MS = Math.max(MIN_INTERVAL_MS, env.attendancePollIntervalMs)
 const SEARCH_DELAY_MS = 300
 
 type PollScope = 'catalog' | 'detail'
@@ -19,6 +20,12 @@ const retryDeadlines: Record<PollScope, WeakMap<SessionUser, number>> = {
 
 export function isAttendanceUnavailable(error: ApiError) {
   return [401, 403, 404, 409].includes(error.status)
+}
+
+function isFinished(data: unknown): boolean {
+  // El resumen trae el estado en la raíz; el detalle, dentro de la respuesta de la nómina.
+  const state = (data as { estado?: unknown; response?: { data?: { estado?: unknown } } } | null)
+  return (state?.response?.data?.estado ?? state?.estado) === 'FINALIZADO'
 }
 
 export function useExamAttendancePolling<T>(
@@ -63,7 +70,8 @@ export function useExamAttendancePolling<T>(
       if (signal.aborted) return undefined
       setSnapshot({ actor, key, data })
       setFeedback(null)
-      return undefined
+      // Un examen finalizado ya no cambia: se deja de consultar hasta un reintento o cambio de filtros.
+      return isFinished(data) ? { stop: true } : undefined
     } catch (cause) {
       if (signal.aborted) return undefined
 

@@ -63,18 +63,19 @@ class ExamAttendanceIndexTest extends TestCase
             'cronometro_iniciado_en' => now()->subMinutes(30),
             'cronometro_vence_en' => now()->subMinutes(5),
         ])->save();
-        foreach ([Exam::FINALIZADO, Exam::CANCELADO] as $state) {
-            $this->examForGroups($groupIds, [], array_merge(['estado' => $state], $this->entryOpen()));
-        }
+        $finished = $this->examForGroups($groupIds, [], array_merge(['estado' => Exam::FINALIZADO], $this->entryOpen()));
+        $this->examForGroups($groupIds, [], array_merge(['estado' => Exam::CANCELADO], $this->entryOpen()));
 
-        $this->getJson(self::URL)->assertOk()->assertJsonCount(2, 'data')
+        // Los finalizados van al final.
+        $this->getJson(self::URL)->assertOk()->assertJsonCount(3, 'data')
+            ->assertJsonPath('data.2.id_examen', $finished->id_examen)
             ->assertJsonPath('data.0.id_examen', $scheduled->id_examen)
             ->assertJsonPath('data.0.ingreso_abierto_en', $scheduled->fresh()->ingreso_abierto_en->toIso8601String())
             ->assertJsonPath('data.1.id_examen', $inProgress->id_examen)
             ->assertJsonPath('data.1.hora_fin', '09:30');
     }
 
-    public function test_shared_exam_cards_keep_teachers_groups_and_rooms_separate(): void
+    public function test_shared_exam_cards_show_every_group_and_room_to_both_teachers(): void
     {
         $exam = $this->examForGroups([$this->grupoPropioId, $this->grupoAjenoId], [$this->aulaId, $this->otraAulaId]);
         $this->createInvitation($exam, $this->otroDocenteId, ExamInvitation::ACEPTADA);
@@ -82,17 +83,18 @@ class ExamAttendanceIndexTest extends TestCase
         $this->registerEntry($exam, $this->grupoPropioId, $this->aulaId);
         $this->registerEntry($exam, $this->grupoAjenoId, $this->otraAulaId);
         $this->examForGroups([$this->grupoAjenoId], [], ['id_usuario_docente' => $this->otroDocenteId]);
+        $groups = $this->groupSummaries([$this->grupoPropioId, $this->grupoAjenoId]);
 
         $this->getJson(self::URL)->assertOk()->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.grupos', [$this->groupSummary($this->grupoPropioId)])
-            ->assertJsonPath('data.0.ambientes', [['id_ambiente' => $this->aulaId, 'nro_aula' => '691A']]);
+            ->assertJsonPath('data.0.grupos', $groups)
+            ->assertJsonPath('data.0.ambientes', $this->bothRooms());
 
         $this->actAsTeacher($this->otroDocenteId);
 
         $this->getJson(self::URL)->assertOk()->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.id_examen', $exam->id_examen)
-            ->assertJsonPath('data.0.grupos', [$this->groupSummary($this->grupoAjenoId)])
-            ->assertJsonPath('data.0.ambientes', [['id_ambiente' => $this->otraAulaId, 'nro_aula' => '692B']]);
+            ->assertJsonPath('data.0.grupos', $groups)
+            ->assertJsonPath('data.0.ambientes', $this->bothRooms());
     }
 
     public function test_teacher_card_leaves_rooms_empty_when_no_link_can_be_established(): void
@@ -103,7 +105,7 @@ class ExamAttendanceIndexTest extends TestCase
             ->assertJsonPath('data.0.ambientes', []);
     }
 
-    public function test_teacher_cards_only_show_resolved_rooms_from_current_plans_in_their_groups(): void
+    public function test_teacher_cards_only_show_resolved_rooms_from_current_plans(): void
     {
         $exam = $this->examForGroups([$this->grupoPropioId, $this->grupoAjenoId], [$this->aulaId, $this->otraAulaId]);
         $this->createInvitation($exam, $this->otroDocenteId, ExamInvitation::ACEPTADA);
@@ -125,12 +127,10 @@ class ExamAttendanceIndexTest extends TestCase
             ]);
         }
 
-        $this->getJson(self::URL)->assertOk()
-            ->assertJsonPath('data.0.ambientes', [['id_ambiente' => $this->aulaId, 'nro_aula' => '691A']]);
+        $this->getJson(self::URL)->assertOk()->assertJsonPath('data.0.ambientes', $this->bothRooms());
 
         $this->actAsTeacher($this->otroDocenteId);
-        $this->getJson(self::URL)->assertOk()
-            ->assertJsonPath('data.0.ambientes', [['id_ambiente' => $this->otraAulaId, 'nro_aula' => '692B']]);
+        $this->getJson(self::URL)->assertOk()->assertJsonPath('data.0.ambientes', $this->bothRooms());
 
         $exam->forceFill(['distribucion_suspendida_en' => now()])->save();
 
@@ -150,22 +150,26 @@ class ExamAttendanceIndexTest extends TestCase
         $this->assignAssistant($second, $this->otroDocenteId, $this->otraAulaId);
         $this->actAsUserId($this->mariaId);
 
+        $summaries = $this->groupSummaries($groups);
         $this->getJson(self::URL)->assertOk()->assertJsonCount(2, 'data')
-            ->assertJsonPath('data.0.grupos', [$this->groupSummary($this->grupoPropioId)])
+            ->assertJsonPath('data.0.grupos', $summaries)
             ->assertJsonPath('data.0.ambientes', [['id_ambiente' => $this->aulaId, 'nro_aula' => '691A']])
-            ->assertJsonPath('data.1.grupos', [$this->groupSummary($this->grupoAjenoId)])
+            ->assertJsonPath('data.1.grupos', $summaries)
             ->assertJsonPath('data.1.ambientes', [['id_ambiente' => $this->otraAulaId, 'nro_aula' => '692B']]);
     }
 
-    public function test_assistant_without_an_assigned_room_cannot_access_an_exam_with_one_room(): void
+    public function test_assistant_without_an_assigned_room_uses_the_only_room_but_never_chooses_one(): void
     {
-        $exam = $this->examForGroups([$this->grupoPropioId], [$this->aulaId]);
+        $single = $this->examForGroups([$this->grupoPropioId], [$this->aulaId]);
+        $several = $this->examForGroups([$this->grupoPropioId], [$this->aulaId, $this->otraAulaId]);
         $this->assignAuxiliarRole($this->mariaId);
-        $this->assignAssistant($exam, $this->docenteId, null);
+        $this->assignAssistant($single, $this->docenteId, null);
+        $this->assignAssistant($several, $this->docenteId, null);
         $this->actAsUserId($this->mariaId);
 
-        $this->getJson(self::URL)->assertOk()->assertExactJson(['data' => []]);
-        $this->getJson("/api/examenes/{$exam->id_examen}/seguimiento-ingreso")->assertForbidden();
+        $this->getJson(self::URL)->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id_examen', $single->id_examen);
+        $this->getJson("/api/examenes/{$several->id_examen}/seguimiento-ingreso")->assertForbidden();
     }
 
     public function test_temporary_assistant_can_list_only_the_assigned_exam_and_room(): void
@@ -177,11 +181,11 @@ class ExamAttendanceIndexTest extends TestCase
 
         $this->getJson(self::URL)->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id_examen', $exam->id_examen)
-            ->assertJsonPath('data.0.grupos', [$this->groupSummary($this->grupoPropioId)])
+            ->assertJsonPath('data.0.grupos', $this->groupSummaries([$this->grupoPropioId, $this->grupoAjenoId]))
             ->assertJsonPath('data.0.ambientes', [['id_ambiente' => $this->otraAulaId, 'nro_aula' => '692B']]);
     }
 
-    public function test_invited_role_lists_only_its_own_and_collaborating_exams_with_its_own_groups(): void
+    public function test_invited_role_lists_only_its_own_and_collaborating_exams(): void
     {
         $guestId = $this->createTeacherAccount('Marta', 'Núñez', 'INV4821', $this->calculoId, [
             'rol' => Role::INVITADO,
@@ -201,9 +205,12 @@ class ExamAttendanceIndexTest extends TestCase
             [$own->id_examen, $collaboration->id_examen],
             array_column($response->json('data'), 'id_examen')
         );
-        foreach ($response->json('data') as $row) {
-            $this->assertSame([$this->groupSummary($groupId)], $row['grupos']);
-        }
+        $groups = collect($response->json('data'))->keyBy('id_examen');
+        $this->assertSame([$this->groupSummary($groupId)], $groups[$own->id_examen]['grupos']);
+        $this->assertSame(
+            $this->groupSummaries([$this->grupoPropioId, $groupId]),
+            $groups[$collaboration->id_examen]['grupos']
+        );
     }
 
     public function test_catalog_requires_authentication(): void
@@ -224,6 +231,21 @@ class ExamAttendanceIndexTest extends TestCase
     private function groupSummary(int $groupId): array
     {
         return ['id_grupo' => $groupId, 'num_grupo' => Group::findOrFail($groupId)->num_grupo];
+    }
+
+    private function groupSummaries(array $groupIds): array
+    {
+        return Group::query()->whereKey($groupIds)->orderBy('num_grupo')->orderBy('id_grupo')->get()
+            ->map(fn (Group $group) => ['id_grupo' => $group->id_grupo, 'num_grupo' => $group->num_grupo])
+            ->all();
+    }
+
+    private function bothRooms(): array
+    {
+        return [
+            ['id_ambiente' => $this->aulaId, 'nro_aula' => '691A'],
+            ['id_ambiente' => $this->otraAulaId, 'nro_aula' => '692B'],
+        ];
     }
 
     private function registerEntry(Exam $exam, int $groupId, int $roomId): void

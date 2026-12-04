@@ -45,7 +45,7 @@ function ExamAttendanceDetail({ examId }: { examId: number }) {
   const { data, error, notice, isUpdating, reload } = useExamAttendancePolling(async (signal) => {
     const response = await examAttendanceService.getAttendance(examId, filters, signal)
     const { estado, ingreso_abierto_en } = response.data
-    if (estado !== 'EN_CURSO' && !(estado === 'PROGRAMADO' && ingreso_abierto_en)) {
+    if (estado !== 'EN_CURSO' && estado !== 'FINALIZADO' && !(estado === 'PROGRAMADO' && ingreso_abierto_en)) {
       throw new ApiError(409, 'El examen ya no está disponible para el seguimiento de ingreso.')
     }
     return { filters, response }
@@ -86,6 +86,9 @@ function ExamAttendanceDetail({ examId }: { examId: number }) {
         <Alert variant="warning" role="status">
           {notice ?? 'No se pudo actualizar la nómina. Se reintentará automáticamente.'}
         </Alert>
+      )}
+      {exam?.estado === 'FINALIZADO' && (
+        <Alert variant="info" role="status">El examen finalizó: el seguimiento es de solo lectura.</Alert>
       )}
       {unavailable ? (
         <StatePanel role="status" tone="neutral" icon={ClipboardList} title="La consulta del examen ha terminado">

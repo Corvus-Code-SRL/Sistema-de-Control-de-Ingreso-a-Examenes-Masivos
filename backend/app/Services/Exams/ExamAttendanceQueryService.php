@@ -20,8 +20,14 @@ class ExamAttendanceQueryService
 {
     public const UNASSIGNED_ROOM_FILTER = 'sin_asignar';
 
+    /** Solo se respalda con la carrera del grupo si este tiene una única carrera. */
+    private const GROUP_CAREER = 'COALESCE(ge.id_carrera, CASE WHEN NOT EXISTS ('
+        . 'SELECT 1 FROM grupo_oferta go WHERE go.id_grupo = g.id_grupo AND go.id_carrera <> g.id_carrera'
+        . ') THEN g.id_carrera END)';
+
     public function __construct(
         private ExamAttendanceAccess $access,
+        private ExamCollaboratorService $collaborators,
         private RoomDistributionReader $distribution,
         private DistributionRosterQuery $distributionRoster
     ) {
@@ -32,6 +38,9 @@ class ExamAttendanceQueryService
     {
         $scope = $this->access->eligibleExams($actor);
         $exams = (clone $scope)->with('subject:id_materia,nombre,codigo')
+            // Primero los exámenes abiertos; los finalizados, del más reciente al más antiguo.
+            ->orderByRaw('(examen.estado = ?)', [Exam::FINALIZADO])
+            ->orderByRaw('CASE WHEN examen.estado = ? THEN examen.fecha END DESC', [Exam::FINALIZADO])
             ->orderBy('examen.fecha')
             ->orderBy('examen.hora_inicio')
             ->orderBy('examen.id_examen')
@@ -69,15 +78,23 @@ class ExamAttendanceQueryService
             $exam = $this->access->forExam($actor, $examId);
             $authorized = $this->authorizedRoster($exam);
             $matching = $this->applyFilters($this->withStudentDetails(clone $authorized), $filters);
+            // HU-027: con «lista por grupo» en una invitación aceptada, todo el examen la usa.
+            $byGroup = $this->collaborators->listsByGroup($examId);
+            $groups = $this->collaborators->examGroups($examId);
             $perPage = (int) config('sciem.seguimiento_ingreso.por_pagina');
             $total = $matching->count();
             $lastPage = max(1, (int) ceil($total / $perPage));
             $page = min((int) ($filters['page'] ?? 1), $lastPage);
 
+            if ($byGroup) {
+                // Mismo orden que examGroups(): «2» antes que «10».
+                $matching->orderByRaw('length(nomina.num_grupo), nomina.num_grupo, nomina.id_grupo');
+            }
+
             return [
                 'exam' => $exam,
-                'groups' => $this->access->groupsFor($exam)->orderBy('grupo.num_grupo')->orderBy('grupo.id_grupo')
-                    ->get(['grupo.id_grupo', 'grupo.num_grupo']),
+                'groups' => $groups,
+                'lists_by_group' => $byGroup,
                 'students' => $matching->orderBy('e.apellido_paterno')->orderBy('e.apellido_materno')
                     ->orderBy('e.nombre')->orderBy('e.id_estudiante')->forPage($page, $perPage)->get(),
                 'statistics' => $this->totals(clone $authorized),
@@ -120,10 +137,31 @@ class ExamAttendanceQueryService
             ]);
     }
 
-    /** @return array{total:int, habilitados:int, no_habilitados:int, a_tiempo:int, con_retraso:int, pendientes:int} */
+    /** @return array<string, int> */
     public function statistics(User $actor, int $examId): array
     {
         return $this->totals($this->authorizedRoster($this->access->forExam($actor, $examId)));
+    }
+
+    /** Totales del alcance del usuario para «Control del examen», sin nómina. */
+    public function summary(User $actor, int $examId): array
+    {
+        $exam = $this->access->forExam($actor, $examId);
+        $roster = $this->authorizedRoster($exam);
+        $pending = DB::table('reporte_estudiante')->where('id_examen', $examId)->where('estado', 'PENDIENTE');
+
+        if ($exam->attendance_room_id !== null) {
+            $pending->whereIn('id_estudiante', (clone $roster)->select('nomina.id_estudiante'));
+        }
+
+        return [
+            'id_examen' => $examId,
+            'estado' => $exam->estado,
+            'ambiente_asignado' => $exam->attendance_room_id === null ? null
+                : DB::table('ambiente')->where('id_ambiente', $exam->attendance_room_id)->value('nro_aula'),
+            'estadisticas' => $this->totals($roster),
+            'incidencias_pendientes' => $pending->count(),
+        ];
     }
 
     private function totals(QueryBuilder $roster): array
@@ -134,8 +172,10 @@ class ExamAttendanceQueryService
             COUNT(*) FILTER (WHERE NOT nomina.habilitado) AS no_habilitados,
             COUNT(*) FILTER (WHERE nomina.estado_ingreso = ?) AS a_tiempo,
             COUNT(*) FILTER (WHERE nomina.estado_ingreso = ?) AS con_retraso,
-            COUNT(*) FILTER (WHERE nomina.estado_ingreso = ?) AS pendientes
-            SQL, ['A_TIEMPO', 'CON_RETRASO', 'PENDIENTE'])->first();
+            COUNT(*) FILTER (WHERE nomina.estado_ingreso = ?) AS pendientes,
+            COUNT(*) FILTER (WHERE nomina.estado_ingreso = ?) AS ausentes,
+            COUNT(*) FILTER (WHERE nomina.expulsado_en IS NOT NULL) AS expulsados
+            SQL, ['A_TIEMPO', 'CON_RETRASO', 'PENDIENTE', 'AUSENTE'])->first();
 
         return array_map('intval', (array) $counts);
     }
@@ -155,6 +195,10 @@ class ExamAttendanceQueryService
             } elseif ($value !== null) {
                 $roster->where($column, $value);
             }
+        }
+
+        if (! empty($filters['expulsados'])) {
+            $roster->whereNotNull('nomina.expulsado_en');
         }
 
         $studentType = $filters['tipo_estudiante'] ?? null;
@@ -190,23 +234,37 @@ class ExamAttendanceQueryService
 
     private function authorizedRoster(Exam $exam): QueryBuilder
     {
-        $groups = $this->access->groupsFor($exam)
-            ->select(['grupo_examen.id_examen', 'grupo.id_grupo', 'grupo.num_grupo', 'grupo.id_carrera'])
-            ->toBase();
+        $groups = DB::table('grupo_examen as gx')
+            ->join('grupo as gr', 'gr.id_grupo', '=', 'gx.id_grupo')
+            ->where('gx.id_examen', $exam->id_examen)
+            ->select(['gx.id_examen', 'gr.id_grupo', 'gr.num_grupo', 'gr.id_carrera']);
         $exams = new ExamCollection([$exam]);
         $resolved = $this->resolveAttendance($this->memberships($groups), $exams);
         $roster = DB::query()->fromSub($resolved, 'nomina');
 
+        // El auxiliar ve su ambiente y a quienes no tienen ambiente planificado: la distribución es opcional.
+        // Quien ingresó figura en el ambiente por el que entró.
         if ($exam->attendance_room_id !== null) {
-            $roster->where('nomina.id_ambiente', $exam->attendance_room_id);
+            $roster->where(function (QueryBuilder $room) use ($exam): void {
+                $room->where('nomina.id_ambiente', $exam->attendance_room_id)->orWhereNull('nomina.id_ambiente');
+            });
         }
 
         return $roster;
     }
 
+    /**
+     * Un examen finalizado lee la nómina congelada en examen_estudiante, como ExamRosterService; los demás, la
+     * de sus grupos más los excepcionales.
+     */
     private function memberships(QueryBuilder $groups): QueryBuilder
     {
-        $exceptional = DB::query()->fromSub($groups, 'g')
+        $open = DB::query()->fromSub($groups, 'del_examen')
+            ->join('examen as x', 'x.id_examen', '=', 'del_examen.id_examen')
+            ->where('x.estado', '<>', Exam::FINALIZADO)
+            ->select('del_examen.*');
+
+        $exceptional = DB::query()->fromSub($open, 'g')
             ->join('examen_estudiante as ee', function (JoinClause $join): void {
                 $join->on('ee.id_examen', '=', 'g.id_examen')->on('ee.id_grupo_excepcional', '=', 'g.id_grupo');
             })
@@ -215,21 +273,34 @@ class ExamAttendanceQueryService
             ->addSelect('ee.id_carrera_excepcional as id_carrera')
             ->selectRaw('TRUE AS es_excepcional');
 
-        return $this->regularMemberships($groups)->unionAll($exceptional);
+        return $this->regularMemberships($open)
+            ->unionAll($exceptional)
+            ->unionAll($this->frozenMemberships($groups));
+    }
+
+    private function frozenMemberships(QueryBuilder $groups): QueryBuilder
+    {
+        return DB::query()->fromSub($groups, 'g')
+            ->join('examen as x', 'x.id_examen', '=', 'g.id_examen')
+            ->join('examen_estudiante as ee', function (JoinClause $join): void {
+                $join->on('ee.id_examen', '=', 'g.id_examen')->on('ee.id_grupo_efectivo', '=', 'g.id_grupo');
+            })
+            ->leftJoin('grupo_estudiante as ge', function (JoinClause $join): void {
+                $join->on('ge.id_grupo', '=', 'g.id_grupo')->on('ge.id_estudiante', '=', 'ee.id_estudiante');
+            })
+            ->where('x.estado', Exam::FINALIZADO)
+            ->select(['g.id_examen', 'ee.id_estudiante', 'g.id_grupo', 'g.num_grupo'])
+            ->selectRaw('COALESCE(ee.id_carrera_excepcional, ' . self::GROUP_CAREER . ') AS id_carrera')
+            ->addSelect('ee.es_excepcional');
     }
 
     private function regularMemberships(QueryBuilder $groups): QueryBuilder
     {
-        // Solo se respalda con la carrera del grupo si este tiene una única carrera.
-        $career = <<<'SQL'
-            COALESCE(ge.id_carrera, CASE WHEN NOT EXISTS (
-                SELECT 1 FROM grupo_oferta go
-                WHERE go.id_grupo = g.id_grupo AND go.id_carrera <> g.id_carrera
-            ) THEN g.id_carrera END) AS id_carrera
-            SQL;
-
         return DB::query()->fromSub($groups, 'g')
             ->join('grupo_estudiante as ge', 'ge.id_grupo', '=', 'g.id_grupo')
+            ->leftJoin('examen_estudiante as fila', function (JoinClause $join): void {
+                $join->on('fila.id_examen', '=', 'g.id_examen')->on('fila.id_estudiante', '=', 'ge.id_estudiante');
+            })
             ->whereNotExists(function (QueryBuilder $exceptional): void {
                 $exceptional->selectRaw('1')->from('examen_estudiante as ee')
                     ->whereColumn('ee.id_examen', 'g.id_examen')
@@ -239,10 +310,12 @@ class ExamAttendanceQueryService
             // Una sola fila por estudiante, con grupo y carrera de la misma inscripción.
             ->selectRaw('DISTINCT ON (g.id_examen, ge.id_estudiante) g.id_examen, ge.id_estudiante')
             ->addSelect(['g.id_grupo', 'g.num_grupo'])
-            ->selectRaw($career)
+            ->selectRaw(self::GROUP_CAREER . ' AS id_carrera')
             ->selectRaw('FALSE AS es_excepcional')
             ->orderBy('g.id_examen')
             ->orderBy('ge.id_estudiante')
+            // Si está en varios grupos del examen, manda el de su registro de ingreso.
+            ->orderByRaw('(g.id_grupo = fila.id_grupo_efectivo) DESC NULLS LAST')
             ->orderBy('g.id_grupo');
     }
 
@@ -251,7 +324,6 @@ class ExamAttendanceQueryService
         return DB::query()->fromSub($scope, 'alcance')
             ->join('grupo_examen as gx', 'gx.id_examen', '=', 'alcance.id_examen')
             ->join('grupo as g', 'g.id_grupo', '=', 'gx.id_grupo')
-            ->whereColumn('g.id_usuario_docente', 'alcance.attendance_teacher_id')
             ->select(['gx.id_examen', 'g.id_grupo', 'g.num_grupo', 'g.id_carrera']);
     }
 
@@ -288,6 +360,11 @@ class ExamAttendanceQueryService
     private function resolveAttendance(QueryBuilder $memberships, ExamCollection $exams): QueryBuilder
     {
         $confirmed = [StudentExam::INGRESO, StudentExam::CON_RETRASO];
+        // En un examen finalizado quien no ingresó ya no está pendiente: está ausente. Son enteros de la base.
+        $finished = $exams->where('estado', Exam::FINALIZADO)->modelKeys();
+        $notEntered = $finished === [] ? "'PENDIENTE'"
+            : 'CASE WHEN nomina.id_examen IN (' . implode(',', array_map('intval', $finished))
+                . ") THEN 'AUSENTE' ELSE 'PENDIENTE' END";
         $onlyRooms = DB::table('examen_ambiente')
             ->whereIn('id_examen', $exams->modelKeys())
             ->selectRaw('id_examen, MIN(id_ambiente) AS id_ambiente')
@@ -316,14 +393,11 @@ class ExamAttendanceQueryService
                 StudentExam::HABILITADO,
                 StudentExam::CASO_ESPECIAL,
             ])
-            ->selectRaw(<<<'SQL'
-                CASE
-                    WHEN ee.estado_ingreso = ? THEN 'A_TIEMPO'
-                    WHEN ee.estado_ingreso = ? THEN 'CON_RETRASO'
-                    WHEN ee.estado_habilitacion = ? THEN 'NO_APLICA'
-                    ELSE 'PENDIENTE'
-                END AS estado_ingreso
-                SQL, [StudentExam::INGRESO, StudentExam::CON_RETRASO, 'NO_HABILITADO'])
+            ->selectRaw(
+                "CASE WHEN ee.estado_ingreso = ? THEN 'A_TIEMPO' WHEN ee.estado_ingreso = ? THEN 'CON_RETRASO' "
+                    . "WHEN ee.estado_habilitacion = ? THEN 'NO_APLICA' ELSE {$notEntered} END AS estado_ingreso",
+                [StudentExam::INGRESO, StudentExam::CON_RETRASO, 'NO_HABILITADO']
+            )
             ->selectRaw(
                 'COALESCE(CASE WHEN ee.estado_ingreso IN (?, ?) OR nomina.es_excepcional THEN ee.id_ambiente END, '
                     . 'plan.id_ambiente, unico.id_ambiente) AS id_ambiente',

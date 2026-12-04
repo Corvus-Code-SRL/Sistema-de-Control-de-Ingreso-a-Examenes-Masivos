@@ -82,7 +82,7 @@ Si el control de ingreso del examen está abierto, el estudiante se suma al esta
 
 ## Dónde se ve la marca «Excepcional»
 
-Los listados del examen traen `es_excepcional` y `motivo_excepcional`: la verificación del control de ingreso, la lista **En curso**, y el reporte final (pantalla, PDF y Excel).
+Los listados del examen traen `es_excepcional` y `motivo_excepcional`: la verificación del control de ingreso, **Seguimiento de ingreso**, y el reporte final (pantalla, PDF y Excel).
 
 ## Datos
 
