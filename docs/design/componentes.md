@@ -26,6 +26,7 @@ y los principales llegan a 48 px; en escritorio se compactan.
 | `icon` | 48 px | 40 px | Botón solo con icono al lado de un campo. |
 | `icon-sm` | 40 px | 32 px | Botón solo con icono en filas, encabezados, barra superior (`h-topbar` mide 40 px) y diálogos. |
 | `icon-xs` | 32 px | 24 px | Cerrar un chip o un aviso. |
+| `icon-float` | 44 px | 44 px | Botón redondo que flota solo sobre la página (el cronómetro plegado). |
 
 Los campos siguen la misma escala que el botón `default`: `Input`, `InputGroup`, `SelectTrigger`, `FormSelect`,
 `SearchableSelect`, `DatePicker` y `NumberInput` miden 48 px en el celular y 40 px en escritorio. `SelectTrigger` acepta

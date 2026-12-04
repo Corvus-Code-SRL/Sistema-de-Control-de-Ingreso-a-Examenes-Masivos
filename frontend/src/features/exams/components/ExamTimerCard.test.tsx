@@ -69,6 +69,44 @@ describe('HU-038: tarjeta y aviso del cronómetro', () => {
     expect(screen.queryByRole('button', { name: 'Quitar el cronómetro agotado' })).not.toBeInTheDocument()
   })
 
+  it('pone el nombre arriba, completo en su ayuda, y el tiempo debajo', () => {
+    state.timers = [later]
+    mount()
+    const name = screen.getByText('Física')
+    const clock = screen.getByRole('timer')
+    expect(name).toHaveAttribute('title', 'Física')
+    expect(name).toHaveClass('truncate')
+    expect(name.parentElement).not.toContainElement(clock)
+    expect(name.compareDocumentPosition(clock)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it('plegada deja solo el reloj y marca al marco cuánto espacio reservar', () => {
+    const { container } = mount()
+    const state = () => container.querySelector('[data-exam-timer]')?.getAttribute('data-exam-timer')
+    expect(state()).toBe('expanded')
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar cronómetro' }))
+    expect(state()).toBe('collapsed')
+    const button = screen.getByRole('button', { name: 'Mostrar cronómetro' })
+    expect(screen.getAllByRole('button')).toEqual([button])
+    expect(button).toHaveAttribute('title', 'Mostrar cronómetro')
+    expect(button).toHaveTextContent('')
+    expect(button.querySelectorAll('svg')).toHaveLength(1)
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['00:10:01', '2026-11-17T18:30:01Z', false],
+    ['00:10:00', '2026-11-17T18:30:00Z', true],
+  ])('con %s usa el color de aviso solo en los últimos diez minutos', (shown, ends, warns) => {
+    state.timers = [{ ...timer, cronometro_vence_en: ends }]
+    mount()
+    const clock = screen.getByRole('timer')
+    expect(clock).toHaveTextContent(shown)
+    expect(clock.classList.contains('text-warn-fg')).toBe(warns)
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar cronómetro' }))
+    expect(screen.getByRole('button', { name: 'Mostrar cronómetro' }).classList.contains('text-warn-fg')).toBe(warns)
+  })
+
   it.each([
     ['el examen de la ruta', '/examenes/9/control-ingreso', 7, 'Física'],
     ['el de ?examen=', '/retrasos?examen=9', 7, 'Física'],

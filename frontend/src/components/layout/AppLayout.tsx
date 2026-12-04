@@ -28,8 +28,6 @@ export function AppLayout({ dock }: { dock?: ReactNode } = {}) {
     window.scrollTo({ top: 0 })
 
     const main = mainRef.current
-    // Con el cronómetro a la vista el que se desplaza es el contenido, no la ventana.
-    if (main !== null) main.scrollTop = 0
 
     // Si la pantalla nueva ya enfocó algo propio (un campo con autofocus), se respeta.
     if (main !== null && !main.contains(document.activeElement)) {

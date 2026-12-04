@@ -290,7 +290,11 @@ describe('AppRouter — Control del examen (HU-038, HU-047)', () => {
     const user = userEvent.setup()
     const cardName = { name: 'Cronómetro del examen' }
     const card = await screen.findByRole('complementary', cardName)
-    expect(screen.getByRole('main')).not.toContainElement(card)
+    const main = screen.getByRole('main')
+    expect(main).not.toContainElement(card)
+    // El relleno inferior lo decide el estado marcado por la tarjeta; sin tarjeta no se aplica.
+    expect(main.className).toContain('group-has-[[data-exam-timer=expanded]]/column:pb-')
+    expect(main.parentElement?.querySelector('[data-exam-timer="expanded"]')).toContainElement(card)
     // Sin examen en la ruta ni elegido antes, se muestra el que vence primero; la tarjeta no ofrece elegir.
     expect(within(card).getByRole('timer', { name: 'Tiempo restante de Física' })).toHaveTextContent('00:08:00')
     expect(within(card).queryByRole('combobox')).not.toBeInTheDocument()
@@ -301,6 +305,7 @@ describe('AppRouter — Control del examen (HU-038, HU-047)', () => {
     await user.click(within(menu).getByRole('link', { name: 'Control del examen' }))
     await waitFor(() => expect(app.pathname).toBe(route))
     expect(screen.queryByRole('complementary', cardName)).not.toBeInTheDocument()
+    expect(document.querySelector('[data-exam-timer]')).toBeNull()
 
     await openAllSections(user, menu)
     await user.click(within(menu).getByRole('link', { name: 'Programados' }))

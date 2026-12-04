@@ -15,7 +15,10 @@ interface AppFrameProps {
   /** Contenido de la barra superior propio de la pantalla (migas, título móvil y período). */
   header: ReactNode
   mainRef?: Ref<HTMLElement>
-  /** Franja inferior propia (el cronómetro). Mientras muestre algo, solo el contenido se desplaza. */
+  /**
+   * Lo que flota sobre el contenido (el cronómetro). Se marca con `data-exam-timer="expanded|collapsed"` y el
+   * contenido reserva ese alto al final para que todo pueda quedar por encima.
+   */
   dock?: ReactNode
   children: ReactNode
 }
@@ -85,7 +88,7 @@ export function AppFrame({ mode, header, mainRef, dock, children }: AppFrameProp
         </div>
       </aside>
 
-      <div className="group/column flex min-w-0 flex-1 flex-col has-[[data-exam-timer]]:h-dvh">
+      <div className="group/column flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-topbar shrink-0 items-center gap-2 border-b border-border bg-background px-4 print:hidden">
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             {/*
@@ -148,12 +151,15 @@ export function AppFrame({ mode, header, mainRef, dock, children }: AppFrameProp
           tabIndex={-1}
           className={cn(
             'flex-1 px-4 py-5 outline-none sm:px-6 sm:py-6',
-            'group-has-[[data-exam-timer]]/column:min-h-0 group-has-[[data-exam-timer]]/column:overflow-y-auto'
+            'group-has-[[data-exam-timer=expanded]]/column:pb-[calc(7rem+env(safe-area-inset-bottom))]',
+            'sm:group-has-[[data-exam-timer=expanded]]/column:pb-[calc(7rem+env(safe-area-inset-bottom))]',
+            'group-has-[[data-exam-timer=collapsed]]/column:pb-[calc(3.5rem+env(safe-area-inset-bottom))]',
+            'sm:group-has-[[data-exam-timer=collapsed]]/column:pb-[calc(3.5rem+env(safe-area-inset-bottom))]'
           )}
         >
           {children}
         </main>
-        {/* Con el teclado en pantalla el cronómetro cede su espacio al campo que se está escribiendo. */}
+        {/* Con el teclado en pantalla el cronómetro se aparta del campo que se está escribiendo. */}
         {dock && (
           <div className="contents max-lg:group-has-[main_:is(input,textarea):focus]/column:hidden">{dock}</div>
         )}
