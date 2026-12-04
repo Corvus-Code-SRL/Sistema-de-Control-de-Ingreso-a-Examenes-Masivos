@@ -8,7 +8,7 @@ use App\Http\Requests\Exams\ListAssistantScheduleRequest;
 use App\Http\Resources\Exams\AssistantExamResource;
 use App\Http\Resources\Exams\ClassroomResource;
 use App\Http\Resources\Exams\ExamAssistantResource;
-use App\Http\Resources\Exams\ExamScheduleResource;
+use App\Http\Resources\Exams\AssistantExamScheduleResource;
 use App\Models\Exam;
 use App\Services\Exams\AssistantClassroomService;
 use App\Support\ApiResponse;
@@ -69,6 +69,6 @@ class AssistantClassroomController extends Controller
     {
         $exams = $this->service->listScheduleForAssistant((string) $this->currentUser->id());
 
-        return ApiResponse::success(ExamScheduleResource::collection($exams));
+        return ApiResponse::success(AssistantExamScheduleResource::collection($exams));
     }
 }

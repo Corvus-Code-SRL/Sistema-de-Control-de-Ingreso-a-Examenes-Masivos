@@ -12,7 +12,7 @@ import { ShellSlotContext } from './shellContext'
  * Sin sesión (anónima o expirada) no pinta el marco: `ProtectedRoute` redirige al login y el menú
  * no debe verse ni un instante.
  */
-export function AppLayout({ outsideOutlet }: { outsideOutlet?: ReactNode } = {}) {
+export function AppLayout({ dock }: { dock?: ReactNode } = {}) {
   const { estado } = useAuth()
   const { pathname } = useLocation()
   const [slot, setSlot] = useState<HTMLElement | null>(null)
@@ -28,6 +28,8 @@ export function AppLayout({ outsideOutlet }: { outsideOutlet?: ReactNode } = {})
     window.scrollTo({ top: 0 })
 
     const main = mainRef.current
+    // Con el cronómetro a la vista el que se desplaza es el contenido, no la ventana.
+    if (main !== null) main.scrollTop = 0
 
     // Si la pantalla nueva ya enfocó algo propio (un campo con autofocus), se respeta.
     if (main !== null && !main.contains(document.activeElement)) {
@@ -49,10 +51,10 @@ export function AppLayout({ outsideOutlet }: { outsideOutlet?: ReactNode } = {})
         mode="layout"
         header={<div ref={setSlot} className="contents" />}
         mainRef={mainRef}
+        dock={dock}
       >
         <Outlet />
       </AppFrame>
-      {outsideOutlet}
     </ShellSlotContext.Provider>
   )
 }

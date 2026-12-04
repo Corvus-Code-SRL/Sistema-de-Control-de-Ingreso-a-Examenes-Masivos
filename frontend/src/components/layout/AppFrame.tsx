@@ -15,6 +15,8 @@ interface AppFrameProps {
   /** Contenido de la barra superior propio de la pantalla (migas, título móvil y período). */
   header: ReactNode
   mainRef?: Ref<HTMLElement>
+  /** Franja inferior propia (el cronómetro). Mientras muestre algo, solo el contenido se desplaza. */
+  dock?: ReactNode
   children: ReactNode
 }
 
@@ -28,7 +30,7 @@ interface AppFrameProps {
  * El panel móvil sí se desmonta al cerrarse; por eso este marco guarda su desplazamiento y se lo
  * devuelve al abrirlo (ver `AppSidebar`).
  */
-export function AppFrame({ mode, header, mainRef, children }: AppFrameProps) {
+export function AppFrame({ mode, header, mainRef, dock, children }: AppFrameProps) {
   const { user } = useCurrentUser()
   const { usuario } = useAuth()
   const sidebarLayout = useSidebarLayout(usuario?.id_usuario)
@@ -83,7 +85,7 @@ export function AppFrame({ mode, header, mainRef, children }: AppFrameProps) {
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="group/column flex min-w-0 flex-1 flex-col has-[[data-exam-timer]]:h-dvh">
         <header className="sticky top-0 z-20 flex h-topbar shrink-0 items-center gap-2 border-b border-border bg-background px-4 print:hidden">
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             {/*
@@ -141,9 +143,20 @@ export function AppFrame({ mode, header, mainRef, children }: AppFrameProps) {
           </Avatar>
         </header>
 
-        <main ref={mainRef} tabIndex={-1} className="flex-1 px-4 py-5 outline-none sm:px-6 sm:py-6">
+        <main
+          ref={mainRef}
+          tabIndex={-1}
+          className={cn(
+            'flex-1 px-4 py-5 outline-none sm:px-6 sm:py-6',
+            'group-has-[[data-exam-timer]]/column:min-h-0 group-has-[[data-exam-timer]]/column:overflow-y-auto'
+          )}
+        >
           {children}
         </main>
+        {/* Con el teclado en pantalla el cronómetro cede su espacio al campo que se está escribiendo. */}
+        {dock && (
+          <div className="contents max-lg:group-has-[main_:is(input,textarea):focus]/column:hidden">{dock}</div>
+        )}
       </div>
     </div>
   )

@@ -6,7 +6,6 @@ import {
   CalendarCheck,
   CalendarClock,
   CalendarPlus,
-  CircleStop,
   ClipboardList,
   ClockAlert,
   DoorOpen,
@@ -25,7 +24,6 @@ import {
   MailCheck,
   MailOpen,
   NotebookPen,
-  PlaySquare,
   ScanFace,
   ScanSearch,
   ScrollText,
@@ -80,6 +78,14 @@ export interface NavSection {
   capability: Capability
   items: NavItem[]
 }
+
+// La usan los cuatro roles que operan exámenes; cada sección de la vista exige además su propio permiso.
+const examControlItem = {
+  label: 'Control del examen',
+  icon: Timer,
+  capability: 'ingreso.operar',
+  to: '/examenes/control'
+} satisfies Omit<NavItem, 'id'>
 
 const examAttendanceItem = {
   label: 'Seguimiento de ingreso',
@@ -358,28 +364,7 @@ export const NAVIGATION: readonly NavSection[] = [
         matches: ['/examenes/:examId/control-ingreso']
       },
       { id: 'teacher-exam-attendance', ...examAttendanceItem },
-      {
-        id: 'teacher-exam-timer',
-        label: 'Controlar tiempo del examen',
-        icon: Timer,
-        capability: 'examenes.controlar-tiempo',
-        to: '/examenes/controlar-tiempo'
-      },
-      {
-        id: 'teacher-exam-in-progress',
-        label: 'En curso',
-        icon: PlaySquare,
-        to: '/examenes/en-curso',
-        capability: 'ingreso.operar',
-        matches: ['/examenes/:examId/en-curso']
-      },
-      {
-        id: 'teacher-finish-exam',
-        label: 'Terminar examen',
-        icon: CircleStop,
-        capability: 'examenes.gestionar',
-        to: '/examenes/terminar'
-      },
+      { id: 'teacher-exam-control', ...examControlItem },
       {
         id: 'teacher-late-student',
         label: 'Registrar estudiante con retraso',
@@ -503,6 +488,7 @@ export const NAVIGATION: readonly NavSection[] = [
         matches: ['/examenes/:examId/control-ingreso']
       },
       { id: 'assistant-exam-attendance', ...examAttendanceItem },
+      { id: 'assistant-exam-control', ...examControlItem },
       {
         id: 'assistant-exam-situations',
         label: 'Registrar situación excepcional',
@@ -516,14 +502,6 @@ export const NAVIGATION: readonly NavSection[] = [
         icon: FileWarning,
         capability: 'incidencias.registrar',
         to: '/reportar-incidencia'
-      },
-      {
-        id: 'assistant-exam-in-progress',
-        label: 'En curso',
-        icon: PlaySquare,
-        to: '/examenes/en-curso',
-        capability: 'ingreso.operar',
-        matches: ['/examenes/:examId/en-curso']
       },
       {
         id: 'assistant-late-student',

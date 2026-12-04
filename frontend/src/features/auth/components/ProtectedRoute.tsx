@@ -8,8 +8,8 @@ import { LOGIN_REDIRECT_KEY } from '../hooks/useLoginForm'
 import { LOGIN_PATH } from '../lib/destination'
 
 interface ProtectedRouteProps {
-  /** Lo que la ruta exige: una capacidad, nunca un nombre de rol. */
-  capability: Capability
+  /** Lo que la ruta exige: una capacidad (o cualquiera de una lista), nunca un nombre de rol. */
+  capability: Capability | readonly Capability[]
   children: ReactNode
 }
 
@@ -38,7 +38,9 @@ export function ProtectedRoute({ capability, children }: ProtectedRouteProps) {
     )
   }
 
-  if (hasCapability(rol?.nombre_rol, capability)) {
+  const accepted: readonly Capability[] = typeof capability === 'string' ? [capability] : capability
+
+  if (accepted.some((needed) => hasCapability(rol?.nombre_rol, needed))) {
     return <>{children}</>
   }
 

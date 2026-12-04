@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useLocation } from 'react-router-dom'
 import { usePolling, type PollStep } from '@/hooks/usePolling'
 import { ApiError } from '@/lib/api-client'
-import { useOfficialExamSchedules } from './useExamSchedules'
+import { useExamSchedules, useOfficialExamSchedules } from './useExamSchedules'
 import { examTimerService, type ExamTimer, type ExamTimerDetail } from '../services/examTimerService'
 import { EXAM_STATUS, type ExamStatus, type OfficialExamSchedule } from '../types/exams.types'
 import type { ExamClockSync } from '../utils/examClock'
@@ -41,8 +41,8 @@ function isTerminal(state: ExamStatus): boolean {
 }
 
 /**
- * Solo el cierre oficial retira el cronómetro. La ampliación excepcional del horario no lo toca: su límite sigue
- * siendo el fin programado y el docente decide si ajusta el tiempo concedido.
+ * Solo el cierre oficial retira el cronómetro. La ampliación del horario no le suma minutos: mueve el límite,
+ * que llega con el siguiente sondeo, y el docente decide si ajusta el tiempo concedido.
  */
 function applyOfficialSchedule(exam: ExamTimer, schedule?: OfficialExamSchedule): ExamTimer {
   return schedule && isTerminal(schedule.estado) ? { ...exam, estado: schedule.estado } : exam
@@ -60,6 +60,7 @@ export function ExamTimersProvider({ children }: { children: ReactNode }) {
   const requestRefresh = useRef(() => {})
   const { key: locationKey } = useLocation()
   const previousLocation = useRef(locationKey)
+  const officialEnds = useRef<string | null>(null)
 
   const accept = useCallback(({ examen, hora_servidor_en }: ExamTimerDetail) => {
     const updated = applyOfficialSchedule(examen, officialById.current.get(examen.id_examen))
@@ -84,6 +85,17 @@ export function ExamTimersProvider({ children }: { children: ReactNode }) {
       }
     })
   }, [])
+
+  // Una ampliación hecha en cualquier dispositivo, o un examen que empieza, llega por el horario oficial: se
+  // vuelven a pedir los cronómetros aunque todos estén en cero y el sondeo se haya detenido.
+  useEffect(() => {
+    if (!officialExams?.length) return
+    const ends = officialExams.filter(({ estado }) => estado === EXAM_STATUS.EN_CURSO)
+      .map(({ id_examen, fin_efectivo_en }) => `${id_examen}/${fin_efectivo_en ?? ''}`).sort().join()
+    const previous = officialEnds.current
+    officialEnds.current = ends
+    if (previous !== null && previous !== ends) requestRefresh.current()
+  }, [officialExams])
 
   useEffect(() => {
     if (!officialExams) return
@@ -186,6 +198,43 @@ export function ExamTimersProvider({ children }: { children: ReactNode }) {
   const timers = snapshot.exams.filter(({ cronometro_iniciado_en }) => cronometro_iniciado_en !== null)
 
   return <ExamTimersContext.Provider value={{ ...snapshot, timers, ready, error, accept }}>{children}</ExamTimersContext.Provider>
+}
+
+function assistantTimer(exam: OfficialExamSchedule): ExamTimer {
+  return {
+    id_examen: exam.id_examen,
+    nombre_examen: exam.nombre_examen,
+    fecha: exam.fecha ?? '',
+    hora_inicio: exam.hora_inicio ?? '',
+    hora_fin: exam.hora_fin ?? null,
+    duracion: exam.duracion ?? null,
+    estado: exam.estado,
+    materia: exam.materia ? { nombre: exam.materia.nombre } : null,
+    fin_permitido_en: exam.fin_efectivo_en ?? null,
+    cronometro_iniciado_en: exam.cronometro_iniciado_en ?? null,
+    cronometro_vence_en: exam.cronometro_vence_en ?? null,
+  }
+}
+
+/**
+ * Cronómetros del auxiliar, de solo lectura: salen del horario oficial que ya se consulta, sin sondeo propio ni
+ * acceso a los endpoints del docente.
+ */
+export function AssistantTimersProvider({ children }: { children: ReactNode }) {
+  const { exams: schedules, clock, ready, error } = useExamSchedules()
+  const exams = schedules.filter(({ estado }) => estado === EXAM_STATUS.EN_CURSO).map(assistantTimer)
+  const timers = exams.filter(({ cronometro_iniciado_en }) => cronometro_iniciado_en !== null)
+  const value: ExamTimersValue = {
+    exams,
+    timers,
+    closed: [],
+    clock,
+    ready,
+    error: error ? 'No se pudo actualizar el estado de los cronómetros. Se reintentará automáticamente.' : null,
+    accept: () => {},
+  }
+
+  return <ExamTimersContext.Provider value={value}>{children}</ExamTimersContext.Provider>
 }
 
 export function useExamTimers(): ExamTimersValue {

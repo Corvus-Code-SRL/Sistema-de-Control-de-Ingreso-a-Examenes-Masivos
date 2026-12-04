@@ -403,7 +403,7 @@ RNF-19 si conviene subirles el tiempo o aligerarlas):
   «envía el reporte, muestra el aviso y cuenta «2 incidencias» sin tocar rutas de HU-057».
 - `src/features/exams/components/ExamForm.test.tsx` › «ExamForm - hora» › «permite elegir hora y minutos en formato
   AM/PM».
-- `src/features/exams/pages/FinishExamsPage.test.tsx` › «HU-047 · Terminar examen» › «permite cancelar una
+- `src/features/exams/pages/ExamControlPage.finish.test.tsx` › «HU-047 · Terminar examen» › «permite cancelar una
   ampliación y muestra el 422 de ambiente al volver a intentar».
 - `src/features/reports/security/pages/AuditLogReportPage.exports.test.tsx` › «AuditLogReportPage — pruebas
   complementarias» › «exporta excel sin limitar los registros a la pagina actual».
@@ -425,7 +425,7 @@ RNF-19 si conviene subirles el tiempo o aligerarlas):
 - `OpenEntryControlsPage` arma a mano su carga (`<p>`) y su estado vacío (icono de 36 px) en vez de `LoadingState`
   y `EmptyState`.
 - Control de ingreso: el enlace «← Control de ingreso» queda cortado bajo la barra superior.
-- Terminar examen: el horario se muestra como «23:24–2/12/26, 00:54»; es uno de los formatos de fecha sin unificar.
+- Control del examen: el horario original se muestra como «23:24–2/12/26, 00:54»; es uno de los formatos de fecha sin unificar.
 - Insignias con borde de color (`variant="outline"` más `border-*`) en `RectifyRecordList`,
   `RectificationRequestItem`, `ExceptionalMark` y `EligibleListUploadFlow`: no hay una variante con borde.
 
