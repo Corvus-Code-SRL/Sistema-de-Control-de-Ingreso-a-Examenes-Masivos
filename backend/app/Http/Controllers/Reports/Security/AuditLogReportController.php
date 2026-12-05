@@ -63,7 +63,7 @@ class AuditLogReportController extends Controller
             $actorId
         );
 
-        $file = $this->pdf->render($report);
+        $file = $this->pdf->render($report, $actorId);
 
         return response($file['contenido'], 200, [
             'Content-Type' => 'application/pdf',

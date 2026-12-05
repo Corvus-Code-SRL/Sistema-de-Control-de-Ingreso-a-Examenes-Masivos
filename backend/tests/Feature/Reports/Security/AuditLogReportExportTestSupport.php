@@ -4,7 +4,9 @@ namespace Tests\Feature\Reports\Security;
 
 use App\Models\Role;
 use App\Models\User;
+use App\Services\Reports\Security\AuditLogReportPdfService;
 use App\Services\Reports\Security\AuditLogReportService;
+use App\Support\Reports\ReportPdf;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -142,6 +144,7 @@ trait AuditLogReportExportTestSupport
         );
     }
 
+    /** HTML del PDF con el formato estándar de reportes, sin pasar por dompdf. */
     private function pdfHtml(
         array $extra = []
     ): string {
@@ -151,9 +154,9 @@ trait AuditLogReportExportTestSupport
                 $this->admin->id_usuario
             );
 
-        return view(
-            'reports.audit-log-report',
-            ['report' => $report]
-        )->render();
+        $document = app(AuditLogReportPdfService::class)
+            ->document($report, $this->admin->id_usuario);
+
+        return app(ReportPdf::class)->html($document);
     }
 }

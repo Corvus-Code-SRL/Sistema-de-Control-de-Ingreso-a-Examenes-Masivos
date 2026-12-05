@@ -62,8 +62,14 @@ class AuditLogReportPdfTest extends TestCase
                 $html
             );
 
+            // Fecha y hora de La Paz en los datos de auditoría del encabezado.
             $this->assertStringContainsString(
-                '26/11/2026 11:30',
+                '26/11/2026',
+                $html
+            );
+
+            $this->assertStringContainsString(
+                '11:30',
                 $html
             );
 
@@ -133,10 +139,27 @@ class AuditLogReportPdfTest extends TestCase
 
         $html = $this->pdfHtml(['page' => 2]);
 
+        // Una celda «Cód. SIS» por operación. El sello «Usuario» de cada hoja puede tener el mismo código,
+        // pero no lleva la marca «detalle», así que no se cuenta.
         $this->assertSame(
             501,
-            substr_count($html, 'SIS: 10452')
+            preg_match_all('/>\s*10452\s*<span class="detalle">/', $html)
         );
+    }
+
+    public function test_pdf_template_follows_the_standard_report_format(): void
+    {
+        $this->seedMany(80);
+
+        $html = $this->pdfHtml();
+
+        $this->assertStringContainsString('data:image/png;base64,', $html);
+        $this->assertStringContainsString('SCIEM · Sistema de Control de Ingreso a Exámenes Masivos', $html);
+        $this->assertStringContainsString('Continúa en la página siguiente…', $html);
+        $this->assertStringContainsString('TOTAL DE OPERACIONES:', $html);
+        $this->assertStringContainsString('*** FIN DEL REPORTE ***', $html);
+        $this->assertSame(1, preg_match('/>1 de (\d+)</', $html, $pages));
+        $this->assertGreaterThan(1, (int) $pages[1]);
     }
 
     public function test_large_pdf_can_be_generated(): void
