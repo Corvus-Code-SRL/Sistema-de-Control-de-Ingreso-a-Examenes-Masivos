@@ -94,7 +94,7 @@ describe('menú por capacidades', () => {
         items: [
           ['Bitácora', '/bitacora'],
           ['Generar reporte de bitácora', '/reportes/bitacora'],
-          ['Reporte intentos a exámenes ajenos', '/reportes/intentos']
+          ['Reporte de incidencias', '/reportes/incidencias']
         ]
       }
     ])
@@ -417,7 +417,7 @@ describe('menú por capacidades', () => {
     const items = visibleSections(capabilities).flatMap((section) => section.items)
 
     expect(items.some((item) => item.to === '/reportes/bitacora')).toBe(false)
-    expect(items.some((item) => item.to === '/reportes/intentos')).toBe(true)
+    expect(items.some((item) => item.to === '/reportes/incidencias')).toBe(true)
   })
 
   it('docente y auxiliar pueden abrir En curso', () => {

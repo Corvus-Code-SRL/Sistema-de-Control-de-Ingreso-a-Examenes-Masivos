@@ -128,7 +128,7 @@ describe('AppLayout — marco persistente', () => {
 
   it('el aviso de falta de permiso se dibuja dentro del mismo marco', async () => {
     stubBackend('auxiliar')
-    renderApp('/reportes/intentos')
+    renderApp('/reportes/incidencias')
 
     // Aparece en la cabecera móvil y en el aviso: ambos viven en el mismo marco.
     expect((await screen.findAllByText('Sin permiso')).length).toBeGreaterThan(0)

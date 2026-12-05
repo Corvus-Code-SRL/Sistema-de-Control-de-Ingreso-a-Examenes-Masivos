@@ -81,7 +81,7 @@ import {
   ReportIncidentPage,
 } from '@/features/incidents'
 import { examInProgressExtensions } from './examInProgressExtensions'
-import { AlienAttemptsReportPage } from '@/features/reports/academic'
+import { INCIDENTS_REPORT_PATH, IncidentsReportPage } from '@/features/reports/academic'
 import { AuditLogReportPage } from '@/features/reports/security'
 import { AuditLogPage } from '@/features/audit-log'
 import { IDENTITY_LINK_REQUESTS_PATH, IdentityLinkRequestsPage } from '@/features/identity-link-requests'
@@ -292,8 +292,8 @@ function DocenteRoutes() {
         />
 
         <Route
-          path="/reportes/intentos"
-          element={guarded('administracion.gestionar', <AlienAttemptsReportPage />)}
+          path={INCIDENTS_REPORT_PATH}
+          element={guarded('administracion.gestionar', <IncidentsReportPage />)}
         />
         <Route
           path="/reportes/bitacora"
@@ -336,8 +336,8 @@ function AuxiliarRoutes() {
         <Route path={LATE_ENTRY_EXAMS_PATH} element={guarded('ingreso.operar', <LateEntryExamsPage />)} />
         <Route path={LATE_ENTRY_PATH} element={guarded('ingreso.operar', <LateEntryPage />)} />
         <Route
-          path="/reportes/intentos"
-          element={guarded('administracion.gestionar', <AlienAttemptsReportPage />)}
+          path={INCIDENTS_REPORT_PATH}
+          element={guarded('administracion.gestionar', <IncidentsReportPage />)}
         />
         <Route
           path="/reportes/bitacora"
@@ -433,8 +433,8 @@ function AdministradorRoutes() {
           element={guarded('riesgo.rectificar', <RectifyRiskRecordPage />)}
         />
         <Route
-          path="/reportes/intentos"
-          element={guarded('administracion.gestionar', <AlienAttemptsReportPage />)}
+          path={INCIDENTS_REPORT_PATH}
+          element={guarded('administracion.gestionar', <IncidentsReportPage />)}
         />
         <Route
           path="/reportes/bitacora"

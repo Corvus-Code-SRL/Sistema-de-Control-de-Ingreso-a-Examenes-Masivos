@@ -219,11 +219,12 @@ export const NAVIGATION: readonly NavSection[] = [
         to: '/reportes/bitacora'
       },
       {
-        id: 'admin-alien-attempts-report',
-        label: 'Reporte intentos a exámenes ajenos',
+        // HU-063: incidencias por tipo, incluidos los intentos de ingreso a exámenes ajenos.
+        id: 'admin-incidents-report',
+        label: 'Reporte de incidencias',
         icon: FileSearch,
         capability: 'administracion.gestionar',
-        to: '/reportes/intentos'
+        to: '/reportes/incidencias'
       }
     ]
   },
