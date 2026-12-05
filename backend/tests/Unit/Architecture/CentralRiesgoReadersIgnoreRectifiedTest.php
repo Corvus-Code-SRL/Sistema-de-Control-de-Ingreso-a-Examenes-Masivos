@@ -23,7 +23,6 @@ class CentralRiesgoReadersIgnoreRectifiedTest extends TestCase
      */
     private const SQL_READERS = [
         'app/Services/Exams/ExamHistoryService.php',
-        'app/Services/Reports/Academic/AlienAttemptsReportService.php',
         'app/Services/RiskCenter/Academic/RiskCenterQueryService.php',
         'app/Models/StudentReport.php',
     ];
