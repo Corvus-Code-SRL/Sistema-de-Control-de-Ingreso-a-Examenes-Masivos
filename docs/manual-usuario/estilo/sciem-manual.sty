@@ -92,6 +92,8 @@
 % Capturas en [!ht]: quedan tras su párrafo si entran; si no, el texto siguiente llena la página y la captura abre
 % la siguiente (nunca corta una frase). \FloatBarrier antes de cada sección: ninguna sale de su sección.
 \RequirePackage[section]{placeins}
+% Una tabla larga no empieza al pie de una página con menos de 3 filas: título, encabezado y 3 filas o salta.
+\BeforeBeginEnvironment{xltabular}{\Needspace{9\baselineskip}}
 \captionsetup{font={small,color=sciemMuted}, labelfont={bf,color=sciemBrandDeep}, labelsep=period,
   justification=centering}
 \RequirePackage[hidelinks, pdfusetitle]{hyperref}
@@ -102,6 +104,8 @@
 \renewcommand{\bottomfraction}{0.6}
 \renewcommand{\textfraction}{0.1}
 \renewcommand{\floatpagefraction}{0.75}
+% Páginas solo de figuras: las figuras arriba, no centradas en la página.
+\setlength{\@fptop}{0pt}\setlength{\@fpsep}{12pt plus 2fil}\setlength{\@fpbot}{0pt plus 1fil}
 \setcounter{topnumber}{3}
 \setcounter{totalnumber}{4}
 
