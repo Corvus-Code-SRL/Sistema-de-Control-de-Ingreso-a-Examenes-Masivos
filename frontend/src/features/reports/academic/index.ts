@@ -1,4 +1,8 @@
-export { IncidentsReportPage, INCIDENTS_REPORT_PATH } from './pages/IncidentsReportPage'
+export {
+  IncidentsReportPage,
+  INCIDENTS_REPORT_PATH,
+  LEGACY_ALIEN_ATTEMPTS_PATH,
+} from './pages/IncidentsReportPage'
 export {
   getIncidentsReport,
   getIncidentsReportFile,

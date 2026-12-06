@@ -21,6 +21,9 @@ import { getIncidentsReportFile } from '../services/incidentsReportService'
 
 export const INCIDENTS_REPORT_PATH = '/reportes/incidencias'
 
+/** Ruta del reporte de intentos a exámenes ajenos, que HU-063 reemplazó: redirige al de incidencias. */
+export const LEGACY_ALIEN_ATTEMPTS_PATH = '/reportes/intentos'
+
 const RANGE_ERROR = 'La fecha de inicio debe ser anterior a la fecha de fin.'
 
 type FileFormat = 'pdf' | 'excel'

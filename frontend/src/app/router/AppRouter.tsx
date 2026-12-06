@@ -82,7 +82,11 @@ import {
   IncidentsPage,
   ReportIncidentPage,
 } from '@/features/incidents'
-import { INCIDENTS_REPORT_PATH, IncidentsReportPage } from '@/features/reports/academic'
+import {
+  INCIDENTS_REPORT_PATH,
+  IncidentsReportPage,
+  LEGACY_ALIEN_ATTEMPTS_PATH,
+} from '@/features/reports/academic'
 import { AuditLogReportPage } from '@/features/reports/security'
 import { AuditLogPage } from '@/features/audit-log'
 import { IDENTITY_LINK_REQUESTS_PATH, IdentityLinkRequestsPage } from '@/features/identity-link-requests'
@@ -122,6 +126,11 @@ const examControlRoutes = (
     <Route path="/examenes/en-curso" element={<AttendanceRedirect />} />
     <Route path="/examenes/:examId/en-curso" element={<AttendanceRedirect />} />
   </>
+)
+
+/** El reporte de intentos a exámenes ajenos se volvió el de incidencias: la ruta antigua sigue llevando a él. */
+const legacyReportRoutes = (
+  <Route path={LEGACY_ALIEN_ATTEMPTS_PATH} element={<Navigate to={INCIDENTS_REPORT_PATH} replace />} />
 )
 
 function ExamControlRedirect() {
@@ -330,6 +339,7 @@ function DocenteRoutes() {
           path={INCIDENTS_REPORT_PATH}
           element={guarded('administracion.gestionar', <IncidentsReportPage />)}
         />
+        {legacyReportRoutes}
         <Route
           path="/reportes/bitacora"
           element={guarded('bitacora.consultar', <AuditLogReportPage />)}
@@ -367,6 +377,7 @@ function AuxiliarRoutes() {
           path={INCIDENTS_REPORT_PATH}
           element={guarded('administracion.gestionar', <IncidentsReportPage />)}
         />
+        {legacyReportRoutes}
         <Route
           path="/reportes/bitacora"
           element={guarded('bitacora.consultar', <AuditLogReportPage />)}
@@ -464,6 +475,7 @@ function AdministradorRoutes() {
           path={INCIDENTS_REPORT_PATH}
           element={guarded('administracion.gestionar', <IncidentsReportPage />)}
         />
+        {legacyReportRoutes}
         <Route
           path="/reportes/bitacora"
           element={guarded('bitacora.consultar', <AuditLogReportPage />)}

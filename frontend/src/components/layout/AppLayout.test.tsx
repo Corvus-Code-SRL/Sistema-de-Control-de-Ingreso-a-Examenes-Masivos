@@ -137,6 +137,13 @@ describe('AppLayout — marco persistente', () => {
     expect(document.querySelectorAll('[data-shell="standalone"]')).toHaveLength(0)
   })
 
+  it('la ruta antigua del reporte de intentos redirige al reporte de incidencias', async () => {
+    stubBackend('administrador')
+    const app = renderApp('/reportes/intentos')
+
+    await waitFor(() => expect(app.pathname).toBe('/reportes/incidencias'))
+  })
+
   it('sin sesión no pinta el marco: redirige al login sin mostrar el menú', async () => {
     stubBackend(null)
     const app = renderApp('/materias')
