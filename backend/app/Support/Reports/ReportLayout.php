@@ -72,7 +72,7 @@ final class ReportLayout
         $used = 0.0;
         $context = null;
 
-        foreach ($lines as $line) {
+        foreach ($lines as $index => $line) {
             $type = $line['tipo'];
 
             if ($type === 'contexto') {
@@ -94,7 +94,7 @@ final class ReportLayout
             $height = self::heightOf($line);
             $limit = $type === 'fin' ? $capacity + self::SAFETY - self::HEIGHTS['continua'] : $capacity;
 
-            if ($current !== [] && $used + self::keepHeight($line, $height) > $limit) {
+            if ($current !== [] && $used + self::keepHeight($lines, $index, $height) > $limit) {
                 $current[] = ['tipo' => 'continua'];
                 $pages[] = $current;
                 $current = [];
@@ -129,29 +129,89 @@ final class ReportLayout
     }
 
     /** Lo que tiene que entrar en la hoja para escribir la línea sin dejar nada huérfano. */
-    private static function keepHeight(array $line, float $height): float
+    private static function keepHeight(array $lines, int $index, float $height): float
     {
+        $line = $lines[$index];
         $type = $line['tipo'];
-        $row = self::HEIGHTS['fila'];
 
-        if (in_array($type, ['grupo', 'encabezado'], true)) {
-            return $height + 2 * $row;
+        if (in_array($type, ['seccion', 'encabezado', 'grupo', 'vacio'], true)) {
+            return $height + self::followingHeight($lines, $index);
         }
 
-        if ($type === 'seccion') {
-            return $height + self::HEIGHTS['encabezado'] + 2 * $row;
+        if ($type === 'fila' && ($line['cierra'] ?? null) !== null) {
+            return $height + self::closingHeight($lines, $index);
         }
 
-        if ($type === 'vacio') {
-            return $height + self::HEIGHTS['subtotal'];
+        return $height;
+    }
+
+    /**
+     * Lo que debe acompañar a un título (sección, encabezado o grupo) o a «Sin registros»: hasta dos filas, o el
+     * cierre si llega antes (total del grupo, total general, fin del reporte). Así un grupo de una sola fila o vacío
+     * no deja su título solo al pie, y el total general o el fin no quedan solos en la hoja siguiente.
+     */
+    private static function followingHeight(array $lines, int $index): float
+    {
+        $height = 0.0;
+        $rows = 0;
+        $count = count($lines);
+
+        for ($next = $index + 1; $next < $count; $next++) {
+            $type = $lines[$next]['tipo'];
+
+            if ($type === 'contexto') {
+                continue;
+            }
+
+            if (in_array($type, ['subtotal', 'total', 'fin'], true)) {
+                return $height + self::closingHeight($lines, $next - 1);
+            }
+
+            $opensTable = in_array($type, ['encabezado', 'grupo'], true) && $rows === 0;
+
+            if (! $opensTable && ! in_array($type, ['fila', 'vacio'], true)) {
+                break;
+            }
+
+            $height += self::heightOf($lines[$next]);
+
+            if ($type === 'fila' && ++$rows === 2) {
+                break;
+            }
         }
 
-        if ($type === 'fila' && ($line['cierra'] ?? null) === 'grupo') {
-            return $height + self::HEIGHTS['subtotal'];
-        }
+        return $height;
+    }
 
-        if ($type === 'fila' && ($line['cierra'] ?? null) === 'reporte') {
-            return $height + self::HEIGHTS['subtotal'] + self::HEIGHTS['espacio'] + self::HEIGHTS['total'];
+    /**
+     * Cierre que sigue a la última fila de un grupo: su total y, si vienen enseguida, el total general y el fin
+     * del reporte. El espacio entre grupos no cuenta: solo se suma si después viene un total o el fin.
+     */
+    private static function closingHeight(array $lines, int $index): float
+    {
+        $height = 0.0;
+        $gap = 0.0;
+        $count = count($lines);
+
+        for ($next = $index + 1; $next < $count; $next++) {
+            $type = $lines[$next]['tipo'];
+
+            if ($type === 'contexto') {
+                continue;
+            }
+
+            if ($type === 'espacio') {
+                $gap += self::HEIGHTS['espacio'];
+
+                continue;
+            }
+
+            if (! in_array($type, ['subtotal', 'total', 'fin'], true)) {
+                break;
+            }
+
+            $height += $gap + self::heightOf($lines[$next]);
+            $gap = 0.0;
         }
 
         return $height;
