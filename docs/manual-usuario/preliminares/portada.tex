@@ -1,0 +1,39 @@
+% Portada según los Estándares de Documentación del Proyecto v2.0 (§2): proyecto, documento, versión,
+% fecha, estado, responsables y responsable de la revisión. Sin número de página.
+% Todo va centrado sobre el eje de la página; las bandas se dibujan de borde a borde, relativas a la página.
+\begin{titlepage}
+  \thispagestyle{empty}
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[sciemBrand] (current page.north west) rectangle ([yshift=-0.9cm]current page.north east);
+    \fill[sciemBrandDeep] (current page.south west) rectangle ([yshift=0.9cm]current page.south east);
+  \end{tikzpicture}%
+  \centering
+
+  \vspace*{0.2cm}
+  \includegraphics[height=2.6cm]{logos/corvus-code.png}\par
+  \vspace{0.2cm}
+  {\small\color{sciemMuted}Universidad Mayor de San Simón · Cochabamba, Bolivia\par}
+
+  \vfill
+  \includegraphics[width=0.36\textwidth]{logos/sciem-vertical.pdf}\par
+  \vspace{1.2cm}
+  {\marca\fontsize{34}{40}\selectfont\color{sciemBrandDeep} Manual de Usuario\par}
+  \vspace{0.5cm}
+  {\Large\color{sciemText} Sistema de Control de Ingreso a Exámenes Masivos\par}
+  \vspace{0.25cm}
+  {\large\color{sciemMuted} Administrador · Docente · Auxiliar · Docente invitado\par}
+  \vfill
+
+  % Dos columnas del mismo ancho: la línea entre etiqueta y valor cae en el eje de la página.
+  {\renewcommand{\arraystretch}{1.35}%
+  \begin{tabular}{>{\raggedleft\leavevmode\bfseries\color{sciemBrandDeep}}p{0.4\textwidth} >{\raggedright\leavevmode}p{0.4\textwidth}}
+    Proyecto & SCIEM \tabularnewline
+    Documento & Manual de Usuario \tabularnewline
+    Versión & \versionmanual \tabularnewline
+    Fecha & \fechamanual \tabularnewline
+    Estado & \estadomanual \tabularnewline
+    Responsables & Equipo de desarrollo SCIEM, Corvus Code S.R.L. \tabularnewline
+    Responsable de la revisión & \revisormanual \tabularnewline
+  \end{tabular}\par}
+  \vspace{1.2cm}
+\end{titlepage}

@@ -1,0 +1,53 @@
+% !TeX program = lualatex
+% !TeX root = main.tex
+% Manual de Usuario de SCIEM. Compilar con `latexmk` (ver .latexmkrc) o con LaTeX Workshop.
+\documentclass[11pt, a4paper, openany]{report}
+
+\newcommand{\versionmanual}{1.0}
+\newcommand{\fechamanual}{06/12/2026}
+\newcommand{\estadomanual}{Borrador}
+\newcommand{\revisormanual}{Por definir}
+
+\usepackage{estilo/sciem-manual}
+
+\hypersetup{
+  pdftitle={Manual de Usuario de SCIEM},
+  pdfauthor={Corvus Code S.R.L.},
+  pdfsubject={Sistema de Control de Ingreso a Exámenes Masivos},
+  pdflang={es-BO}
+}
+
+% Para compilar solo algunos capítulos mientras se escribe:
+% \includeonly{capitulos/06-docente}
+
+\begin{document}
+
+% Preliminares: la numeración romana empieza después de la portada (estándar v2.0, §3).
+\input{preliminares/portada}
+\pagenumbering{roman}
+\input{preliminares/historial}
+\tableofcontents
+\listoffigures
+\listoftables
+
+\cleardoublepage
+\pagenumbering{arabic}
+\include{capitulos/01-introduccion}
+\include{capitulos/02-descripcion-del-sistema}
+\include{capitulos/03-requisitos}
+\include{capitulos/04-acceso-al-sistema}
+\include{capitulos/05-administrador}
+\include{capitulos/06-docente}
+\include{capitulos/07-auxiliar}
+\include{capitulos/08-docente-invitado}
+\include{capitulos/09-flujos-completos}
+\include{capitulos/10-informacion-adicional}
+
+\appendix
+\include{apendices/a-registro-de-identidad}
+\include{apendices/b-formatos-de-codigo}
+\include{apendices/c-plantilla-de-nomina}
+\include{apendices/d-acciones-de-la-bitacora}
+\include{apendices/e-glosario}
+
+\end{document}

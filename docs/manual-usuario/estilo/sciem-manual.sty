@@ -1,0 +1,192 @@
+% Estilo del Manual de Usuario de SCIEM (Corvus Code S.R.L.). Compilar con lualatex (ver .latexmkrc).
+% Colores tomados de los tokens de diseño (frontend/src/index.css, docs/design/sistema-de-color.md).
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{estilo/sciem-manual}[2026/12/05 Manual de Usuario SCIEM]
+
+% --- Idioma y fuentes -------------------------------------------------------
+\RequirePackage[spanish,es-noshorthands,es-tabla]{babel}
+% Tipografía nativa de LaTeX: Latin Modern, que lualatex carga en Unicode (TU).
+\RequirePackage{lmodern}
+\newcommand{\marca}{\bfseries}
+
+% --- Página -----------------------------------------------------------------
+\RequirePackage[a4paper, margin=2.5cm, headheight=16pt, headsep=0.8cm, footskip=1.2cm]{geometry}
+\RequirePackage{microtype}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em plus 0.2em minus 0.1em}
+\linespread{1.12}
+\raggedbottom
+
+% --- Colores (tokens --sciem-*) -------------------------------------------
+\RequirePackage[table]{xcolor}
+\definecolor{sciemBrand}{HTML}{005E68}      % --sciem-brand
+\definecolor{sciemBrandDeep}{HTML}{05383E}  % --sciem-brand-deep
+\definecolor{sciemBrandSoft}{HTML}{D8ECEE}  % --sciem-brand-soft
+\definecolor{sciemBgApp}{HTML}{F3F8F8}      % --sciem-bg-app
+\definecolor{sciemText}{HTML}{2C2C2C}       % --sciem-text
+\definecolor{sciemMuted}{HTML}{616971}      % --sciem-muted
+\definecolor{sciemBorder}{HTML}{DDDDDD}     % --sciem-border
+\definecolor{sciemBorderStrong}{HTML}{C7D2D3} % --sciem-border-strong
+\definecolor{sciemInfo}{HTML}{1D4E89}       % --sciem-info
+\definecolor{sciemInfoSoft}{HTML}{E4EDF9}   % --sciem-info-soft
+\definecolor{sciemOkFg}{HTML}{0F5C2C}       % --sciem-ok-fg
+\definecolor{sciemOkSoft}{HTML}{DFF1E7}     % --sciem-ok-soft
+\definecolor{sciemWarn}{HTML}{FFCB32}       % --sciem-warn
+\definecolor{sciemWarnFg}{HTML}{7A5B00}     % --sciem-warn-fg
+\definecolor{sciemWarnSoft}{HTML}{FFF4D6}   % --sciem-warn-soft
+\definecolor{sciemDanger}{HTML}{D92D20}     % --sciem-danger
+\definecolor{sciemDangerFg}{HTML}{A21B12}   % --sciem-danger-fg
+\definecolor{sciemDangerSoft}{HTML}{FDE2E1} % --sciem-danger-soft
+\definecolor{sciemNeutralSoft}{HTML}{F3F5F5} % --sciem-neutral-soft
+\color{sciemText}
+
+% --- Títulos ----------------------------------------------------------------
+\RequirePackage{titlesec}
+\titleformat{\chapter}[display]
+  {\marca\color{sciemBrand}}
+  {\normalfont\small\color{sciemMuted}\MakeUppercase{\chaptertitlename}\ \thechapter}
+  {4pt}
+  {\Huge}
+  [\vspace{4pt}{\color{sciemBrandSoft}\titlerule[2pt]}]
+\titlespacing*{\chapter}{0pt}{0pt}{28pt}
+\titleformat{\section}{\marca\Large\color{sciemBrandDeep}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\marca\large\color{sciemBrandDeep}}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\bfseries\normalsize\color{sciemText}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.6em}
+\titlespacing*{\subsection}{0pt}{1.3em}{0.4em}
+\titlespacing*{\subsubsection}{0pt}{1.0em}{0.2em}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+% --- Encabezado y pie -------------------------------------------------------
+\RequirePackage{fancyhdr}
+\RequirePackage{graphicx}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{sciemBorder}\hrule width\headwidth height\headrulewidth}}
+\fancyhead[L]{\raisebox{-0.25\height}{\includegraphics[height=12pt]{logos/berto.pdf}}\hspace{6pt}%
+  {\small\color{sciemMuted}Manual de Usuario de SCIEM}}
+\fancyhead[R]{\small\color{sciemMuted}\nouppercase{\leftmark}}
+\fancyfoot[L]{\footnotesize\color{sciemMuted}Corvus Code S.R.L. · Versión \versionmanual}
+\fancyfoot[R]{\small\color{sciemBrand}\thepage}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[R]{\small\color{sciemBrand}\thepage}}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+
+% --- Listas, tablas, enlaces -------------------------------------------------
+\RequirePackage{enumitem}
+\setlist{itemsep=0.25em, topsep=0.3em}
+\setlist[enumerate,1]{label=\textbf{\color{sciemBrand}\arabic*.}}
+\setlist[itemize,1]{label={\color{sciemBrand}\textbullet}}
+\RequirePackage{booktabs, tabularx, array, longtable}
+\renewcommand{\arraystretch}{1.25}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\RequirePackage{caption}
+\RequirePackage{subcaption}
+\captionsetup{font={small,color=sciemMuted}, labelfont={bf,color=sciemBrandDeep}, labelsep=period,
+  justification=centering}
+\RequirePackage[hidelinks, pdfusetitle]{hyperref}
+\RequirePackage{bookmark}
+
+% --- Flotantes: llenar páginas sin dejar huecos ------------------------------
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+
+% --- Términos de la interfaz -------------------------------------------------
+% \boton{Guardar}: etiqueta de un botón, copiada del código. \campo{Correo}: etiqueta de campo o columna.
+% \ruta{Exámenes > Mis exámenes}: camino en el menú. \estado{En curso}: estado que muestra la pantalla.
+% El fondo va con \smash: no suma altura a la línea, así que el interlineado no cambia.
+\newcommand{\fondoenlinea}[2]{\mbox{\smash{\fboxsep=1pt\colorbox{#1}{\vphantom{Ág}#2}}}}
+\newcommand{\boton}[1]{\fondoenlinea{sciemBrandSoft}{\textcolor{sciemBrandDeep}{\textbf{#1}}}}
+\newcommand{\campo}[1]{«\textit{#1}»}
+\newcommand{\ruta}[1]{\textbf{\color{sciemBrandDeep}#1}}
+\newcommand{\estado}[1]{\fondoenlinea{sciemNeutralSoft}{\small #1}}
+% \archivo{herramientas/revisar-huecos.sh}: nombre de archivo o ruta. Solo corta en «/» y «.», nunca dentro de
+% una palabra.
+\RequirePackage{url}
+\Urlmuskip=0mu plus 1mu
+\newcommand{\archivo}[1]{{\urlstyle{tt}\nolinkurl{#1}}}
+% Separador entre niveles del menú: \ruta{Exámenes\menu Mis exámenes} da «Exámenes → Mis exámenes».
+\newcommand{\menu}{\nobreak\ \textcolor{sciemMuted}{\textrightarrow}\ }
+% Dato que falta confirmar: se ve en el PDF y revisar-huecos.sh lo cuenta.
+\newcommand{\pendiente}[1]{\textcolor{sciemWarnFg}{\textbf{[Pendiente: #1]}}%
+  \typeout{SCIEM PENDIENTE: #1}}
+
+% --- Cajas -------------------------------------------------------------------
+\RequirePackage[most]{tcolorbox}
+\tcbset{sciembase/.style={enhanced, unbreakable, boxrule=0pt, arc=3pt, left=10pt, right=10pt,
+  top=6pt, bottom=6pt, before skip=0.8em, after skip=0.8em, fonttitle=\bfseries\small,
+  coltitle=sciemText, attach title to upper={\par\smallskip}}}
+% Ninguna caja se corta entre páginas. Solo los procedimientos de más de 7 pasos llevan [breakable]:
+% \begin{procedimiento}[breakable]{Título}.
+\newtcolorbox{procedimiento}[2][]{sciembase, colback=sciemBgApp,
+  borderline west={3pt}{0pt}{sciemBrand}, title={\color{sciemBrand}Procedimiento: #2}, #1}
+\newtcolorbox{nota}{sciembase, colback=sciemInfoSoft, borderline west={3pt}{0pt}{sciemInfo},
+  title={\color{sciemInfo}Nota}}
+\newtcolorbox{consejo}{sciembase, colback=sciemOkSoft, borderline west={3pt}{0pt}{sciemOkFg},
+  title={\color{sciemOkFg}Consejo}}
+\newtcolorbox{aviso}{sciembase, colback=sciemWarnSoft, borderline west={3pt}{0pt}{sciemWarn},
+  title={\color{sciemWarnFg}Importante}}
+\newtcolorbox{peligro}{sciembase, colback=sciemDangerSoft, borderline west={3pt}{0pt}{sciemDanger},
+  title={\color{sciemDangerFg}Acción irreversible}}
+% Resultado esperado al final de un procedimiento.
+\newcommand{\resultado}[1]{\par\smallskip\textcolor{sciemOkFg}{\textbf{Resultado:}} #1}
+
+% --- Figuras ------------------------------------------------------------------
+% Proporción de cada captura: escritorio 1280 × 800 y celular 390 × 844.
+% \faltafigura{archivo}{ancho máx.}{alto máx.}{ancho}{alto}: la captura falta. Deja un recuadro con la proporción
+% real de la captura y el tamaño que tendrá en la página, para que la paginación no cambie al agregarla.
+\newlength{\sciemw}\newlength{\sciemh}
+\newcommand{\faltafigura}[5]{%
+  \typeout{SCIEM FALTA FIGURA: #1}%
+  \setlength{\sciemw}{#2}\setlength{\sciemh}{\dimexpr #3 * #4 / #5\relax}%
+  \ifdim\sciemh<\sciemw \setlength{\sciemw}{\sciemh}\fi
+  \setlength{\sciemh}{\dimexpr \sciemw * #5 / #4\relax}%
+  \fcolorbox{sciemBorderStrong}{sciemNeutralSoft}{%
+    \begin{minipage}[c][\dimexpr\sciemh-2\fboxsep-2\fboxrule][c]{\dimexpr\sciemw-2\fboxsep-2\fboxrule}\centering
+    \small\color{sciemMuted}Captura pendiente\\[2pt]\footnotesize\archivo{#1}\end{minipage}}}
+% \imagenomarca{archivo}{ancho máx.}{alto máx.}{ancho}{alto}
+\newcommand{\imagenomarca}[5]{\IfFileExists{#1}%
+  {\fcolorbox{sciemBorder}{white}{\includegraphics[width=\dimexpr#2-2\fboxsep-2\fboxrule,
+    height=\dimexpr#3-2\fboxsep-2\fboxrule, keepaspectratio]{#1}}}%
+  {\faltafigura{#1}{#2}{#3}{#4}{#5}}}
+
+% \pantalla[alto]{figuras/rol/seccion-nn.png}{Pie de figura}{etiqueta}: captura de escritorio.
+\newcommand{\pantalla}[4][0.42\textheight]{%
+  \begin{figure}[!htbp]\centering
+    \imagenomarca{#2}{\linewidth}{#1}{1280}{800}
+    \caption{#3}\label{fig:#4}
+  \end{figure}}
+
+% \moviles{archivo1}{pie1}{archivo2}{pie2}{pie general}{etiqueta}: dos capturas de celular lado a lado.
+\newcommand{\moviles}[6]{%
+  \begin{figure}[!htbp]\centering
+    \begin{subfigure}[t]{0.38\linewidth}\centering
+      \imagenomarca{#1}{\linewidth}{0.42\textheight}{390}{844}\caption{#2}\end{subfigure}\hspace{0.06\linewidth}%
+    \begin{subfigure}[t]{0.38\linewidth}\centering
+      \imagenomarca{#3}{\linewidth}{0.42\textheight}{390}{844}\caption{#4}\end{subfigure}
+    \caption{#5}\label{fig:#6}
+  \end{figure}}
+
+% \movil{archivo}{pie}{etiqueta}: una sola captura de celular.
+\newcommand{\movil}[3]{%
+  \begin{figure}[!htbp]\centering
+    \imagenomarca{#1}{0.38\linewidth}{0.42\textheight}{390}{844}
+    \caption{#2}\label{fig:#3}
+  \end{figure}}
+
+% --- Índice -------------------------------------------------------------------
+\RequirePackage{tocloft}
+\renewcommand{\cftchapfont}{\bfseries\color{sciemBrandDeep}}
+\renewcommand{\cftchappagefont}{\bfseries\color{sciemBrandDeep}}
+\renewcommand{\cftdotsep}{2.5}
+\setlength{\cftbeforechapskip}{0.7em}
+
+\RequirePackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric, calc}
+\RequirePackage{etoolbox}

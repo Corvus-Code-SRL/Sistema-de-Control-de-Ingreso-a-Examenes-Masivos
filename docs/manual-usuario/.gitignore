@@ -1,0 +1,14 @@
+# Salida de compilación (latexmk deja todo en build/).
+build/
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+*.out
+
+# Cuenta de prueba que registra herramientas/capturas/administrador.mjs (contraseña temporal demo).
+figuras/.cuenta-temporal.json
