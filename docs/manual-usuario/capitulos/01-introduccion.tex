@@ -1,0 +1,120 @@
+% Capítulo 1. Introducción: propósito, alcance, destinatarios y convenciones del manual.
+\chapter{Introducción}\label{cap:introduccion}
+
+SCIEM, el Sistema de Control de Ingreso a Exámenes Masivos, ayuda a la Universidad Mayor de San Simón a tomar
+exámenes con muchos estudiantes en varios ambientes a la vez. Con SCIEM, el Docente prepara el examen y define
+quién puede rendirlo. El personal de la puerta verifica a cada estudiante desde su celular. Lo que ocurre
+durante el examen queda registrado, y las faltas confirmadas pasan a la Central de riesgo de la institución.
+
+Este manual explica, paso a paso, cómo usar SCIEM en cada uno de sus roles.
+
+\section{Propósito del manual}
+
+El manual sirve para tres cosas:
+
+\begin{itemize}
+  \item \textbf{Aprender} a usar SCIEM por primera vez: cada capítulo de rol empieza con lo que ese rol puede
+    hacer y sigue con un procedimiento por tarea.
+  \item \textbf{Consultar} una tarea puntual: el índice y la tabla «Qué puede hacer» de cada capítulo llevan
+    a la sección exacta.
+  \item \textbf{Resolver dudas} sobre un mensaje, un estado o una regla del sistema: cada sección explica qué
+    significa lo que se ve en la pantalla y qué hacer.
+\end{itemize}
+
+\section{Alcance}
+
+El manual describe la versión 1.0 de SCIEM tal como la ve cada usuario en el navegador. Cubre:
+
+\begin{itemize}
+  \item el acceso al sistema, el cambio de la contraseña temporal y el menú (capítulo~\ref{cap:acceso});
+  \item las funciones del Administrador: cuentas y roles, catálogo académico, ambientes, Central de riesgo,
+    bitácora y reportes (capítulo~\ref{cap:administrador});
+  \item las funciones del Docente: grupos y nóminas, exámenes, auxiliares, colaboradores, control de ingreso,
+    incidencias, Central de riesgo e historial (capítulo~\ref{cap:docente});
+  \item las funciones del Auxiliar y del Auxiliar temporal (capítulo~\ref{cap:auxiliar});
+  \item las funciones del Docente invitado (capítulo~\ref{cap:invitado});
+  \item dos recorridos completos que cruzan varios roles (capítulo~\ref{cap:flujos});
+  \item el registro de identidad que hace el estudiante desde un enlace (apéndice~\ref{ap:identidad}).
+\end{itemize}
+
+El manual no trata la instalación ni la configuración técnica del servidor. Tampoco trata las funciones que
+el menú muestra deshabilitadas con el aviso «Disponible próximamente»: se mencionan solo para que el usuario
+sepa que todavía no se pueden usar.
+
+\section{A quién va dirigido}
+
+\begin{table}[!htbp]\centering
+  \caption{Lectores del manual y capítulos que les corresponden.}\label{tab:lectores}
+  \begin{tabularx}{\linewidth}{@{}l Y l@{}}
+    \toprule
+    \textbf{Lector} & \textbf{Qué hace en SCIEM} & \textbf{Capítulos} \\
+    \midrule
+    Administrador & Crea las cuentas, asigna los roles, mantiene el catálogo y los ambientes, rectifica la
+      Central de riesgo y consulta la bitácora. & 1 a 5, 9 y 10 \\
+    Docente & Prepara y toma los exámenes de sus grupos, revisa las incidencias y responde las solicitudes de
+      rectificación. & 1 a 4, 6, 9 y 10 \\
+    Auxiliar & Verifica a los estudiantes en la puerta y registra lo que ocurre durante el examen. &
+      1 a 4, 7 y 10 \\
+    Docente invitado & Toma exámenes sin código SIS, con menos funciones que el Docente. & 1 a 4, 8 y 10 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+No hace falta saber de informática para usar SCIEM ni para leer este manual. Basta con saber usar un
+navegador en una computadora o en un celular.
+
+\section{Cómo leer este manual}
+
+Lea primero los capítulos~\ref{cap:descripcion} a~\ref{cap:acceso}: explican los conceptos de SCIEM y cómo
+ingresar. Después vaya al capítulo de su rol. No hace falta leerlo de corrido: cada sección empieza con lo que
+necesita saber para hacer esa tarea.
+
+Las capturas de pantalla son reales: se tomaron de SCIEM en funcionamiento, con datos de demostración. Los
+nombres, códigos y correos que aparecen en ellas son ficticios. En su pantalla verá sus propios datos, pero la
+disposición y los textos serán los mismos.
+
+\subsection{Convenciones}
+
+El manual escribe los elementos de la pantalla de una forma fija, para que se reconozcan en el texto:
+
+\begin{table}[!htbp]\centering
+  \caption{Convenciones de escritura del manual.}\label{tab:convenciones}
+  \begin{tabularx}{\linewidth}{@{}l l Y@{}}
+    \toprule
+    \textbf{Elemento} & \textbf{Ejemplo} & \textbf{Significado} \\
+    \midrule
+    Botón & \boton{Guardar} & Botón o enlace que se presiona. \\
+    Campo & \campo{Código SIS} & Campo de un formulario, columna de una tabla o pestaña. \\
+    Menú & \ruta{Cuentas y roles\menu Modificar rol} & Sección del menú y entrada dentro de ella. \\
+    Estado & \estado{En curso} & Estado que muestra la pantalla junto a un examen, una solicitud o un
+      registro. \\
+    Texto de la pantalla & «Ingreso correcto» & Título o mensaje copiado tal como aparece. \\
+    Archivo & \archivo{plantilla-nomina.csv} & Nombre de un archivo que se descarga o se sube. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Los procedimientos van en un recuadro con pasos numerados. El último renglón, \resultado{}, dice qué debe ver
+al terminar. Además, el manual usa cuatro recuadros para los avisos:
+
+\begin{nota}
+  Información que ayuda a entender la pantalla o la regla que sigue el sistema.
+\end{nota}
+
+\begin{consejo}
+  Una forma más rápida o más segura de hacer la tarea.
+\end{consejo}
+
+\begin{aviso}
+  Algo que conviene revisar antes de seguir, porque después ya no se puede cambiar o tiene consecuencias.
+\end{aviso}
+
+\begin{peligro}
+  Una acción que no se puede deshacer.
+\end{peligro}
+
+\subsection{Hora y fechas}
+
+SCIEM usa siempre la hora de Bolivia (La Paz, UTC−4), aunque la computadora o el celular estén configurados en
+otra zona horaria. Las fechas se escriben día, mes y año (\texttt{05/12/2026}). En algunas listas, como la de
+exámenes programados, la fecha aparece en el orden año, mes y día (\texttt{2026-12-05}).

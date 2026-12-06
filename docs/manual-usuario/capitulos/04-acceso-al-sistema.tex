@@ -1,0 +1,196 @@
+% Capítulo 4. Acceso al sistema: inicio de sesión, contraseña temporal, menú y cierre de sesión.
+\chapter{Acceso al sistema}\label{cap:acceso}
+
+Este capítulo vale para todos los roles. Explica cómo iniciar sesión, cómo cambiar la contraseña temporal del
+primer ingreso, cómo moverse por el menú y cómo cerrar la sesión.
+
+\section{Su cuenta}
+
+El Administrador crea su cuenta y le entrega dos datos:
+
+\begin{itemize}
+  \item \textbf{Código}: el código con el que inicia sesión. Su forma depende del rol (tabla~\ref{tab:codigos}).
+  \item \textbf{Contraseña temporal}: sirve solo para el primer ingreso. SCIEM le pide cambiarla enseguida.
+\end{itemize}
+
+\begin{table}[!htbp]\centering
+  \caption{Forma del código de cada cuenta.}\label{tab:codigos}
+  \begin{tabularx}{\linewidth}{@{}l Y l@{}}
+    \toprule
+    \textbf{Cuenta} & \textbf{Forma del código} & \textbf{Ejemplo} \\
+    \midrule
+    Administrador & Letras seguidas de dígitos. & \texttt{ADM0001} \\
+    Docente & De 3 a 15 letras o dígitos, sin espacios ni guiones. & \texttt{10458} \\
+    Docente invitado & \texttt{INV} y 4 dígitos. Lo genera el sistema. & \texttt{INV2041} \\
+    Auxiliar & 9 dígitos que empiezan con el año de ingreso, u 8 dígitos que empiezan con 9. &
+      \texttt{202100317} \\
+    Auxiliar temporal & \texttt{TMP} y 4 dígitos. Lo genera el sistema. & \texttt{TMP3667} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+El código no distingue mayúsculas de minúsculas: \texttt{adm0001} y \texttt{ADM0001} son la misma cuenta. El
+apéndice~\ref{ap:codigos} reúne todos los formatos de código, incluidos los de los estudiantes.
+
+\section{Iniciar sesión}\label{sec:iniciar-sesion}
+
+La pantalla de inicio de sesión es la misma para todos los roles. Funciona igual en la computadora
+(figura~\ref{fig:login}) y en el celular (figura~\ref{fig:login-movil}).
+
+\pantalla{figuras/comun/acceso-01.png}{Pantalla de inicio de sesión en la computadora.}{login}
+
+\begin{procedimiento}{Iniciar sesión}
+  \begin{enumerate}
+    \item Abra SCIEM en el navegador.
+    \item En \campo{Código SIS}, escriba su código: el mismo con el que ingresa a los sistemas de la UMSS.
+    \item En \campo{Contraseña}, escriba su contraseña.
+    \item Presione \boton{Ingresar}. Mientras SCIEM revisa sus datos, el botón muestra «Verificando…».
+  \end{enumerate}
+  \resultado{aparece «Ingreso correcto» y se abre la pantalla de inicio de su rol
+    (tabla~\ref{tab:inicio-rol}).}
+\end{procedimiento}
+
+\movil{figuras/comun/acceso-02.png}{Pantalla de inicio de sesión en el celular.}{login-movil}
+
+\begin{table}[!htbp]\centering
+  \caption{Pantalla que se abre al iniciar sesión, según el rol.}\label{tab:inicio-rol}
+  \begin{tabularx}{\linewidth}{@{}l Y@{}}
+    \toprule
+    \textbf{Rol} & \textbf{Pantalla de inicio} \\
+    \midrule
+    Administrador & Registrar cuenta nueva \\
+    Docente y Docente invitado & Materias \\
+    Auxiliar y Auxiliar temporal & Mis exámenes \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Si no puede ingresar}
+
+Cuando algo falla, SCIEM muestra un aviso encima del formulario (figura~\ref{fig:login-error}). La
+tabla~\ref{tab:mensajes-login} explica cada aviso y qué hacer.
+
+\pantalla[0.3\textheight]{figuras/comun/acceso-03.png}{Aviso de código o contraseña incorrectos.}{login-error}
+
+\begin{table}[!htbp]\centering
+  \caption{Avisos del inicio de sesión.}\label{tab:mensajes-login}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth} Y@{}}
+    \toprule
+    \textbf{Aviso} & \textbf{Qué hacer} \\
+    \midrule
+    «Complete los dos campos para continuar» & Escriba el código y la contraseña. \\
+    «Código SIS o contraseña incorrectos» & Revise los dos datos. Después de 10 intentos fallidos tendrá que
+      esperar un minuto. \\
+    «Demasiados intentos» & Espere: la cuenta regresiva indica cuándo puede volver a intentar. \\
+    «No se pudo conectar con el servidor» & Sus datos no se enviaron. Revise la conexión e intente de
+      nuevo. \\
+    «Su sesión expiró» & Inicie sesión de nuevo. SCIEM lo devuelve a la pantalla en la que estaba. \\
+    «No se pudo iniciar sesión» & Error inesperado. Intente de nuevo en unos minutos. \\
+    «Su cuenta está inactiva» & Su cuenta fue deshabilitada. Use \boton{Escribir al Administrador} para pedir
+      que la reactive, o \boton{Usar otra cuenta}. \\
+    «Su cuenta todavía no tiene un rol» & Su cuenta existe, pero el Administrador todavía no le asignó un rol.
+      Use \boton{Solicitar la asignación de rol} (figura~\ref{fig:sin-rol}). \\
+    «Esta cuenta temporal ya no está vigente.» & Las cuentas de Auxiliar temporal vencen al final del día del
+      examen. Pida una nueva al Docente. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Al pie del formulario, «¿Problemas para ingresar?» indica el correo de soporte al que puede escribir.
+
+Los botones \boton{Escribir al Administrador} y \boton{Solicitar la asignación de rol} abren su programa de
+correo con un mensaje ya escrito para el Administrador. Solo tiene que revisarlo y enviarlo.
+
+\pantalla{figuras/comun/acceso-04.png}{Aviso de una cuenta que todavía no tiene un rol.}{sin-rol}
+
+\begin{nota}
+  SCIEM no tiene una opción para recuperar la contraseña por correo. Si la olvidó, pida ayuda al
+  Administrador de su facultad.
+\end{nota}
+
+\section{Cambiar la contraseña temporal}\label{sec:contrasena-temporal}
+
+En el primer ingreso, SCIEM abre la pantalla \textbf{Cambiar contraseña} (figura~\ref{fig:cambiar-contrasena}).
+Mientras no la cambie, no puede usar ninguna otra pantalla: cualquier dirección lo devuelve aquí.
+
+\pantalla{figuras/comun/acceso-05.png}{Cambio obligatorio de la contraseña temporal.}{cambiar-contrasena}
+
+\begin{procedimiento}{Cambiar la contraseña temporal}
+  \begin{enumerate}
+    \item Inicie sesión con su código y la contraseña temporal (sección~\ref{sec:iniciar-sesion}).
+    \item En \campo{Contraseña temporal}, escriba otra vez la contraseña que le entregó el Administrador.
+    \item En \campo{Contraseña nueva}, escriba la contraseña que usará desde ahora: al menos 8 caracteres y
+      distinta de la temporal.
+    \item En \campo{Confirmar contraseña nueva}, escríbala otra vez.
+    \item Presione \boton{Cambiar contraseña}. Mientras se guarda, el botón muestra «Guardando…».
+  \end{enumerate}
+  \resultado{se abre la pantalla de inicio de su rol. Desde ahora ingresa con la contraseña nueva.}
+\end{procedimiento}
+
+\begin{table}[!htbp]\centering
+  \caption{Mensajes del cambio de contraseña.}\label{tab:mensajes-contrasena}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.48\linewidth} Y@{}}
+    \toprule
+    \textbf{Mensaje} & \textbf{Qué hacer} \\
+    \midrule
+    «La contraseña nueva debe tener al menos 8 caracteres.» & Use una contraseña más larga. \\
+    «La contraseña nueva debe ser distinta de la temporal.» & Elija otra contraseña. \\
+    «La confirmación no coincide con la contraseña nueva.» & Escriba la misma contraseña en los dos campos. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{nota}
+  Al cambiar la contraseña, SCIEM cierra las otras sesiones abiertas con su cuenta, por ejemplo en otro
+  navegador. La sesión en la que hizo el cambio sigue abierta.
+\end{nota}
+
+Si prefiere hacerlo más tarde, presione \boton{Cerrar sesión} en la misma pantalla. La próxima vez que ingrese,
+SCIEM volverá a pedirle el cambio.
+
+\section{El menú}\label{sec:menu}
+
+En la computadora, el menú está a la izquierda (figura~\ref{fig:menu-escritorio}). Agrupa las funciones en
+secciones. Cada sección se abre y se cierra con un clic en su título. Arriba de la pantalla, la ruta de
+navegación indica dónde está, por ejemplo «Administración › Registrar cuenta nueva».
+
+\pantalla{figuras/comun/menu-01.png}{Menú del Docente en la computadora.}{menu-escritorio}
+
+\begin{itemize}
+  \item \textbf{Ocultar el menú}: el botón \boton{Ocultar menú}, junto al logotipo de SCIEM, lo esconde para
+    dar más espacio a la pantalla. \boton{Mostrar menú} lo vuelve a abrir.
+  \item \textbf{Cambiar el ancho}: arrastre el borde derecho del menú.
+  \item \textbf{Insignias}: algunas entradas muestran un número con lo que espera su atención, por ejemplo
+    las incidencias por revisar o las invitaciones recibidas.
+  \item \textbf{Entradas deshabilitadas}: las que dicen «Disponible próximamente» todavía no se pueden usar.
+\end{itemize}
+
+En el celular, el menú está oculto. Se abre con \boton{Abrir menú}, el botón de tres líneas de la esquina
+superior izquierda (figura~\ref{fig:menu-movil}). Al elegir una entrada, el menú se cierra solo.
+
+\movil{figuras/comun/menu-02.png}{Menú abierto en el celular.}{menu-movil}
+
+Las secciones del menú dependen del rol. Cada capítulo de rol empieza con la lista completa de sus entradas.
+Si abre una dirección que su rol no puede usar, SCIEM muestra «Acceso restringido».
+
+\section{Sesión}
+
+Una sesión dura 12 horas. Pasado ese tiempo, SCIEM le pide iniciar sesión de nuevo y lo devuelve a la pantalla
+en la que estaba. Si el Administrador deshabilita su cuenta, la sesión se cierra en la siguiente acción.
+
+\begin{procedimiento}{Cerrar sesión}
+  \begin{enumerate}
+    \item En la parte inferior del menú, en la sección \campo{Cuenta}, presione \boton{Cerrar sesión}.
+    \item En el diálogo «¿Cerrar sesión?», presione \boton{Cerrar sesión} otra vez
+      (figura~\ref{fig:cerrar-sesion}). Para seguir trabajando, presione \boton{Cancelar}.
+  \end{enumerate}
+  \resultado{se abre la pantalla de inicio de sesión.}
+\end{procedimiento}
+
+\pantalla[0.22\textheight]{figuras/comun/acceso-07.png}{Confirmación para cerrar la sesión.}{cerrar-sesion}
+
+\begin{consejo}
+  Cierre la sesión al terminar, sobre todo en una computadora o un celular compartidos.
+\end{consejo}
+
+Todos los inicios de sesión, los intentos fallidos y los cierres de sesión quedan en la bitácora.

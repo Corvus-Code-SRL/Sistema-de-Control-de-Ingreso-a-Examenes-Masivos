@@ -1,0 +1,163 @@
+% Capítulo 2. Descripción del sistema: roles, ciclo de vida del examen y conceptos.
+\chapter{Descripción del sistema}\label{cap:descripcion}
+
+Este capítulo presenta a las personas que usan SCIEM, el recorrido de un examen desde que se registra hasta
+que termina y los conceptos que el resto del manual da por conocidos.
+
+\section{Qué hace SCIEM}
+
+SCIEM ordena las cuatro etapas de un examen masivo:
+
+\begin{enumerate}
+  \item \textbf{Preparación.} El Docente registra el examen, elige los grupos y los ambientes, carga la lista
+    de estudiantes habilitados y los distribuye entre los ambientes. También habilita a los Auxiliares que lo
+    ayudarán y, si quiere, invita a otros docentes a colaborar.
+  \item \textbf{Control de ingreso.} Poco antes de la hora de inicio, SCIEM abre el control de ingreso. En la
+    puerta de cada ambiente, el Auxiliar o el Docente escriben el código SIS o el carnet del estudiante, y la
+    pantalla les dice si puede entrar.
+  \item \textbf{Durante el examen.} Se registran los ingresos con retraso, los cambios de ambiente, las
+    observaciones de identidad y las faltas. El Docente controla el tiempo y, al final, termina el examen.
+  \item \textbf{Después del examen.} El Docente revisa las faltas reportadas. Las que aprueba entran a la
+    Central de riesgo, que consulta toda la institución. El historial y los reportes quedan disponibles.
+\end{enumerate}
+
+Todo lo que se hace en SCIEM queda en la bitácora, con la fecha, la hora y quién lo hizo.
+
+\section{Roles}\label{sec:roles}
+
+Cada cuenta de SCIEM tiene un solo rol a la vez. El rol decide qué entradas aparecen en el menú y qué puede
+hacer la persona. Una cuenta sin rol puede iniciar sesión, pero no puede usar ninguna función.
+
+\begin{table}[!htbp]\centering
+  \caption{Roles de SCIEM.}\label{tab:roles}
+  \begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+    \toprule
+    \textbf{Rol} & \textbf{Qué hace} & \textbf{Cómo obtiene su cuenta} \\
+    \midrule
+    Administrador & Gestiona las cuentas y los roles, el catálogo académico y los ambientes. Consulta la
+      Central de riesgo y pide rectificarla. Consulta la bitácora y los reportes. & La crea otro
+      Administrador. \\
+    Docente & Prepara y toma los exámenes de sus grupos. Revisa las faltas reportadas en sus exámenes. Consulta
+      la Central de riesgo. & La crea el Administrador. \\
+    Docente invitado & Toma exámenes como el Docente, sin código SIS y con menos funciones: no consulta la
+      Central de riesgo ni invita a otros docentes. & La crea el Administrador; el código empieza con
+      \texttt{INV}. \\
+    Auxiliar & Verifica a los estudiantes en la puerta, pide ingresos con retraso y registra situaciones e
+      incidencias en su ambiente. & La crea el Administrador; el Docente lo asigna a sus grupos. \\
+    Auxiliar temporal & Ayuda en la puerta de un solo examen, hasta el final de ese día. & La crea el Docente
+      desde el examen; el código empieza con \texttt{TMP}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+El \textbf{estudiante} no tiene cuenta en SCIEM. Participa de dos formas: en la puerta, donde se lo verifica
+por su código SIS o su carnet, y en el registro de identidad, donde sube su carnet y una foto desde un enlace
+que recibe por correo (apéndice~\ref{ap:identidad}).
+
+\section{Ciclo de vida de un examen}\label{sec:ciclo-examen}
+
+Un examen pasa por cuatro estados. La figura~\ref{fig:ciclo-examen} muestra cómo cambia de uno a otro.
+
+\begin{figure}[!htbp]\centering
+  \begin{tikzpicture}[
+      node distance=1.2cm and 2.3cm,
+      estado/.style={rectangle, rounded corners=3pt, draw=sciemBrand, fill=sciemBrandSoft, thick,
+        minimum width=2.6cm, minimum height=0.9cm, font=\bfseries\color{sciemBrandDeep}},
+      fin/.style={estado, draw=sciemMuted, fill=sciemNeutralSoft, font=\bfseries\color{sciemText}},
+      flecha/.style={-{Stealth[length=2.5mm]}, thick, color=sciemMuted},
+      etiqueta/.style={font=\footnotesize\color{sciemText}, align=center}]
+    \node[estado] (prog) {Programado};
+    \node[estado, right=of prog] (curso) {En curso};
+    \node[fin, right=of curso] (final) {Finalizado};
+    \node[fin, below=1.6cm of prog] (canc) {Cancelado};
+    \draw[flecha] (prog) -- node[above, etiqueta] {a la hora\\de inicio} (curso);
+    \draw[flecha] (curso) -- node[above, etiqueta] {Terminar examen\\o cierre automático} (final);
+    \draw[flecha] (prog) -- node[left, etiqueta] {Cancelar examen\\(control cerrado)} (canc);
+    \draw[flecha] (prog.north) to[out=50, in=130] node[above, etiqueta] {nunca se inició: se cierra solo
+      120 min después del fin} (final.north);
+  \end{tikzpicture}
+  \caption{Estados de un examen y cómo pasa de uno a otro.}\label{fig:ciclo-examen}
+\end{figure}
+
+\begin{table}[!htbp]\centering
+  \caption{Momentos del ciclo de vida de un examen.}\label{tab:ciclo-examen}
+  \begin{tabularx}{\linewidth}{@{}l Y l@{}}
+    \toprule
+    \textbf{Momento} & \textbf{Qué pasa} & \textbf{Quién} \\
+    \midrule
+    Registro & El examen queda \estado{Programado}. Se pueden cambiar sus datos, grupos y ambientes. &
+      Docente \\
+    Apertura del control & El control de ingreso se abre solo, entre 0 y 120 minutos antes del inicio (10 por
+      defecto). Desde ese momento los datos del examen quedan fijos. & El sistema \\
+    Inicio & A la hora programada, el examen pasa a \estado{En curso}. Nadie lo inicia a mano. & El sistema \\
+    Fin del horario & SCIEM avisa «Fin del horario del examen». El examen sigue \estado{En curso}. &
+      El sistema \\
+    Ampliación & Se suman 10, 15, 20 o 30 minutos a la hora de fin. Solo una vez. & Docente responsable \\
+    Terminar & El examen pasa a \estado{Finalizado}. No se puede deshacer. & Docente responsable \\
+    Cierre automático & Si nadie lo termina, se cierra solo 10 minutos después del fin vigente. & El sistema \\
+    Cancelación & Solo un examen \estado{Programado} con el control todavía cerrado. Queda
+      \estado{Cancelado} y no se elimina. & Docente que lo creó \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Conceptos}\label{sec:conceptos}
+
+\subsection{Período académico}
+
+SCIEM trabaja con un solo período vigente para toda la institución, por ejemplo \texttt{2/2026}. Hay cuatro
+períodos por año: 1 (semestre 1), 2 (semestre 2), 3 (verano) y 4 (invierno). Los grupos y los exámenes se
+registran en el período vigente. Los de períodos anteriores se pueden consultar, pero no cambiar.
+
+\subsection{Materia, carrera y grupo}
+
+Las materias vienen del catálogo institucional. El Administrador decide qué materias ofrece cada carrera en el
+período. El Docente registra sus \textbf{grupos} dentro de una materia. Un grupo puede atender a estudiantes de
+varias carreras.
+
+\subsection{Nómina}
+
+La nómina es la lista de estudiantes inscritos en un grupo. El Docente la carga desde un archivo CSV o XLSX
+(apéndice~\ref{ap:nomina}). Solo los grupos con nómina pueden rendir un examen.
+
+\subsection{Lista de habilitados}
+
+Un examen toma la nómina de sus grupos. Al principio todos los estudiantes están \estado{Habilitado}. Si el
+Docente carga una lista de habilitados, por ejemplo la lista de asistencia o de entregas, los que no figuran en
+ella pasan a \estado{No habilitado} y no pueden entrar. Un estudiante agregado durante el examen, fuera de la
+nómina, figura como \estado{Caso especial}.
+
+\subsection{Ambiente y distribución}
+
+Un ambiente es un aula o un laboratorio, con un nombre (por ejemplo, \texttt{690A}), una capacidad y una
+ubicación. Un examen puede usar varios ambientes. La distribución asigna a cada estudiante habilitado un
+ambiente. Si el examen tiene distribución, la puerta avisa cuando un estudiante llega al ambiente equivocado.
+
+\subsection{Control de ingreso}
+
+Es la pantalla con la que se verifica a cada estudiante en la puerta, pensada para el celular. Muestra la
+ficha del estudiante con su foto, si la registró, y un veredicto, por ejemplo \estado{AUTORIZADO} o
+\estado{NO AUTORIZADO}. La persona en la puerta acepta o rechaza el ingreso, y SCIEM registra la hora y quién
+lo controló.
+
+El \textbf{ingreso ordinario} es el que se hace antes de que el Docente lo cierre. Después, los que llegan
+tarde entran como \textbf{ingreso con retraso}: el Docente lo registra, o el Auxiliar lo pide y el Docente lo
+autoriza.
+
+\subsection{Situación excepcional e incidencia}
+
+Una \textbf{situación excepcional} es un hecho que se registra sin acusar al estudiante: un cambio de ambiente
+o un problema para identificarlo. Una \textbf{incidencia} es una falta: copia, suplantación de identidad,
+material no permitido o conducta indebida. Quien la ve la reporta y el Docente del examen la revisa.
+
+\subsection{Central de riesgo}
+
+Es el registro institucional de faltas confirmadas. Una falta entra a la Central solo después de dos pasos:
+alguien la reporta y el Docente del examen la aprueba. La consultan los Administradores y los Docentes. Si un
+registro entró por error, el Administrador pide al Docente que lo aprobó retirarlo. Ese retiro se llama
+\textbf{rectificación}.
+
+\subsection{Bitácora}
+
+Es el registro de todas las operaciones hechas en SCIEM: inicios de sesión, cambios de rol, exámenes,
+ingresos, incidencias y rectificaciones. Solo la consulta el Administrador y nadie la puede modificar.
