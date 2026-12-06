@@ -93,7 +93,8 @@ Un examen pasa por cuatro estados. La figura~\ref{fig:ciclo-examen} muestra cóm
     Fin del horario & SCIEM avisa «Fin del horario del examen». El examen sigue \estado{En curso}. &
       El sistema \\
     Ampliación & Se suman 10, 15, 20 o 30 minutos a la hora de fin. Solo una vez. & Docente responsable \\
-    Terminar & El examen pasa a \estado{Finalizado}. No se puede deshacer. & Docente responsable \\
+    Terminar & En cualquier momento mientras está \estado{En curso}; si es antes de la hora de fin, SCIEM
+      avisa y pide confirmar. El examen pasa a \estado{Finalizado}. No se puede deshacer. & Docente responsable \\
     Cierre automático & Si nadie lo termina, se cierra solo 10 minutos después del fin vigente. & El sistema \\
     Cancelación & Solo un examen \estado{Programado} con el control todavía cerrado. Queda
       \estado{Cancelado} y no se elimina. & Docente que lo creó \\

@@ -89,7 +89,9 @@ El manual escribe los elementos de la pantalla de una forma fija, para que se re
     Estado & \estado{En curso} & Estado que muestra la pantalla junto a un examen, una solicitud o un
       registro. \\
     Texto de la pantalla & «Ingreso correcto» & Título o mensaje copiado tal como aparece. \\
-    Archivo & \archivo{plantilla-nomina.csv} & Nombre de un archivo que se descarga o se sube. \\
+    Archivo & \archivo{nomina-plantilla.csv} & Nombre de un archivo que se descarga o se sube. \\
+    Dato variable & «Grupo \{n\} registrado» & El texto entre llaves, como \{nombre\} o \{n\}, es un dato que
+      cambia en cada pantalla: un nombre, un número, una fecha. \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -115,6 +117,5 @@ Los procedimientos van en un recuadro con pasos numerados. El último renglón, 
 
 \subsection{Hora y fechas}
 
-SCIEM usa siempre la hora de Bolivia (La Paz, UTC−4), aunque la computadora o el celular estén configurados en
-otra zona horaria. Las fechas se escriben día, mes y año (\texttt{05/12/2026}). En algunas listas, como la de
-exámenes programados, la fecha aparece en el orden año, mes y día (\texttt{2026-12-05}).
+SCIEM usa siempre la hora de Bolivia (La Paz, UTC−4), aunque el equipo tenga otra zona horaria. Las fechas se
+escriben día, mes y año (\texttt{05/12/2026}); algunas listas usan año, mes y día (\texttt{2026-12-05}).
