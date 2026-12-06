@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect } from 'react'
 import { CalendarPlus, CircleStop, RefreshCw } from 'lucide-react'
 import { useSearchParams } from 'react-router-dom'
 import { EmptyState } from '@/components/common/EmptyState'
@@ -24,14 +24,14 @@ import { cn } from '@/lib/utils'
 
 const TITLE = 'Control del examen'
 
-function ExamSummary({ exam, actions }: { exam: OfficialExamSchedule; actions?: ReactNode }) {
+function ExamSummary({ exam }: { exam: OfficialExamSchedule }) {
   const reference = exam.inicio_programado
   const start = reference ? formatScheduleTime(reference, reference) : exam.hora_inicio
   const end = exam.fin_programado_en ? formatScheduleTime(exam.fin_programado_en, reference) : exam.hora_fin
   const groups = exam.grupos ?? []
 
   return (
-    <Card className="p-4 sm:p-6">
+    <Card className="h-full p-4 sm:p-6">
       <section aria-labelledby="exam-control-title" className="grid gap-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
@@ -40,10 +40,7 @@ function ExamSummary({ exam, actions }: { exam: OfficialExamSchedule; actions?: 
               {[exam.materia?.nombre, exam.carrera?.nombre].filter(Boolean).join(' · ') || 'Examen'}
             </p>
           </div>
-          <div className={cn('flex flex-wrap items-start justify-end gap-3', actions && 'ml-auto')}>
-            <ExamStatusBadge status={exam.estado} />
-            {actions}
-          </div>
+          <ExamStatusBadge status={exam.estado} />
         </div>
 
         <dl className="grid grid-cols-1 gap-x-8 gap-y-4 border-t pt-5 text-sm sm:grid-cols-2">
@@ -83,46 +80,58 @@ function ExamSummary({ exam, actions }: { exam: OfficialExamSchedule; actions?: 
   )
 }
 
+/** ¿Hay algo que mostrar de HU-047 para este examen? Lo comparten la tarjeta y la fila que la acompaña. */
+function hasClosingControls(exam: OfficialExamSchedule, now: number): boolean {
+  return canManageExamSchedule(exam, now, 'finish') || examSchedulePhase(exam, now) === 'pending-close'
+}
+
 /**
  * Terminar y ampliar (HU-047): solo el docente responsable, con las reglas y diálogos de siempre. Se dibuja una
- * sola vez: en la cabecera de los datos (`header`, escritorio) o como tarjeta al final (móvil).
+ * sola vez: como tarjeta cuadrada a la derecha de los datos (`side`, escritorio) o como tarjeta al final (móvil).
  */
-function ExamClosing({ exam, header }: { exam: OfficialExamSchedule; header: boolean }) {
+function ExamClosing({ exam, side }: { exam: OfficialExamSchedule; side: boolean }) {
   const { now, setAction } = useExamSchedules()
   const phase = examSchedulePhase(exam, now)
   const canFinish = canManageExamSchedule(exam, now, 'finish')
-  if (!canFinish && phase !== 'pending-close') return null
-  const size = header ? 'w-auto' : 'w-full text-base sm:w-auto sm:min-w-64'
+  if (!hasClosingControls(exam, now)) return null
 
   const controls = (
     <section aria-label="Finalización del examen" data-exam-closing
-      className={cn('flex flex-col', header ? 'items-end gap-1.5 text-right' : 'items-center gap-4 text-center')}>
+      className={cn('flex flex-col items-center text-center', side ? 'h-full w-full gap-2' : 'gap-4')}>
       {phase === 'pending-close' && (
         <p role="status" className="text-sm text-muted-foreground">El examen está pendiente de cierre automático.</p>
       )}
       {canFinish && (
         <>
-          <div className={cn('flex gap-3', header ? 'flex-wrap justify-end' : 'w-full flex-col items-center justify-center sm:flex-row')}>
-            {canManageExamSchedule(exam, now, 'extend') && (
-              <Button type="button" variant="outline" size="lg" className={size}
+          <div className={cn('flex gap-3', side ? 'w-full flex-1 flex-col' : 'w-full flex-col items-center justify-center sm:flex-row')}>
+            {canManageExamSchedule(exam, now, 'extend') && !side && (
+              <Button type="button" variant="outline" size="lg" className="w-full text-base sm:w-auto sm:min-w-64"
                 onClick={(event) => setAction({ examId: exam.id_examen, kind: 'extend', trigger: event.currentTarget })}>
                 <CalendarPlus aria-hidden="true" />
                 Ampliar tiempo
               </Button>
             )}
-            <Button type="button" variant="danger" size="lg" className={size}
+            <Button type="button" variant="danger" size="lg"
+              className={side ? 'h-auto w-full flex-1 flex-col gap-2 py-3 text-base' : 'w-full text-base sm:w-auto sm:min-w-64'}
               onClick={(event) => setAction({ examId: exam.id_examen, kind: 'finish', trigger: event.currentTarget })}>
-              <CircleStop aria-hidden="true" />
+              <CircleStop aria-hidden="true" className={side ? 'size-6' : undefined} />
               Terminar examen
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">Esta acción es irreversible.</p>
+          {canManageExamSchedule(exam, now, 'extend') && side && (
+            <Button type="button" variant="secondary" size="lg" className="w-full"
+              onClick={(event) => setAction({ examId: exam.id_examen, kind: 'extend', trigger: event.currentTarget })}>
+              <CalendarPlus aria-hidden="true" />
+              Ampliar tiempo
+            </Button>
+          )}
         </>
       )}
     </section>
   )
 
-  return header ? controls : <Card className="p-4 sm:p-6">{controls}</Card>
+  return <Card className={cn('p-4', !side && 'sm:p-6', side && 'h-full justify-center')}>{controls}</Card>
 }
 
 /**
@@ -130,7 +139,7 @@ function ExamClosing({ exam, header }: { exam: OfficialExamSchedule; header: boo
  * ampliación (HU-047). Cada sección aparece según el permiso propio; el servidor vuelve a comprobarlo.
  */
 export function ExamControlPage() {
-  const { exams, audience, ready, error, reload } = useExamSchedules()
+  const { exams, audience, ready, error, reload, now } = useExamSchedules()
   const { capabilities } = useCurrentUser()
   const [search, setSearch] = useSearchParams()
   const candidates = exams.filter((exam) => exam.estado === EXAM_STATUS.EN_CURSO)
@@ -139,7 +148,7 @@ export function ExamControlPage() {
   const assistant = audience === 'assistant'
   const owner = !assistant && selected?.es_creador === true
   const showTimer = assistant || (owner && capabilities.includes('examenes.controlar-tiempo'))
-  const finishInHeader = useFinishPlacement()
+  const finishBeside = useFinishPlacement()
 
   // Los enlaces anteriores usaban ?exam=: se dejan en la forma ?examen=ID.
   useEffect(() => {
@@ -179,13 +188,19 @@ export function ExamControlPage() {
                 }))} />
             </div>
           </Card>
-          <ExamSummary exam={selected}
-            actions={owner && finishInHeader ? <ExamClosing key={selected.id_examen} exam={selected} header /> : undefined} />
+          {owner && finishBeside && hasClosingControls(selected, now) ? (
+            <div className="flex items-stretch gap-4">
+              <div className="min-w-0 flex-1"><ExamSummary exam={selected} /></div>
+              <div className="w-56 shrink-0"><ExamClosing key={selected.id_examen} exam={selected} side /></div>
+            </div>
+          ) : (
+            <ExamSummary exam={selected} />
+          )}
           {capabilities.includes('examenes.consultar-seguimiento-ingreso') && (
             <ExamControlTotals examId={selected.id_examen} />
           )}
           {showTimer && <ExamTimerPanel key={selected.id_examen} examId={selected.id_examen} readOnly={assistant} />}
-          {owner && !finishInHeader && <ExamClosing key={selected.id_examen} exam={selected} header={false} />}
+          {owner && !finishBeside && <ExamClosing key={selected.id_examen} exam={selected} side={false} />}
         </div>
       )}
     </AppShell>

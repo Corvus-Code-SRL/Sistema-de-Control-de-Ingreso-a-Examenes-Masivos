@@ -61,13 +61,17 @@ async function mount() {
 const summary = () => screen.getByRole('region', { name: exam.nombre_examen })
 const finishButtons = () => screen.queryAllByRole('button', { name: 'Terminar examen' })
 
-function expectSingle(place: 'cabecera' | 'final') {
+function expectSingle(place: 'lateral' | 'final') {
   const buttons = finishButtons()
   expect(buttons).toHaveLength(1)
   expect(screen.getAllByRole('region', { name: 'Finalización del examen' })).toHaveLength(1)
   expect(screen.getAllByText('Esta acción es irreversible.')).toHaveLength(1)
-  if (place === 'cabecera') {
-    expect(summary()).toContainElement(buttons[0])
+  if (place === 'lateral') {
+    expect(summary()).not.toContainElement(buttons[0])
+    const card = screen.getByRole('region', { name: 'Finalización del examen' }).closest('.w-56')
+    expect(card).not.toBeNull()
+    expect(card?.parentElement).toBe(summary().closest('.flex.items-stretch'))
+    expect(summary().closest('.min-w-0')?.compareDocumentPosition(card as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   } else {
     expect(summary()).not.toContainElement(buttons[0])
     expect(screen.getByText('Panel del cronómetro').compareDocumentPosition(buttons[0]))
@@ -82,11 +86,27 @@ describe('HU-047: lugar de «Terminar examen» en «Control del examen»', () =>
     localStorage.clear()
   })
 
-  it('en escritorio va una sola vez en la cabecera de los datos, junto al estado', async () => {
+  it('en escritorio va una sola vez en una tarjeta a la derecha de los datos; el estado queda en la cabecera', async () => {
     mockWidth('escritorio')
     await mount()
-    expectSingle('cabecera')
+    expectSingle('lateral')
     expect(within(summary()).getByText('En curso')).toBeInTheDocument()
+    const closing = screen.getByRole('region', { name: 'Finalización del examen' })
+    expect(within(closing).queryByText('En curso')).not.toBeInTheDocument()
+    expect(within(closing).queryByRole('button', { name: 'Ampliar tiempo' })).not.toBeInTheDocument()
+  })
+
+  it('en escritorio sin permiso para terminar no hay tarjeta y los datos ocupan todo el ancho', async () => {
+    mockWidth('escritorio')
+    mockApiWith(() => ({ body: { data: [{ ...exam, es_creador: false }] } }))
+    renderWithRouter(
+      <ExamSchedulesProvider audience="teacher"><ExamControlPage /></ExamSchedulesProvider>,
+      { route: '/examenes/control' },
+    )
+    await screen.findByRole('heading', { name: exam.nombre_examen })
+    expect(finishButtons()).toHaveLength(0)
+    expect(screen.queryByRole('region', { name: 'Finalización del examen' })).not.toBeInTheDocument()
+    expect(summary().closest('.flex.items-stretch')).toBeNull()
   })
 
   it('en móvil sigue una sola vez al final', async () => {
@@ -99,7 +119,7 @@ describe('HU-047: lugar de «Terminar examen» en «Control del examen»', () =>
     const resize = mockWidth('móvil')
     await mount()
     await resize('escritorio')
-    expectSingle('cabecera')
+    expectSingle('lateral')
     await resize('móvil')
     expectSingle('final')
   })
@@ -119,7 +139,7 @@ describe('HU-047: lugar de «Terminar examen» en «Control del examen»', () =>
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await waitFor(() => expect(button).toHaveFocus())
-    expectSingle('cabecera')
+    expectSingle('lateral')
 
     // En cuanto el foco sale, pasan a su sitio.
     await act(async () => { button.blur() })
