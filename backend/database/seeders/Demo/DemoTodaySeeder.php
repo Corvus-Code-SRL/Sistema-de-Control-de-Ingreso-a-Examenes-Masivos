@@ -22,6 +22,10 @@ use RuntimeException;
  *   «Terminar»). La invitación al colaborador quedó pendiente y pasa a «Sin efecto» al abrirse el control.
  * - D (calc1, Examen de Mesa, MESA): empieza en 2 h con apertura de 120 min: el control queda abierto.
  *
+ * --desde-ahora (fromNow) acorta los horarios para capturar de noche: A y B empezaron hace 55 y 45 min (sus
+ * eventos simulados quedan en el pasado), C termina 40 min después del poblado y D abre su control ya y empieza en
+ * 60 min. Todos terminan antes de las 23:55.
+ *
  * rebuild() (--solo-hoy) borra antes los exámenes de hoy y sus filas: escritura directa, solo sobre datos demo.
  */
 final class DemoTodaySeeder
@@ -43,9 +47,12 @@ final class DemoTodaySeeder
     /** @var array<string, string> ventana de cada examen para el resumen */
     public array $windows = [];
 
+    private bool $fromNow;
+
     /** @param array<string, int> $groups grupos fijos */
-    public function __construct(DemoContext $context, DemoExamFactory $factory, array $groups)
+    public function __construct(DemoContext $context, DemoExamFactory $factory, array $groups, bool $fromNow = false)
     {
+        $this->fromNow = $fromNow;
         $this->context = $context;
         $this->factory = $factory;
         $this->runner = new DemoExamRunner($context);
@@ -56,7 +63,7 @@ final class DemoTodaySeeder
     {
         // La hora real de este paso, no la del inicio del poblado: la ventana del examen C cuenta desde aquí.
         $now = Carbon::now($this->context->clock->timezone());
-        self::assertWithinHours($now);
+        self::assertWithinHours($now, $this->fromNow);
 
         $this->examA($now);
         $this->examB($now);
@@ -65,8 +72,17 @@ final class DemoTodaySeeder
     }
 
     /** Antes de las 08:00 los exámenes en curso empezarían de madrugada; después de las 19:00, D cruza el día. */
-    public static function assertWithinHours(Carbon $now): void
+    public static function assertWithinHours(Carbon $now, bool $fromNow = false): void
     {
+        if ($fromNow) {
+            // El último en terminar es D: 90 min después del poblado, y debe acabar el mismo día.
+            if ($now->hour < 8 || $now->copy()->addMinutes(95)->greaterThan($now->copy()->setTime(23, 55))) {
+                throw new RuntimeException('--desde-ahora corre entre las 08:00 y las 22:20 (hora de La Paz).');
+            }
+
+            return;
+        }
+
         if ($now->hour < 8 || $now->hour >= 19) {
             throw new RuntimeException('Los exámenes de hoy se arman entre las 08:00 y las 19:00 (hora de La Paz).');
         }
@@ -75,7 +91,7 @@ final class DemoTodaySeeder
     /** Borra los exámenes de hoy y todo lo que cuelga de ellos, y vuelve a crearlos. */
     public function rebuild(): void
     {
-        self::assertWithinHours(Carbon::now($this->context->clock->timezone()));
+        self::assertWithinHours(Carbon::now($this->context->clock->timezone()), $this->fromNow);
         $today = $this->context->today()->format('Y-m-d');
         $examIds = Exam::query()->whereDate('fecha', $today)->pluck('id_examen')->map(fn ($id) => (int) $id)->all();
 
@@ -108,8 +124,8 @@ final class DemoTodaySeeder
     private function examA(Carbon $now): void
     {
         $teacher = $this->context->account('teacher');
-        $start = $this->minute($now->copy()->subMinutes(75));
-        $exam = $this->prepare($teacher, 'bd1', $start, 'Segundo Parcial', 240, ['rooms' => 2]);
+        $start = $this->minute($now->copy()->subMinutes($this->fromNow ? 55 : 75));
+        $exam = $this->prepare($teacher, 'bd1', $start, 'Segundo Parcial', $this->fromNow ? 150 : 240, ['rooms' => 2]);
         $rooms = $this->roomsOf($exam);
         $daniela = $this->context->account('assistant');
         $eve = $start->copy()->subDay();
@@ -128,8 +144,10 @@ final class DemoTodaySeeder
     private function examB(Carbon $now): void
     {
         $teacher = $this->context->account('teacher');
-        $start = $this->minute($now->copy()->subMinutes(65));
-        $exam = $this->prepare($teacher, 'intro1', $start, 'Práctica Evaluada', 240, ['rooms' => 1]);
+        $start = $this->minute($now->copy()->subMinutes($this->fromNow ? 45 : 65));
+        $exam = $this->prepare($teacher, 'intro1', $start, 'Práctica Evaluada', $this->fromNow ? 140 : 240, [
+            'rooms' => 1,
+        ]);
         $room = $this->roomsOf($exam)[0];
         $assistant = $this->context->assistants[0] ?? $this->context->account('assistant2');
         $this->factory->enableAssistant($exam, $teacher, $assistant, $room, $start->copy()->subDay()->setTime(19, 50));
@@ -144,8 +162,8 @@ final class DemoTodaySeeder
     private function examC(Carbon $now): void
     {
         $teacher = $this->context->account('teacher');
-        $start = $this->minute($now->copy()->subMinutes(30));
-        $exam = $this->prepare($teacher, 'calc1', $start, 'Recuperatorio', 90, ['rooms' => 1]);
+        $start = $this->minute($now->copy()->subMinutes($this->fromNow ? 10 : 30));
+        $exam = $this->prepare($teacher, 'calc1', $start, 'Recuperatorio', $this->fromNow ? 50 : 90, ['rooms' => 1]);
         (new DemoExamsSeeder($this->context, $this->factory, $this->groups))
             ->invite($exam, $teacher, $this->context->account('collaborator'), 'pending', false);
 
@@ -156,9 +174,9 @@ final class DemoTodaySeeder
     private function examD(Carbon $now): void
     {
         $teacher = $this->context->account('teacher');
-        $start = $this->minute($now->copy()->addMinutes(120));
-        $exam = $this->prepare($teacher, 'calc1', $start, 'Examen de Mesa', 120, [
-            'rooms' => 1, 'opening' => 120, 'category' => 'MESA',
+        $start = $this->minute($now->copy()->addMinutes($this->fromNow ? 60 : 120));
+        $exam = $this->prepare($teacher, 'calc1', $start, 'Examen de Mesa', $this->fromNow ? 30 : 120, [
+            'rooms' => 1, 'opening' => $this->fromNow ? 90 : 120, 'category' => 'MESA',
         ]);
 
         $this->runner->run($exam, $teacher, ['stop' => 'open']);

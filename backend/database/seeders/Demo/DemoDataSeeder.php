@@ -51,11 +51,11 @@ final class DemoDataSeeder
         $this->summary($today->windows);
     }
 
-    /** --solo-hoy: rehace los exámenes de hoy y los enlaces de registro con lo guardado por el poblado completo. */
-    public function runToday(): void
+    /** --solo-hoy (o --desde-ahora, con horarios cortos): rehace los exámenes de hoy y los enlaces de registro con lo guardado por el poblado completo. */
+    public function runToday(bool $fromNow = false): void
     {
         $fixedGroups = DemoContextStore::load($this->context);
-        $today = new DemoTodaySeeder($this->context, new DemoExamFactory($this->context), $fixedGroups);
+        $today = new DemoTodaySeeder($this->context, new DemoExamFactory($this->context), $fixedGroups, $fromNow);
         $this->step('Exámenes de hoy (borrar y crear)', fn () => $today->rebuild());
         $links = new DemoIdentityLinksSeeder($this->context, $fixedGroups['intro1']);
         $this->step('Enlaces de registro de identidad', fn () => $links->rebuild());

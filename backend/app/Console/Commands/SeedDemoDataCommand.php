@@ -6,6 +6,7 @@ use App\Models\Exam;
 use Carbon\Carbon;
 use Database\Seeders\Demo\DemoDataSeeder;
 use Database\Seeders\Demo\DemoProfile;
+use Database\Seeders\Demo\DemoTodaySeeder;
 use Database\Seeders\Support\LocalDatabaseGuard;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -24,7 +25,8 @@ class SeedDemoDataCommand extends Command
     protected $signature = 'sciem:poblar-demo
         {--perfil=mediano : pequeño, mediano o grande}
         {--semilla=2026 : semilla de los generadores; la misma semilla da los mismos nombres y códigos}
-        {--solo-hoy : borra y vuelve a crear solo los exámenes de hoy y los enlaces de registro demo}';
+        {--solo-hoy : borra y vuelve a crear solo los exámenes de hoy y los enlaces de registro demo}
+        {--desde-ahora : como --solo-hoy, con horarios cortos desde la hora actual (capturas de noche, hasta 22:20)}';
 
     protected $description = 'Carga datos demo realistas de la UMSS en la base local (manual de usuario)';
 
@@ -37,7 +39,7 @@ class SeedDemoDataCommand extends Command
             $profile = new DemoProfile((string) $this->option('perfil'));
             $seeder = new DemoDataSeeder($profile, (int) $this->option('semilla'), $password, $this->output);
 
-            $this->option('solo-hoy') ? $seeder->runToday() : $seeder->run();
+            $this->onlyToday() ? $seeder->runToday((bool) $this->option('desde-ahora')) : $seeder->run();
         } catch (Throwable $exception) {
             $this->error($exception->getMessage());
 
@@ -75,22 +77,26 @@ class SeedDemoDataCommand extends Command
         $now = Carbon::now((string) config('sciem.zona_horaria'));
 
         // Se comprueba antes de escribir nada: el paso de hoy lo exige y el poblado completo tarda minutos.
-        if ($now->hour < 8 || $now->hour >= 18) {
+        if ($this->option('desde-ahora')) {
+            DemoTodaySeeder::assertWithinHours($now, true);
+        } elseif ($now->hour < 8 || $now->hour >= 18) {
             throw new RuntimeException('Corra el poblado entre las 08:00 y las 18:00 (hora de La Paz): los exámenes '
                 . 'de hoy se arman alrededor de la hora real. No se escribió nada.');
         }
 
         $hasExams = Exam::query()->exists();
 
-        if (! $this->option('solo-hoy') && $hasExams) {
+        if (! $this->onlyToday() && $hasExams) {
             throw new RuntimeException(
                 'La base ya tiene exámenes. Recree la base local vacía (docs/database/migracion-base.md), '
                 . 'corra los seeders base y vuelva a intentarlo. No se escribió nada.'
             );
         }
 
-        if ($this->option('solo-hoy') && ! $hasExams) {
-            throw new RuntimeException('--solo-hoy necesita una base ya poblada con sciem:poblar-demo.');
+        if ($this->onlyToday() && ! $hasExams) {
+            throw new RuntimeException(
+                '--solo-hoy y --desde-ahora necesitan una base ya poblada con sciem:poblar-demo.'
+            );
         }
 
         $password = (string) env('SCIEM_DEMO_PASSWORD', '');
@@ -102,5 +108,10 @@ class SeedDemoDataCommand extends Command
         }
 
         return $password;
+    }
+
+    private function onlyToday(): bool
+    {
+        return $this->option('solo-hoy') || $this->option('desde-ahora');
     }
 }
