@@ -29,6 +29,45 @@ class ReportLayoutTest extends TestCase
         return $body->subtotal('Total copia en examen:', $rows)->gap()->total('TOTAL GENERAL:', $rows)->end();
     }
 
+    /** Varios grupos con la cantidad de filas indicada; un grupo con 0 filas muestra «Sin registros». */
+    private function groups(array $sizes): ReportBuilder
+    {
+        $body = (new ReportBuilder())->table(self::COLUMNS);
+        $last = count($sizes) - 1;
+
+        foreach ($sizes as $position => $rows) {
+            $body->group('Incidencia: grupo ' . $position);
+
+            if ($rows === 0) {
+                $body->emptyNotice('Sin registros');
+            }
+
+            for ($i = 1; $i <= $rows; $i++) {
+                $closes = $i === $rows ? ($position === $last ? 'reporte' : 'grupo') : null;
+                $body->row([(string) $i, 'ESTUDIANTE ' . $i], $closes);
+            }
+
+            $body->subtotal('Total del grupo:', $rows);
+
+            if ($position !== $last) {
+                $body->gap();
+            }
+        }
+
+        return $body->gap()->total('TOTAL GENERAL:', array_sum($sizes))->end();
+    }
+
+    private function assertNoPageEndsWithTitle(array $pages): void
+    {
+        foreach ($pages as $page) {
+            $types = $this->types($page);
+
+            if (end($types) === 'continua') {
+                $this->assertNotSame('grupo', $types[count($types) - 2]);
+            }
+        }
+    }
+
     /** @return array<int, string> tipos de segmento de una hoja */
     private function types(array $page): array
     {
@@ -105,6 +144,32 @@ class ReportLayoutTest extends TestCase
 
         $this->assertCount(2, $pages);
         $this->assertSame('seccion', $pages[1][0]['tipo']);
+    }
+
+    public function test_un_grupo_de_una_fila_no_deja_su_titulo_solo_al_pie(): void
+    {
+        // El cuarto grupo tiene una sola fila: su título debe pasar con la fila y su total.
+        $pages = ReportLayout::paginate($this->groups([3, 27, 17, 1])->lines(), 2);
+
+        $this->assertNoPageEndsWithTitle($pages);
+    }
+
+    public function test_un_grupo_vacio_no_deja_su_titulo_solo_al_pie(): void
+    {
+        // El segundo grupo no tiene filas: su título debe pasar con «Sin registros» y su total.
+        $pages = ReportLayout::paginate($this->groups([26, 0, 3])->lines(), 1);
+
+        $this->assertNoPageEndsWithTitle($pages);
+    }
+
+    public function test_un_grupo_vacio_al_final_no_deja_solo_el_total_general(): void
+    {
+        $pages = ReportLayout::paginate($this->groups([23, 0])->lines(), 1);
+        $last = $this->types(end($pages));
+
+        $this->assertContains('total', $last);
+        $this->assertContains('vacio', $last);
+        $this->assertNoPageEndsWithTitle($pages);
     }
 
     public function test_recorta_el_texto_que_no_entra_en_la_columna(): void
