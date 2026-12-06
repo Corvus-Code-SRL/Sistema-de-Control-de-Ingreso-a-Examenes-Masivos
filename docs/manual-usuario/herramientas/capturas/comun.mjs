@@ -83,10 +83,13 @@ export async function go(page, path) {
   await settle(page);
 }
 
-// shot(page, 'administrador/cuentas-01', { area: 'main' | 'dialog' | selector | null }).
-// Recorta al contenido útil: el <main> (sin menú lateral) por defecto, o solo el diálogo abierto.
-const MAX_HEIGHT = 900;
-export async function shot(page, name, { area = 'main', fullPage = false, max = MAX_HEIGHT } = {}) {
+// shot(page, 'administrador/cuentas-01', { area: 'main' | 'dialog' | selector | null, max, anchor }).
+// Recorta al contenido útil: el <main> (sin menú lateral) por defecto, o solo el diálogo abierto. El manual
+// muestra todas las capturas a la misma escala y nunca las reduce, así que el recorte decide el alto: max px
+// CSS desde arriba (anchor 'top') o desde abajo ('bottom'). Pantallas: 560; diálogos y paneles, más angostos: 700.
+const MAX_HEIGHT = 560;
+const MAX_DIALOG = 700;
+export async function shot(page, name, { area = 'main', fullPage = false, max, anchor = 'top' } = {}) {
   if (FILTER && !name.includes(FILTER)) return;
   const file = join(MANUAL, 'figuras', `${name}.png`);
   mkdirSync(dirname(file), { recursive: true });
@@ -94,11 +97,12 @@ export async function shot(page, name, { area = 'main', fullPage = false, max = 
     await page.screenshot({ path: file, fullPage });
   } else {
     const selector = area === 'dialog' ? '[role="dialog"], [role="alertdialog"]' : area;
-    // Listas largas: solo la parte de arriba (max px de CSS; 900 por defecto), no la página entera.
+    const limit = max ?? (area === 'dialog' ? MAX_DIALOG : MAX_HEIGHT);
     await page.evaluate(() => window.scrollTo(0, 0));
     const box = await page.locator(selector).last().boundingBox();
-    const clip = { ...box, height: Math.min(box.height, max) };
-    await page.screenshot({ path: file, clip, fullPage: true });
+    const height = Math.min(box.height, limit);
+    const y = anchor === 'bottom' ? box.y + box.height - height : box.y;
+    await page.screenshot({ path: file, clip: { ...box, y, height }, fullPage: true });
   }
   console.log(`  ${name}.png`);
 }

@@ -79,7 +79,7 @@
 \setlist{itemsep=0.25em, topsep=0.3em}
 \setlist[enumerate,1]{label=\textbf{\color{sciemBrand}\arabic*.}}
 \setlist[itemize,1]{label={\color{sciemBrand}\textbullet}}
-\RequirePackage{booktabs, tabularx, array, longtable}
+\RequirePackage{booktabs, tabularx, array, longtable, xltabular}  % xltabular: tablas largas que siguen en la página siguiente
 \renewcommand{\arraystretch}{1.25}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \RequirePackage{caption}
@@ -157,10 +157,21 @@
     height=\dimexpr#3-2\fboxsep-2\fboxrule, keepaspectratio]{#1}}}%
   {\faltafigura{#1}{#2}{#3}{#4}{#5}}}
 
-% \pantalla[alto]{figuras/rol/seccion-nn.png}{Pie de figura}{etiqueta}: captura de escritorio.
-\newcommand{\pantalla}[4][0.36\textheight]{%
+% \imagenescala{archivo}: captura de escritorio a escala fija, la misma para todas: los 1008 px CSS del área
+% de trabajo (2016 px a 2x) ocupan el ancho de la columna. Nunca se reduce para que entre: el alto lo decide el
+% recorte del guion de captura. Los PNG no traen resolución, así que LaTeX los lee a 1 px = 1 bp.
+\newcommand{\imagenescala}[1]{%
+  \sbox0{\includegraphics{#1}}%
+  \setlength{\sciemw}{\dimexpr\linewidth*\number\wd0/\number\dimexpr2016bp\relax\relax}%
+  \ifdim\sciemw>\linewidth \setlength{\sciemw}{\linewidth}\fi
+  \fcolorbox{sciemBorder}{white}{\includegraphics[width=\dimexpr\sciemw-2\fboxsep-2\fboxrule,
+    height=\dimexpr0.66\textheight-2\fboxsep-2\fboxrule, keepaspectratio]{#1}}}
+
+% \pantalla{figuras/rol/seccion-nn.png}{Pie de figura}{etiqueta}: captura de escritorio a escala fija.
+% El argumento opcional se acepta por compatibilidad y no se usa: el tamaño sale de la captura.
+\newcommand{\pantalla}[4][]{%
   \begin{figure}[H]\centering
-    \imagenomarca{#2}{\linewidth}{#1}{1280}{800}
+    \IfFileExists{#2}{\imagenescala{#2}}{\faltafigura{#2}{\linewidth}{0.46\textheight}{1008}{560}}
     \caption{#3}\label{fig:#4}
   \end{figure}}
 

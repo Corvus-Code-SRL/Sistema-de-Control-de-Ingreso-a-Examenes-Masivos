@@ -124,7 +124,7 @@ await run([
     await shot(page, 'administrador/central-01');
     await page.locator('main table a').first().click();
     await settle(page);
-    await shot(page, 'administrador/central-02', { area: 'dialog', max: 1300 });
+    await shot(page, 'administrador/central-02', { area: 'dialog' });
   }],
   ['rectificar: búsqueda', async () => {
     await go(page, '/rectificar-registro');
@@ -140,7 +140,7 @@ await run([
     await page.locator('#rectify-reason').waitFor();
     await settle(page);
     await page.locator('#rectify-reason').fill('El reporte se aprobó por error: el estudiante presentó su carnet vigente.');
-    await shot(page, 'administrador/rectificar-02', { max: 1300 });
+    await shot(page, 'administrador/rectificar-02', { anchor: 'bottom' });
   }],
   ['rectificar: aprobador inactivo', async () => {
     await go(page, '/rectificar-registro');
@@ -152,14 +152,14 @@ await run([
     await page.locator('main').getByRole('button', { name: /Rectificar|Revisar|Ver/ }).first().click();
     await page.locator('#rectify-reason').waitFor();
     await settle(page);
-    await shot(page, 'administrador/rectificar-03', { max: 1300 });
+    await shot(page, 'administrador/rectificar-03', { anchor: 'bottom' });
   }],
   ['bitácora', async () => {
     await go(page, '/bitacora');
     await shot(page, 'administrador/bitacora-01');
     await page.locator('main table tbody tr').first().locator('a, button').first().click();
     await settle(page);
-    await shot(page, 'administrador/bitacora-02', { area: 'dialog', max: 1300 });
+    await shot(page, 'administrador/bitacora-02', { area: 'dialog' });
   }],
   ['reporte de bitácora', async () => {
     await go(page, '/reportes/bitacora');
