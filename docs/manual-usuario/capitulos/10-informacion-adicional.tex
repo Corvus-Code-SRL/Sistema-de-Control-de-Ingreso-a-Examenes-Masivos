@@ -1,4 +1,4 @@
-% Información adicional. Soporte y contacto; el resto del capítulo, en la Etapa 9.
+% Información adicional: soporte, modo oscuro y preguntas frecuentes.
 \chapter{Información adicional}\label{cap:informacion}
 
 \section{Soporte y contacto}\label{sec:soporte}
@@ -11,4 +11,55 @@ pantalla en la que estaba y el mensaje que vio.
 El mismo correo aparece al pie de la pantalla de inicio de sesión, en «¿Problemas para ingresar?»
 (sección~\ref{sec:iniciar-sesion}).
 
-\pendiente{resto del capítulo (Etapa 9)}
+\section{Modo oscuro}\label{sec:modo-oscuro}
+
+SCIEM usa los colores claros u oscuros según la configuración del dispositivo: si la computadora o el celular
+están en modo oscuro, SCIEM también lo está (figura~\ref{fig:oscuro}). No hay un botón para cambiarlo dentro de
+SCIEM: se cambia en la configuración del sistema operativo o del navegador.
+
+\pantalla{figuras/comun/oscuro-02.png}{Exámenes programados en modo oscuro.}{oscuro}
+
+Todo funciona igual en los dos modos. Las capturas de este manual están en modo claro; en modo oscuro, los
+botones, los campos y los estados son los mismos, con otros colores (figura~\ref{fig:oscuro-movil}).
+
+\moviles{figuras/comun/oscuro-01.png}{Inicio de sesión.}
+  {figuras/comun/oscuro-03.png}{Menú en el celular.}
+  {SCIEM en modo oscuro.}{oscuro-movil}
+
+\section{Preguntas frecuentes}\label{sec:faq}
+
+\paragraph{Olvidé mi contraseña. ¿Cómo la recupero?} SCIEM no tiene recuperación por correo. Pida ayuda al
+Administrador de su facultad.
+
+\paragraph{Inicié sesión y dice «Su cuenta todavía no tiene un rol».} Su cuenta existe, pero el Administrador
+todavía no le asignó un rol. Use \boton{Solicitar la asignación de rol} (sección~\ref{sec:iniciar-sesion}).
+
+\paragraph{¿Puedo iniciar el examen antes de la hora?} No. El examen empieza solo a la hora programada. Lo que
+sí se elige es cuántos minutos antes se abre el control de ingreso (sección~\ref{sec:doc-registrar-examen}).
+
+\paragraph{¿Puedo terminar el examen antes de la hora de fin?} Sí, si usted es el Docente que lo creó. SCIEM
+avisa que todavía no es la hora de fin y pide confirmar (sección~\ref{sec:doc-terminar}).
+
+\paragraph{Ya se abrió el control de ingreso y necesito cambiar el ambiente o un grupo.} Desde la apertura, la
+información general y los grupos quedan fijos. Si un ambiente no se puede usar, deje de usar la distribución:
+los estudiantes podrán entrar por cualquier ambiente del examen (sección~\ref{sec:doc-distribucion}).
+
+\paragraph{Un estudiante no figura en la lista del examen.} Si está en la nómina pero no habilitado, la ficha dice
+«NO HABILITADO». Si no está en la lista y debe rendir, el Docente lo registra como estudiante excepcional con el
+examen en curso (sección~\ref{sec:doc-excepcional}).
+
+\paragraph{La ficha dice «Sin fotografía».} El estudiante todavía no registró su identidad. Verifíquelo con su
+carnet y su código SIS. El Docente puede enviarle el enlace de registro (sección~\ref{sec:doc-registro-previo}).
+
+\paragraph{Soy Auxiliar y no veo el examen en «Mis exámenes».} El Docente todavía no lo habilitó en ese examen.
+Pídale que lo haga desde \ruta{Habilitar auxiliar para el examen} (sección~\ref{sec:doc-auxiliares-examen}).
+
+\paragraph{La cuenta temporal dice que ya no está vigente.} Las cuentas de Auxiliar temporal vencen a las 23:59
+del día del examen. Pida una nueva al Docente.
+
+\paragraph{La pantalla dice que los datos no están actualizados.} Se perdió la conexión. SCIEM vuelve a intentar
+solo; revise su conexión a internet.
+
+\paragraph{¿Se puede borrar un registro de la bitácora o de la Central de riesgo?} La bitácora no se modifica
+nunca. Un registro de la Central de riesgo que entró por error se retira con una rectificación
+(sección~\ref{sec:flujo-incidencia}).

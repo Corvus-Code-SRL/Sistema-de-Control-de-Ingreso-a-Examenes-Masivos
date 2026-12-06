@@ -1,4 +1,106 @@
-% Flujos completos. Contenido de la Etapa 9.
+% Capítulo 9. Flujos completos: un examen de punta a punta y de la incidencia a la rectificación.
 \chapter{Flujos completos}\label{cap:flujos}
 
-\pendiente{contenido del capítulo (Etapa 9)}
+Los capítulos anteriores explican cada pantalla por rol. Este capítulo une las piezas: muestra quién hace qué, y
+en qué orden, en los dos recorridos que cruzan a varios roles.
+
+\section{Un examen de punta a punta}\label{sec:flujo-examen}
+
+La tabla~\ref{tab:flujo-examen} sigue un examen desde que el Administrador prepara las cuentas hasta que el
+Docente descarga el reporte final.
+
+{\small
+\begin{xltabular}{\linewidth}{@{}l >{\raggedright\arraybackslash}p{0.17\linewidth} Y l@{}}
+  \caption{Un examen de punta a punta.}\label{tab:flujo-examen} \\
+  \toprule
+  \textbf{N.º} & \textbf{Quién} & \textbf{Qué hace} & \textbf{Sección} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{4}{@{}l}{\footnotesize\color{sciemMuted}Tabla~\thetable, continuación} \\
+  \toprule
+  \textbf{N.º} & \textbf{Quién} & \textbf{Qué hace} & \textbf{Sección} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endlastfoot
+  \midrule
+  \multicolumn{4}{@{}r}{\footnotesize\color{sciemMuted}Continúa en la página siguiente} \\
+  \endfoot
+  \multicolumn{4}{@{}l}{\textbf{\color{sciemBrandDeep}Preparación}} \\
+  1 & Administrador & Crea las cuentas del Docente y de los Auxiliares, con su rol. & \ref{sec:adm-registrar} \\
+  2 & Administrador & Ofrece la materia en la carrera y registra los ambientes. & \ref{sec:adm-asignar} \\
+  3 & Docente & Registra el grupo y carga su nómina. & \ref{sec:doc-nomina} \\
+  4 & Docente & Envía los enlaces de registro previo; los estudiantes registran su identidad. &
+    \ref{sec:doc-registro-previo} \\
+  5 & Docente & Registra el examen con sus grupos y ambientes. & \ref{sec:doc-registrar-examen} \\
+  6 & Docente & Carga la lista de habilitados y, si quiere, la distribuye entre los ambientes. &
+    \ref{sec:doc-habilitados} \\
+  7 & Docente & Habilita a los Auxiliares, les asigna su ambiente y, si hace falta, crea auxiliares
+    temporales e invita colaboradores. & \ref{sec:doc-equipo} \\
+  \multicolumn{4}{@{}l}{\textbf{\color{sciemBrandDeep}Día del examen}} \\
+  8 & SCIEM & Abre el control de ingreso a la hora de apertura. Los datos del examen quedan fijos. &
+    \ref{sec:ciclo-examen} \\
+  9 & Docente y Auxiliares & Verifican a cada estudiante en la puerta. & \ref{sec:doc-control} \\
+  10 & SCIEM & A la hora de inicio, pasa el examen a \estado{En curso}. & \ref{sec:ciclo-examen} \\
+  11 & Docente & Inicia el cronómetro y, cuando corresponde, cierra el ingreso ordinario. &
+    \ref{sec:doc-cronometro} \\
+  12 & Auxiliares y Docente & Piden y autorizan los ingresos con retraso. & \ref{sec:aux-retrasos} \\
+  13 & Docente y Auxiliares & Registran situaciones excepcionales y reportan incidencias. &
+    \ref{sec:doc-situaciones} \\
+  14 & Docente & Amplía el horario, si hace falta, y termina el examen. Si nadie lo termina, SCIEM lo cierra
+    10 minutos después del fin. & \ref{sec:doc-terminar} \\
+  \multicolumn{4}{@{}l}{\textbf{\color{sciemBrandDeep}Después del examen}} \\
+  15 & Docente & Revisa los reportes de incidencias: aprueba o rechaza cada uno. & \ref{sec:doc-incidencias} \\
+  16 & Docente & Consulta el historial y descarga el reporte final. & \ref{sec:doc-reporte} \\
+\end{xltabular}}
+
+\section{De la incidencia a la rectificación}\label{sec:flujo-incidencia}
+
+Una falta solo queda como antecedente si pasa dos controles: alguien la reporta durante el examen y el Docente
+del examen la aprueba. Si después resulta que fue un error, el Administrador pide retirarla y el mismo Docente
+decide. La figura~\ref{fig:flujo-incidencia} resume el recorrido.
+
+\begin{figure}[H]\centering
+  \begin{tikzpicture}[
+      node distance=0.55cm and 0.9cm,
+      paso/.style={rectangle, rounded corners=3pt, draw=sciemBrand, fill=sciemBrandSoft, thick, align=center,
+        text width=3.1cm, minimum height=1.05cm, font=\footnotesize\color{sciemBrandDeep}},
+      fin/.style={paso, draw=sciemMuted, fill=sciemNeutralSoft, font=\footnotesize\color{sciemText}},
+      flecha/.style={-{Stealth[length=2.2mm]}, thick, color=sciemMuted},
+      etiqueta/.style={font=\scriptsize\color{sciemText}, align=center}]
+    \node[paso] (rep) {\textbf{Reporte}\\Docente o Auxiliar, durante el examen};
+    \node[paso, right=of rep] (rev) {\textbf{Revisión}\\Docente del examen};
+    \node[paso, right=of rev] (cr) {\textbf{Central de riesgo}\\registro activo};
+    \node[fin, below=of rev] (no) {Rechazado: no entra a la Central};
+    \node[paso, below=of cr] (sol) {\textbf{Solicitud}\\Administrador pide retirarlo};
+    \node[fin, below=of sol] (ret) {Aceptada: sale de la Central};
+    \node[fin, left=of ret] (sig) {Rechazada o vencida: sigue en la Central};
+    \draw[flecha] (rep) -- (rev);
+    \draw[flecha] (rev) -- node[above, etiqueta] {aprueba} (cr);
+    \draw[flecha] (rev) -- node[left, etiqueta] {rechaza} (no);
+    \draw[flecha] (cr) -- node[right, etiqueta] {si fue un error} (sol);
+    \draw[flecha] (sol) -- node[right, etiqueta] {el Docente acepta} (ret);
+    \draw[flecha] (sol) -| node[pos=0.25, above, etiqueta] {rechaza o\\pasan 7 días} (sig);
+  \end{tikzpicture}
+  \caption{De la incidencia a la rectificación.}\label{fig:flujo-incidencia}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{Reporte.} Durante el examen, el Docente, un colaborador o un Auxiliar reporta la falta de un
+    estudiante presente, o envía un intento de ingreso rechazado (secciones~\ref{sec:doc-reportar}
+    y~\ref{sec:aux-incidencias}).
+  \item \textbf{Revisión.} El Docente del examen aprueba o rechaza el reporte. Solo lo aprobado entra a la
+    Central de riesgo (sección~\ref{sec:doc-incidencias}).
+  \item \textbf{Consulta.} El Administrador y los Docentes consultan el registro en la Central
+    (secciones~\ref{sec:adm-central} y~\ref{sec:doc-central}).
+  \item \textbf{Solicitud.} Si el registro entró por error, el Administrador pide al Docente que lo aprobó que
+    lo retire, con un motivo (sección~\ref{sec:adm-rectificar}).
+  \item \textbf{Respuesta.} El Docente acepta o rechaza en 7 días. Si acepta, el registro sale de la Central;
+    si rechaza o no responde, sigue y el Administrador puede enviar otra solicitud
+    (sección~\ref{sec:doc-rectificaciones}).
+\end{enumerate}
+
+\begin{nota}
+  Si el Docente que aprobó el reporte dejó de ser Docente hace 180 días o más, el Administrador puede anular el
+  registro sin su confirmación (sección~\ref{sec:adm-rectificar}).
+\end{nota}

@@ -1,4 +1,33 @@
-% Formatos de código. Contenido de la Etapa 9.
+% Formatos de código de cada cuenta y de los estudiantes (auditoria/roles-y-capacidades.md §3).
 \chapter{Formatos de código}\label{ap:codigos}
 
-\pendiente{contenido del capítulo (Etapa 9)}
+Cada cuenta inicia sesión con su código, y cada estudiante se identifica con su código SIS. La
+tabla~\ref{tab:ap-codigos} reúne los formatos que acepta SCIEM.
+
+\begin{table}[H]\centering
+  \caption{Formatos de código.}\label{tab:ap-codigos}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.24\linewidth} Y l@{}}
+    \toprule
+    \textbf{Código de} & \textbf{Formato} & \textbf{Ejemplo} \\
+    \midrule
+    Administrador & Letras seguidas de dígitos. & \texttt{ADM0001} \\
+    Docente & De 3 a 15 letras o dígitos, sin espacios ni guiones. & \texttt{10458} \\
+    Docente invitado & \texttt{INV} y 4 dígitos, el primero de 1 a 9. Lo genera SCIEM. & \texttt{INV2041} \\
+    Auxiliar & 9 dígitos que empiezan con el año de ingreso, u 8 dígitos que empiezan con 9. &
+      \texttt{202100317} \\
+    Auxiliar temporal & \texttt{TMP} y un número de 1000 a 9999. Lo genera SCIEM. & \texttt{TMP3667} \\
+    Estudiante, en la nómina & Solo dígitos, de 8 a 12. & \texttt{202400001} \\
+    Estudiante, en el control de ingreso & Exactamente 9 dígitos. & \texttt{202300158} \\
+    Estudiante excepcional & 8 o 9 dígitos. & \texttt{202300158} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{itemize}
+  \item El código no distingue mayúsculas de minúsculas: \texttt{adm0001} y \texttt{ADM0001} son la misma
+    cuenta.
+  \item Los prefijos \texttt{INV} y \texttt{TMP} están reservados: ninguna otra cuenta puede empezar así.
+  \item Si el código escrito en el inicio de sesión no tiene un formato válido, SCIEM avisa «El código no tiene
+    un formato válido. Use de 3 a 15 letras o dígitos, sin espacios ni guiones.».
+\end{itemize}

@@ -1,4 +1,48 @@
-% Plantilla de nómina. Contenido de la Etapa 9.
+% Plantilla de nómina (nomina-plantilla.csv) y reglas de la carga (auditoria/modulos.md §3.1).
 \chapter{Plantilla de nómina}\label{ap:nomina}
 
-\pendiente{contenido del capítulo (Etapa 9)}
+La nómina de un grupo y la lista de habilitados de un examen se cargan con el mismo archivo: un CSV o un XLSX con
+una fila por estudiante. \boton{Descargar plantilla}, en \ruta{Cargar nómina de estudiantes} o en \ruta{Cargar
+lista de habilitados}, baja \archivo{nomina-plantilla.csv}.
+
+\section{Columnas}
+
+La primera fila lleva los nombres de las columnas, tal como están en la plantilla:
+
+\begin{center}
+  \texttt{Estudiante,Apellidos,Nombres,Carrera}\\
+  \texttt{202400001,PEREZ MAMANI,JUAN CARLOS,}
+\end{center}
+
+\begin{table}[H]\centering
+  \caption{Columnas de la plantilla de nómina.}\label{tab:ap-nomina}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l Y@{}}
+    \toprule
+    \textbf{Columna} & \textbf{Contenido} \\
+    \midrule
+    \texttt{Estudiante} & Código SIS: solo dígitos, de 8 a 12. Obligatorio. \\
+    \texttt{Apellidos} & Apellidos del estudiante. Obligatorio en la nómina. \\
+    \texttt{Nombres} & Nombres del estudiante. Obligatorio en la nómina. \\
+    \texttt{Carrera} & Carrera del estudiante, si el grupo atiende varias. Puede quedar vacía si al cargar elige
+      «Todos son de \{carrera\}». \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Para la lista de habilitados basta la columna de los códigos SIS: sirve una lista de asistencia o de entregas
+(sección~\ref{sec:doc-habilitados}).
+
+\section{Reglas de la carga}
+
+\begin{itemize}
+  \item El archivo admite hasta 2000 filas.
+  \item La carga de la nómina es aditiva: suma estudiantes al grupo y no quita a nadie.
+  \item Las filas con problemas se marcan como «Inconsistente» y no se importan. Los motivos posibles son:
+    «Falta el código SIS», «Faltan los apellidos», «Faltan los nombres», «Falta la carrera: agregue la columna
+    «Carrera» o elija la carrera de esta nómina», «El código SIS debe tener solo dígitos», «El código SIS debe
+    tener entre 8 y 12 dígitos», «Fila repetida en el archivo», «Código SIS repetido con datos distintos: no se
+    importa ninguna de las filas» y «La carrera no corresponde a este grupo».
+  \item La lista de habilitados reemplaza la anterior completa: quien no figura en el archivo queda
+    \estado{No habilitado}.
+\end{itemize}
