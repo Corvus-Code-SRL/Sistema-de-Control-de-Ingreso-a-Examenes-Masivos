@@ -1,6 +1,6 @@
 % Capítulo 7. Auxiliar y Auxiliar temporal.
 % Las capturas del control, los retrasos, el examen en curso, las situaciones y las incidencias necesitan
-% exámenes de hoy (sciem:poblar-demo --solo-hoy, de 08:00 a 18:00), con Daniela Huanca Mendoza (202100317).
+% exámenes de hoy (sciem:poblar-demo --solo-hoy o --desde-ahora), con Daniela Huanca Mendoza (202100317).
 \chapter{Auxiliar}\label{cap:auxiliar}
 
 El Auxiliar ayuda al Docente a tomar el examen: verifica a los estudiantes en la puerta de su ambiente, pide al
@@ -69,13 +69,14 @@ avisa «No hay un ambiente de control asignado. Solicite al docente que asigne u
 \end{procedimiento}
 
 \moviles{figuras/auxiliar/control-01.png}{Ficha de un estudiante autorizado.}
-  {figuras/auxiliar/control-02.png}{Rechazo con su motivo.}
+  {figuras/auxiliar/control-02.png}{Rechazo: se puede reportar enseguida.}
   {Control de ingreso del Auxiliar en el celular.}{aux-control}
 
 Los veredictos son los mismos que ve el Docente (tabla~\ref{tab:doc-veredictos}). Si un estudiante intenta
 entrar por un ambiente que no es el suyo, la ficha dice «AULA INCORRECTA»; el ingreso se puede aceptar con ese
-aviso. Un intento rechazado se puede enviar al Docente desde la pestaña \campo{Rechazos}, con
-\boton{Reportar incidencia}.
+aviso. Al presionar \boton{Rechazar}, se abre «Reportar incidencia», como al Docente: si el rechazo no se debe a
+una falta, presione \boton{Cancelar}. Un intento rechazado también se puede enviar al Docente más tarde desde la
+pestaña \campo{Rechazos}, con \boton{Reportar incidencia}.
 
 \section{Pedir el ingreso de un estudiante con retraso}\label{sec:aux-retrasos}
 
@@ -104,6 +105,8 @@ lo deja entrar por su cuenta: envía una solicitud al Docente y espera su respue
   otro examen, SCIEM avisa «VERIFIQUE SU IDENTIDAD» antes de enviar la solicitud.
 \end{aviso}
 
+% Sección seguida de una subsección: espacio para los dos títulos y unas líneas.
+\Needspace{8\baselineskip}
 \section{Durante el examen}\label{sec:aux-durante}
 
 \subsection{Examen en curso y seguimiento}\label{sec:aux-en-curso}
@@ -122,17 +125,17 @@ sección~\ref{sec:doc-seguimiento}.
 El Auxiliar registra cambios de ambiente y problemas de identificación de los estudiantes presentes, igual que el
 Docente (sección~\ref{sec:doc-situaciones}): desde \ruta{Control de ingreso y reportes\menu Registrar situación
 excepcional}, elige el \campo{Tipo de situación}, completa el motivo o la descripción y presiona
-\boton{Registrar situación}.
-
-\movil{figuras/auxiliar/situacion-01.png}{Registro de una situación excepcional en el celular.}{aux-situacion}
+\boton{Registrar situación} (figura~\ref{fig:aux-durante}).
 
 \subsection{Reportar una incidencia}\label{sec:aux-incidencias}
 
 El Auxiliar reporta las faltas de los estudiantes presentes en su ambiente, con los mismos pasos que el Docente
 (sección~\ref{sec:doc-reportar}). El reporte va a revisión del Docente del examen: la pantalla confirma «Enviado
-a revisión del docente».
+a revisión del docente» (figura~\ref{fig:aux-durante}).
 
-\movil{figuras/auxiliar/incidencia-01.png}{Reporte de una incidencia en el celular.}{aux-incidencia}
+\moviles{figuras/auxiliar/situacion-01.png}{Situación excepcional.}
+  {figuras/auxiliar/incidencia-01.png}{Incidencia.}
+  {Registro de una situación excepcional y de una incidencia en el celular.}{aux-durante}
 
 \section{El Auxiliar temporal}\label{sec:aux-temporal}
 

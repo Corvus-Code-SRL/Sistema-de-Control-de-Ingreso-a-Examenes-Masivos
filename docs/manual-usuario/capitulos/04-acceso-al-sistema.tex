@@ -70,31 +70,40 @@ La pantalla de inicio de sesión es la misma para todos los roles. Funciona igua
 Cuando algo falla, SCIEM muestra un aviso encima del formulario (figura~\ref{fig:login-error}). La
 tabla~\ref{tab:mensajes-login} explica cada aviso y qué hacer.
 
-\pantalla{figuras/comun/acceso-03.png}{Aviso de código o contraseña incorrectos.}{login-error}
+{\setlength{\LTpre}{6pt}
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth} Y@{}}
+  \caption{Avisos del inicio de sesión.}\label{tab:mensajes-login} \\
+  \toprule
+  \textbf{Aviso} & \textbf{Qué hacer} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{2}{@{}l}{\footnotesize\color{sciemMuted}Tabla~\thetable, continuación} \\
+  \toprule
+  \textbf{Aviso} & \textbf{Qué hacer} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endlastfoot
+  \midrule
+  \multicolumn{2}{@{}r}{\footnotesize\color{sciemMuted}Continúa en la página siguiente} \\
+  \endfoot
+  «Complete los dos campos para continuar» & Escriba el código y la contraseña. \\
+  «Código SIS o contraseña incorrectos» & Revise los dos datos. Después de 10 intentos fallidos tendrá que
+    esperar un minuto. \\
+  «Demasiados intentos» & Espere: la cuenta regresiva indica cuándo puede volver a intentar. \\
+  «No se pudo conectar con el servidor» & Sus datos no se enviaron. Revise la conexión e intente de
+    nuevo. \\
+  «Su sesión expiró» & Inicie sesión de nuevo. SCIEM lo devuelve a la pantalla en la que estaba. \\
+  «No se pudo iniciar sesión» & Error inesperado. Intente de nuevo en unos minutos. \\
+  «Su cuenta está inactiva» & Su cuenta fue deshabilitada. Use \boton{Escribir al Administrador} para pedir
+    que la reactive, o \boton{Usar otra cuenta}. \\
+  «Su cuenta todavía no tiene un rol» & Su cuenta existe, pero el Administrador todavía no le asignó un rol.
+    Use \boton{Solicitar la asignación de rol} (figura~\ref{fig:sin-rol}). \\
+  «Esta cuenta temporal ya no está vigente.» & Las cuentas de Auxiliar temporal vencen al final del día del
+    examen. Pida una nueva al Docente. \\
+\end{xltabular}}
 
-\begin{table}[H]\centering
-  \caption{Avisos del inicio de sesión.}\label{tab:mensajes-login}
-  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth} Y@{}}
-    \toprule
-    \textbf{Aviso} & \textbf{Qué hacer} \\
-    \midrule
-    «Complete los dos campos para continuar» & Escriba el código y la contraseña. \\
-    «Código SIS o contraseña incorrectos» & Revise los dos datos. Después de 10 intentos fallidos tendrá que
-      esperar un minuto. \\
-    «Demasiados intentos» & Espere: la cuenta regresiva indica cuándo puede volver a intentar. \\
-    «No se pudo conectar con el servidor» & Sus datos no se enviaron. Revise la conexión e intente de
-      nuevo. \\
-    «Su sesión expiró» & Inicie sesión de nuevo. SCIEM lo devuelve a la pantalla en la que estaba. \\
-    «No se pudo iniciar sesión» & Error inesperado. Intente de nuevo en unos minutos. \\
-    «Su cuenta está inactiva» & Su cuenta fue deshabilitada. Use \boton{Escribir al Administrador} para pedir
-      que la reactive, o \boton{Usar otra cuenta}. \\
-    «Su cuenta todavía no tiene un rol» & Su cuenta existe, pero el Administrador todavía no le asignó un rol.
-      Use \boton{Solicitar la asignación de rol} (figura~\ref{fig:sin-rol}). \\
-    «Esta cuenta temporal ya no está vigente.» & Las cuentas de Auxiliar temporal vencen al final del día del
-      examen. Pida una nueva al Docente. \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+\pantalla{figuras/comun/acceso-03.png}{Aviso de código o contraseña incorrectos.}{login-error}
 
 Al pie del formulario, «¿Problemas para ingresar?» indica el correo de soporte de Corvus Code S.R.L.:
 \href{mailto:corvuscodesrl@gmail.com}{\texttt{corvuscodesrl@gmail.com}}. El enlace abre su programa de correo con un

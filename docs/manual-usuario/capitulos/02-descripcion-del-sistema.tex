@@ -60,7 +60,7 @@ Un examen pasa por cuatro estados. La figura~\ref{fig:ciclo-examen} muestra cóm
 
 \begin{figure}[H]\centering
   \begin{tikzpicture}[
-      node distance=1.2cm and 2.3cm,
+      node distance=1.2cm and 3.6cm,
       estado/.style={rectangle, rounded corners=3pt, draw=sciemBrand, fill=sciemBrandSoft, thick,
         minimum width=2.6cm, minimum height=0.9cm, font=\bfseries\color{sciemBrandDeep}},
       fin/.style={estado, draw=sciemMuted, fill=sciemNeutralSoft, font=\bfseries\color{sciemText}},
@@ -70,8 +70,8 @@ Un examen pasa por cuatro estados. La figura~\ref{fig:ciclo-examen} muestra cóm
     \node[estado, right=of prog] (curso) {En curso};
     \node[fin, right=of curso] (final) {Finalizado};
     \node[fin, below=1.6cm of prog] (canc) {Cancelado};
-    \draw[flecha] (prog) -- node[above, etiqueta] {a la hora\\de inicio} (curso);
-    \draw[flecha] (curso) -- node[above, etiqueta] {Terminar examen\\o cierre automático} (final);
+    \draw[flecha] (prog) -- node[above=2pt, etiqueta] {a la hora\\de inicio} (curso);
+    \draw[flecha] (curso) -- node[below=2pt, etiqueta] {Terminar examen\\o cierre automático} (final);
     \draw[flecha] (prog) -- node[left, etiqueta] {Cancelar examen\\(control cerrado)} (canc);
     \draw[flecha] (prog.north) to[out=50, in=130] node[above, etiqueta] {nunca se inició: se cierra solo
       120 min después del fin} (final.north);
@@ -102,6 +102,8 @@ Un examen pasa por cuatro estados. La figura~\ref{fig:ciclo-examen} muestra cóm
   \end{tabularx}
 \end{table}
 
+% Sección seguida de una subsección: espacio para los dos títulos y unas líneas.
+\Needspace{8\baselineskip}
 \section{Conceptos}\label{sec:conceptos}
 
 \subsection{Período académico}

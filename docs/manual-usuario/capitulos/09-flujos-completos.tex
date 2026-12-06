@@ -61,26 +61,28 @@ del examen la aprueba. Si después resulta que fue un error, el Administrador pi
 decide. La figura~\ref{fig:flujo-incidencia} resume el recorrido.
 
 \begin{figure}[H]\centering
+  % Dos caminos separados: el rechazo del reporte (bajo Revisión) y la respuesta a la solicitud de rectificación
+  % (bajo Solicitud). Coordenadas fijas para que ninguna etiqueta toque una caja, una línea u otra etiqueta.
   \begin{tikzpicture}[
-      node distance=0.55cm and 0.9cm,
       paso/.style={rectangle, rounded corners=3pt, draw=sciemBrand, fill=sciemBrandSoft, thick, align=center,
         text width=3.1cm, minimum height=1.05cm, font=\footnotesize\color{sciemBrandDeep}},
       fin/.style={paso, draw=sciemMuted, fill=sciemNeutralSoft, font=\footnotesize\color{sciemText}},
       flecha/.style={-{Stealth[length=2.2mm]}, thick, color=sciemMuted},
-      etiqueta/.style={font=\scriptsize\color{sciemText}, align=center}]
-    \node[paso] (rep) {\textbf{Reporte}\\Docente o Auxiliar, durante el examen};
-    \node[paso, right=of rep] (rev) {\textbf{Revisión}\\Docente del examen};
-    \node[paso, right=of rev] (cr) {\textbf{Central de riesgo}\\registro activo};
-    \node[fin, below=of rev] (no) {Rechazado: no entra a la Central};
-    \node[paso, below=of cr] (sol) {\textbf{Solicitud}\\Administrador pide retirarlo};
-    \node[fin, below=of sol] (ret) {Aceptada: sale de la Central};
-    \node[fin, left=of ret] (sig) {Rechazada o vencida: sigue en la Central};
+      etiqueta/.style={font=\scriptsize\color{sciemText}, align=center, inner sep=3pt}]
+    \node[paso] (rep) at (0, 0) {\textbf{Reporte}\\Docente o Auxiliar, durante el examen};
+    \node[paso] (rev) at (5.4, 0) {\textbf{Revisión}\\Docente del examen};
+    \node[paso] (cr) at (10.8, 0) {\textbf{Central de riesgo}\\registro activo};
+    \node[fin] (no) at (5.4, -2.6) {Rechazado: no entra a la Central};
+    \node[paso] (sol) at (10.8, -2.6) {\textbf{Solicitud}\\Administrador pide retirarlo};
+    \node[fin] (sig) at (8.4, -5.6) {Rechazada o vencida: sigue en la Central};
+    \node[fin] (ret) at (13.2, -5.6) {Aceptada: sale de la Central};
     \draw[flecha] (rep) -- (rev);
-    \draw[flecha] (rev) -- node[above, etiqueta] {aprueba} (cr);
-    \draw[flecha] (rev) -- node[left, etiqueta] {rechaza} (no);
-    \draw[flecha] (cr) -- node[right, etiqueta] {si fue un error} (sol);
-    \draw[flecha] (sol) -- node[right, etiqueta] {el Docente acepta} (ret);
-    \draw[flecha] (sol) -| node[pos=0.25, above, etiqueta] {rechaza o\\pasan 7 días} (sig);
+    \draw[flecha] (rev) -- node[above=2pt, etiqueta] {aprueba} (cr);
+    \draw[flecha] (rev) -- node[left=2pt, etiqueta] {rechaza} (no);
+    \draw[flecha] (cr) -- node[right=2pt, etiqueta] {si fue un error} (sol);
+    \draw[thick, color=sciemMuted] (sol.south) -- (10.8, -3.75);
+    \draw[flecha] (10.8, -3.75) -| node[pos=0.75, left=2pt, etiqueta] {rechaza o\\pasan 7 días} (sig.north);
+    \draw[flecha] (10.8, -3.75) -| node[pos=0.75, right=2pt, etiqueta] {el Docente\\acepta} (ret.north);
   \end{tikzpicture}
   \caption{De la incidencia a la rectificación.}\label{fig:flujo-incidencia}
 \end{figure}

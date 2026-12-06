@@ -1,5 +1,5 @@
 % Docente: cronómetro, examen en curso, situaciones, incidencias, ampliar y terminar.
-% Las capturas de esta sección necesitan exámenes de hoy (sciem:poblar-demo --solo-hoy, de 08:00 a 18:00).
+% Las capturas de esta sección necesitan exámenes de hoy (sciem:poblar-demo --solo-hoy o --desde-ahora).
 \section{Durante el examen}\label{sec:doc-durante}
 
 A la hora programada, el examen pasa solo a \estado{En curso}: nadie lo inicia a mano. Desde ahí, el Docente
@@ -22,8 +22,8 @@ termina el examen.
   \resultado{el cronómetro corre. Una tarjeta flotante lo muestra en las demás pantallas.}
 \end{procedimiento}
 
-Para cambiar el tiempo una vez iniciado, escriba la \campo{Duración total en minutos} y presione
-\boton{Guardar ajuste}. El cronómetro avisa «Quedan 10 minutos o menos.» y, al final, «Tiempo agotado».
+Para cambiar el tiempo una vez iniciado, presione \boton{Ajustar tiempo}, escriba la \campo{Duración total en
+minutos} y presione \boton{Guardar ajuste}. El cronómetro avisa «Quedan 10 minutos o menos.» y, al final, «Tiempo agotado».
 
 \begin{nota}
   El cronómetro es una ayuda para la sala: no termina el examen. El examen termina a su hora de fin, al
@@ -32,8 +32,9 @@ Para cambiar el tiempo una vez iniciado, escriba la \campo{Duración total en mi
 
 \subsection{Seguir el examen en curso}\label{sec:doc-en-curso}
 
-\ruta{Control de ingreso y examen en curso\menu En curso} abre el examen con el \campo{Tiempo restante}, el
-\campo{Inicio programado} y si el ingreso ordinario sigue abierto (figura~\ref{fig:doc-en-curso}). El Docente ve
+\ruta{Control de ingreso y examen en curso\menu En curso} lista los exámenes en curso. \boton{Ver examen} abre
+uno con el \campo{Tiempo restante}, el \campo{Inicio programado} y si el ingreso ordinario sigue abierto
+(figura~\ref{fig:doc-en-curso}). El Docente ve
 \campo{Todos los ambientes}; un auxiliar, solo el suyo.
 
 \pantalla{figuras/docente/encurso-01.png}{Examen en curso.}{doc-en-curso}
@@ -41,7 +42,7 @@ Para cambiar el tiempo una vez iniciado, escriba la \campo{Duración total en mi
 Los totales cuentan a los estudiantes \campo{A tiempo}, \campo{Con retraso}, \campo{Ausentes}, \campo{No
 habilitados} y \campo{Expulsados}. Los filtros \campo{Presentes}, \campo{Con retraso}, \campo{Ausentes},
 \campo{No habilitados}, \campo{Expulsados} y \campo{Todos} cambian la lista. Desde cada estudiante presente se
-puede reportar una incidencia.
+puede registrar una situación (\boton{Registrar situación}) o reportar una incidencia (\boton{Reportar}).
 
 \subsection{Registrar una situación excepcional}\label{sec:doc-situaciones}
 
@@ -49,11 +50,9 @@ Una situación excepcional es un cambio de ambiente o un problema para identific
 registra desde que se abre el control de ingreso hasta que termina el examen, en \ruta{Control de ingreso y
 examen en curso\menu Registrar situación excepcional} (figura~\ref{fig:doc-situacion}).
 
-\pantalla{figuras/docente/situacion-01.png}{Registro de una situación excepcional.}{doc-situacion}
-
 \begin{procedimiento}{Registrar una situación excepcional}
   \begin{enumerate}
-    \item Busque al estudiante presente y abra el registro de la situación.
+    \item Elija el \campo{Examen}, busque al estudiante presente y presione \boton{Registrar situación}.
     \item En \campo{Tipo de situación}, elija \campo{Cambio de ambiente} o \campo{Problema de
       identificación}.
     \item Para un cambio de ambiente, elija el \campo{Ambiente de destino} y escriba el \campo{Motivo}. Para un
@@ -64,6 +63,8 @@ examen en curso\menu Registrar situación excepcional} (figura~\ref{fig:doc-situ
     \{aula\}».}
 \end{procedimiento}
 
+\pantalla{figuras/docente/situacion-01.png}{Registro de una situación excepcional.}{doc-situacion}
+
 Un problema de identificación deja al estudiante con «Identidad observada», pero sigue presente y en su
 ambiente: «Una observación de identidad no cambia el ambiente.».
 
@@ -73,34 +74,34 @@ Una incidencia es una posible falta de un estudiante: copia, suplantación, mate
 indebida (tabla~\ref{tab:tipos-falta}). Se reporta mientras el examen está \estado{En curso}, sobre un estudiante
 presente, desde \ruta{Control de ingreso y examen en curso\menu Reportar incidencia} o desde \boton{Reportar} en
 la pantalla del examen en curso. Un intento de ingreso rechazado se reporta desde la pestaña \campo{Rechazos}
-del control.
+del control (figura~\ref{fig:doc-incidencia}).
 
 \pantalla{figuras/docente/incidencia-01.png}{Reporte de una incidencia.}{doc-incidencia}
 
+El reporte no entra todavía a la Central de riesgo: primero lo revisa el Docente del examen
+(sección~\ref{sec:doc-incidencias}). Si marcó el retiro, el estudiante aparece como «Expulsado · \{hora\}».
+
 \begin{procedimiento}{Reportar una incidencia}
   \begin{enumerate}
-    \item Busque al estudiante por \campo{Ambiente} o por su nombre, código SIS o CI, y presione
-      \boton{Reportar}.
-    \item Elija el tipo de falta.
-    \item Describa lo ocurrido, de 10 a 500 caracteres.
+    \item Elija el \campo{Examen}, busque al estudiante por \campo{Ambiente} o por su nombre, código SIS o CI, y
+      presione \boton{Reportar}.
+    \item Elija el \campo{Tipo de falta}.
+    \item Escriba la \campo{Descripción} de lo ocurrido, de 10 a 500 caracteres.
     \item Si tiene una foto o un documento, adjúntelo en \campo{Evidencia (opcional)}: jpg, png o pdf de hasta
       5 MB.
     \item Si el estudiante debe salir del examen, marque \campo{Retirar al estudiante del examen}.
     \item Presione \boton{Enviar a revisión}.
   \end{enumerate}
-  \resultado{aparece «Enviado a revisión del docente» (figura~\ref{fig:doc-incidencia}).}
+  \resultado{aparece «Enviado a revisión del docente».}
 \end{procedimiento}
-
-El reporte no entra todavía a la Central de riesgo: primero lo revisa el Docente del examen
-(sección~\ref{sec:doc-incidencias}). Si marcó el retiro, el estudiante aparece como «Expulsado · \{hora\}».
 
 \subsection{Ampliar el horario o terminar el examen}\label{sec:doc-terminar}
 
-Al llegar la hora de fin, SCIEM avisa «Fin del horario del examen» en cualquier pantalla. El Docente que creó el
-examen puede ampliar el horario o terminarlo. También puede terminarlo antes, en cualquier momento mientras
-está \estado{En curso}. Todo se hace desde \ruta{Control de ingreso y examen en curso\menu Terminar examen}, que muestra el
-\campo{Horario programado original} y los botones \boton{Ampliar tiempo} y \boton{Terminar examen}
-(figura~\ref{fig:doc-terminar}).
+El Docente que creó el examen lo termina desde \ruta{Control de ingreso y examen en curso\menu Terminar examen},
+que muestra el \campo{Horario programado original} y \boton{Terminar examen}. Puede terminarlo en cualquier
+momento mientras está \estado{En curso}. Al llegar la hora de fin, SCIEM avisa «Fin del horario del examen» en
+cualquier pantalla y, desde ese momento hasta el cierre automático, la pantalla ofrece también \boton{Ampliar
+tiempo} y la hora del «Cierre automático previsto» (figura~\ref{fig:doc-terminar}).
 
 \pantalla{figuras/docente/terminar-01.png}{Horario del examen, con las opciones para ampliarlo o terminarlo.}{doc-terminar}
 

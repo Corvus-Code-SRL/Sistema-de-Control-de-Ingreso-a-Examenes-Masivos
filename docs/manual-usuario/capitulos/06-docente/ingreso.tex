@@ -1,5 +1,5 @@
 % Docente: control de ingreso, retrasos, estudiantes excepcionales y seguimiento.
-% Las capturas de esta sección necesitan exámenes de hoy (sciem:poblar-demo --solo-hoy, de 08:00 a 18:00).
+% Las capturas de esta sección necesitan exámenes de hoy (sciem:poblar-demo --solo-hoy o --desde-ahora).
 \section{Control de ingreso}\label{sec:doc-ingreso}
 
 El control de ingreso se abre solo, los minutos antes del inicio que el Docente eligió al registrar el examen.
@@ -8,8 +8,10 @@ estudiante en la puerta, normalmente desde el celular.
 
 \subsection{Verificar a un estudiante en la puerta}\label{sec:doc-control}
 
-\ruta{Control de ingreso y examen en curso\menu Control de ingreso} lista los exámenes con su estado: «Ingreso
-abierto», «Ingreso terminado» o la hora de la «Apertura programada» (figura~\ref{fig:doc-control-lista}).
+\ruta{Control de ingreso y examen en curso\menu Control de ingreso} lista los exámenes con el control abierto o
+por abrir (figura~\ref{fig:doc-control-lista}). Un examen con «Ingreso abierto» ofrece \boton{Controlar ingreso};
+uno «Programado» dice a qué hora se abrirá, por ejemplo «Se abrirá automáticamente a las 09:05 · faltan 2 días.»,
+y ofrece \boton{Ver estado del control}.
 
 \pantalla{figuras/docente/control-01.png}{Exámenes con el control de ingreso.}{doc-control-lista}
 
@@ -57,9 +59,11 @@ El CI se guarda cifrado y nunca se muestra. La ficha muestra el CI que escribió
 «· coincide», «· No coincide» o «· sin CI registrado». Si el estudiante no tiene foto, la ficha muestra sus
 iniciales y «Sin fotografía».
 
-\paragraph{Rechazos.} Al rechazar, elija el motivo: por ejemplo «Documento no válido» o «Identidad dudosa o
-posible suplantación». La pestaña \campo{Rechazos} reúne los intentos rechazados. Desde ahí, \boton{Reportar
-incidencia} envía un rechazo a revisión (sección~\ref{sec:doc-incidencias}).
+\paragraph{Rechazos.} \boton{Rechazar} registra el intento con el motivo «Rechazo por decisión del controlador»
+y abre enseguida «Reportar incidencia», por si el rechazo se debe a una falta (sección~\ref{sec:doc-reportar}).
+Si no hay falta, presione \boton{Cancelar}: el intento queda registrado igual. La pestaña \campo{Rechazos} reúne
+los intentos rechazados; desde ahí, \boton{Reportar incidencia} envía uno a revisión más tarde
+(sección~\ref{sec:doc-incidencias}).
 
 \paragraph{Cerrar el ingreso ordinario.} Cuando el examen está \estado{En curso}, el Docente puede cerrar la
 puerta: \boton{Cerrar ingreso ordinario} pide confirmar en «¿Cerrar el ingreso ordinario?». Desde ese momento,
@@ -72,40 +76,45 @@ quien llega tarde entra como retraso (sección~\ref{sec:doc-retrasos}). La hora 
 
 \subsection{Registrar a un estudiante con retraso}\label{sec:doc-retrasos}
 
-\ruta{Control de ingreso y examen en curso\menu Registrar estudiante con retraso} lista los exámenes en curso
-(figura~\ref{fig:doc-retrasos}).
-
-\pantalla{figuras/docente/retrasos-01.png}{Registro de un estudiante con retraso.}{doc-retrasos}
+\ruta{Control de ingreso y examen en curso\menu Registrar estudiante con retraso} lista los exámenes en curso.
+Mientras el ingreso ordinario de un examen sigue abierto, la pantalla lo avisa: «El ingreso ordinario sigue
+abierto. Registre el ingreso desde Control de ingreso.».
 
 \begin{procedimiento}{Registrar un ingreso con retraso}
   \begin{enumerate}
     \item Presione \boton{Registrar con retraso} en el examen.
-    \item Elija el \campo{Ambiente de control} y el \campo{Ambiente de ingreso}.
-    \item Escriba el código SIS de 9 dígitos y verifique al estudiante.
-    \item Presione \boton{Registrar con retraso}.
+    \item Elija el \campo{Ambiente de control}.
+    \item Escriba el código SIS de 9 dígitos y presione \boton{Verificar estudiante}.
+    \item Revise la ficha (figura~\ref{fig:doc-retraso-ficha}), elija el \campo{Ambiente de ingreso} y presione
+      \boton{Registrar con retraso}.
   \end{enumerate}
   \resultado{aparece «Ingreso con retraso registrado: \{nombre\} a las \{hora\}.».}
 \end{procedimiento}
 
-Los auxiliares no registran retrasos: envían una solicitud al Docente. Cuando llega, SCIEM muestra «Solicitud de
-ingreso con retraso: \{nombre\} · \{ambiente\}» con \boton{Autorizar} y \boton{Rechazar}
-(figura~\ref{fig:doc-solicitud-retraso}). La tabla \campo{Solicitudes de ingreso con retraso} guarda todas, con
-su estado: \estado{Pendiente}, \estado{Autorizada} o \estado{Rechazada}.
-
-\pantalla{figuras/docente/retrasos-02.png}{Solicitud de ingreso con retraso de un auxiliar.}{doc-solicitud-retraso}
-
 \begin{aviso}
-  Si el estudiante ya ingresó a otro examen, SCIEM avisa «VERIFIQUE SU IDENTIDAD» y «Ya ingresó a \{examen\}».
-  Compruebe su identidad antes de presionar \boton{Registrar de todos modos}.
+  Si el estudiante ya ingresó a otro examen en curso, la ficha dice «VERIFIQUE SU IDENTIDAD» y el aviso «Ingreso
+  en otro examen» indica a cuál, con quién, a qué hora y por qué ambiente. Compruebe su identidad antes de
+  presionar \boton{Registrar de todos modos}.
 \end{aviso}
 
 Cuando el tiempo del examen se cumple, ya no se registran retrasos: «El tiempo del examen terminó; ya no se
 pueden registrar ingresos con retraso.».
 
+\pantalla{figuras/docente/retrasos-02.png}{Ficha de un estudiante que llega con retraso.}{doc-retraso-ficha}
+
+Los auxiliares no registran retrasos: envían una solicitud al Docente. Cuando llega una, SCIEM avisa «Solicitud
+de ingreso con retraso: \{nombre\} · \{ambiente\}». El panel \campo{Solicitudes de ingreso con retraso}, a la
+derecha de la misma pantalla, las guarda todas con su estado: \estado{Pendiente}, \estado{Autorizada} o
+\estado{Rechazada}. Una solicitud pendiente se responde con \boton{Autorizar} o \boton{Rechazar}
+(figura~\ref{fig:doc-retrasos}).
+
+\pantalla{figuras/docente/retrasos-01.png}{Registro con retraso y solicitudes de los auxiliares.}{doc-retrasos}
+
 \subsection{Registrar a un estudiante excepcional}\label{sec:doc-excepcional}
 
 Un estudiante excepcional no figura en la lista del examen pero debe rendirlo, por ejemplo por una
-convalidación. Solo el Docente lo registra, y solo mientras el examen está \estado{En curso}.
+convalidación. Solo el Docente lo registra, y solo mientras el examen está \estado{En curso}
+(figura~\ref{fig:doc-excepcional}).
 
 \pantalla{figuras/docente/excepcional-01.png}{Registro de un estudiante excepcional.}{doc-excepcional}
 
@@ -118,7 +127,7 @@ convalidación. Solo el Docente lo registra, y solo mientras el examen está \es
     \item Escriba el \campo{Motivo del registro excepcional}, de 5 caracteres o más.
     \item Presione \boton{Registrar estudiante}.
   \end{enumerate}
-  \resultado{aparece «Estudiante excepcional registrado.» (figura~\ref{fig:doc-excepcional}).}
+  \resultado{aparece «Estudiante excepcional registrado.».}
 \end{procedimiento}
 
 El estudiante entra solo a la lista de ese examen, como \estado{Caso especial}; no se suma a la nómina del

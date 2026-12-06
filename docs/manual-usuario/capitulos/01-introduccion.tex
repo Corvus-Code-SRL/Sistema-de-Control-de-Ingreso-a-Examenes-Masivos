@@ -60,29 +60,38 @@ sepa que todavía no se pueden usar.
   \end{tabularx}
 \end{table}
 
-No hace falta saber de informática para usar SCIEM ni para leer este manual. Basta con saber usar un
-navegador en una computadora o en un celular.
+Para usar SCIEM basta con saber usar un navegador en una computadora o en un celular.
 
 \section{Cómo leer este manual}
 
 Lea primero los capítulos~\ref{cap:descripcion} a~\ref{cap:acceso}: explican los conceptos de SCIEM y cómo
-ingresar. Después vaya al capítulo de su rol. No hace falta leerlo de corrido: cada sección empieza con lo que
-necesita saber para hacer esa tarea.
+ingresar. Después vaya al capítulo de su rol; no hace falta leerlo de corrido.
 
-Las capturas de pantalla son reales: se tomaron de SCIEM en funcionamiento, con datos de demostración. Los
-nombres, códigos y correos que aparecen en ellas son ficticios. En su pantalla verá sus propios datos, pero la
-disposición y los textos serán los mismos.
+Las capturas son reales: se tomaron de SCIEM en funcionamiento, con datos de demostración ficticios. En su
+pantalla verá sus propios datos, pero la disposición y los textos serán los mismos.
 
 \subsection{Convenciones}
 
 El manual escribe los elementos de la pantalla de una forma fija, para que se reconozcan en el texto:
 
-\begin{table}[H]\centering
-  \caption{Convenciones de escritura del manual.}\label{tab:convenciones}
-  \begin{tabularx}{\linewidth}{@{}l l Y@{}}
-    \toprule
-    \textbf{Elemento} & \textbf{Ejemplo} & \textbf{Significado} \\
-    \midrule
+% Tabla que se puede partir: así no deja media página vacía si no entra entera al pie de la página.
+\begingroup\setlength{\LTpre}{0pt}
+\begin{xltabular}{\linewidth}{@{}l l Y@{}}
+  \caption{Convenciones de escritura del manual.}\label{tab:convenciones} \\
+  \toprule
+  \textbf{Elemento} & \textbf{Ejemplo} & \textbf{Significado} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{3}{@{}l}{\footnotesize\color{sciemMuted}Tabla~\thetable, continuación} \\
+  \toprule
+  \textbf{Elemento} & \textbf{Ejemplo} & \textbf{Significado} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endlastfoot
+  \midrule
+  \multicolumn{3}{@{}r}{\footnotesize\color{sciemMuted}Continúa en la página siguiente} \\
+  \endfoot
     Botón & \boton{Guardar} & Botón o enlace que se presiona. \\
     Campo & \campo{Código SIS} & Campo de un formulario, columna de una tabla o pestaña. \\
     Menú & \ruta{Cuentas y roles\menu Modificar rol} & Sección del menú y entrada dentro de ella. \\
@@ -92,9 +101,8 @@ El manual escribe los elementos de la pantalla de una forma fija, para que se re
     Archivo & \archivo{nomina-plantilla.csv} & Nombre de un archivo que se descarga o se sube. \\
     Dato variable & «Grupo \{n\} registrado» & El texto entre llaves, como \{nombre\} o \{n\}, es un dato que
       cambia en cada pantalla: un nombre, un número, una fecha. \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+\end{xltabular}
+\endgroup
 
 Los procedimientos van en un recuadro con pasos numerados. El último renglón, que empieza con
 \textcolor{sciemOkFg}{\textbf{Resultado:}}, dice qué debe ver al terminar. Además, el manual usa cuatro recuadros para los avisos:
@@ -117,5 +125,5 @@ Los procedimientos van en un recuadro con pasos numerados. El último renglón, 
 
 \subsection{Hora y fechas}
 
-SCIEM usa siempre la hora de Bolivia (La Paz, UTC−4), aunque el equipo tenga otra zona horaria. Las fechas se
-escriben día, mes y año (\texttt{05/12/2026}); algunas listas usan año, mes y día (\texttt{2026-12-05}).
+SCIEM usa siempre la hora de Bolivia (La Paz, UTC−4), aunque el equipo tenga otra zona horaria. Las fechas van
+como \texttt{05/12/2026}; algunas listas usan \texttt{2026-12-05}.
