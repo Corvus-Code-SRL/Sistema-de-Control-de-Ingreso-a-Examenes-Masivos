@@ -1,0 +1,95 @@
+% !TeX program = lualatex
+% !TeX root = prueba-diseno.tex
+% Página de prueba del diseño: una captura de escritorio, dos de celular, una que falta, todas las cajas y
+% los términos de la interfaz. Sirve para revisar huecos y tamaños antes de escribir los capítulos.
+% Compilar con: latexmk prueba-diseno.tex
+\documentclass[11pt, a4paper, openany]{report}
+
+\newcommand{\versionmanual}{1.0}
+\newcommand{\fechamanual}{06/12/2026}
+\newcommand{\estadomanual}{Borrador}
+\newcommand{\revisormanual}{Por definir}
+
+\usepackage{estilo/sciem-manual}
+
+\begin{document}
+
+\input{preliminares/portada}
+\pagenumbering{arabic}
+
+\chapter{Prueba de diseño}\label{cap:prueba}
+
+Esta página reúne todos los elementos del manual para revisar el diseño: tamaños de las capturas, cajas,
+tablas y términos de la interfaz. El texto de relleno tiene el largo de un párrafo real del manual.
+
+\section{Crear un examen}
+
+Para crear un examen, ingrese a \ruta{Preparación de exámenes\menu Programados} y presione \boton{Nuevo examen}. El
+formulario pide el \campo{Nombre del examen}, la \campo{Carrera}, la \campo{Materia}, la fecha, la hora de
+inicio y la duración. Un examen recién creado queda en estado \estado{Programado} hasta que se abre el control
+de ingreso.
+
+\pantalla{figuras/prueba/escritorio-01.png}{Pantalla «Exámenes programados» del Docente.}{prueba-escritorio}
+
+\begin{procedimiento}{Crear un examen}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Preparación de exámenes\menu Programados}.
+    \item Presione \boton{Nuevo examen}.
+    \item Complete el \campo{Nombre del examen} y elija la \campo{Carrera} y la \campo{Materia}.
+    \item Indique la fecha, la hora de inicio y la duración en minutos.
+    \item Elija los ambientes y los grupos que rinden.
+    \item Presione \boton{Guardar}.
+  \end{enumerate}
+  \resultado{el examen aparece en la lista con el estado \estado{Programado}.}
+\end{procedimiento}
+
+\begin{nota}
+  La hora del examen es la hora de La Paz, aunque el navegador esté configurado en otra zona horaria.
+\end{nota}
+
+\begin{consejo}
+  Cargue la lista de habilitados al menos un día antes: así puede corregir la nómina con tiempo.
+\end{consejo}
+
+\begin{aviso}
+  Después de abrir el control de ingreso ya no se pueden cambiar los ambientes del examen.
+\end{aviso}
+
+\begin{peligro}
+  \boton{Terminar examen} cierra el examen para todos los ambientes y no se puede deshacer.
+\end{peligro}
+
+\section{Control de ingreso en el celular}
+
+El Auxiliar registra cada ingreso desde el celular. La pantalla muestra la foto o las iniciales del
+estudiante, su código SIS, su nombre y el resultado de la verificación.
+
+\moviles{figuras/prueba/movil-01.png}{Estudiante autorizado.}{figuras/prueba/movil-02.png}{Estudiante no autorizado.}{Verificación de estudiantes en el celular.}{prueba-moviles}
+
+\begin{table}[!htbp]\centering
+  \caption{Estados de un examen.}\label{tab:prueba-estados}
+  \begin{tabularx}{\linewidth}{@{}l Y@{}}
+    \toprule
+    \textbf{Estado} & \textbf{Qué significa} \\
+    \midrule
+    \estado{Programado} & Creado; todavía no empezó. Se puede editar. \\
+    \estado{En curso} & Empezó a la hora de inicio. Admite ingresos con retraso. \\
+    \estado{Finalizado} & Terminó a mano o en forma automática. Solo se consulta. \\
+    \estado{Cancelado} & Se canceló antes de empezar. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\section{Figura que falta}
+
+Cuando una captura todavía no existe, el manual muestra un recuadro con la proporción y el tamaño finales, y
+\archivo{docs/manual-usuario/herramientas/revisar-huecos.sh} la cuenta como pendiente. Las capturas se guardan
+en \archivo{docs/manual-usuario/figuras/administrador/central-de-riesgo-01.png} y similares.
+
+\pantalla{figuras/docente/no-existe-01.png}{Captura de escritorio que todavía no se tomó.}{prueba-falta}
+
+\movil{figuras/auxiliar/no-existe-01.png}{Captura de celular que todavía no se tomó.}{prueba-falta-movil}
+
+Un dato que falta confirmar se marca así: \pendiente{correo de soporte}.
+
+\end{document}
