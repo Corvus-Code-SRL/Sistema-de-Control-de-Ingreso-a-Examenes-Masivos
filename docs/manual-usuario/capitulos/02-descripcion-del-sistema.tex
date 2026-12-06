@@ -59,21 +59,22 @@ que recibe por correo (apéndice~\ref{ap:identidad}).
 Un examen pasa por cuatro estados. La figura~\ref{fig:ciclo-examen} muestra cómo cambia de uno a otro.
 
 \begin{figure}[H]\centering
-  \begin{tikzpicture}[
+  % Al 88 %: así entra bajo la frase que la presenta, sin dejar media página vacía.
+  \begin{tikzpicture}[scale=0.88, transform shape,
       node distance=1.2cm and 3.6cm,
       estado/.style={rectangle, rounded corners=3pt, draw=sciemBrand, fill=sciemBrandSoft, thick,
-        minimum width=2.6cm, minimum height=0.9cm, font=\bfseries\color{sciemBrandDeep}},
+        minimum width=2.6cm, minimum height=0.8cm, font=\bfseries\color{sciemBrandDeep}},
       fin/.style={estado, draw=sciemMuted, fill=sciemNeutralSoft, font=\bfseries\color{sciemText}},
       flecha/.style={-{Stealth[length=2.5mm]}, thick, color=sciemMuted},
       etiqueta/.style={font=\footnotesize\color{sciemText}, align=center}]
     \node[estado] (prog) {Programado};
     \node[estado, right=of prog] (curso) {En curso};
     \node[fin, right=of curso] (final) {Finalizado};
-    \node[fin, below=1.6cm of prog] (canc) {Cancelado};
+    \node[fin, below=0.8cm of prog] (canc) {Cancelado};
     \draw[flecha] (prog) -- node[above=2pt, etiqueta] {a la hora\\de inicio} (curso);
     \draw[flecha] (curso) -- node[below=2pt, etiqueta] {Terminar examen\\o cierre automático} (final);
     \draw[flecha] (prog) -- node[left, etiqueta] {Cancelar examen\\(control cerrado)} (canc);
-    \draw[flecha] (prog.north) to[out=50, in=130] node[above, etiqueta] {nunca se inició: se cierra solo
+    \draw[flecha] (prog.north) to[out=22, in=158] node[above, etiqueta] {nunca se inició: se cierra solo
       120 min después del fin} (final.north);
   \end{tikzpicture}
   \caption{Estados de un examen y cómo pasa de uno a otro.}\label{fig:ciclo-examen}
@@ -108,15 +109,13 @@ Un examen pasa por cuatro estados. La figura~\ref{fig:ciclo-examen} muestra cóm
 
 \subsection{Período académico}
 
-SCIEM trabaja con un solo período vigente para toda la institución, por ejemplo \texttt{2/2026}. Hay cuatro
-períodos por año: 1 (semestre 1), 2 (semestre 2), 3 (verano) y 4 (invierno). Los grupos y los exámenes se
-registran en el período vigente. Los de períodos anteriores se pueden consultar, pero no cambiar.
+SCIEM trabaja con un solo período vigente, por ejemplo \texttt{2/2026}: 1 y 2 son los semestres, 3 el verano y
+4 el invierno. Grupos y exámenes se registran en el vigente; los anteriores solo se consultan.
 
 \subsection{Materia, carrera y grupo}
 
-Las materias vienen del catálogo institucional. El Administrador decide qué materias ofrece cada carrera en el
-período. El Docente registra sus \textbf{grupos} dentro de una materia. Un grupo puede atender a estudiantes de
-varias carreras.
+Las materias vienen del catálogo institucional; el Administrador decide cuáles ofrece cada carrera. El Docente
+registra sus \textbf{grupos} dentro de una materia, y un grupo puede tener estudiantes de varias carreras.
 
 \subsection{Nómina}
 
@@ -138,10 +137,9 @@ ambiente. Si el examen tiene distribución, la puerta avisa cuando un estudiante
 
 \subsection{Control de ingreso}
 
-Es la pantalla con la que se verifica a cada estudiante en la puerta, pensada para el celular. Muestra la
-ficha del estudiante con su foto, si la registró, y un veredicto, por ejemplo \estado{AUTORIZADO} o
-\estado{NO AUTORIZADO}. La persona en la puerta acepta o rechaza el ingreso, y SCIEM registra la hora y quién
-lo controló.
+Es la pantalla, pensada para el celular, con la que se verifica a cada estudiante en la puerta. Muestra su
+ficha, con la foto si la registró, y un veredicto, por ejemplo \estado{AUTORIZADO} o \estado{NO AUTORIZADO}.
+Quien controla acepta o rechaza el ingreso, y SCIEM registra la hora y quién lo hizo.
 
 El \textbf{ingreso ordinario} es el que se hace antes de que el Docente lo cierre. Después, los que llegan
 tarde entran como \textbf{ingreso con retraso}: el Docente lo registra, o el Auxiliar lo pide y el Docente lo
