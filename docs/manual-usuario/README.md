@@ -27,7 +27,7 @@ Con VS Code: extensión LaTeX Workshop; `main.tex` declara `% !TeX program = lua
 | `capitulos/`, `apendices/` | Un archivo por capítulo |
 | `estilo/sciem-manual.sty` | Fuentes, colores de los tokens de diseño, títulos, cajas y macros de figuras |
 | `figuras/<rol>/` | Capturas: `<seccion>-<nn>.png` |
-| `logos/` | SCIEM (del kit de `docs/branding/logo`) y Corvus Code (provisional) |
+| `logos/` | SCIEM (del kit de `docs/branding/logo`) y Corvus Code (logo oficial) |
 | `auditoria/` | Auditoría del código que respalda el manual: roles, pantallas, módulos, discrepancias, datos demo |
 | `herramientas/` | `revisar-huecos.sh`; `capturar.sh` y `capturas/` (guiones de Playwright, uno por rol) |
 
@@ -35,5 +35,4 @@ Las capturas son reales: Playwright sobre SCIEM en marcha con los datos demo de 
 en modo claro (`herramientas/capturar.sh <rol>`). La receta completa (respaldo,
 poblado, planificador, ventanas de tiempo y capturas) está en `.claude/skills/sciem-manual/SKILL.md`.
 
-`logos/corvus-code.png` es provisional (483 × 512, fondo blanco): reemplazarlo por la versión oficial del
-logo cuando esté disponible, con el mismo nombre.
+`logos/corvus-code.png` es el logo oficial de Corvus Code S.R.L. (483 × 512, fondo transparente).
