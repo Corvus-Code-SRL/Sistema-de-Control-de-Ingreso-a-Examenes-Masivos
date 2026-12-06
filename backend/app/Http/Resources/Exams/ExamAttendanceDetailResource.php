@@ -3,7 +3,6 @@
 namespace App\Http\Resources\Exams;
 
 use App\Models\Exam;
-use App\Models\Group;
 use Carbon\Carbon;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -21,10 +20,8 @@ class ExamAttendanceDetailResource extends JsonResource
             'estado' => $exam->estado,
             'ingreso_abierto_en' => $exam->ingreso_abierto_en?->toIso8601String(),
             'id_ambiente_asignado' => $exam->attendance_room_id === null ? null : (int) $exam->attendance_room_id,
-            'grupos' => $this->resource['groups']->map(static fn (Group $group): array => [
-                'id_grupo' => (int) $group->id_grupo,
-                'num_grupo' => $group->num_grupo,
-            ])->all(),
+            'lista_por_grupo' => $this->resource['lists_by_group'],
+            'grupos' => $this->resource['groups'],
             'estudiantes' => $this->resource['students']->map(static fn (object $student): array => [
                 'id_estudiante' => (int) $student->id_estudiante,
                 'cod_sis' => $student->cod_sis,

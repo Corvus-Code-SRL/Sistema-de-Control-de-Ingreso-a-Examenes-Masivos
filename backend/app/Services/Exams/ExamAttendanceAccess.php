@@ -12,9 +12,14 @@ use App\Services\Security\TemporaryAssistantLifetime;
 use App\Services\Security\UserRoleService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Support\Facades\DB;
 
-/** Resuelve los exámenes, grupos y ambientes que puede consultar un usuario en HU-066. */
+/**
+ * Resuelve qué exámenes y qué ambiente puede consultar un usuario en el seguimiento de ingreso (HU-066).
+ *
+ * El docente (creador o colaborador) ve todos los grupos y ambientes. El auxiliar ve los exámenes donde está
+ * habilitado, limitados a su ambiente. El temporal pierde el examen en cuanto finaliza (HU-067, criterio 9).
+ */
 class ExamAttendanceAccess
 {
     public function __construct(
@@ -40,22 +45,16 @@ class ExamAttendanceAccess
         }
 
         if ($query->exists()) {
-            throw new ExamStateException('El examen ya no está disponible para el seguimiento de ingreso.');
+            throw new ExamStateException('El examen no está disponible para el seguimiento de ingreso.');
         }
 
         throw new AuthorizationException();
     }
 
-    /** Grupos propios del docente en un examen obtenido mediante este servicio. */
-    public function groupsFor(Exam $exam): BelongsToMany
-    {
-        return $exam->groups()->where('grupo.id_usuario_docente', $exam->attendance_teacher_id);
-    }
-
     private function applyEligibility(Builder $query): Builder
     {
         return $query->where(function (Builder $exams): void {
-            $exams->where('examen.estado', Exam::EN_CURSO)
+            $exams->whereIn('examen.estado', [Exam::EN_CURSO, Exam::FINALIZADO])
                 ->orWhere(function (Builder $scheduled): void {
                     $scheduled->where('examen.estado', Exam::PROGRAMADO)
                         ->whereNotNull('examen.ingreso_abierto_en');
@@ -85,26 +84,27 @@ class ExamAttendanceAccess
     private function teacherExams(Builder $query, string $teacherId): Builder
     {
         return $query
-            ->selectRaw('CAST(? AS uuid) AS attendance_teacher_id, NULL::integer AS attendance_room_id', [$teacherId])
-            ->where(fn (Builder $exams) => $this->collaborators->whereTaughtBy($exams, $teacherId))
-            ->whereHas('groups', fn (Builder $groups) => $groups->where('grupo.id_usuario_docente', $teacherId));
+            ->selectRaw('NULL::integer AS attendance_room_id')
+            ->where(fn (Builder $exams) => $this->collaborators->whereTaughtBy($exams, $teacherId));
     }
 
     private function assistantExams(Builder $query, string $assistantId, string $assignmentType): Builder
     {
+        // Sin ambiente asignado solo controla si el examen tiene uno solo (como en el control de ingreso).
+        $onlyRooms = DB::table('examen_ambiente')
+            ->selectRaw('id_examen, MIN(id_ambiente) AS id_ambiente')
+            ->groupBy('id_examen')
+            ->havingRaw('COUNT(*) = 1');
+        $room = 'COALESCE(asignacion.id_ambiente, ambiente_unico.id_ambiente)';
+
         return $query
             ->join('examen_auxiliar as asignacion', 'asignacion.id_examen', '=', 'examen.id_examen')
-            ->addSelect([
-                'asignacion.id_usuario_docente_habilita as attendance_teacher_id',
-                'asignacion.id_ambiente as attendance_room_id',
-            ])
+            ->leftJoinSub($onlyRooms, 'ambiente_unico', 'ambiente_unico.id_examen', '=', 'examen.id_examen')
+            ->selectRaw("{$room} AS attendance_room_id")
             ->where('asignacion.id_usuario', $assistantId)
             ->where('asignacion.tipo', $assignmentType)
-            // La FK compuesta comprueba que el ambiente asignado pertenece al examen.
-            ->whereNotNull('asignacion.id_ambiente')
-            ->whereHas('groups', function (Builder $groups): void {
-                $groups->whereColumn('grupo.id_usuario_docente', 'asignacion.id_usuario_docente_habilita');
-            })
+            ->whereRaw("{$room} IS NOT NULL")
+            // La habilitación vale mientras quien la dio sea el creador o un colaborador que aceptó.
             ->where(function (Builder $exams): void {
                 $exams->whereColumn('examen.id_usuario_docente', 'asignacion.id_usuario_docente_habilita')
                     ->orWhereHas('examInvitations', function (Builder $invitations): void {
@@ -127,6 +127,7 @@ class ExamAttendanceAccess
         }
 
         return $this->assistantExams($query, $actor->id_usuario, ExamAssistant::TYPE_TEMPORARY)
-            ->whereKey($profile->id_examen);
+            ->whereKey($profile->id_examen)
+            ->where('examen.estado', '<>', Exam::FINALIZADO);
     }
 }

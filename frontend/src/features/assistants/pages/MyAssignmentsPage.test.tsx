@@ -120,11 +120,11 @@ describe('MyAssignmentsPage', () => {
 
     expect(
       await screen.findByRole('link', {
-        name: 'Ver examen en curso',
+        name: 'Ver seguimiento de ingreso',
       })
     ).toHaveAttribute(
       'href',
-      '/examenes/10/en-curso'
+      '/examenes/10/seguimiento-ingreso'
     )
   })
 })

@@ -32,12 +32,12 @@ class ExamTimingService
     }
 
     /**
-     * Límite del cronómetro de resolución (HU-038): el fin programado. La ampliación excepcional no lo mueve;
-     * el docente decide por su cuenta si ajusta el cronómetro.
+     * Límite del cronómetro de resolución (HU-038): el fin oficial vigente, con la ampliación y sin el margen de
+     * cierre automático. La ampliación no suma minutos al cronómetro: el docente decide si lo ajusta.
      */
     public function resolutionLimit(Exam $exam): Carbon
     {
-        return $this->endsAt($exam);
+        return $this->effectiveEndsAt($exam);
     }
 
     public function hasScheduleExtension(Exam $exam): bool

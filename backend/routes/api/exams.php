@@ -62,6 +62,11 @@ Route::prefix('examenes')->name('examenes.')->group(function () {
         ->withoutMiddleware('throttle:api')
         ->middleware('throttle:polling')
         ->name('seguimiento-ingreso.show');
+    Route::get('/{exam}/seguimiento-ingreso/resumen', [ExamAttendanceController::class, 'summary'])
+        ->where('exam', '[0-9]{1,9}')
+        ->withoutMiddleware('throttle:api')
+        ->middleware('throttle:polling')
+        ->name('seguimiento-ingreso.resumen');
 
     Route::prefix('{exam}/distribucion')->where(['exam' => '[0-9]{1,9}'])->name('distribucion.')
         ->group(function (): void {

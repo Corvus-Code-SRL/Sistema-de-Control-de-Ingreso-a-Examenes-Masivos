@@ -18,6 +18,11 @@ class ExamAttendanceController extends Controller
         return ApiResponse::success(ExamAttendanceExamResource::collection($service->listAvailable($request->user())));
     }
 
+    public function summary(Request $request, int $exam, ExamAttendanceQueryService $service): JsonResponse
+    {
+        return ApiResponse::success($service->summary($request->user(), $exam));
+    }
+
     public function show(
         ShowExamAttendanceRequest $request,
         int $exam,

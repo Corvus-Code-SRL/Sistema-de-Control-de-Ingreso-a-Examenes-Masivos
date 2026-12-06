@@ -14,6 +14,7 @@ use App\Models\Session;
 use App\Models\TemporaryAssistant;
 use App\Models\User;
 use App\Rules\ValidCi;
+use App\Services\EntryControl\EntryControlSnapshotService;
 use App\Services\Security\AccessCodeGenerator;
 use App\Services\Security\AuditLogService;
 use App\Services\Security\SessionRegistry;
@@ -46,6 +47,7 @@ class TemporaryAssistantService
     private UserRoleService $roles;
     private CiFingerprint $fingerprint;
     private SessionRegistry $sessions;
+    private EntryControlSnapshotService $snapshots;
 
     public function __construct(
         AuditLogService $auditLog,
@@ -53,8 +55,10 @@ class TemporaryAssistantService
         TemporaryAssistantLifetime $lifetime,
         UserRoleService $roles,
         CiFingerprint $fingerprint,
-        SessionRegistry $sessions
+        SessionRegistry $sessions,
+        EntryControlSnapshotService $snapshots
     ) {
+        $this->snapshots = $snapshots;
         $this->auditLog = $auditLog;
         $this->codes = $codes;
         $this->lifetime = $lifetime;
@@ -74,7 +78,7 @@ class TemporaryAssistantService
      */
     public function create(Exam $exam, array $data, string $teacherId): array
     {
-        return DB::transaction(function () use ($exam, $data, $teacherId): array {
+        $created = DB::transaction(function () use ($exam, $data, $teacherId): array {
             $exam = $this->lockOperableExam($exam, $teacherId);
             $classroomId = $this->resolveClassroom($exam, $data['id_ambiente'] ?? null);
 
@@ -121,6 +125,16 @@ class TemporaryAssistantService
                 'contrasenia' => $password,
             ];
         });
+
+        // Con el control ya abierto, la foto de Redis no lo conoce. Un fallo de Redis no puede perder la cuenta ni
+        // su contraseña, que solo se muestra en esta respuesta.
+        rescue(fn () => $this->snapshots->addAssistant(
+            (int) $created['perfil']->id_examen,
+            $created['usuario'],
+            $created['id_ambiente']
+        ));
+
+        return $created;
     }
 
     /**

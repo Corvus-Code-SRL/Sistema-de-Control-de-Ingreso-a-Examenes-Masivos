@@ -76,7 +76,7 @@ vi.mock('@/features/invitations', () => ({
   }
 }))
 
-type RoleName = 'Administrador' | 'Docente' | 'Auxiliar' | 'Invitado'
+type RoleName = 'Administrador' | 'Docente' | 'Auxiliar' | 'Invitado' | 'Auxiliar temporal'
 
 function renderSidebar(
   role: RoleName,
@@ -571,9 +571,7 @@ describe('AppSidebar — entradas y estado activo', () => {
       ['Distribuir habilitados', '/examenes/distribucion'],
       ['Control de ingreso', '/control-ingreso'],
       ['Seguimiento de ingreso', '/examenes/seguimiento-ingreso'],
-      ['Controlar tiempo del examen', '/examenes/controlar-tiempo'],
-      ['En curso', '/examenes/en-curso'],
-      ['Terminar examen', '/examenes/terminar'],
+      ['Control del examen', '/examenes/control'],
       ['Registrar estudiante con retraso', '/retrasos'],
       ['Registrar situación excepcional', '/situacion-excepcional'],
       ['Registrar estudiante excepcional', '/estudiante-excepcional'],
@@ -633,19 +631,11 @@ describe('AppSidebar — entradas y estado activo', () => {
     expect(screen.getAllByRole('link').filter((link) => link.getAttribute('aria-current'))).toHaveLength(1)
   })
 
-  it.each(['Docente', 'Invitado'] as const)('%s ve Terminar examen como la entrada activa', (role) => {
-    renderSidebar(role, '/examenes/terminar')
-
-    expect(screen.getByRole('link', { name: 'Terminar examen', current: 'page' }))
-      .toHaveAttribute('href', '/examenes/terminar')
-    expect(screen.getByRole('link', { name: 'En curso' })).not.toHaveAttribute('aria-current')
-  })
-
-  it.each(['Auxiliar', 'Administrador'] as const)('%s no ve Terminar examen', async (role) => {
-    renderSidebar(role, '/examenes/terminar')
+  it('el Administrador no ve «Control del examen»', async () => {
+    renderSidebar('Administrador', '/examenes/control')
     await openAllSections(userEvent.setup())
 
-    expect(screen.queryByRole('link', { name: 'Terminar examen' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Control del examen' })).not.toBeInTheDocument()
   })
 
   it('/examenes/:id/control-ingreso resalta Control de ingreso y no Programados', async () => {
@@ -666,15 +656,14 @@ describe('AppSidebar — entradas y estado activo', () => {
     expect(screen.getByRole('link', { name: 'Programados' })).not.toHaveAttribute('aria-current')
   })
 
-  it.each(['Docente', 'Invitado'] as const)('resalta Controlar tiempo del examen para %s', async (role) => {
+  it.each(['Docente', 'Invitado', 'Auxiliar', 'Auxiliar temporal'] as const)('resalta Control del examen para %s', async (role) => {
     const user = userEvent.setup()
-    renderSidebar(role, '/examenes/controlar-tiempo')
+    renderSidebar(role, '/examenes/control')
     await openAllSections(user)
 
-    const timer = screen.getByRole('link', { name: 'Controlar tiempo del examen' })
-    expect(timer).toHaveAttribute('href', '/examenes/controlar-tiempo')
-    expect(timer).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Programados' })).not.toHaveAttribute('aria-current')
+    const control = screen.getByRole('link', { name: 'Control del examen' })
+    expect(control).toHaveAttribute('href', '/examenes/control')
+    expect(control).toHaveAttribute('aria-current', 'page')
   })
 
     it('/examenes/:id/reporte-final resalta Generar reporte de examen y no Programados', async () => {
