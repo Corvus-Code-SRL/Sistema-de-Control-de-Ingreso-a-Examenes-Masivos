@@ -49,7 +49,7 @@ Una situación excepcional es un cambio de ambiente o un problema para identific
 registra desde que se abre el control de ingreso hasta que termina el examen, en \ruta{Control de ingreso y
 examen en curso\menu Registrar situación excepcional} (figura~\ref{fig:doc-situacion}).
 
-\pantalla[0.42\textheight]{figuras/docente/situacion-01.png}{Registro de una situación excepcional.}{doc-situacion}
+\pantalla{figuras/docente/situacion-01.png}{Registro de una situación excepcional.}{doc-situacion}
 
 \begin{procedimiento}{Registrar una situación excepcional}
   \begin{enumerate}
@@ -75,7 +75,7 @@ presente, desde \ruta{Control de ingreso y examen en curso\menu Reportar inciden
 la pantalla del examen en curso. Un intento de ingreso rechazado se reporta desde la pestaña \campo{Rechazos}
 del control.
 
-\pantalla[0.5\textheight]{figuras/docente/incidencia-01.png}{Reporte de una incidencia.}{doc-incidencia}
+\pantalla{figuras/docente/incidencia-01.png}{Reporte de una incidencia.}{doc-incidencia}
 
 \begin{procedimiento}{Reportar una incidencia}
   \begin{enumerate}
@@ -97,11 +97,12 @@ El reporte no entra todavía a la Central de riesgo: primero lo revisa el Docent
 \subsection{Ampliar el horario o terminar el examen}\label{sec:doc-terminar}
 
 Al llegar la hora de fin, SCIEM avisa «Fin del horario del examen» en cualquier pantalla. El Docente que creó el
-examen decide qué hacer desde \ruta{Control de ingreso y examen en curso\menu Terminar examen}, que muestra el
+examen puede ampliar el horario o terminarlo. También puede terminarlo antes, en cualquier momento mientras
+está \estado{En curso}. Todo se hace desde \ruta{Control de ingreso y examen en curso\menu Terminar examen}, que muestra el
 \campo{Horario programado original} y los botones \boton{Ampliar tiempo} y \boton{Terminar examen}
 (figura~\ref{fig:doc-terminar}).
 
-\pantalla[0.3\textheight]{figuras/docente/terminar-01.png}{Horario del examen, con las opciones para ampliarlo o terminarlo.}{doc-terminar}
+\pantalla{figuras/docente/terminar-01.png}{Horario del examen, con las opciones para ampliarlo o terminarlo.}{doc-terminar}
 
 \begin{procedimiento}{Ampliar el horario del examen}
   \begin{enumerate}
@@ -112,7 +113,7 @@ examen decide qué hacer desde \ruta{Control de ingreso y examen en curso\menu T
   \resultado{aparece «Horario ampliado correctamente» y la hora de fin se corre (figura~\ref{fig:doc-ampliar}).}
 \end{procedimiento}
 
-\pantalla[0.3\textheight]{figuras/docente/terminar-02.png}{Ampliación del horario del examen.}{doc-ampliar}
+\pantalla{figuras/docente/terminar-02.png}{Ampliación del horario del examen.}{doc-ampliar}
 
 \begin{aviso}
   El horario solo se puede ampliar una vez. Los minutos se suman a la hora de fin programada.
@@ -121,15 +122,17 @@ examen decide qué hacer desde \ruta{Control de ingreso y examen en curso\menu T
 \begin{procedimiento}{Terminar el examen}
   \begin{enumerate}
     \item En \ruta{Terminar examen}, elija el examen y presione \boton{Terminar examen}.
-    \item Lea el aviso y confirme.
+    \item En «¿Terminar el examen?», lea el aviso y presione \boton{Terminar examen}. Si todavía no es la hora
+      de fin, el diálogo avisa además «El examen aún no llega a su hora de finalización»: si lo termina ahora,
+      se cierra antes de lo previsto.
   \end{enumerate}
   \resultado{el examen pasa a \estado{Finalizado}.}
 \end{procedimiento}
 
 \begin{peligro}
   «Al finalizar el examen, no podrá registrar nuevos ingresos, reportar nuevas incidencias ni utilizar el
-  cronómetro. Esta acción es irreversible.» Solo el Docente que creó el examen puede terminarlo, y solo
-  después de su hora de fin.
+  cronómetro. Esta acción es irreversible.» Solo el Docente que creó el examen puede terminarlo; un
+  colaborador no.
 \end{peligro}
 
 Si nadie termina el examen, SCIEM lo cierra solo 10 minutos después del fin vigente: «Examen finalizado

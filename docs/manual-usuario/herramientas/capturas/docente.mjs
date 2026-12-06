@@ -48,7 +48,7 @@ await run([
     if (await next.count()) await next.click();
     await page.waitForTimeout(1500);
     await settle(page);
-    await shot(page, 'docente/nomina-02', { max: 1300 });
+    await shot(page, 'docente/nomina-02', { max: 440 });
   }],
   ['auxiliares', async () => {
     await go(page, '/mis-auxiliares');
@@ -56,19 +56,19 @@ await run([
   }],
   ['registro previo', async () => {
     await go(page, `/registro-previo?grupo=${GROUP}`);
-    await shot(page, 'docente/registro-01', { max: 1200 });
+    await shot(page, 'docente/registro-01');
   }],
   ['examenes', async () => {
     await go(page, '/examenes/programados');
     await shot(page, 'docente/examenes-01');
     await go(page, '/examenes/nuevo');
-    await shot(page, 'docente/examenes-02', { max: 1500 });
+    await shot(page, 'docente/examenes-02');
     await go(page, `/examenes/${SCHEDULED}`);
-    await shot(page, 'docente/examenes-03', { max: 1200 });
+    await shot(page, 'docente/examenes-03');
     await go(page, '/examenes/editar');
     await shot(page, 'docente/examenes-04');
     await go(page, `/examenes/${SCHEDULED}/editar`);
-    await shot(page, 'docente/examenes-05', { max: 1500 });
+    await shot(page, 'docente/examenes-05');
     await go(page, `/examenes/${SCHEDULED}`);
     await page.getByText('Cancelar examen', { exact: true }).first().click();
     await page.waitForTimeout(600);
@@ -77,7 +77,7 @@ await run([
   }],
   ['habilitados', async () => {
     await go(page, `/examenes/habilitados?examen=${SCHEDULED}`);
-    await shot(page, 'docente/habilitados-01', { max: 1300 });
+    await shot(page, 'docente/habilitados-01', { max: 400 });
   }],
   ['distribucion', async () => {
     await go(page, `/examenes/distribucion?examen=${SCHEDULED}`);
@@ -86,7 +86,7 @@ await run([
       await propose.click();
       await page.waitForTimeout(1200);
       await settle(page);
-      await shot(page, 'docente/distribucion-02', { max: 1300 });
+      await shot(page, 'docente/distribucion-02', { max: 400 });
       const discard = page.getByRole('button', { name: 'Descartar cambios' });
       if (await discard.count()) await discard.click();
     }
@@ -95,7 +95,7 @@ await run([
     await go(page, '/examenes/auxiliares');
     await shot(page, 'docente/aux-examen-01');
     await go(page, `/examenes/${SCHEDULED}/auxiliares`);
-    await shot(page, 'docente/aux-examen-02', { max: 1500 });
+    await shot(page, 'docente/aux-examen-02');
     await page.getByRole('button', { name: 'Crear auxiliar temporal' }).first().click();
     await page.waitForTimeout(600);
     await shot(page, 'docente/aux-examen-03', { area: 'dialog' });
@@ -103,7 +103,7 @@ await run([
   }],
   ['colaboradores', async () => {
     await go(page, '/colaboradores/invitar');
-    await shot(page, 'docente/colaboradores-01', { max: 1200 });
+    await shot(page, 'docente/colaboradores-01');
     await go(page, '/invitaciones');
     await shot(page, 'docente/colaboradores-02');
   }],
@@ -113,7 +113,7 @@ await run([
     await page.locator('main button').filter({ hasText: 'Reportó' }).first().dispatchEvent('click');
     await page.waitForTimeout(1000);
     await settle(page);
-    await shot(page, 'docente/incidencias-02', { max: 1300 });
+    await shot(page, 'docente/incidencias-02');
   }],
   ['central', async () => {
     await go(page, '/central-riesgo');
@@ -121,17 +121,17 @@ await run([
   }],
   ['rectificaciones', async () => {
     await go(page, '/solicitudes-rectificacion');
-    await shot(page, 'docente/rectificaciones-01', { max: 1500 });
+    await shot(page, 'docente/rectificaciones-01');
   }],
   ['historial', async () => {
     await go(page, '/historial');
     await shot(page, 'docente/historial-01');
     await go(page, `/historial/${FINISHED}`);
-    await shot(page, 'docente/historial-02', { max: 1300 });
+    await shot(page, 'docente/historial-02');
     await go(page, '/examenes/reportes');
     await shot(page, 'docente/reportes-01');
     await go(page, `/examenes/${FINISHED}/reporte-final`);
-    await shot(page, 'docente/reportes-02', { max: 1500 });
+    await shot(page, 'docente/reportes-02');
   }],
 ]);
 

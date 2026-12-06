@@ -11,12 +11,10 @@ quedan fijos.
 lejano, con su fecha y hora, sus ambientes, la cantidad de estudiantes y el estado
 (figura~\ref{fig:doc-programados}). \boton{Configurar} o \boton{Ver detalle} abre el examen.
 
-\pantalla[0.3\textheight]{figuras/docente/examenes-01.png}{Exámenes programados del Docente.}{doc-programados}
+\pantalla{figuras/docente/examenes-01.png}{Exámenes programados del Docente.}{doc-programados}
 
 El detalle muestra la \campo{Fecha y hora}, el \campo{Tipo de examen}, los grupos con su cantidad de
 estudiantes, los ambientes con su capacidad y las \campo{Normas del examen} (figura~\ref{fig:doc-examen-detalle}).
-
-\pantalla{figuras/docente/examenes-03.png}{Detalle de un examen programado.}{doc-examen-detalle}
 
 Los botones dependen del estado:
 
@@ -27,12 +25,14 @@ Los botones dependen del estado:
   \item \estado{Finalizado}: \boton{Generar reporte}.
 \end{itemize}
 
+\pantalla{figuras/docente/examenes-03.png}{Detalle de un examen programado.}{doc-examen-detalle}
+
 \subsection{Registrar un examen}\label{sec:doc-registrar-examen}
 
 \ruta{Preparación de exámenes\menu Registrar examen} abre el formulario del examen
 (figura~\ref{fig:doc-registrar-examen}). A la derecha, el \campo{Resumen} se actualiza mientras lo completa.
 
-\pantalla[0.42\textheight]{figuras/docente/examenes-02.png}{Formulario para registrar un examen.}{doc-registrar-examen}
+\pantalla{figuras/docente/examenes-02.png}{Formulario para registrar un examen.}{doc-registrar-examen}
 
 \begin{procedimiento}[breakable]{Registrar un examen}
   \begin{enumerate}
@@ -85,9 +85,9 @@ confirmar en «Revise antes de confirmar»: \boton{Volver al formulario} para ag
 programados (figura~\ref{fig:doc-editar-elegir}). Luego abre el mismo formulario del registro, con los datos
 del examen (figura~\ref{fig:doc-editar-examen}).
 
-\pantalla[0.22\textheight]{figuras/docente/examenes-04.png}{Elección del examen que se va a editar.}{doc-editar-elegir}
+\pantalla{figuras/docente/examenes-04.png}{Elección del examen que se va a editar.}{doc-editar-elegir}
 
-\pantalla[0.5\textheight]{figuras/docente/examenes-05.png}{Edición de un examen programado.}{doc-editar-examen}
+\pantalla{figuras/docente/examenes-05.png}{Edición de un examen programado.}{doc-editar-examen}
 
 La pantalla tiene dos partes, que se guardan por separado: la información general (nombre, fecha, hora,
 duración, apertura, ambientes y normas), con \boton{Guardar información general}, y los \campo{Grupos}, con
@@ -110,7 +110,7 @@ modificar este examen.».
   \resultado{el examen pasa a \estado{Cancelado}. No se elimina: queda en la lista como cancelado.}
 \end{procedimiento}
 
-\pantalla[0.26\textheight]{figuras/docente/examenes-06.png}{Confirmación para cancelar un examen.}{doc-cancelar-examen}
+\pantalla{figuras/docente/examenes-06.png}{Confirmación para cancelar un examen.}{doc-cancelar-examen}
 
 \begin{peligro}
   Un examen cancelado ya no admite cambios y no se tomará. Solo se puede cancelar un examen
@@ -150,7 +150,8 @@ lista completa con el estado de cada uno (figura~\ref{fig:doc-habilitados}).
 
 \subsection{Distribuir a los habilitados entre los ambientes}\label{sec:doc-distribucion}
 
-Si el examen usa varios ambientes, la distribución indica a cada estudiante en qué ambiente rinde. En el
+La distribución es opcional. Si el examen usa varios ambientes, indica a cada estudiante en qué ambiente rinde.
+Sin distribución, cada estudiante habilitado puede entrar por cualquier ambiente del examen. En el
 control de ingreso, SCIEM avisa si un estudiante intenta entrar por un ambiente que no es el suyo.
 
 \ruta{Preparación de exámenes\menu Distribuir habilitados} muestra el resumen (\campo{Habilitados},

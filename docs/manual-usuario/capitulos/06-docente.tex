@@ -12,13 +12,23 @@ Al iniciar sesión, el Docente llega a \textbf{Materias} (figura~\ref{fig:doc-in
 
 \section{Qué puede hacer}\label{sec:doc-funciones}
 
-\begin{table}[H]\centering
-  \caption{Funciones del Docente y entradas del menú.}\label{tab:doc-funciones}
-  \small
-  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.24\linewidth} Y l@{}}
-    \toprule
-    \textbf{Sección del menú} & \textbf{Entrada y función} & \textbf{Sección} \\
-    \midrule
+{\small
+\begin{xltabular}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.24\linewidth} Y l@{}}
+  \caption{Funciones del Docente y entradas del menú.}\label{tab:doc-funciones} \\
+  \toprule
+  \textbf{Sección del menú} & \textbf{Entrada y función} & \textbf{Sección} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{3}{@{}l}{\footnotesize\color{sciemMuted}Tabla~\thetable, continuación} \\
+  \toprule
+  \textbf{Sección del menú} & \textbf{Entrada y función} & \textbf{Sección} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endlastfoot
+  \midrule
+  \multicolumn{3}{@{}r}{\footnotesize\color{sciemMuted}Continúa en la página siguiente} \\
+  \endfoot
     Grupos académicos y nóminas & \textbf{Materias}: consulta el catálogo y registra grupos. &
       \ref{sec:doc-materias} \\
      & \textbf{Mis grupos}: consulta y edita sus grupos del período. & \ref{sec:doc-grupos} \\
@@ -59,12 +69,56 @@ Al iniciar sesión, el Docente llega a \textbf{Materias} (figura~\ref{fig:doc-in
     Historial de exámenes y reportes & \textbf{Historial de mis exámenes}: resumen de sus exámenes
       finalizados. & \ref{sec:doc-historial} \\
      & \textbf{Generar reporte de examen}: reporte final en PDF o Excel. & \ref{sec:doc-reporte} \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+    \end{xltabular}}
 
-Algunas entradas muestran un número: las \textbf{Invitaciones recibidas}, los \textbf{Revisar reportes de
-incidencias} y las \textbf{Solicitudes de rectificación} pendientes.
+Las entradas \textbf{Invitaciones recibidas}, \textbf{Revisar reportes de incidencias} y \textbf{Solicitudes de
+rectificación} muestran un número con lo que espera su respuesta.
+
+\section{Ruta rápida}\label{sec:doc-ruta}
+
+La tabla~\ref{tab:doc-ruta} ordena las tareas del Docente en el tiempo, desde que prepara el examen hasta que lo
+cierra. Cada paso remite a la sección que lo explica.
+
+{\small
+\begin{xltabular}{\linewidth}{@{}l Y l@{}}
+  \caption{Ruta rápida del Docente.}\label{tab:doc-ruta} \\
+  \toprule
+  \textbf{N.º} & \textbf{Paso} & \textbf{Sección} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{3}{@{}l}{\footnotesize\color{sciemMuted}Tabla~\thetable, continuación} \\
+  \toprule
+  \textbf{N.º} & \textbf{Paso} & \textbf{Sección} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endlastfoot
+  \midrule
+  \multicolumn{3}{@{}r}{\footnotesize\color{sciemMuted}Continúa en la página siguiente} \\
+  \endfoot
+  \multicolumn{3}{@{}l}{\textbf{\color{sciemBrandDeep}Antes del examen}} \\
+  1 & Registrar el grupo, si no existe. & \ref{sec:doc-materias} \\
+  2 & Cargar la nómina del grupo. & \ref{sec:doc-nomina} \\
+  3 & Asignar los auxiliares al grupo. & \ref{sec:doc-mis-auxiliares} \\
+  4 & Enviar los enlaces de registro previo. & \ref{sec:doc-registro-previo} \\
+  5 & Registrar el examen. & \ref{sec:doc-registrar-examen} \\
+  6 & Cargar la lista de habilitados. & \ref{sec:doc-habilitados} \\
+  7 & Distribuir a los habilitados entre los ambientes (opcional). & \ref{sec:doc-distribucion} \\
+  8 & Habilitar a los auxiliares del examen, asignarles su ambiente y crear auxiliares temporales. & \ref{sec:doc-auxiliares-examen} \\
+  9 & Invitar docentes colaboradores (opcional). & \ref{sec:doc-colaboradores} \\
+  \multicolumn{3}{@{}l}{\textbf{\color{sciemBrandDeep}Día del examen}} \\
+  10 & Verificar a los estudiantes en la puerta: el control se abre solo. & \ref{sec:doc-control} \\
+  11 & Consultar quién ingresó y quién falta. & \ref{sec:doc-seguimiento} \\
+  12 & Iniciar el cronómetro. & \ref{sec:doc-cronometro} \\
+  13 & Seguir el examen en curso. & \ref{sec:doc-en-curso} \\
+  14 & Cerrar el ingreso ordinario y registrar los retrasos. & \ref{sec:doc-retrasos} \\
+  15 & Registrar situaciones, estudiantes excepcionales e incidencias. & \ref{sec:doc-situaciones} \\
+  16 & Ampliar el horario o terminar el examen. & \ref{sec:doc-terminar} \\
+  \multicolumn{3}{@{}l}{\textbf{\color{sciemBrandDeep}Después del examen}} \\
+  17 & Revisar los reportes de incidencias. & \ref{sec:doc-incidencias} \\
+  18 & Consultar el historial y descargar el reporte final. & \ref{sec:doc-reporte} \\
+  19 & Responder las solicitudes de rectificación, cuando lleguen. & \ref{sec:doc-rectificaciones} \\
+\end{xltabular}}
 
 \begin{nota}
   El Docente invitado usa casi todas estas pantallas, con algunas diferencias que explica el
