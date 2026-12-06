@@ -13,7 +13,7 @@ El Administrador crea su cuenta y le entrega dos datos:
   \item \textbf{Contraseña temporal}: sirve solo para el primer ingreso. SCIEM le pide cambiarla enseguida.
 \end{itemize}
 
-\begin{table}[!htbp]\centering
+\begin{table}[H]\centering
   \caption{Forma del código de cada cuenta.}\label{tab:codigos}
   \begin{tabularx}{\linewidth}{@{}l Y l@{}}
     \toprule
@@ -52,7 +52,7 @@ La pantalla de inicio de sesión es la misma para todos los roles. Funciona igua
 
 \movil{figuras/comun/acceso-02.png}{Pantalla de inicio de sesión en el celular.}{login-movil}
 
-\begin{table}[!htbp]\centering
+\begin{table}[H]\centering
   \caption{Pantalla que se abre al iniciar sesión, según el rol.}\label{tab:inicio-rol}
   \begin{tabularx}{\linewidth}{@{}l Y@{}}
     \toprule
@@ -72,7 +72,7 @@ tabla~\ref{tab:mensajes-login} explica cada aviso y qué hacer.
 
 \pantalla[0.3\textheight]{figuras/comun/acceso-03.png}{Aviso de código o contraseña incorrectos.}{login-error}
 
-\begin{table}[!htbp]\centering
+\begin{table}[H]\centering
   \caption{Avisos del inicio de sesión.}\label{tab:mensajes-login}
   \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.34\linewidth} Y@{}}
     \toprule
@@ -96,12 +96,15 @@ tabla~\ref{tab:mensajes-login} explica cada aviso y qué hacer.
   \end{tabularx}
 \end{table}
 
-Al pie del formulario, «¿Problemas para ingresar?» indica el correo de soporte al que puede escribir.
+Al pie del formulario, «¿Problemas para ingresar?» indica el correo de soporte de Corvus Code S.R.L.:
+\href{mailto:corvuscodesrl@gmail.com}{\texttt{corvuscodesrl@gmail.com}}. El enlace abre su programa de correo con un
+mensaje dirigido a esa dirección.
 
 Los botones \boton{Escribir al Administrador} y \boton{Solicitar la asignación de rol} abren su programa de
-correo con un mensaje ya escrito para el Administrador. Solo tiene que revisarlo y enviarlo.
+correo con un mensaje ya escrito para ese mismo correo de soporte, con el asunto y su código. Solo tiene que
+revisarlo y enviarlo.
 
-\pantalla{figuras/comun/acceso-04.png}{Aviso de una cuenta que todavía no tiene un rol.}{sin-rol}
+\pantalla[0.34\textheight]{figuras/comun/acceso-04.png}{Aviso de una cuenta que todavía no tiene un rol.}{sin-rol}
 
 \begin{nota}
   SCIEM no tiene una opción para recuperar la contraseña por correo. Si la olvidó, pida ayuda al
@@ -112,8 +115,6 @@ correo con un mensaje ya escrito para el Administrador. Solo tiene que revisarlo
 
 En el primer ingreso, SCIEM abre la pantalla \textbf{Cambiar contraseña} (figura~\ref{fig:cambiar-contrasena}).
 Mientras no la cambie, no puede usar ninguna otra pantalla: cualquier dirección lo devuelve aquí.
-
-\pantalla{figuras/comun/acceso-05.png}{Cambio obligatorio de la contraseña temporal.}{cambiar-contrasena}
 
 \begin{procedimiento}{Cambiar la contraseña temporal}
   \begin{enumerate}
@@ -127,7 +128,9 @@ Mientras no la cambie, no puede usar ninguna otra pantalla: cualquier dirección
   \resultado{se abre la pantalla de inicio de su rol. Desde ahora ingresa con la contraseña nueva.}
 \end{procedimiento}
 
-\begin{table}[!htbp]\centering
+\pantalla[0.34\textheight]{figuras/comun/acceso-05.png}{Cambio obligatorio de la contraseña temporal.}{cambiar-contrasena}
+
+\begin{table}[H]\centering
   \caption{Mensajes del cambio de contraseña.}\label{tab:mensajes-contrasena}
   \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.48\linewidth} Y@{}}
     \toprule
