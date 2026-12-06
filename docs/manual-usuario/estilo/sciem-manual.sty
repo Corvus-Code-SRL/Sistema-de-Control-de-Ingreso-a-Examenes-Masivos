@@ -84,6 +84,7 @@
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \RequirePackage{caption}
 \RequirePackage{subcaption}
+\RequirePackage{float}  % [H]: cada figura y tabla queda justo después de su párrafo
 \captionsetup{font={small,color=sciemMuted}, labelfont={bf,color=sciemBrandDeep}, labelsep=period,
   justification=centering}
 \RequirePackage[hidelinks, pdfusetitle]{hyperref}
@@ -157,15 +158,15 @@
   {\faltafigura{#1}{#2}{#3}{#4}{#5}}}
 
 % \pantalla[alto]{figuras/rol/seccion-nn.png}{Pie de figura}{etiqueta}: captura de escritorio.
-\newcommand{\pantalla}[4][0.42\textheight]{%
-  \begin{figure}[!htbp]\centering
+\newcommand{\pantalla}[4][0.36\textheight]{%
+  \begin{figure}[H]\centering
     \imagenomarca{#2}{\linewidth}{#1}{1280}{800}
     \caption{#3}\label{fig:#4}
   \end{figure}}
 
 % \moviles{archivo1}{pie1}{archivo2}{pie2}{pie general}{etiqueta}: dos capturas de celular lado a lado.
 \newcommand{\moviles}[6]{%
-  \begin{figure}[!htbp]\centering
+  \begin{figure}[H]\centering
     \begin{subfigure}[t]{0.38\linewidth}\centering
       \imagenomarca{#1}{\linewidth}{0.42\textheight}{390}{844}\caption{#2}\end{subfigure}\hspace{0.06\linewidth}%
     \begin{subfigure}[t]{0.38\linewidth}\centering
@@ -175,7 +176,7 @@
 
 % \movil{archivo}{pie}{etiqueta}: una sola captura de celular.
 \newcommand{\movil}[3]{%
-  \begin{figure}[!htbp]\centering
+  \begin{figure}[H]\centering
     \imagenomarca{#1}{0.38\linewidth}{0.42\textheight}{390}{844}
     \caption{#2}\label{fig:#3}
   \end{figure}}
