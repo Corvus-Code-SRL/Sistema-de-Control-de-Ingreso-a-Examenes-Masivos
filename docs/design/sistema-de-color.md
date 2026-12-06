@@ -514,7 +514,7 @@ Cada cambio visual se revisa en ambos temas (cambiando la preferencia del sistem
 
 1. Control de ingreso: lista de exámenes abiertos, verificación con los tres veredictos (permitido, precaución y rechazado), auxiliar, aviso de aula incorrecta y solicitudes de ingreso con retraso.
 2. Ingreso al sistema: panel de marca, formulario, barra fija inferior y avisos de bloqueo.
-3. Exámenes: registro y edición (campos y menús), programados, en curso (botón «Terminar examen» y su diálogo), control de tiempo, habilitados, distribución, reporte final y su vista de impresión, historial.
+3. Exámenes: registro y edición (campos y menús), programados, control del examen (totales, cronómetro, su tarjeta, botón «Terminar examen» y su diálogo), seguimiento de ingreso, habilitados, distribución, reporte final y su vista de impresión, historial.
 4. Incidencias, Central de Riesgo y rectificaciones.
 5. Gestión académica, nóminas, cuentas, bitácora y reportes.
 

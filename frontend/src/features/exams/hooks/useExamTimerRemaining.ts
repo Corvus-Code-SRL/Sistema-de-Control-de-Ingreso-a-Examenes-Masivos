@@ -5,19 +5,24 @@ import type { ExamClockSync } from '../utils/examClock'
 export const TIMER_WARNING_SECONDS = 10 * 60
 
 export function formatExamTimer(seconds: number) {
-  if (seconds === 0) return '00:00'
-
   const hours = Math.floor(seconds / 3600)
   const minutes = Math.floor((seconds % 3600) / 60)
   return [hours, minutes, seconds % 60].map((part) => String(part).padStart(2, '0')).join(':')
 }
 
+/** Instante (reloj monótono) en que el cronómetro llega a cero; nunca después del fin oficial vigente. */
+export function examTimerDeadline(timer: ExamTimer | undefined, clock: ExamClockSync | null): number {
+  const endsAt = examTimerEndsAt(timer)
+  return clock ? clock.sampledMonoMs + (endsAt - clock.serverNowMs) : NaN
+}
+
+export function examTimerEndsAt(timer: ExamTimer | undefined): number {
+  return Math.min(Date.parse(timer?.cronometro_vence_en ?? ''), Date.parse(timer?.fin_permitido_en ?? ''))
+}
+
 export function useExamTimerRemaining(timer: ExamTimer | undefined, clock: ExamClockSync | null) {
   const [, renderTick] = useReducer((tick: number) => tick + 1, 0)
-  const storedEnd = Date.parse(timer?.cronometro_vence_en ?? '')
-  const officialEnd = Date.parse(timer?.fin_permitido_en ?? '')
-  const endsAt = Math.min(storedEnd, officialEnd)
-  const deadline = clock ? clock.sampledMonoMs + (endsAt - clock.serverNowMs) : NaN
+  const deadline = examTimerDeadline(timer, clock)
 
   useEffect(() => {
     if (!Number.isFinite(deadline)) return

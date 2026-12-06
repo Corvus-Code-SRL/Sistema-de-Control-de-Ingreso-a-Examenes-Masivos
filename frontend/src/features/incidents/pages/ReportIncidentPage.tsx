@@ -22,7 +22,7 @@ const fetchIncidentExams = (page: number, signal?: AbortSignal) => incidentServi
 
 /**
  * Acceso «Reportar incidencia» del menú (HU-042): elige el examen En curso, busca a un estudiante
- * presente y abre el mismo formulario que la acción «Reportar» de la fila de En curso.
+ * presente y abre el formulario de reporte.
  */
 export function ReportIncidentPage() {
   return (

@@ -165,7 +165,8 @@ class AssistantClassroomService
             ->orderBy('examen.fecha')
             ->orderBy('examen.hora_inicio')
             ->with(['exam.classrooms', 'classroom'])
-            ->when(! $includeRecentClosures, fn ($query) => $query->with('exam.subject'))
+            ->with('exam.subject')
+            ->when($includeRecentClosures, fn ($query) => $query->with('exam.groups'))
             ->get();
 
         return $assignments->each(fn (ExamAssistant $assignment) => $this->applyDefaultClassroom($assignment));

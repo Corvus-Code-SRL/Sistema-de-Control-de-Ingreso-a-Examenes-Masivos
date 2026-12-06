@@ -51,7 +51,7 @@ class FinalReportController extends Controller
     public function pdf(FinalReportRequest $request, Exam $exam): Response
     {
         $report = $this->reportService->build($exam, $this->currentUser->teacherId());
-        $pdf = $this->pdfService->render($report);
+        $pdf = $this->pdfService->render($report, $this->currentUser->id());
 
         return response($pdf['contenido'], 200, [
             'Content-Type' => 'application/pdf',

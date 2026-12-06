@@ -171,6 +171,8 @@ class FinalReportService
     private function studentList(Collection $rows): array
     {
         return $rows->map(fn ($row) => [
+            'id_grupo' => (int) $row->id_grupo,
+            'grupo' => $row->num_grupo,
             'cod_sis' => $row->cod_sis,
             'nombre' => trim("{$row->nombre} {$row->apellido_paterno} {$row->apellido_materno}"),
             'es_excepcional' => (bool) ($row->es_excepcional ?? false),

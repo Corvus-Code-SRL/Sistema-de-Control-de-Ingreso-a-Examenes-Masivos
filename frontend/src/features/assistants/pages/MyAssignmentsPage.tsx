@@ -96,8 +96,8 @@ function AssistantExamCard({ exam }: { exam: AssistantExam }) {
 
       {exam.estado === 'EN_CURSO' && (
         <Button asChild size="sm">
-          <Link to={`/examenes/${exam.id_examen}/en-curso`}>
-            Ver examen en curso
+          <Link to={`/examenes/${exam.id_examen}/seguimiento-ingreso`}>
+            Ver seguimiento de ingreso
           </Link>
         </Button>
       )}

@@ -43,7 +43,7 @@ function transitionOf(previous: Statuses, requests: LateEntryRequest[], role: Co
  * la lista final.
  * `announcement` es el texto para la región aria-live cuando llega una solicitud o se resuelve una.
  * Ante un 429 (RNF-03) conserva la lista, avisa con `throttle` y se salta los ciclos dentro de la
- * espera que pide el servidor, igual que la vista En curso.
+ * espera que pide el servidor, igual que el seguimiento de ingreso.
  */
 export function useLateEntryRequests(examId: number, role: ControllerRole, enabled: boolean) {
   const [requests, setRequests] = useState<LateEntryRequest[] | null>(null)

@@ -9,7 +9,7 @@ import { renderWithRouter } from '@/test/render'
 import { ExamScheduleNotices } from '../components/ExamScheduleNotices'
 import { ExamSchedulesProvider } from '../hooks/useExamSchedules'
 import type { OfficialExamSchedule } from '../types/exams.types'
-import { FinishExamsPage } from './FinishExamsPage'
+import { ExamControlPage } from './ExamControlPage'
 
 const session = vi.hoisted(() => ({ role: 'Docente' }))
 
@@ -22,7 +22,11 @@ vi.mock('@/components/layout/AppShell', () => ({
   AppShell: ({ children }: { children: ReactNode }) => <main>{children}</main>,
 }))
 
-const path = '/examenes/terminar'
+// Los totales y el cronómetro de la vista tienen sus propias pruebas; aquí solo se comprueba HU-047.
+vi.mock('../components/ExamControlTotals', () => ({ ExamControlTotals: () => null }))
+vi.mock('../components/ExamTimerPanel', () => ({ ExamTimerPanel: () => null }))
+
+const path = '/examenes/control'
 const exam: OfficialExamSchedule = {
   id_examen: 8, nombre_examen: 'Parcial de Álgebra', estado: 'EN_CURSO', fecha: '2026-10-29',
   inicio_programado: '2026-10-29T13:00:00Z', fin_programado_en: '2026-10-29T15:00:00Z',
@@ -44,7 +48,7 @@ function mount(route = path, audience: 'teacher' | 'assistant' = 'teacher') {
   return renderWithRouter(
     <ExamSchedulesProvider audience={audience}>
       <Routes>
-        <Route path={path} element={<FinishExamsPage />} />
+        <Route path={path} element={<ExamControlPage />} />
         <Route path="/otra" element={<main><h1>Otra vista</h1><Link to="/siguiente">Siguiente vista</Link></main>} />
         <Route path="/siguiente" element={<h1>Siguiente vista</h1>} />
         <Route path="/formulario" element={
@@ -159,8 +163,9 @@ describe('HU-047 · Terminar examen', () => {
     expect(screen.getByText('En curso')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Terminar examen' })).toHaveLength(1)
     await user.click(select)
-    expect(screen.getAllByRole('option')).toHaveLength(2)
-    expect(screen.queryByRole('option', { name: /ajeno|Anterior|Futuro/ })).not.toBeInTheDocument()
+    // La vista compartida también lista la colaboración en curso; finalizarla sigue sin ofrecerse (prueba siguiente).
+    expect(screen.getAllByRole('option')).toHaveLength(3)
+    expect(screen.queryByRole('option', { name: /Anterior|Futuro/ })).not.toBeInTheDocument()
     await user.click(screen.getByRole('option', { name: /Segundo parcial/ }))
     expect(screen.getByRole('heading', { name: 'Segundo parcial' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: exam.nombre_examen })).not.toBeInTheDocument()
@@ -170,15 +175,26 @@ describe('HU-047 · Terminar examen', () => {
   it('muestra el vacío y permite reintentar una carga fallida', async () => {
     let first = true
     mockApiWith(() => {
-      if (!first) return { body: { data: [foreign] } }
+      if (!first) return { body: { data: [] } }
       first = false
       return { status: 500, body: { message: 'Error de carga' } }
     })
     mount()
     expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo cargar')
     await userEvent.setup().click(screen.getByRole('button', { name: 'Reintentar' }))
-    expect(await screen.findByText('No tiene exámenes disponibles para finalizar')).toBeInTheDocument()
+    expect(await screen.findByText('No tiene exámenes en curso')).toBeInTheDocument()
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
+  it('no ofrece terminar ni ampliar un examen en el que solo se colabora', async () => {
+    mockList([{ ...foreign, hora_servidor_en: due.hora_servidor_en }])
+    mount()
+    // La hora ya venció: el aviso de HU-047 se abre sobre la vista.
+    const dialog = await screen.findByRole('dialog', { name: 'Fin del horario del examen' })
+    expect(within(dialog).queryByRole('button', { name: /Terminar|Ampliar/ })).not.toBeInTheDocument()
+    await userEvent.setup().click(within(dialog).getByRole('button', { name: 'Cerrar' }))
+    expect(screen.getByRole('heading', { name: foreign.nombre_examen })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Terminar examen|Ampliar tiempo/ })).not.toBeInTheDocument()
   })
 
   it.each(['Cancelar', 'Cerrar confirmación', 'Escape'])('permite salir con %s sin enviar una mutación', async (exit) => {
@@ -370,7 +386,7 @@ describe('HU-047 · Terminar examen', () => {
     await act(async () => answerStale(Response.json({ data: [due] })))
     await advance(1)
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
-    expect(screen.getByText('No tiene exámenes disponibles para finalizar')).toBeVisible()
+    expect(screen.getByText('No tiene exámenes en curso')).toBeVisible()
   })
 
   it('conserva el plazo al recargar e invalida el modal al vencer, sin anticipar FINALIZADO', async () => {
