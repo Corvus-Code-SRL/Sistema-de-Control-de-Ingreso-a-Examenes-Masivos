@@ -1,4 +1,77 @@
-% Docente invitado. Contenido de la Etapa 8.
+% Capítulo 8. Docente invitado. Remite al capítulo 6 en lo que comparte con el Docente.
 \chapter{Docente invitado}\label{cap:invitado}
 
-\pendiente{contenido del capítulo (Etapa 8)}
+El Docente invitado es un docente que no tiene código SIS de la universidad, por ejemplo un profesor de otra
+institución que toma exámenes en la UMSS. Prepara y toma sus exámenes casi igual que el Docente: este capítulo
+explica solo lo que cambia y remite al capítulo~\ref{cap:docente} para el resto.
+
+\section{Su cuenta}\label{sec:inv-cuenta}
+
+El Administrador crea la cuenta marcando que es un Docente invitado (sección~\ref{sec:adm-registrar}). SCIEM
+genera el código: \texttt{INV} seguido de 4 dígitos, por ejemplo \texttt{INV2041}. El Docente invitado inicia
+sesión con ese código y la contraseña temporal, y cambia la contraseña en el primer ingreso
+(sección~\ref{sec:contrasena-temporal}). Al entrar llega a \textbf{Materias} (figura~\ref{fig:inv-inicio}).
+
+\pantalla{figuras/invitado/inicio-01.png}{Pantalla de inicio y menú del Docente invitado.}{inv-inicio}
+
+\section{Qué puede hacer}\label{sec:inv-funciones}
+
+El menú del Docente invitado tiene las mismas secciones que el del Docente, sin las entradas que no le
+corresponden. La tabla~\ref{tab:inv-funciones} compara las dos cuentas.
+
+{\small
+\begin{xltabular}{\linewidth}{@{}Y c c l@{}}
+  \caption{Funciones del Docente invitado comparadas con las del Docente.}\label{tab:inv-funciones} \\
+  \toprule
+  \textbf{Función} & \textbf{Docente} & \textbf{Invitado} & \textbf{Sección} \\
+  \midrule
+  \endfirsthead
+  \multicolumn{4}{@{}l}{\footnotesize\color{sciemMuted}Tabla~\thetable, continuación} \\
+  \toprule
+  \textbf{Función} & \textbf{Docente} & \textbf{Invitado} & \textbf{Sección} \\
+  \midrule
+  \endhead
+  \bottomrule
+  \endlastfoot
+  \midrule
+  \multicolumn{4}{@{}r}{\footnotesize\color{sciemMuted}Continúa en la página siguiente} \\
+  \endfoot
+  Registrar grupos y consultar sus grupos & Sí & Sí & \ref{sec:doc-materias} \\
+  Cargar la nómina de estudiantes & Sí & Sí & \ref{sec:doc-nomina} \\
+  Solicitar el registro previo & Sí & Sí & \ref{sec:doc-registro-previo} \\
+  Asignar auxiliares a sus grupos (\textbf{Mis auxiliares}) & Sí & No & \ref{sec:doc-mis-auxiliares} \\
+  Registrar, editar y cancelar exámenes & Sí & Sí & \ref{sec:doc-preparacion} \\
+  Cargar la lista de habilitados y distribuirla & Sí & Sí & \ref{sec:doc-habilitados} \\
+  Habilitar auxiliares para un examen y crear auxiliares temporales & Sí & Sí &
+    \ref{sec:doc-auxiliares-examen} \\
+  Invitar docentes colaboradores & Sí & No & \ref{sec:doc-colaboradores} \\
+  Responder invitaciones de otros docentes & Sí & Sí & \ref{sec:doc-invitaciones} \\
+  Control de ingreso, seguimiento y examen en curso & Sí & Sí & \ref{sec:doc-ingreso} \\
+  Cronómetro, ampliar el horario y terminar el examen & Sí & Sí & \ref{sec:doc-durante} \\
+  Registrar estudiantes con retraso y situaciones excepcionales & Sí & Sí & \ref{sec:doc-retrasos} \\
+  Registrar estudiantes excepcionales & Sí & No & \ref{sec:doc-excepcional} \\
+  Reportar y revisar incidencias & Sí & Sí & \ref{sec:doc-incidencias} \\
+  Consultar la Central de riesgo & Sí & No & \ref{sec:doc-central} \\
+  Responder solicitudes de rectificación & Sí & Sí & \ref{sec:doc-rectificaciones} \\
+  Historial y reporte final & Sí & Sí & \ref{sec:doc-historial-reportes} \\
+\end{xltabular}}
+
+Las entradas de las funciones que no tiene no aparecen en su menú. Si abre una de esas direcciones, SCIEM
+muestra «Acceso restringido».
+
+\section{Lo que cambia respecto del Docente}\label{sec:inv-diferencias}
+
+\paragraph{Auxiliares.} El Docente invitado no tiene auxiliares fijos en sus grupos. Para cada examen, habilita
+auxiliares buscándolos por nombre o código SIS en \campo{Buscar otros auxiliares}, o crea auxiliares temporales
+(sección~\ref{sec:doc-auxiliares-examen}).
+
+\paragraph{Sus exámenes.} En los exámenes que registra, el Docente invitado es el Docente responsable: los
+edita, amplía el horario y los termina como cualquier Docente (sección~\ref{sec:doc-terminar}).
+
+\paragraph{Colaboradores.} No puede invitar a otros docentes a sus exámenes, pero sí aceptar las invitaciones que
+recibe (sección~\ref{sec:doc-invitaciones}). Como colaborador, controla el ingreso y registra retrasos,
+situaciones e incidencias, pero no edita ni termina el examen de otro docente.
+
+\paragraph{Estudiantes excepcionales y Central de riesgo.} No registra estudiantes excepcionales ni consulta
+la Central de riesgo. Sí revisa los reportes de incidencias de sus exámenes y responde las solicitudes de
+rectificación de los reportes que aprobó.

@@ -1,4 +1,154 @@
-% Auxiliar. Contenido de la Etapa 8.
+% Capítulo 7. Auxiliar y Auxiliar temporal.
+% Las capturas del control, los retrasos, el examen en curso, las situaciones y las incidencias necesitan
+% exámenes de hoy (sciem:poblar-demo --solo-hoy, de 08:00 a 18:00), con Daniela Huanca Mendoza (202100317).
 \chapter{Auxiliar}\label{cap:auxiliar}
 
-\pendiente{contenido del capítulo (Etapa 8)}
+El Auxiliar ayuda al Docente a tomar el examen: verifica a los estudiantes en la puerta de su ambiente, pide al
+Docente que autorice a quien llega tarde y registra lo que pasa en la sala. No prepara exámenes ni revisa
+incidencias: eso es del Docente.
+
+El Auxiliar trabaja sobre todo desde el celular. Todas sus pantallas se adaptan al tamaño de la pantalla.
+
+\section{Qué puede hacer}\label{sec:aux-funciones}
+
+\begin{table}[H]\centering
+  \caption{Funciones del Auxiliar y entradas del menú.}\label{tab:aux-funciones}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth} Y l@{}}
+    \toprule
+    \textbf{Sección del menú} & \textbf{Entrada y función} & \textbf{Sección} \\
+    \midrule
+    Exámenes y grupos & \textbf{Mis exámenes}: los exámenes en los que controla el ingreso. &
+      \ref{sec:aux-mis-examenes} \\
+    Control de ingreso y reportes & \textbf{Control de ingreso}: verifica a cada estudiante en la puerta de su
+      ambiente. & \ref{sec:aux-control} \\
+     & \textbf{Registrar estudiante con retraso}: pide al Docente que autorice a quien llegó tarde. &
+      \ref{sec:aux-retrasos} \\
+     & \textbf{En curso}: sigue el examen en su ambiente. & \ref{sec:aux-en-curso} \\
+     & \textbf{Seguimiento de ingreso}: consulta quién ingresó y quién falta. & \ref{sec:aux-en-curso} \\
+     & \textbf{Registrar situación excepcional}: cambios de ambiente y problemas de identificación. &
+      \ref{sec:aux-situaciones} \\
+     & \textbf{Reportar incidencia}: reporta la falta de un estudiante de su ambiente. &
+      \ref{sec:aux-incidencias} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{nota}
+  La entrada \textbf{Mis grupos} aparece deshabilitada con el aviso «Disponible próximamente».
+\end{nota}
+
+\section{Mis exámenes}\label{sec:aux-mis-examenes}
+
+Al iniciar sesión, el Auxiliar llega a \ruta{Exámenes y grupos\menu Mis exámenes}: los exámenes en los que
+controla el ingreso, con su fecha, su hora, su ambiente y su estado, \estado{Programado} o \estado{En curso}
+(figura~\ref{fig:aux-mis-examenes}).
+
+\pantalla{figuras/auxiliar/examenes-01.png}{Mis exámenes del Auxiliar.}{aux-mis-examenes}
+
+Un examen aparece aquí cuando el Docente lo habilita para ese examen (sección~\ref{sec:doc-auxiliares-examen}).
+Si todavía no le asignó un ambiente, la tarjeta dice «Aún sin ambiente asignado. El docente lo asignará antes de
+abrir el control.». Cuando se abre el control, la tarjeta ofrece \boton{Controlar ingreso}; con el examen en
+curso, también \boton{Ver examen en curso}.
+
+\section{Control de ingreso en la puerta}\label{sec:aux-control}
+
+El Auxiliar verifica a los estudiantes igual que el Docente (sección~\ref{sec:doc-control}), con una diferencia:
+siempre controla el ambiente que el Docente le asignó, así que no elige el ambiente. Si no tiene uno, la pantalla
+avisa «No hay un ambiente de control asignado. Solicite al docente que asigne uno.».
+
+\begin{procedimiento}{Verificar a un estudiante desde el celular}
+  \begin{enumerate}
+    \item En \ruta{Mis exámenes}, presione \boton{Controlar ingreso} en el examen.
+    \item Escriba el \campo{Código SIS} del estudiante o su \campo{Carnet de identidad (CI)}, o búsquelo por su
+      nombre.
+    \item Presione \boton{Verificar estudiante} y compare la ficha con el estudiante.
+    \item Presione \boton{Aceptar ingreso} o \boton{Rechazar}.
+  \end{enumerate}
+  \resultado{aparece «Ingreso registrado: \{nombre\}.» o «Intento rechazado y registrado.».}
+\end{procedimiento}
+
+\moviles{figuras/auxiliar/control-01.png}{Ficha de un estudiante autorizado.}
+  {figuras/auxiliar/control-02.png}{Rechazo con su motivo.}
+  {Control de ingreso del Auxiliar en el celular.}{aux-control}
+
+Los veredictos son los mismos que ve el Docente (tabla~\ref{tab:doc-veredictos}). Si un estudiante intenta
+entrar por un ambiente que no es el suyo, la ficha dice «AULA INCORRECTA»; el ingreso se puede aceptar con ese
+aviso. Un intento rechazado se puede enviar al Docente desde la pestaña \campo{Rechazos}, con
+\boton{Reportar incidencia}.
+
+\section{Pedir el ingreso de un estudiante con retraso}\label{sec:aux-retrasos}
+
+Cuando el Docente cierra el ingreso ordinario, quien llega tarde ya no entra con el control normal. El Auxiliar no
+lo deja entrar por su cuenta: envía una solicitud al Docente y espera su respuesta.
+
+\begin{procedimiento}{Pedir la autorización de un ingreso con retraso}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Control de ingreso y reportes\menu Registrar estudiante con retraso} y presione
+      \boton{Registrar con retraso} en el examen.
+    \item Escriba el código SIS de 9 dígitos y verifique al estudiante.
+    \item Presione \boton{Enviar solicitud}.
+    \item Espere: la pantalla muestra «Esperando al docente» y «Solicitud enviada a las \{hora\}. No deje
+      ingresar todavía.».
+  \end{enumerate}
+  \resultado{la pantalla cambia a «Ingreso autorizado», y el estudiante puede entrar, o a «Solicitud rechazada
+    por el docente».}
+\end{procedimiento}
+
+\moviles{figuras/auxiliar/retrasos-01.png}{Solicitud enviada.}
+  {figuras/auxiliar/retrasos-02.png}{Ingreso autorizado.}
+  {Solicitud de ingreso con retraso en el celular.}{aux-retrasos}
+
+\begin{aviso}
+  No deje entrar al estudiante mientras la pantalla dice «Esperando al docente». Si el estudiante ya ingresó a
+  otro examen, SCIEM avisa «VERIFIQUE SU IDENTIDAD» antes de enviar la solicitud.
+\end{aviso}
+
+\section{Durante el examen}\label{sec:aux-durante}
+
+\subsection{Examen en curso y seguimiento}\label{sec:aux-en-curso}
+
+\ruta{Control de ingreso y reportes\menu En curso} muestra el examen con el tiempo restante y los estudiantes de
+su ambiente: «Solo su ambiente» (figura~\ref{fig:aux-en-curso}). Los totales y los filtros son los mismos que ve
+el Docente (sección~\ref{sec:doc-en-curso}).
+
+\movil{figuras/auxiliar/encurso-01.png}{Examen en curso visto por el Auxiliar.}{aux-en-curso}
+
+\ruta{Control de ingreso y reportes\menu Seguimiento de ingreso} muestra quién ingresó y quién falta, como en la
+sección~\ref{sec:doc-seguimiento}.
+
+\subsection{Registrar una situación excepcional}\label{sec:aux-situaciones}
+
+El Auxiliar registra cambios de ambiente y problemas de identificación de los estudiantes presentes, igual que el
+Docente (sección~\ref{sec:doc-situaciones}): desde \ruta{Control de ingreso y reportes\menu Registrar situación
+excepcional}, elige el \campo{Tipo de situación}, completa el motivo o la descripción y presiona
+\boton{Registrar situación}.
+
+\movil{figuras/auxiliar/situacion-01.png}{Registro de una situación excepcional en el celular.}{aux-situacion}
+
+\subsection{Reportar una incidencia}\label{sec:aux-incidencias}
+
+El Auxiliar reporta las faltas de los estudiantes presentes en su ambiente, con los mismos pasos que el Docente
+(sección~\ref{sec:doc-reportar}). El reporte va a revisión del Docente del examen: la pantalla confirma «Enviado
+a revisión del docente».
+
+\movil{figuras/auxiliar/incidencia-01.png}{Reporte de una incidencia en el celular.}{aux-incidencia}
+
+\section{El Auxiliar temporal}\label{sec:aux-temporal}
+
+El Auxiliar temporal es una persona de confianza que ayuda en la puerta de un solo examen. El Docente crea su
+cuenta el mismo día (sección~\ref{sec:doc-temporales}) y le entrega un código \texttt{TMP} con 4 dígitos y una
+contraseña.
+
+\begin{itemize}
+  \item Inicia sesión como cualquier usuario (sección~\ref{sec:iniciar-sesion}) y llega a \ruta{Mis exámenes}.
+  \item Controla el ingreso en el ambiente que le asignó el Docente, pide ingresos con retraso, sigue el examen
+    en curso y consulta el seguimiento de ingreso.
+  \item No registra situaciones excepcionales ni reporta incidencias: esas entradas no aparecen en su menú.
+    Si ve una falta, avise al Docente o a un Auxiliar.
+\end{itemize}
+
+\begin{nota}
+  La cuenta vence a las 23:59 del día del examen. Después, al iniciar sesión aparece «Esta cuenta temporal ya
+  no está vigente.». El Docente también puede desactivarla antes.
+\end{nota}
