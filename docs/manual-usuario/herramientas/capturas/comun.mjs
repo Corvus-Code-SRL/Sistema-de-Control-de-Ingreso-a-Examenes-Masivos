@@ -20,6 +20,16 @@ const FILTER = process.argv[2] ?? '';
 export const PASSWORD = readFileSync(join(REPO, 'backend/.env'), 'utf8')
   .match(/^SCIEM_DEMO_PASSWORD=(.*)$/m)[1].trim().replace(/^["']|["']$/g, '');
 
+// Cuentas que registra administrador.mjs para las capturas del alta y del acceso. Códigos fijos: el guion las
+// reutiliza si ya existen. Su contraseña temporal se deriva de la demo, así no queda escrita en el repositorio.
+const TEMPORARY = `${PASSWORD}-T1`;
+export const CAPTURE_ACCOUNTS = {
+  docente: { code: '77001', nombre: 'Carla', paterno: 'Montaño', materno: 'Vargas',
+    correo: 'carla.montano@example.test', password: TEMPORARY },
+  sinRol: { code: '77002', nombre: 'Rodrigo', paterno: 'Ferrufino', materno: 'Lazarte',
+    correo: 'rodrigo.ferrufino@example.test', password: TEMPORARY },
+};
+
 export function credential(code) {
   const line = readFileSync(join(REPO, 'backend/storage/app/demo/credenciales.txt'), 'utf8')
     .split('\n').find((l) => l.includes(code));

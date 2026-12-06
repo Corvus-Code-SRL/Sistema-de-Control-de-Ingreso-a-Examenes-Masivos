@@ -116,8 +116,10 @@ dibujadas ni maquetas. Siempre en modo claro (`colorScheme: 'light'`); el modo o
    los avisos de horario se cierran (`notices(true)` para capturarlos).
 4. Playwright no es dependencia del proyecto: `capturar.sh` usa el de la caché de npx cuyo Chromium ya está
    descargado (`npx playwright install chromium` si no hay ninguno).
-5. `administrador.mjs` registra una cuenta de prueba nueva en cada corrida; `acceso.mjs` la usa para la
-   pantalla de cambio de contraseña. Correr `administrador` antes que `acceso`.
+5. Cuentas fijas de captura (`CAPTURE_ACCOUNTS` en `comun.mjs`): 77001 Carla Montaño (Docente, contraseña
+   temporal pendiente) y 77002 Rodrigo Ferrufino (sin rol). `administrador.mjs` las registra si no existen y las
+   reutiliza si ya están: correrlo no crea duplicados. `acceso.mjs` las usa para el cambio de contraseña y el
+   aviso de cuenta sin rol. Correr `administrador` antes que `acceso`.
 6. Archivos: `docs/manual-usuario/figuras/<rol>/<seccion>-<nn>.png`. Si falta una figura, el documento
    compila con un recuadro de la proporción real.
 7. Al terminar, comprobar con `docker ps` que `sciem-scheduler-1` está «Up».

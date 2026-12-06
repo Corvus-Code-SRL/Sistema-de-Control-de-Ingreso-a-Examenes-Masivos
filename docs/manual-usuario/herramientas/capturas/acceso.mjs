@@ -1,12 +1,8 @@
-// Capturas del capítulo 4 (Acceso al sistema) y del menú. Correr después de administrador.mjs: usa la cuenta con
-// contraseña temporal que ese guion registra (figuras/.cuenta-temporal.json).
-import { readFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
-import { open, login, go, shot, run, settle, BASE, MANUAL, MOBILE } from './comun.mjs';
+// Capturas del capítulo 4 (Acceso al sistema) y del menú. Correr después de administrador.mjs, que registra las
+// cuentas de captura: una Docente con la contraseña temporal sin cambiar y una sin rol.
+import { open, login, go, shot, run, settle, BASE, MOBILE, CAPTURE_ACCOUNTS } from './comun.mjs';
 
 const DOCENTE = '10458';
-const SIN_ROL = '10877';
-const temp = join(MANUAL, 'figuras/.cuenta-temporal.json');
 
 const desk = await open();
 const { page } = desk;
@@ -30,12 +26,13 @@ await run([
     await shot(page, 'comun/acceso-03', { area: 'form' });
   }],
   ['cuenta sin rol', async () => {
-    await fillLogin(page, SIN_ROL, (await import('./comun.mjs')).PASSWORD);
+    const { code, password } = CAPTURE_ACCOUNTS.sinRol;
+    await fillLogin(page, code, password);
+    await page.getByText('Su cuenta todavía no tiene un rol').waitFor();
     await shot(page, 'comun/acceso-04', { area: null });
   }],
   ['contraseña temporal', async () => {
-    if (!existsSync(temp)) throw new Error('falta figuras/.cuenta-temporal.json: corra antes administrador.mjs');
-    const { code, password } = JSON.parse(readFileSync(temp, 'utf8'));
+    const { code, password } = CAPTURE_ACCOUNTS.docente;
     const fresh = await open();
     await fillLogin(fresh.page, code, password);
     await fresh.page.waitForURL(/cambiar-contrasena/, { timeout: 10000 });

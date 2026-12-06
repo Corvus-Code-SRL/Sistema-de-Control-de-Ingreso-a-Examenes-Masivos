@@ -1,16 +1,28 @@
 // Capturas del capítulo 5 (Administrador), con Verónica Rojas Aliaga (ADM6482915).
-// Registra una cuenta de prueba nueva en cada corrida (código y correo distintos): su contraseña temporal queda en
-// figuras/.cuenta-temporal.json para que comun.mjs capture el cambio de contraseña del primer ingreso.
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { open, login, go, shot, run, settle, MANUAL } from './comun.mjs';
+// Registra las dos cuentas de captura de comun.mjs (CAPTURE_ACCOUNTS) solo si no existen: correr el guion otra
+// vez no crea cuentas nuevas. Si ya existen, conserva las capturas del registro que ya están en figuras/.
+import { open, login, go, shot, run, settle, CAPTURE_ACCOUNTS } from './comun.mjs';
 
 const ADMIN = 'ADM6482915';
 const { browser, page } = await open();
-const stamp = String(Date.now()).slice(-5);
-const NEW_CODE = `7${stamp}`;
-const NEW_PASSWORD = `Temporal${stamp}`;
 const dialog = () => page.locator('[role="dialog"], [role="alertdialog"]').last();
+
+// Escribe el código y devuelve false si la cuenta ya existe («Ver la cuenta existente»).
+async function startRegistration(code) {
+  await go(page, '/cuentas/nueva');
+  await page.locator('#registro-cod-sis').fill(code);
+  await page.waitForTimeout(1500);
+  return !(await page.getByText('Ver la cuenta existente').count());
+}
+
+async function fillPersonal(account) {
+  await page.getByRole('button', { name: 'Siguiente' }).click();
+  await page.locator('#registro-nombre').fill(account.nombre);
+  await page.locator('#registro-paterno').fill(account.paterno);
+  await page.locator('#registro-materno').fill(account.materno);
+  await page.locator('#registro-correo').fill(account.correo);
+  await page.locator('#registro-contrasenia').fill(account.password);
+}
 
 async function openAccount(name) {
   await go(page, '/cuentas/roles');
@@ -28,16 +40,13 @@ await run([
     await shot(page, 'administrador/inicio-01', { area: null });
   }],
   ['registrar cuenta', async () => {
-    await go(page, '/cuentas/nueva');
-    await page.locator('#registro-cod-sis').fill(NEW_CODE);
-    await page.waitForTimeout(1500);
+    const account = CAPTURE_ACCOUNTS.docente;
+    if (!(await startRegistration(account.code))) {
+      console.log(`  (la cuenta ${account.code} ya existe: se conservan cuentas-01 a cuentas-04)`);
+      return;
+    }
     await shot(page, 'administrador/cuentas-01');
-    await page.getByRole('button', { name: 'Siguiente' }).click();
-    await page.locator('#registro-nombre').fill('Carla');
-    await page.locator('#registro-paterno').fill('Montaño');
-    await page.locator('#registro-materno').fill('Vargas');
-    await page.locator('#registro-correo').fill(`carla.montano${stamp}@example.test`);
-    await page.locator('#registro-contrasenia').fill(NEW_PASSWORD);
+    await fillPersonal(account);
     await shot(page, 'administrador/cuentas-02');
     await page.getByRole('button', { name: 'Siguiente' }).click();
     await page.waitForTimeout(800);
@@ -47,7 +56,15 @@ await run([
     await page.waitForTimeout(1500);
     await settle(page);
     await shot(page, 'administrador/cuentas-04');
-    writeFileSync(join(MANUAL, 'figuras/.cuenta-temporal.json'), JSON.stringify({ code: NEW_CODE, password: NEW_PASSWORD }));
+  }],
+  ['registrar cuenta sin rol', async () => {
+    const account = CAPTURE_ACCOUNTS.sinRol;
+    if (!(await startRegistration(account.code))) return;
+    await fillPersonal(account);
+    await page.getByRole('button', { name: 'Siguiente' }).click();
+    await page.waitForTimeout(800);
+    await page.getByRole('button', { name: 'Continuar sin rol' }).click();
+    await page.waitForTimeout(1500);
   }],
   ['docente invitado', async () => {
     await go(page, '/cuentas/nueva');

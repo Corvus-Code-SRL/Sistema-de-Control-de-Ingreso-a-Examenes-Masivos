@@ -10,5 +10,3 @@ build/
 *.lot
 *.out
 
-# Cuenta de prueba que registra herramientas/capturas/administrador.mjs (contraseña temporal demo).
-figuras/.cuenta-temporal.json
