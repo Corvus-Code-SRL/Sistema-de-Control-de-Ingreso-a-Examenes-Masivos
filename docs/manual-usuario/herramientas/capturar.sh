@@ -33,8 +33,17 @@ if [[ $solo_hoy == 1 ]]; then
 fi
 
 status=0
+marker="$(mktemp)"
 for rol in "${roles[@]}"; do
   echo "== ${rol}"
   node "herramientas/capturas/${rol}.mjs" "$filter" || status=1
 done
+
+# Optimiza las capturas nuevas del lote: pngquant con buena calidad y después optipng.
+if command -v pngquant >/dev/null && command -v optipng >/dev/null; then
+  find figuras -name '*.png' -newer "$marker" -print0 \
+    | xargs -0 -r pngquant --quality=80-95 --speed 1 --skip-if-larger --force --ext .png || true
+  find figuras -name '*.png' -newer "$marker" -print0 | xargs -0 -r optipng -quiet -o2 || true
+fi
+rm -f "$marker"
 exit $status

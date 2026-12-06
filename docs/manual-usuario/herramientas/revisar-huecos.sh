@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Compila el manual y revisa la paginación:
 #  - figuras que faltan (\faltafigura) y datos pendientes (\pendiente), leídos del registro de lualatex;
+#  - tablas o figuras más altas que la página (pisan el pie) y referencias sin definir;
 #  - páginas con un hueco vertical grande en blanco (candidatas a ajustar texto o figuras);
 # Uso: herramientas/revisar-huecos.sh [main.tex|prueba-diseno.tex] [umbral %, por defecto 30]
 set -euo pipefail
@@ -19,6 +20,11 @@ echo "== ${pdf}: $(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}') páginas"
 
 echo "== Figuras que faltan: $(grep -c 'SCIEM FALTA FIGURA' "$log" || true)"
 grep 'SCIEM FALTA FIGURA' "$log" | sed 's/SCIEM FALTA FIGURA: /   /' | sort -u || true
+
+echo "== Flotantes más altos que la página (pisan el pie): $(grep -c 'Float too large' "$log" || true)"
+grep 'Float too large' "$log" | sed 's/^/   /' || true
+echo "== Referencias sin definir: $(grep -c 'Reference .* undefined' "$log" || true)"
+grep -o "Reference \`[^']*' on page [0-9]*" "$log" | sed 's/^/   /' | sort -u || true
 
 echo "== Datos pendientes: $(grep -c 'SCIEM PENDIENTE' "$log" || true)"
 grep 'SCIEM PENDIENTE' "$log" | sed 's/SCIEM PENDIENTE: /   /' | sort | uniq -c || true
