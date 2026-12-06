@@ -97,6 +97,13 @@ Borra los exámenes de hoy y sus filas, los vuelve a crear con la hora real y re
 de identidad (el planificador manda los «En cola»). Usa `backend/storage/app/demo/contexto.json`, que guarda
 el poblado completo. La bitácora conserva las acciones de los exámenes borrados.
 
+De noche (de 08:00 a 22:20), `--desde-ahora` hace lo mismo con horarios cortos: A y B empezaron hace 55 y
+45 min, C termina 40 min después del poblado y D abre su control enseguida y empieza en 60 min. Todo termina
+antes de las 23:55.
+
+**«Ampliar tiempo»** aparece solo entre la hora de fin de C y su cierre automático (fin + 10 min): capturarlo
+en esa ventana con `node herramientas/capturas/docente-hoy.mjs terminar`, que no confirma nada.
+
 ## 5. Capturas
 
 Solo capturas reales de SCIEM en marcha con los datos demo, tomadas con Playwright. Nunca imágenes generadas,
@@ -105,9 +112,12 @@ dibujadas ni maquetas. Siempre en modo claro (`colorScheme: 'light'`); el modo o
 
 1. Frontend en marcha: `cd frontend && npm run dev` (http://localhost:5173).
 2. Un lote por rol: `docs/manual-usuario/herramientas/capturar.sh <rol>...` (`acceso`, `administrador`,
-   `docente`, `auxiliar`, `invitado`, `identidad`, `oscuro`, `prueba`). El guion detiene el planificador, corre
-   `sciem:poblar-demo --solo-hoy`, toma las capturas y vuelve a encender el planificador aunque algo falle.
-   `--sin-solo-hoy` salta el poblado (obligatorio fuera de 08:00–19:00, cuando el comando se niega).
+   `docente`, `docente-hoy`, `auxiliar`, `invitado`, `identidad`, `oscuro`, `prueba`). El guion detiene el
+   planificador, corre `sciem:poblar-demo --solo-hoy`, toma las capturas y vuelve a encender el planificador
+   aunque algo falle. `--desde-ahora` usa los horarios cortos de noche; `--sin-solo-hoy` salta el poblado.
+   `docente-hoy` y `auxiliar` necesitan los exámenes de hoy (`hoy.mjs` lee sus ids y los estudiantes de cada
+   caso). `auxiliar` cierra el ingreso ordinario del examen A y autoriza una solicitud de retraso como el
+   Docente: correrlo una sola vez por poblado (con filtro, `-- retrasos` repite solo esa parte).
    `-- <texto>` guarda solo las capturas cuyo nombre lo contiene (los pasos igual corren).
 3. Los guiones están en `herramientas/capturas/<rol>.mjs`; `comun.mjs` tiene el inicio de sesión y el recorte.
    Escritorio 1280×800, celular 390×844, escala 2. El manual muestra todas las capturas de escritorio a la misma

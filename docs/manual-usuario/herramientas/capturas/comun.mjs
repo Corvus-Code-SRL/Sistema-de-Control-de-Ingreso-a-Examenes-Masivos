@@ -94,7 +94,8 @@ export async function shot(page, name, { area = 'main', fullPage = false, max, a
   const file = join(MANUAL, 'figuras', `${name}.png`);
   mkdirSync(dirname(file), { recursive: true });
   if (area === null) {
-    await page.screenshot({ path: file, fullPage });
+    const clip = max ? { x: 0, y: 0, width: page.viewportSize().width, height: max } : undefined;
+    await page.screenshot({ path: file, fullPage, clip });
   } else {
     const selector = area === 'dialog' ? '[role="dialog"], [role="alertdialog"]' : area;
     const limit = max ?? (area === 'dialog' ? MAX_DIALOG : MAX_HEIGHT);

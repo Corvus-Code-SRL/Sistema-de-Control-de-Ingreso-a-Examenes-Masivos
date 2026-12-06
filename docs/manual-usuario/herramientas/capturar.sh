@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
 # Un lote de capturas: detiene el planificador, rehace los exámenes de hoy (--solo-hoy), corre los guiones de los
 # roles pedidos y vuelve a levantar el planificador aunque algo falle.
-# Uso: herramientas/capturar.sh [--sin-solo-hoy] <rol>... [-- filtro]   (rol: acceso, administrador, docente,
-#      auxiliar, invitado, oscuro, prueba). Requiere el frontend en marcha (cd frontend && npm run dev).
+# Uso: herramientas/capturar.sh [--sin-solo-hoy | --desde-ahora] <rol>... [-- filtro]   (rol: acceso,
+#      administrador, docente, docente-hoy, auxiliar, invitado, identidad, oscuro, prueba). --desde-ahora: horarios
+#      cortos para capturar de noche (hasta las 22:20). Requiere el frontend en marcha (cd frontend && npm run dev).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 solo_hoy=1
+poblado=--solo-hoy
 if [[ "${1:-}" == "--sin-solo-hoy" ]]; then solo_hoy=0; shift; fi
+if [[ "${1:-}" == "--desde-ahora" ]]; then poblado=--desde-ahora; shift; fi
 roles=(); while [[ $# -gt 0 && "$1" != "--" ]]; do roles+=("$1"); shift; done
 [[ "${1:-}" == "--" ]] && shift
 filter="${1:-}"
@@ -29,7 +32,7 @@ trap 'docker start sciem-scheduler-1 >/dev/null && echo "Planificador encendido.
 echo "Planificador detenido."
 
 if [[ $solo_hoy == 1 ]]; then
-  docker exec sciem-app-1 php artisan sciem:poblar-demo --solo-hoy
+  docker exec sciem-app-1 php artisan sciem:poblar-demo "$poblado"
 fi
 
 status=0

@@ -13,7 +13,7 @@ await run([
   ['programados', async () => {
     await login(desktop.page, DOCENTE);
     await go(desktop.page, '/examenes/programados');
-    await shot(desktop.page, 'comun/oscuro-02', { area: null });
+    await shot(desktop.page, 'comun/oscuro-02', { area: null, max: 482 }); // hasta debajo de la tabla
   }],
   ['menú en el celular', async () => {
     await login(mobile.page, DOCENTE);

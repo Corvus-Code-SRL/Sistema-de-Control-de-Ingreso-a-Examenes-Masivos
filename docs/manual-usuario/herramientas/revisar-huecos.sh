@@ -3,12 +3,12 @@
 #  - figuras que faltan (\faltafigura) y datos pendientes (\pendiente), leídos del registro de lualatex;
 #  - tablas o figuras más altas que la página (pisan el pie) y referencias sin definir;
 #  - páginas con un hueco vertical grande en blanco (candidatas a ajustar texto o figuras);
-# Uso: herramientas/revisar-huecos.sh [main.tex|prueba-diseno.tex] [umbral %, por defecto 30]
+# Uso: herramientas/revisar-huecos.sh [main.tex|prueba-diseno.tex] [umbral %, por defecto 25]
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 doc="${1:-main.tex}"
-threshold="${2:-30}"
+threshold="${2:-25}"
 name="$(basename "$doc" .tex)"
 
 latexmk "$doc" >/dev/null 2>&1 || { echo "No compiló: revise build/${name}.log"; exit 1; }
