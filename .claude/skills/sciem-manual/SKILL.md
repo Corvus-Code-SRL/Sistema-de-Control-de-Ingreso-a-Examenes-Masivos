@@ -105,14 +105,17 @@ dibujadas ni maquetas. Siempre en modo claro (`colorScheme: 'light'`); el modo o
 
 1. Frontend en marcha: `cd frontend && npm run dev` (http://localhost:5173).
 2. Un lote por rol: `docs/manual-usuario/herramientas/capturar.sh <rol>...` (`acceso`, `administrador`,
-   `docente`, `auxiliar`, `invitado`, `prueba`). El guion detiene el planificador, corre
+   `docente`, `auxiliar`, `invitado`, `identidad`, `oscuro`, `prueba`). El guion detiene el planificador, corre
    `sciem:poblar-demo --solo-hoy`, toma las capturas y vuelve a encender el planificador aunque algo falle.
    `--sin-solo-hoy` salta el poblado (obligatorio fuera de 08:00–19:00, cuando el comando se niega).
    `-- <texto>` guarda solo las capturas cuyo nombre lo contiene (los pasos igual corren).
 3. Los guiones están en `herramientas/capturas/<rol>.mjs`; `comun.mjs` tiene el inicio de sesión y el recorte.
-   Escritorio 1280×800, celular 390×844, escala 2. El recorte va al contenido útil: `<main>` sin el menú
-   (hasta 900 px de alto, `max` para más), `area: 'dialog'` para un diálogo o panel lateral, `area: null`
-   para la pantalla completa. La tarjeta flotante del cronómetro se oculta (`timer(true)` para mostrarla) y
+   Escritorio 1280×800, celular 390×844, escala 2. El manual muestra todas las capturas de escritorio a la misma
+   escala (los 1008 px CSS del área de trabajo ocupan el ancho de la columna) y nunca las reduce: el alto lo
+   decide el recorte. `<main>` sin el menú hasta 560 px CSS de alto, diálogos y paneles hasta 700 (`max` para
+   otro alto, `anchor: 'bottom'` para recortar desde abajo), `area: 'dialog'` para un diálogo o panel lateral,
+   `area: null` para la pantalla completa. La API limita las peticiones por minuto: espaciar las pantallas
+   (`docente.mjs` espera 2,5 s entre una y otra). La tarjeta flotante del cronómetro se oculta (`timer(true)` para mostrarla) y
    los avisos de horario se cierran (`notices(true)` para capturarlos).
 4. Playwright no es dependencia del proyecto: `capturar.sh` usa el de la caché de npx cuyo Chromium ya está
    descargado (`npx playwright install chromium` si no hay ninguno).
@@ -120,9 +123,12 @@ dibujadas ni maquetas. Siempre en modo claro (`colorScheme: 'light'`); el modo o
    temporal pendiente) y 77002 Rodrigo Ferrufino (sin rol). `administrador.mjs` las registra si no existen y las
    reutiliza si ya están: correrlo no crea duplicados. `acceso.mjs` las usa para el cambio de contraseña y el
    aviso de cuenta sin rol. Correr `administrador` antes que `acceso`.
-6. Archivos: `docs/manual-usuario/figuras/<rol>/<seccion>-<nn>.png`. Si falta una figura, el documento
+6. Al final del lote, `capturar.sh` optimiza los PNG nuevos con `pngquant` (calidad 80–95) y `optipng`.
+   `identidad.mjs` pone un token conocido (43 caracteres) a dos enlaces de registro del poblado para abrir la
+   página pública; solo cambia `token_hash` en la base local.
+7. Archivos: `docs/manual-usuario/figuras/<rol>/<seccion>-<nn>.png`. Si falta una figura, el documento
    compila con un recuadro de la proporción real.
-7. Al terminar, comprobar con `docker ps` que `sciem-scheduler-1` está «Up».
+8. Al terminar, comprobar con `docker ps` que `sciem-scheduler-1` está «Up».
 
 ## 6. Compilar y revisar
 

@@ -19,7 +19,10 @@ compilar, cargar la skill `sciem-manual` (`.claude/skills/sciem-manual/SKILL.md`
 - **Solo capturas reales** de SCIEM en marcha con los datos demo (`sciem:poblar-demo`), tomadas con Playwright por
   `herramientas/capturar.sh <rol>` (guiones en `herramientas/capturas/`, uno por rol), en modo claro, a 2x:
   escritorio 1280 × 800 y celular 390 × 844. El recorte al contenido útil lo hace el guion. Nunca imágenes
-  generadas, dibujadas ni maquetas. Nunca datos reales de personas.
+  generadas, dibujadas ni maquetas. Nunca datos reales de personas. Todas las capturas de escritorio van a la
+  misma escala y nunca se reducen para que entren: si una es alta, se recorta en el guion (`max`).
+- **Flotantes en `[H]`**: cada figura y tabla queda justo después de su párrafo; ninguna corta una frase. Una
+  tabla que puede pasar de página va en `xltabular` con el encabezado repetido.
 - **Colores solo por los nombres de `estilo/sciem-manual.sty`** (`sciemBrand`, `sciemWarnSoft`…), que
   salen de los tokens de `frontend/src/index.css`. Nada de colores nuevos.
 - Dato que falta confirmar: `\pendiente{qué falta}`. Nunca inventar contactos, correos ni teléfonos.

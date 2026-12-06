@@ -12,7 +12,7 @@ Requisitos: TeX Live con `lualatex`, `latexmk` y `texlive-luatex` (en Ubuntu/WSL
 cd docs/manual-usuario
 latexmk                              # build/main.pdf
 latexmk prueba-diseno.tex            # página de prueba del diseño
-herramientas/revisar-huecos.sh       # figuras que faltan, datos pendientes y huecos de paginación
+herramientas/revisar-huecos.sh       # figuras que faltan, flotantes que pisan el pie, referencias, huecos
 ```
 
 Con VS Code: extensión LaTeX Workshop; `main.tex` declara `% !TeX program = lualatex` y la extensión usa
