@@ -166,7 +166,13 @@ class IncidentsReportExcelService
         }
     }
 
-    private function cell(Worksheet $sheet, int $column, int $row, mixed $value, bool $bold = false): void
+    private function cell(
+        Worksheet $sheet,
+        int $column,
+        int $row,
+        int|float|string|null $value,
+        bool $bold = false
+    ): void
     {
         $coordinate = Coordinate::stringFromColumnIndex($column) . $row;
 
