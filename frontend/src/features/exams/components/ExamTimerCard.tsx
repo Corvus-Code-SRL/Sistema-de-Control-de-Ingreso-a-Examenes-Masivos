@@ -25,7 +25,7 @@ function pickTimer(timers: ExamTimer[], routeExam: string | null): ExamTimer | u
 
 /**
  * Cronómetro visible fuera de «Control del examen» (HU-038): solo el nombre y el tiempo, en una tarjeta que flota
- * abajo (a la izquierda en el celular, a la derecha en escritorio) y por encima de las barras fijas al pie.
+ * abajo (a la derecha, también en el celular) y por encima de las barras fijas al pie.
  * Plegarlo u ocultarlo en cero es local y no cambia nada en el servidor.
  */
 export function ExamTimerCard() {
@@ -56,7 +56,7 @@ export function ExamTimerCard() {
   return (
     <div data-exam-timer={collapsed ? 'collapsed' : 'expanded'}
       className={cn(
-        'fixed z-30 left-[max(0.75rem,env(safe-area-inset-left))] lg:left-auto lg:right-4',
+        'fixed z-30 right-[max(0.75rem,env(safe-area-inset-right))] lg:right-4',
         'bottom-[calc(var(--bottom-bar-offset,0px)+max(0.75rem,env(safe-area-inset-bottom)))] print:hidden'
       )}>
       {collapsed ? (

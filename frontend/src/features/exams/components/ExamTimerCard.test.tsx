@@ -80,6 +80,15 @@ describe('HU-038: tarjeta y aviso del cronómetro', () => {
     expect(name.compareDocumentPosition(clock)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 
+  it.each(['expanded', 'collapsed'])('flota abajo a la derecha también en el celular (%s)', (mode) => {
+    const { container } = mount()
+    if (mode === 'collapsed') fireEvent.click(screen.getByRole('button', { name: 'Ocultar cronómetro' }))
+    const frame = container.querySelector('[data-exam-timer]')
+    expect(frame?.className).toContain('right-[max(0.75rem,env(safe-area-inset-right))]')
+    expect(frame?.className).toContain('bottom-[calc(var(--bottom-bar-offset,0px)+max(0.75rem,env(safe-area-inset-bottom)))]')
+    expect(frame?.className).not.toMatch(/(^|\s)(lg:)?left-/)
+  })
+
   it('plegada deja solo el reloj y marca al marco cuánto espacio reservar', () => {
     const { container } = mount()
     const state = () => container.querySelector('[data-exam-timer]')?.getAttribute('data-exam-timer')
