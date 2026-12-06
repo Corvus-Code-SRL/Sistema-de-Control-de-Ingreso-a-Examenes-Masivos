@@ -260,6 +260,9 @@ class IncidentsReportService
             . "(SELECT CONCAT_WS(' ', e.nombre, e.apellido_paterno, e.apellido_materno) {$student})::text"
             . ' AS estudiante, '
             . '(SELECT ca.nombre FROM carrera ca WHERE ca.id_carrera = ex.id_carrera)::text AS carrera, '
+            . 'ex.id_carrera::integer AS id_carrera, '
+            . '(SELECT fa.nombre FROM facultad fa JOIN carrera cf ON cf.id_facultad = fa.id_facultad '
+            . 'WHERE cf.id_carrera = ex.id_carrera)::text AS facultad, '
             . 'ex.nombre_examen::text AS examen';
     }
 
@@ -295,6 +298,8 @@ class IncidentsReportService
             'cod_sis' => $row->cod_sis,
             'estudiante' => trim((string) $row->estudiante),
             'carrera' => $row->carrera,
+            'id_carrera' => $row->id_carrera === null ? null : (int) $row->id_carrera,
+            'facultad' => $row->facultad,
             'examen' => $row->examen,
             'id_tipo' => $row->id_tipo === null ? null : (int) $row->id_tipo,
             'tipo' => $row->tipo,

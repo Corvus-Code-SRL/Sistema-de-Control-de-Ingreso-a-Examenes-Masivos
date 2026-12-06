@@ -214,6 +214,44 @@ class IncidentsReportTest extends TestCase
         $this->assertSame([], $groups[(string) $this->context['id_tipo_falta']]['filas']);
     }
 
+    public function test_el_resumen_por_carrera_no_junta_carreras_del_mismo_nombre_de_distintas_facultades(): void
+    {
+        $other = $this->insertCareerSubjectPair('Ing. de Sistemas', 'Redes I');
+        $second = $this->createReportingContext();
+        DB::table('examen')->where('id_examen', $second['id_examen'])->update([
+            'id_carrera' => $other['id_carrera'],
+            'id_materia' => $other['id_materia'],
+        ]);
+
+        $this->report($this->copyType, 'PENDIENTE');
+        $this->insertStudentReport($second, [
+            'id_tipo_falta' => $this->copyType,
+            'estado' => 'PENDIENTE',
+            'fecha_reporte' => '2026-10-15 10:00:00+00',
+            'id_estudiante' => $second['id_estudiante'],
+        ]);
+
+        $report = app(IncidentsReportService::class)->export(['desde' => '2026-10-01', 'hasta' => '2026-10-31']);
+        $rows = collect($report['grupos'])->flatMap(fn (array $group) => $group['filas']);
+
+        $this->assertEqualsCanonicalizing(
+            [$this->careerA, $other['id_carrera']],
+            $rows->pluck('id_carrera')->all()
+        );
+
+        $facultyA = DB::table('facultad')->where('id_facultad', $this->facultyA)->value('nombre');
+        $facultyB = DB::table('carrera')->join('facultad', 'facultad.id_facultad', '=', 'carrera.id_facultad')
+            ->where('carrera.id_carrera', $other['id_carrera'])->value('facultad.nombre');
+
+        $html = app(ReportPdf::class)->html(app(IncidentsReportPdfService::class)->document(
+            $report,
+            $this->administratorId
+        ));
+
+        $this->assertStringContainsString('Ing. de Sistemas (' . $facultyA . ')', $html);
+        $this->assertStringContainsString('Ing. de Sistemas (' . $facultyB . ')', $html);
+    }
+
     public function test_el_pdf_sigue_el_formato_estandar(): void
     {
         $this->seedMixed();

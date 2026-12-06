@@ -3,6 +3,7 @@
 namespace App\Services\Reports\Academic;
 
 use App\Support\Reports\ReportBuilder;
+use App\Support\Reports\ReportLayout;
 use App\Support\Reports\ReportPdf;
 use Illuminate\Support\Carbon;
 
@@ -144,25 +145,41 @@ class IncidentsReportPdfService
         return $cells;
     }
 
-    /** Carreras (filas) por tipo (columnas), de la que más incidencias tiene a la que menos. */
+    /**
+     * Carreras (filas) por tipo (columnas), de la que más incidencias tiene a la que menos. Se agrupa por id_carrera:
+     * dos carreras con el mismo nombre en facultades distintas son filas distintas y llevan su facultad al lado.
+     */
     private function summaryByCareer(ReportBuilder $body, array $report): void
     {
         $groups = $report['grupos'];
         $total = $report['total'];
         $matrix = [];
+        $careers = [];
 
         foreach ($groups as $column => $group) {
             foreach ($group['filas'] as $row) {
-                $career = $row['carrera'] ?? 'Sin carrera';
-                $matrix[$career] = $matrix[$career] ?? array_fill(0, count($groups), 0);
-                $matrix[$career][$column]++;
+                $id = $row['id_carrera'] ?? 0;
+                $careers[$id] = $careers[$id] ?? [
+                    'nombre' => $row['carrera'] ?? 'Sin carrera',
+                    'facultad' => $row['facultad'] ?? null,
+                ];
+                $matrix[$id] = $matrix[$id] ?? array_fill(0, count($groups), 0);
+                $matrix[$id][$column]++;
             }
         }
 
-        uksort($matrix, fn ($a, $b) => [array_sum($matrix[$b]), $a] <=> [array_sum($matrix[$a]), $b]);
+        $labels = $this->careerLabels($careers);
 
-        $typeWidth = round(100 / max(1, count($groups)), 2);
-        $columns = [['titulo' => 'Carrera', 'ancho' => round(180.9 - 40 - $typeWidth * count($groups), 2)]];
+        uksort($matrix, fn ($a, $b) => [array_sum($matrix[$b]), $labels[$a], $a]
+            <=> [array_sum($matrix[$a]), $labels[$b], $b]);
+
+        // Con nombres repetidos la columna Carrera necesita lugar para la facultad: se le quita a las de tipo.
+        $typesBlock = count(array_unique(array_column($careers, 'nombre'))) < count($careers) ? 70 : 100;
+        $typeWidth = round($typesBlock / max(1, count($groups)), 2);
+        $columns = [[
+            'titulo' => 'Carrera',
+            'ancho' => round(ReportLayout::CONTENT_WIDTH - 40 - $typeWidth * count($groups), 2),
+        ]];
 
         foreach ($groups as $group) {
             $columns[] = ['titulo' => $this->shortName($group), 'ancho' => $typeWidth, 'alinear' => 'der'];
@@ -173,9 +190,9 @@ class IncidentsReportPdfService
 
         $body->section('Resumen por carrera — Facultad: ' . $report['cabecera']['facultad'])->table($columns);
 
-        foreach ($matrix as $career => $values) {
+        foreach ($matrix as $id => $values) {
             $body->row(array_merge(
-                [$career],
+                [$labels[$id]],
                 array_map('strval', $values),
                 [(string) array_sum($values), $this->percent(array_sum($values), $total)]
             ));
@@ -188,15 +205,35 @@ class IncidentsReportPdfService
         ));
 
         // El gráfico muestra las carreras con más incidencias para que siempre entre en una hoja.
-        $careers = array_slice(array_keys($matrix), 0, self::CHART_MAX_BARS);
+        $topIds = array_slice(array_keys($matrix), 0, self::CHART_MAX_BARS);
 
         $body->chart(
             count($matrix) > self::CHART_MAX_BARS
                 ? 'Incidencias por carrera (las ' . self::CHART_MAX_BARS . ' con más incidencias)'
                 : 'Incidencias por carrera',
             $this->typeSeries($groups),
-            array_map(fn ($career) => ['etiqueta' => $career, 'valores' => $matrix[$career]], $careers)
+            array_map(fn ($id) => ['etiqueta' => $labels[$id], 'valores' => $matrix[$id]], $topIds)
         );
+    }
+
+    /**
+     * Nombre de cada carrera para el resumen; si el nombre se repite entre carreras, lleva su facultad.
+     *
+     * @param array<int, array{nombre: string, facultad: string|null}> $careers por id_carrera
+     * @return array<int, string>
+     */
+    private function careerLabels(array $careers): array
+    {
+        $repeated = array_count_values(array_column($careers, 'nombre'));
+        $labels = [];
+
+        foreach ($careers as $id => $career) {
+            $labels[$id] = $repeated[$career['nombre']] > 1 && $career['facultad'] !== null
+                ? $career['nombre'] . ' (' . $career['facultad'] . ')'
+                : $career['nombre'];
+        }
+
+        return $labels;
     }
 
     /** Con una carrera: tipos (filas) por estado (columnas). */
