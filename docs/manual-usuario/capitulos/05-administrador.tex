@@ -1,0 +1,56 @@
+% Capítulo 5. Administrador. Una sección por archivo en capitulos/05-administrador/.
+\chapter{Administrador}\label{cap:administrador}
+
+El Administrador mantiene lo que comparte toda la institución: las cuentas y sus roles, el catálogo académico,
+los ambientes y la Central de riesgo. También consulta la bitácora y los reportes de auditoría. No prepara ni
+toma exámenes.
+
+Al iniciar sesión, el Administrador llega a \textbf{Registrar cuenta nueva} (figura~\ref{fig:adm-inicio}).
+
+\pantalla{figuras/administrador/inicio-01.png}{Pantalla de inicio y menú del Administrador.}{adm-inicio}
+
+\section{Qué puede hacer}\label{sec:adm-funciones}
+
+\begin{table}[!htbp]\centering
+  \caption{Funciones del Administrador y entradas del menú.}\label{tab:adm-funciones}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth} Y l@{}}
+    \toprule
+    \textbf{Sección del menú} & \textbf{Entrada y función} & \textbf{Sección} \\
+    \midrule
+    Cuentas y roles & \textbf{Registrar cuenta nueva}: crea una cuenta con su contraseña temporal y su rol. &
+      \ref{sec:adm-registrar} \\
+     & \textbf{Modificar rol}: asigna o cambia el rol de una cuenta y consulta su historial de roles. &
+      \ref{sec:adm-roles} \\
+    Catálogo académico y ambientes & \textbf{Catálogo académico}: consulta las materias del catálogo
+      institucional. & \ref{sec:adm-catalogo} \\
+     & \textbf{Asignar materia a carrera}: ofrece una materia a una carrera en el período vigente. &
+      \ref{sec:adm-asignar} \\
+     & \textbf{Desvincular materia de carrera}: quita una materia de la oferta, o la vuelve a ofrecer. &
+      \ref{sec:adm-desvincular} \\
+     & \textbf{Registrar ambiente}: agrega un aula o laboratorio al catálogo de ambientes. &
+      \ref{sec:adm-ambientes} \\
+    Central de riesgo & \textbf{Consultar central}: consulta los registros de faltas confirmadas. &
+      \ref{sec:adm-central} \\
+     & \textbf{Rectificar registro de la central}: pide retirar un registro aprobado por error. &
+      \ref{sec:adm-rectificar} \\
+    Historial, auditoría y reportes & \textbf{Bitácora}: consulta todas las operaciones hechas en SCIEM. &
+      \ref{sec:adm-bitacora} \\
+     & \textbf{Generar reporte de bitácora}: resume y descarga las operaciones de un rango de fechas. &
+      \ref{sec:adm-reporte-bitacora} \\
+     & \textbf{Reporte intentos a exámenes ajenos}: lista a los estudiantes que intentaron entrar a un examen
+      que no les correspondía. & \ref{sec:adm-intentos} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{nota}
+  En la sección \ruta{Catálogo académico y ambientes}, las entradas \textbf{Registrar facultad},
+  \textbf{Registrar carrera} y \textbf{Registrar materia} aparecen deshabilitadas con el aviso «Disponible
+  próximamente». Por ahora, las facultades, las carreras y las materias vienen cargadas del catálogo
+  institucional.
+\end{nota}
+
+\input{capitulos/05-administrador/cuentas}
+\input{capitulos/05-administrador/catalogo}
+\input{capitulos/05-administrador/central}
+\input{capitulos/05-administrador/bitacora}

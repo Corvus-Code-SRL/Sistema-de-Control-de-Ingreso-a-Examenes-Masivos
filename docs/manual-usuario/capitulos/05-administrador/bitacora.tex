@@ -1,0 +1,93 @@
+% Administrador: bitácora y reportes de auditoría.
+\section{Historial, auditoría y reportes}\label{sec:adm-auditoria}
+
+SCIEM registra cada operación en la bitácora: quién la hizo, con qué rol, cuándo y sobre qué registro. Nadie
+puede modificarla ni borrarla. El Administrador la consulta y genera dos reportes a partir de ella.
+
+\subsection{Consultar la bitácora}\label{sec:adm-bitacora}
+
+\ruta{Historial, auditoría y reportes\menu Bitácora} lista las operaciones de la más reciente a la más antigua,
+50 por página (figura~\ref{fig:adm-bitacora}). Cada fila muestra la fecha y hora, el usuario con su código y
+el rol con el que actuó, la acción, el módulo y el registro afectado.
+
+\pantalla{figuras/administrador/bitacora-01.png}{Bitácora de operaciones.}{adm-bitacora}
+
+Use los filtros para acotar la lista:
+
+\begin{itemize}
+  \item \campo{Buscar por nombre o código SIS}: las operaciones de una persona.
+  \item \campo{Acción}: un tipo de operación, por ejemplo «Inicio de sesión» o «Asignar rol». El
+    apéndice~\ref{ap:bitacora} lista todas las acciones.
+  \item \campo{Módulo}: Cuentas, Roles, Grupos, Catálogo académico, Ambientes, Exámenes, Auxiliares, Control
+    de ingreso, Incidencias, Situaciones, Central de riesgo u Otros.
+  \item Fechas de inicio y de fin. La de inicio debe ser anterior a la de fin.
+\end{itemize}
+
+\boton{Ver} abre el \textbf{Detalle de la operación} (figura~\ref{fig:adm-bitacora-detalle}). Además de los
+datos de la fila, muestra el \campo{Docente del examen}, si corresponde, y los \campo{Cambios}: el valor
+\campo{Anterior} y el \campo{Nuevo} de cada dato que cambió.
+
+\pantalla[0.5\textheight]{figuras/administrador/bitacora-02.png}{Detalle de una operación de la bitácora.}{adm-bitacora-detalle}
+
+\begin{nota}
+  La bitácora nunca muestra contraseñas, números de carnet, fotos ni evidencias, aunque la operación los haya
+  cambiado.
+\end{nota}
+
+\subsection{Generar un reporte de la bitácora}\label{sec:adm-reporte-bitacora}
+
+\ruta{Historial, auditoría y reportes\menu Generar reporte de bitácora} resume las operaciones de un rango de
+fechas y las descarga en PDF o en Excel (figura~\ref{fig:adm-reporte-bitacora}).
+
+\pantalla{figuras/administrador/reportes-01.png}{Reporte de bitácora con el resumen por acción.}{adm-reporte-bitacora}
+
+\begin{procedimiento}{Generar y descargar un reporte de bitácora}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Historial, auditoría y reportes\menu Generar reporte de bitácora}.
+    \item Indique las fechas \campo{Desde} y \campo{Hasta}, que son obligatorias.
+    \item Si quiere acotar el reporte, elija un \campo{Usuario}, una \campo{Acción} o un \campo{Módulo}.
+    \item Presione \boton{Generar reporte}.
+    \item Revise el resumen y presione \boton{Descargar PDF} o \boton{Descargar Excel}.
+  \end{enumerate}
+  \resultado{el navegador descarga el archivo con las operaciones del rango.}
+\end{procedimiento}
+
+El resumen muestra el \campo{Total de operaciones}, los \campo{Usuarios distintos} y las \campo{Operaciones por
+acción}, con una barra para comparar cada acción. Debajo está la tabla con cada operación: \campo{Fecha y
+hora}, \campo{Acción}, \campo{Módulo} y \campo{Registro afectado}.
+
+\begin{consejo}
+  Si cambia un filtro, la pantalla avisa «Presione Generar reporte para aplicar los cambios.». Descargue el
+  archivo después de generar el reporte, para que contenga lo que ve en pantalla.
+\end{consejo}
+
+Si no hay operaciones en el rango aparece «Sin operaciones en este rango». \boton{Limpiar filtros} vuelve a los
+valores iniciales.
+
+\subsection{Reporte de intentos a exámenes ajenos}\label{sec:adm-intentos}
+
+\ruta{Historial, auditoría y reportes\menu Reporte intentos a exámenes ajenos} abre \textbf{Intentos de ingreso a
+exámenes ajenos}: los estudiantes que intentaron entrar a un examen que no les correspondía, por ejemplo a un
+examen de otra materia (figura~\ref{fig:adm-intentos}).
+
+\pantalla[0.36\textheight]{figuras/administrador/reportes-02.png}{Intentos de ingreso a exámenes ajenos.}{adm-intentos}
+
+\begin{procedimiento}{Consultar los intentos a exámenes ajenos}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Historial, auditoría y reportes\menu Reporte intentos a exámenes ajenos}.
+    \item Indique las fechas \campo{Desde} y \campo{Hasta} y, si quiere, una \campo{Facultad}.
+    \item Presione \boton{Generar}.
+    \item Para guardar el reporte, presione \boton{Descargar PDF}.
+  \end{enumerate}
+  \resultado{la pantalla muestra los \campo{Intentos en el rango}, los \campo{Estudiantes} y cuántos están
+    \campo{Ya en la Central de Riesgo}, con una fila por estudiante.}
+\end{procedimiento}
+
+Cada fila indica cuántos intentos hizo el estudiante y en qué exámenes. Si el estudiante tiene registros en la
+Central de riesgo, el enlace \boton{Ver en la Central de Riesgo} abre su registro. Si nadie intentó entrar a un
+examen ajeno, aparece «Sin intentos en este rango».
+
+\begin{nota}
+  Un intento a un examen ajeno no es por sí mismo una falta: queda registrado en el control de ingreso. Solo
+  entra a la Central de riesgo si alguien reporta la incidencia y el Docente del examen la aprueba.
+\end{nota}

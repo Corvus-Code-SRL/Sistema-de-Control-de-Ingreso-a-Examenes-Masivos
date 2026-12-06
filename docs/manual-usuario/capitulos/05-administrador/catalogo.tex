@@ -1,0 +1,132 @@
+% Administrador: catálogo académico, oferta de materias y ambientes.
+\section{Catálogo académico y ambientes}\label{sec:adm-catalogo-ambientes}
+
+El catálogo institucional reúne las facultades, las carreras y las materias de la universidad. El Administrador
+no lo modifica: decide qué materias ofrece cada carrera en el período vigente y mantiene el catálogo de
+ambientes donde se toman los exámenes.
+
+\subsection{Consultar el catálogo de materias}\label{sec:adm-catalogo}
+
+\ruta{Catálogo académico y ambientes\menu Catálogo académico} abre el \textbf{Catálogo de materias}: todas las
+materias del catálogo institucional, con su código y su estado (figura~\ref{fig:adm-catalogo}). Es de solo
+lectura.
+
+\pantalla{figuras/administrador/catalogo-01.png}{Catálogo de materias, de solo lectura.}{adm-catalogo}
+
+Escriba en \campo{Buscar por código o nombre} para encontrar una materia. Si nada coincide, aparece «Ninguna
+materia coincide».
+
+\subsection{Asignar una materia a una carrera}\label{sec:adm-asignar}
+
+Una materia solo se puede usar en una carrera si esa carrera la ofrece en el período. La pantalla
+\ruta{Catálogo académico y ambientes\menu Asignar materia a carrera}, titulada \textbf{Asignaciones de materias},
+tiene dos partes (figura~\ref{fig:adm-asignaciones}):
+
+\begin{itemize}
+  \item arriba, la tarjeta \campo{Asignar materia a una carrera}, para agregar una oferta;
+  \item abajo, la lista \campo{Materias asignadas en} el período elegido, que se puede filtrar con
+    \campo{Filtrar por carrera}.
+\end{itemize}
+
+\pantalla{figuras/administrador/catalogo-02.png}{Asignaciones de materias del período vigente.}{adm-asignaciones}
+
+\begin{procedimiento}{Asignar una materia a una carrera}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Catálogo académico y ambientes\menu Asignar materia a carrera}.
+    \item Compruebe que \campo{Período académico} muestra el período vigente.
+    \item En \campo{Carrera}, elija la carrera. Después, en \campo{Materia}, elija la materia del catálogo.
+    \item Presione \boton{Asignar materia}.
+    \item En «Confirmar asignación», revise la carrera, la materia y el período, y presione
+      \boton{Confirmar asignación}.
+  \end{enumerate}
+  \resultado{aparece «Materia asignada: \{materia\} → \{carrera\} (\{período\})» y la materia se suma a la
+    lista.}
+\end{procedimiento}
+
+\begin{nota}
+  Solo se asignan materias en el período vigente. Si elige un período anterior, la pantalla lo muestra como
+  consulta: «Este período es de solo consulta. Solo puedes asignar materias en el período vigente
+  (\{período\}).».
+\end{nota}
+
+\subsection{Desvincular o reactivar una materia}\label{sec:adm-desvincular}
+
+\ruta{Catálogo académico y ambientes\menu Desvincular materia de carrera} quita una materia de la oferta de una
+carrera en el período vigente, o la vuelve a ofrecer. Nada se borra: la materia queda \estado{Desvinculada} y
+el cambio va a la bitácora.
+
+Elija la \campo{Carrera} y el \campo{Período}. La tabla muestra cada materia con su \campo{Código}, la cantidad
+de grupos que tiene en el período, su \campo{Estado} y la acción disponible (figura~\ref{fig:adm-desvincular}).
+Con \campo{Buscar} puede filtrar por nombre o código.
+
+\pantalla{figuras/administrador/catalogo-03.png}{Materias de una carrera, con la acción de desvincular o reactivar.}{adm-desvincular}
+
+\begin{procedimiento}{Desvincular una materia de una carrera}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Catálogo académico y ambientes\menu Desvincular materia de carrera}.
+    \item Elija la \campo{Carrera} y deje el \campo{Período} vigente.
+    \item En la fila de la materia, presione \boton{Desvincular}.
+    \item En «¿Desvincular \{materia\}?» (figura~\ref{fig:adm-desvincular-confirmar}), presione
+      \boton{Desvincular}.
+  \end{enumerate}
+  \resultado{aparece «Materia desvinculada» y la fila pasa a \estado{Desvinculada}, con el botón
+    \boton{Reactivar}.}
+\end{procedimiento}
+
+\pantalla[0.26\textheight]{figuras/administrador/catalogo-04.png}{Confirmación para desvincular una materia.}{adm-desvincular-confirmar}
+
+\begin{aviso}
+  Las materias que tienen grupos no se pueden desvincular: el botón aparece apagado y SCIEM avisa «No se puede
+  desvincular: la materia tiene \{n\} grupos registrados en este período». Los períodos anteriores tampoco
+  cambian: se muestran como «Período anterior: solo consulta».
+\end{aviso}
+
+Para volver a ofrecer una materia desvinculada, presione \boton{Reactivar} en su fila y confirme en
+«¿Reactivar \{materia\}?». Aparece «Materia reactivada».
+
+\subsection{Registrar un ambiente}\label{sec:adm-ambientes}
+
+\ruta{Catálogo académico y ambientes\menu Registrar ambiente} muestra el formulario \campo{Nuevo ambiente} y,
+al lado, el \campo{Catálogo de ambientes} con todos los ambientes, su capacidad, su ubicación y su estado
+(figura~\ref{fig:adm-ambientes}).
+
+\pantalla{figuras/administrador/ambientes-01.png}{Registro de ambientes y catálogo de ambientes.}{adm-ambientes}
+
+\begin{procedimiento}{Registrar un ambiente}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Catálogo académico y ambientes\menu Registrar ambiente}.
+    \item En \campo{Nombre del ambiente}, escriba el nombre o número del aula, de hasta 10 caracteres, por
+      ejemplo \texttt{690A}.
+    \item En \campo{Capacidad}, escriba la cantidad de lugares para rendir un examen.
+    \item En \campo{Ubicación}, describa dónde está: facultad, edificio o bloque y piso.
+    \item Presione \boton{Registrar ambiente}.
+  \end{enumerate}
+  \resultado{aparece «El ambiente "\{nombre\}" fue registrado correctamente.» y el ambiente se suma al
+    catálogo como \estado{Activo}.}
+\end{procedimiento}
+
+\begin{consejo}
+  Registre como capacidad los lugares útiles para un examen, no los asientos del aula: SCIEM usa ese número
+  para avisar al Docente cuando sus ambientes no alcanzan para todos los estudiantes.
+\end{consejo}
+
+\begin{table}[!htbp]\centering
+  \caption{Mensajes del registro de ambientes.}\label{tab:adm-mensajes-ambiente}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.52\linewidth} Y@{}}
+    \toprule
+    \textbf{Mensaje} & \textbf{Qué hacer} \\
+    \midrule
+    «El nombre del ambiente no puede superar los 10 caracteres.» & Abrevie el nombre; los detalles van en la
+      ubicación. \\
+    «La capacidad debe ser un número entero mayor a cero.» & Escriba solo dígitos. \\
+    «La ubicación es obligatoria.» & Complete la ubicación. \\
+    «Ya existe un ambiente registrado con ese nombre.» & El ambiente ya está en el catálogo; búsquelo en la
+      lista. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{nota}
+  Una vez registrado, un ambiente no se puede editar ni dar de baja desde la pantalla. Revise el nombre, la
+  capacidad y la ubicación antes de presionar \boton{Registrar ambiente}.
+\end{nota}

@@ -1,0 +1,185 @@
+% Administrador: cuentas y roles.
+\section{Cuentas y roles}\label{sec:adm-cuentas}
+
+Cada persona que usa SCIEM necesita una cuenta. El Administrador la crea con una contraseña temporal y, en el
+mismo paso o después, le asigna un rol. Una cuenta tiene un solo rol a la vez.
+
+\subsection{Registrar una cuenta nueva}\label{sec:adm-registrar}
+
+La pantalla \ruta{Cuentas y roles\menu Registrar cuenta nueva} es un asistente de tres pasos: \campo{Código
+SIS}, \campo{Datos personales} y \campo{Rol}. Para un Docente invitado son dos pasos, porque el rol es fijo
+(sección~\ref{sec:adm-invitado}).
+
+\paragraph{Paso 1: Código SIS.} Escriba el código con el que la persona iniciará sesión. SCIEM revisa enseguida
+si el código está libre y si tiene una forma válida (tabla~\ref{tab:codigos}). Si el SIS de la universidad
+responde, precarga los nombres para el paso siguiente: «El código está disponible. Se precargaron los nombres
+desde el SIS: puede corregirlos en el siguiente paso.». Si no responde, aparece «No se pudo consultar el SIS;
+complete los datos manualmente.» (figura~\ref{fig:adm-cuenta-codigo}) y los nombres se escriben a mano.
+
+\pantalla[0.3\textheight]{figuras/administrador/cuentas-01.png}{Paso 1: código de la cuenta nueva.}{adm-cuenta-codigo}
+
+Si el código ya pertenece a otra cuenta, aparece \boton{Ver la cuenta existente}: abre esa cuenta para
+revisar su rol, en lugar de crear una duplicada.
+
+\paragraph{Paso 2: Datos personales.} Complete \campo{Nombres}, \campo{Apellido paterno}, \campo{Apellido
+materno} (opcional), \campo{Correo institucional} y \campo{Contraseña temporal}, de al menos 8 caracteres
+(figura~\ref{fig:adm-cuenta-datos}). El correo no puede estar usado por otra cuenta.
+
+\pantalla{figuras/administrador/cuentas-02.png}{Paso 2: datos personales y contraseña temporal.}{adm-cuenta-datos}
+
+\paragraph{Paso 3: Rol.} Elija el rol de la cuenta (figura~\ref{fig:adm-cuenta-rol}). SCIEM solo deja elegir
+los roles que corresponden a la forma del código. Por ejemplo, un código de cinco dígitos no puede ser de
+Administrador: esa opción aparece apagada con «Este código no corresponde a una cuenta de administrador.».
+
+\pantalla{figuras/administrador/cuentas-03.png}{Paso 3: elección del rol.}{adm-cuenta-rol}
+
+\begin{procedimiento}{Registrar una cuenta nueva}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Cuentas y roles\menu Registrar cuenta nueva}.
+    \item En \campo{Código SIS}, escriba el código de la persona y espere la verificación. Presione
+      \boton{Siguiente}.
+    \item Complete o corrija los datos personales y escriba una \campo{Contraseña temporal}. Presione
+      \boton{Siguiente}.
+    \item Elija el rol y presione \boton{Registrar cuenta}. Si todavía no sabe qué rol tendrá, presione
+      \boton{Continuar sin rol}.
+    \item Entregue a la persona su código y la contraseña temporal.
+  \end{enumerate}
+  \resultado{aparece «Cuenta creada» con el resumen de la cuenta (figura~\ref{fig:adm-cuenta-creada}).}
+\end{procedimiento}
+
+\pantalla[0.32\textheight]{figuras/administrador/cuentas-04.png}{Resumen de la cuenta creada.}{adm-cuenta-creada}
+
+Desde el resumen, \boton{Registrar otra cuenta} vuelve al paso 1 e \boton{Ir a Modificar rol} abre la lista de
+cuentas. Con \boton{Volver} puede regresar a un paso anterior.
+
+\begin{aviso}
+  SCIEM no envía la contraseña temporal por correo. Entréguela usted a la persona: en su primer ingreso
+  deberá cambiarla (sección~\ref{sec:contrasena-temporal}).
+\end{aviso}
+
+\begin{table}[!htbp]\centering
+  \caption{Mensajes del registro de cuentas.}\label{tab:adm-mensajes-cuenta}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.5\linewidth} Y@{}}
+    \toprule
+    \textbf{Mensaje} & \textbf{Qué hacer} \\
+    \midrule
+    «Los códigos que empiezan con INV los genera el sistema. Use la opción de docente invitado.» & Marque
+      \campo{Registrar sin código SIS (docente invitado)}. \\
+    «Los códigos que empiezan con TMP son de auxiliares temporales y los genera el sistema.» & Esas cuentas
+      las crea el Docente desde el examen; no se registran aquí. \\
+    «Ingrese un correo válido, por ejemplo nombre@umss.edu.» & Corrija el correo. \\
+    «Ya existe una cuenta registrada con este correo institucional.» & Use otro correo, o busque la cuenta
+      que ya lo tiene en \ruta{Modificar rol}. \\
+    «La contraseña temporal debe tener al menos 8 caracteres.» & Use una contraseña más larga. \\
+    «Corrija los campos marcados para registrar la cuenta.» & Revise los campos en rojo. \\
+    «No se pudo registrar la cuenta. Intente nuevamente.» & Error del servidor o de la conexión. Intente de
+      nuevo. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Registrar a un Docente invitado}\label{sec:adm-invitado}
+
+El Docente invitado no tiene código SIS. SCIEM le genera un código de acceso que empieza con \texttt{INV} y le
+da el rol Docente invitado, que no se puede cambiar después.
+
+\pantalla[0.3\textheight]{figuras/administrador/cuentas-05.png}{Código generado para un Docente invitado.}{adm-cuenta-invitado}
+
+\begin{procedimiento}{Registrar a un Docente invitado}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Cuentas y roles\menu Registrar cuenta nueva}.
+    \item Marque \campo{Registrar sin código SIS (docente invitado)}. Después de «Obteniendo código…», el campo
+      muestra el código \texttt{INV} asignado (figura~\ref{fig:adm-cuenta-invitado}).
+    \item Presione \boton{Siguiente}, complete los datos personales y la contraseña temporal.
+    \item Presione \boton{Registrar cuenta}.
+  \end{enumerate}
+  \resultado{aparece «Cuenta creada» con el \campo{Código INV} y el rol Docente invitado.}
+\end{procedimiento}
+
+\begin{nota}
+  Si otra cuenta toma ese código mientras usted completa los datos, SCIEM asigna el siguiente libre y lo avisa:
+  «El código \{X\} ya fue asignado a otra cuenta. Se usará \{Y\}: revíselo y registre la cuenta.». Entregue a
+  la persona el código que muestra el resumen final.
+\end{nota}
+
+\subsection{Consultar las cuentas y sus roles}\label{sec:adm-roles}
+
+La pantalla \ruta{Cuentas y roles\menu Modificar rol} lista todas las cuentas con su rol activo
+(figura~\ref{fig:adm-roles}). Una cuenta sin rol no puede usar las funciones del sistema.
+
+\pantalla{figuras/administrador/roles-01.png}{Lista de cuentas con su rol activo.}{adm-roles}
+
+\begin{itemize}
+  \item \campo{Buscar por nombre o código} filtra la lista mientras escribe.
+  \item \campo{Rol activo} muestra solo las cuentas de un rol, o las que están \estado{Sin rol}.
+  \item Su propia cuenta lleva el distintivo «Su cuenta».
+  \item Cada fila tiene la acción \boton{Modificar rol} o, si la cuenta no tiene rol, \boton{Asignar rol}.
+\end{itemize}
+
+Al abrir una cuenta se ve la pantalla \textbf{Cambio de rol} (figura~\ref{fig:adm-cuenta-detalle}). Muestra el
+estado de la cuenta (\estado{Activa} o \estado{Deshabilitada}), el rol actual con la fecha desde la que rige y
+el \campo{Historial de roles}: cada rol que tuvo la cuenta, desde cuándo y hasta cuándo. El rol actual figura
+como \estado{Vigente}.
+
+\pantalla{figuras/administrador/roles-02.png}{Cuenta con su historial de roles: fue Auxiliar y hoy es Docente.}{adm-cuenta-detalle}
+
+\subsection{Asignar o cambiar el rol de una cuenta}
+
+\begin{procedimiento}{Cambiar el rol de una cuenta}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Cuentas y roles\menu Modificar rol} y busque la cuenta.
+    \item Presione \boton{Modificar rol} (o \boton{Asignar rol} si no tiene ninguno).
+    \item En el diálogo «Cambiar rol», elija el \campo{Nuevo rol} (figura~\ref{fig:adm-rol-elegir}) y presione
+      \boton{Continuar}.
+    \item Revise el cambio: el rol actual, el nuevo y los avisos (figura~\ref{fig:adm-rol-confirmar}).
+    \item Presione \boton{Cambiar rol} (o \boton{Asignar rol}). Para corregir la elección, presione
+      \boton{Volver}.
+  \end{enumerate}
+  \resultado{aparece «Rol actualizado» (o «Rol asignado»): «\{nombre\} ahora tiene el rol \{rol\}. Rige desde
+    su siguiente acceso.».}
+\end{procedimiento}
+
+\begin{figure}[!htbp]\centering
+  \begin{subfigure}[t]{0.48\linewidth}\centering
+    \imagenomarca{figuras/administrador/roles-03.png}{\linewidth}{0.32\textheight}{1280}{800}
+    \caption{Elección del nuevo rol.}\label{fig:adm-rol-elegir}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\linewidth}\centering
+    \imagenomarca{figuras/administrador/roles-04.png}{\linewidth}{0.32\textheight}{1280}{800}
+    \caption{Revisión antes de confirmar.}\label{fig:adm-rol-confirmar}
+  \end{subfigure}
+  \caption{Diálogo para cambiar el rol de una cuenta.}\label{fig:adm-rol-dialogo}
+\end{figure}
+
+Según la cuenta, la revisión muestra avisos que conviene leer antes de confirmar:
+
+\begin{itemize}
+  \item Si la persona tiene grupos o exámenes a cargo: «Al cambiar de rol dejará de poder gestionarlos.
+    Reasígnelos antes o después del cambio.».
+  \item Siempre: «Si tiene una sesión activa, el nuevo rol se aplicará en su siguiente inicio de sesión.».
+  \item Si la cuenta está deshabilitada: «La cuenta está deshabilitada». Asignarle un rol no la habilita.
+\end{itemize}
+
+\begin{aviso}
+  No puede cambiar el rol de su propia cuenta: el botón aparece apagado con «No puede cambiar el rol de su
+  propia cuenta. Pídalo a otro administrador.». Por eso conviene que la institución tenga al menos dos
+  Administradores.
+\end{aviso}
+
+Hay dos tipos de cuenta cuyo rol no se cambia:
+
+\begin{itemize}
+  \item \textbf{Docente invitado}: «El rol de docente invitado no se puede cambiar.».
+  \item \textbf{Auxiliar temporal}: «Las cuentas de auxiliar temporal las administra el docente del examen: su
+    rol no se cambia ni se reactivan.».
+\end{itemize}
+
+Una cuenta sin rol muestra «Esta cuenta no tiene ningún rol asignado. No puede usar las funciones de SCIEM.» y
+el botón \boton{Asignar rol} (figura~\ref{fig:adm-sin-rol}). Si la persona intenta ingresar, ve «Su cuenta
+todavía no tiene un rol» (sección~\ref{sec:iniciar-sesion}).
+
+\pantalla[0.3\textheight]{figuras/administrador/roles-05.png}{Cuenta sin rol, lista para asignarle uno.}{adm-sin-rol}
+
+\begin{nota}
+  Cada registro de cuenta y cada cambio de rol queda en la bitácora con el Administrador que lo hizo.
+\end{nota}

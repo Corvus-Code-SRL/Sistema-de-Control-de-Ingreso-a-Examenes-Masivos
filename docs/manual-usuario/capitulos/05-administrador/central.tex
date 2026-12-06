@@ -1,0 +1,121 @@
+% Administrador: consulta y rectificación de la Central de riesgo.
+\section{Central de riesgo}\label{sec:adm-central-riesgo}
+
+La Central de riesgo reúne los antecedentes de faltas de los estudiantes, confirmados por doble comprobación:
+alguien reportó la falta durante un examen y el Docente del examen la aprobó (sección~\ref{sec:conceptos}). El
+Administrador la consulta y, si un registro entró por error, pide retirarlo.
+
+\subsection{Consultar la Central}\label{sec:adm-central}
+
+\ruta{Central de riesgo\menu Consultar central} lista los registros de toda la institución, del más reciente
+al más antiguo (figura~\ref{fig:adm-central}). Es de solo lectura.
+
+\pantalla{figuras/administrador/central-01.png}{Registros de la Central de riesgo.}{adm-central}
+
+\begin{itemize}
+  \item \campo{Buscar por nombre o código SIS} encuentra los registros de un estudiante.
+  \item \campo{Tipo de falta} muestra solo un tipo: «Copia en examen», «Suplantación de identidad», «Material
+    no permitido» o «Conducta indebida».
+  \item \boton{Limpiar filtros} vuelve a mostrar todos los registros.
+\end{itemize}
+
+Al abrir un registro aparece el panel \textbf{Registro de la Central de Riesgo} (figura~\ref{fig:adm-central-detalle}).
+Muestra el examen, el ambiente y la hora del hecho, quién lo reportó, quién lo aprobó y cuándo, la
+observación de la aprobación, la descripción y la evidencia, si se adjuntó.
+
+\pantalla{figuras/administrador/central-02.png}{Detalle de un registro de la Central de riesgo.}{adm-central-detalle}
+
+\begin{table}[!htbp]\centering
+  \caption{Tipos de falta de la Central de riesgo.}\label{tab:tipos-falta}
+  \begin{tabularx}{\linewidth}{@{}l Y@{}}
+    \toprule
+    \textbf{Tipo de falta} & \textbf{Qué abarca} \\
+    \midrule
+    Copia en examen & Uso de apuntes, comunicación con otros o copia de respuestas. \\
+    Suplantación de identidad & Rendir el examen en nombre de otra persona. \\
+    Material no permitido & Material, dispositivos o ayudas no autorizados. \\
+    Conducta indebida & Alterar el orden del examen o desacatar las indicaciones. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Rectificar un registro}\label{sec:adm-rectificar}
+
+Si un registro entró a la Central por error, el Administrador no lo borra: pide al Docente que aprobó el
+reporte que lo retire. El registro sigue activo hasta que ese Docente acepta. Todo queda en la bitácora.
+
+\paragraph{Buscar al estudiante.} En \ruta{Central de riesgo\menu Rectificar registro de la central}, escriba en
+\campo{Código SIS, carnet de identidad o nombre del estudiante} y presione \boton{Buscar}. Para buscar por
+nombre escriba al menos 3 caracteres. Si varios estudiantes coinciden, elija el que corresponde.
+
+La pantalla muestra los registros activos del estudiante con su \campo{Fecha}, \campo{Examen}, \campo{Tipo de
+falta} y quién lo \campo{Aprobó} (figura~\ref{fig:adm-rectificar-registros}). Un registro que ya tiene una
+solicitud en curso lleva el aviso «Esperando confirmación del docente». Debajo aparecen los registros ya
+rectificados, que solo se consultan.
+
+\pantalla{figuras/administrador/rectificar-01.png}{Registros activos de un estudiante, listos para rectificar.}{adm-rectificar-registros}
+
+\paragraph{Revisar y enviar.} \boton{Rectificar} abre la ficha del registro, de solo lectura, y el campo
+\campo{Motivo de la rectificación} (figura~\ref{fig:adm-rectificar-ficha}). El motivo es obligatorio, de 10 a
+500 caracteres: el Docente lo verá y queda en la bitácora.
+
+\pantalla[0.5\textheight]{figuras/administrador/rectificar-02.png}{Ficha del registro y motivo de la rectificación.}{adm-rectificar-ficha}
+
+\begin{procedimiento}{Pedir la rectificación de un registro}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Central de riesgo\menu Rectificar registro de la central}.
+    \item Busque al estudiante por su código SIS, su carnet o su nombre, y presione \boton{Buscar}.
+    \item En la fila del registro, presione \boton{Rectificar}.
+    \item Revise la ficha: examen, fecha y hora del hecho, tipo de falta, descripción y evidencia.
+    \item Escriba el \campo{Motivo de la rectificación}.
+    \item Presione \boton{Enviar solicitud al docente} y confirme con \boton{Sí, enviar solicitud}.
+  \end{enumerate}
+  \resultado{aparece «Solicitud enviada a \{docente\}» y el registro muestra «Esperando confirmación del
+    docente».}
+\end{procedimiento}
+
+El Docente tiene 7 días para responder (capítulo~\ref{cap:docente}). Lo que pasa después:
+
+\begin{table}[!htbp]\centering
+  \caption{Respuestas posibles a una solicitud de rectificación.}\label{tab:rectificacion-respuestas}
+  \begin{tabularx}{\linewidth}{@{}l Y@{}}
+    \toprule
+    \textbf{Respuesta} & \textbf{Qué pasa con el registro} \\
+    \midrule
+    \estado{Aceptada} & El registro sale de la Central de riesgo y pasa a la lista de rectificados. \\
+    \estado{Rechazada} & El registro sigue en la Central. El Administrador ve el motivo del rechazo y, si el
+      Docente la adjuntó, una imagen. Puede enviar otra solicitud. \\
+    \estado{Vencida} & Pasaron 7 días sin respuesta. El registro sigue en la Central y se puede enviar otra
+      solicitud. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{nota}
+  Cada registro admite una sola solicitud pendiente a la vez. Después de un rechazo o de un vencimiento se
+  puede enviar otra, sin límite.
+\end{nota}
+
+\subsection{Anular un registro cuyo Docente ya no está activo}
+
+Si el Docente que aprobó el reporte dejó de ser Docente hace 180 días o más, nadie puede confirmar la
+solicitud. En ese caso, la ficha muestra «\{docente\} ya no es docente activo» y el Administrador puede anular el
+registro sin su confirmación (figura~\ref{fig:adm-anular}).
+
+\pantalla[0.5\textheight]{figuras/administrador/rectificar-03.png}{Registro aprobado por un Docente que ya no está activo.}{adm-anular}
+
+\begin{procedimiento}{Anular un registro}
+  \begin{enumerate}
+    \item Abra el registro como en el procedimiento anterior.
+    \item Lea el aviso «\{docente\} ya no es docente activo».
+    \item Escriba el \campo{Motivo de la rectificación}.
+    \item Presione \boton{Anular registro} y confirme con \boton{Sí, anular registro}.
+  \end{enumerate}
+  \resultado{aparece «Registro rectificado: «\{tipo\}» de \{estudiante\} ya no figura en la Central de
+    Riesgo.».}
+\end{procedimiento}
+
+\begin{peligro}
+  Un registro rectificado, por aceptación o por anulación, ya no se puede reactivar: «Ya no figuran en la
+  Central de Riesgo. Solo se consultan: no se pueden reactivar.».
+\end{peligro}
