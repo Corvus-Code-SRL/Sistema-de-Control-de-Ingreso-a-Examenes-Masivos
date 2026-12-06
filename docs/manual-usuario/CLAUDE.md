@@ -21,7 +21,9 @@ compilar, cargar la skill `sciem-manual` (`.claude/skills/sciem-manual/SKILL.md`
   escritorio 1280 × 800 y celular 390 × 844. El recorte al contenido útil lo hace el guion. Nunca imágenes
   generadas, dibujadas ni maquetas. Nunca datos reales de personas. Todas las capturas de escritorio van a la
   misma escala y nunca se reducen para que entren: si una es alta, se recorta en el guion (`max`).
-- **Flotantes en `[H]`**: cada figura y tabla queda justo después de su párrafo; ninguna corta una frase. Una
+- **Ubicación**: las tablas van en `[H]`, justo después de su párrafo. Las capturas (`\pantalla`, `\movil`,
+  `\moviles`) van en `[!ht]`: si no entran, el texto siguiente llena la página y la captura abre la siguiente,
+  sin salir de su sección (`placeins`). `\pantalla[H]{…}` la fija donde está. Ninguna corta una frase. Una
   tabla que puede pasar de página va en `xltabular` con el encabezado repetido.
 - **Colores solo por los nombres de `estilo/sciem-manual.sty`** (`sciemBrand`, `sciemWarnSoft`…), que
   salen de los tokens de `frontend/src/index.css`. Nada de colores nuevos.

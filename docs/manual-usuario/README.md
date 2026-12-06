@@ -1,7 +1,7 @@
 # Manual de Usuario de SCIEM
 
 Manual de usuario del Sistema de Control de Ingreso a Exámenes Masivos, en LaTeX. Corvus Code S.R.L. para la
-Universidad Mayor de San Simón. Versión 1.0, borrador.
+Universidad Mayor de San Simón. Versión 1.0, versión final (`Manual_de_Usuario_SCIEM.pdf`).
 
 ## Compilar
 

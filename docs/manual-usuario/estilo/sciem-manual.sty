@@ -10,7 +10,7 @@
 \newcommand{\marca}{\bfseries}
 
 % --- Página -----------------------------------------------------------------
-\RequirePackage[a4paper, margin=2.5cm, headheight=16pt, headsep=0.8cm, footskip=1.2cm]{geometry}
+\RequirePackage[letterpaper, margin=2.5cm, headheight=16pt, headsep=0.8cm, footskip=1.2cm]{geometry}
 \RequirePackage{microtype}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.6em plus 0.2em minus 0.1em}
@@ -55,6 +55,10 @@
 \titlespacing*{\section}{0pt}{1.6em}{0.6em}
 \titlespacing*{\subsection}{0pt}{1.3em}{0.4em}
 \titlespacing*{\subsubsection}{0pt}{1.0em}{0.2em}
+% Un título nunca queda solo al pie de la página: si no caben el título y unas líneas, pasa a la siguiente.
+\RequirePackage{needspace, etoolbox}
+\pretocmd{\section}{\Needspace{4\baselineskip}}{}{}
+\pretocmd{\subsection}{\Needspace{4\baselineskip}}{}{}
 \setcounter{secnumdepth}{2}
 \setcounter{tocdepth}{2}
 
@@ -84,7 +88,10 @@
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \RequirePackage{caption}
 \RequirePackage{subcaption}
-\RequirePackage{float}  % [H]: cada figura y tabla queda justo después de su párrafo
+\RequirePackage{float}  % [H]: cada tabla queda justo después de su párrafo
+% Capturas en [!ht]: quedan tras su párrafo si entran; si no, el texto siguiente llena la página y la captura abre
+% la siguiente (nunca corta una frase). \FloatBarrier antes de cada sección: ninguna sale de su sección.
+\RequirePackage[section]{placeins}
 \captionsetup{font={small,color=sciemMuted}, labelfont={bf,color=sciemBrandDeep}, labelsep=period,
   justification=centering}
 \RequirePackage[hidelinks, pdfusetitle]{hyperref}
@@ -158,37 +165,38 @@
   {\faltafigura{#1}{#2}{#3}{#4}{#5}}}
 
 % \imagenescala{archivo}: captura de escritorio a escala fija, la misma para todas: los 1008 px CSS del área
-% de trabajo (2016 px a 2x) ocupan el ancho de la columna. Nunca se reduce para que entre: el alto lo decide el
+% de trabajo (2016 px a 2x) ocupan 16 cm, el ancho de la columna en A4, donde se aprobó la legibilidad; en carta
+% quedan unos milímetros de margen a cada lado. Nunca se reduce para que entre: el alto lo decide el
 % recorte del guion de captura. Los PNG no traen resolución, así que LaTeX los lee a 1 px = 1 bp.
 \newcommand{\imagenescala}[1]{%
   \sbox0{\includegraphics{#1}}%
-  \setlength{\sciemw}{\dimexpr\linewidth*\number\wd0/\number\dimexpr2016bp\relax\relax}%
+  \setlength{\sciemw}{\dimexpr16cm*\number\wd0/\number\dimexpr2016bp\relax\relax}%
   \ifdim\sciemw>\linewidth \setlength{\sciemw}{\linewidth}\fi
   \fcolorbox{sciemBorder}{white}{\includegraphics[width=\dimexpr\sciemw-2\fboxsep-2\fboxrule,
     height=\dimexpr0.66\textheight-2\fboxsep-2\fboxrule, keepaspectratio]{#1}}}
 
 % \pantalla{figuras/rol/seccion-nn.png}{Pie de figura}{etiqueta}: captura de escritorio a escala fija.
-% El argumento opcional se acepta por compatibilidad y no se usa: el tamaño sale de la captura.
-\newcommand{\pantalla}[4][]{%
-  \begin{figure}[H]\centering
+% El argumento opcional cambia la ubicación ([H]: fija tras su párrafo); el tamaño sale de la captura.
+\newcommand{\pantalla}[4][!ht]{%
+  \begin{figure}[#1]\centering
     \IfFileExists{#2}{\imagenescala{#2}}{\faltafigura{#2}{\linewidth}{0.46\textheight}{1008}{560}}
     \caption{#3}\label{fig:#4}
   \end{figure}}
 
 % \moviles{archivo1}{pie1}{archivo2}{pie2}{pie general}{etiqueta}: dos capturas de celular lado a lado.
 \newcommand{\moviles}[6]{%
-  \begin{figure}[H]\centering
+  \begin{figure}[!ht]\centering
     \begin{subfigure}[t]{0.38\linewidth}\centering
-      \imagenomarca{#1}{\linewidth}{0.42\textheight}{390}{844}\caption{#2}\end{subfigure}\hspace{0.06\linewidth}%
+      \imagenomarca{#1}{\linewidth}{10.4cm}{390}{844}\caption{#2}\end{subfigure}\hspace{0.06\linewidth}%
     \begin{subfigure}[t]{0.38\linewidth}\centering
-      \imagenomarca{#3}{\linewidth}{0.42\textheight}{390}{844}\caption{#4}\end{subfigure}
+      \imagenomarca{#3}{\linewidth}{10.4cm}{390}{844}\caption{#4}\end{subfigure}
     \caption{#5}\label{fig:#6}
   \end{figure}}
 
 % \movil{archivo}{pie}{etiqueta}: una sola captura de celular.
 \newcommand{\movil}[3]{%
-  \begin{figure}[H]\centering
-    \imagenomarca{#1}{0.38\linewidth}{0.42\textheight}{390}{844}
+  \begin{figure}[!ht]\centering
+    \imagenomarca{#1}{0.38\linewidth}{10.4cm}{390}{844}
     \caption{#2}\label{fig:#3}
   \end{figure}}
 

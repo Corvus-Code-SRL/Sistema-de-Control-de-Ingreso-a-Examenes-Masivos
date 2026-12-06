@@ -10,3 +10,6 @@ build/
 *.lot
 *.out
 
+# PDF generados (prueba-diseno.pdf y otros); solo se versiona el manual final.
+*.pdf
+!Manual_de_Usuario_SCIEM.pdf
