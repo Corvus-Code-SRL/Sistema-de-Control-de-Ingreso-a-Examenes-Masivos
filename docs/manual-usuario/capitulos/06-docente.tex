@@ -1,4 +1,80 @@
-% Docente. Contenido de la Etapa 7.
+% Capítulo 6. Docente. Una sección por archivo en capitulos/06-docente/.
 \chapter{Docente}\label{cap:docente}
 
-\pendiente{contenido del capítulo (Etapa 7)}
+El Docente prepara y toma sus exámenes: registra sus grupos y sus nóminas, programa los exámenes, decide quién
+está habilitado y en qué ambiente rinde, organiza a sus auxiliares y controla el ingreso. Durante el examen
+lleva el tiempo, registra los casos especiales y, al final, revisa las incidencias que entran a la Central de
+riesgo.
+
+Al iniciar sesión, el Docente llega a \textbf{Materias} (figura~\ref{fig:doc-inicio}).
+
+\pantalla{figuras/docente/materias-01.png}{Pantalla de inicio del Docente: materias del catálogo.}{doc-inicio}
+
+\section{Qué puede hacer}\label{sec:doc-funciones}
+
+\begin{table}[H]\centering
+  \caption{Funciones del Docente y entradas del menú.}\label{tab:doc-funciones}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.24\linewidth} Y l@{}}
+    \toprule
+    \textbf{Sección del menú} & \textbf{Entrada y función} & \textbf{Sección} \\
+    \midrule
+    Grupos académicos y nóminas & \textbf{Materias}: consulta el catálogo y registra grupos. &
+      \ref{sec:doc-materias} \\
+     & \textbf{Mis grupos}: consulta y edita sus grupos del período. & \ref{sec:doc-grupos} \\
+     & \textbf{Cargar nómina de estudiantes}: incorpora estudiantes a un grupo desde un archivo. &
+      \ref{sec:doc-nomina} \\
+     & \textbf{Mis auxiliares}: asigna auxiliares a sus grupos. & \ref{sec:doc-mis-auxiliares} \\
+     & \textbf{Solicitar registro previo}: envía a los estudiantes el enlace para registrar su identidad. &
+      \ref{sec:doc-registro-previo} \\
+    Preparación de exámenes & \textbf{Programados}: lista sus exámenes por tomar. & \ref{sec:doc-programados} \\
+     & \textbf{Registrar examen}: programa un examen nuevo. & \ref{sec:doc-registrar-examen} \\
+     & \textbf{Editar examen}: cambia o cancela un examen programado. & \ref{sec:doc-editar-examen} \\
+     & \textbf{Habilitar auxiliar para el examen}: elige a los auxiliares de un examen y crea auxiliares
+      temporales. & \ref{sec:doc-auxiliares-examen} \\
+     & \textbf{Invitar docentes colaboradores}: invita a otro docente de la materia. &
+      \ref{sec:doc-colaboradores} \\
+     & \textbf{Invitaciones recibidas}: responde las invitaciones de otros docentes. &
+      \ref{sec:doc-invitaciones} \\
+     & \textbf{Cargar lista de habilitados}: indica quién puede rendir el examen. & \ref{sec:doc-habilitados} \\
+     & \textbf{Distribuir habilitados}: reparte a los estudiantes entre los ambientes. &
+      \ref{sec:doc-distribucion} \\
+    Control de ingreso y examen en curso & \textbf{Control de ingreso}: verifica a cada estudiante en la
+      puerta. & \ref{sec:doc-control} \\
+     & \textbf{Seguimiento de ingreso}: consulta quién ingresó y quién falta. & \ref{sec:doc-seguimiento} \\
+     & \textbf{Controlar tiempo del examen}: inicia y ajusta el cronómetro. & \ref{sec:doc-cronometro} \\
+     & \textbf{En curso}: sigue el examen ambiente por ambiente. & \ref{sec:doc-en-curso} \\
+     & \textbf{Terminar examen}: amplía el horario o termina el examen. & \ref{sec:doc-terminar} \\
+     & \textbf{Registrar estudiante con retraso}: deja entrar a quien llegó tarde. & \ref{sec:doc-retrasos} \\
+     & \textbf{Registrar situación excepcional}: cambios de ambiente y problemas de identificación. &
+      \ref{sec:doc-situaciones} \\
+     & \textbf{Registrar estudiante excepcional}: agrega al examen a quien no figura en la lista. &
+      \ref{sec:doc-excepcional} \\
+     & \textbf{Reportar incidencia}: reporta la falta de un estudiante. & \ref{sec:doc-reportar} \\
+    Central de riesgo & \textbf{Revisar reportes de incidencias}: aprueba o rechaza los reportes de sus
+      exámenes. & \ref{sec:doc-incidencias} \\
+     & \textbf{Central de riesgo}: consulta los registros de faltas. & \ref{sec:doc-central} \\
+     & \textbf{Solicitudes de rectificación}: responde los pedidos del Administrador. &
+      \ref{sec:doc-rectificaciones} \\
+    Historial de exámenes y reportes & \textbf{Historial de mis exámenes}: resumen de sus exámenes
+      finalizados. & \ref{sec:doc-historial} \\
+     & \textbf{Generar reporte de examen}: reporte final en PDF o Excel. & \ref{sec:doc-reporte} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Algunas entradas muestran un número: las \textbf{Invitaciones recibidas}, los \textbf{Revisar reportes de
+incidencias} y las \textbf{Solicitudes de rectificación} pendientes.
+
+\begin{nota}
+  El Docente invitado usa casi todas estas pantallas, con algunas diferencias que explica el
+  capítulo~\ref{cap:invitado}.
+\end{nota}
+
+\input{capitulos/06-docente/grupos}
+\input{capitulos/06-docente/examenes}
+\input{capitulos/06-docente/equipo}
+\input{capitulos/06-docente/ingreso}
+\input{capitulos/06-docente/en-curso}
+\input{capitulos/06-docente/riesgo}
+\input{capitulos/06-docente/historial}

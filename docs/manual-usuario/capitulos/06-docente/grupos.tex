@@ -1,0 +1,154 @@
+% Docente: materias, grupos, nóminas, auxiliares fijos y registro previo.
+\section{Grupos y nóminas}\label{sec:doc-grupos-nominas}
+
+Antes de programar un examen, el Docente necesita sus grupos con la nómina cargada: un examen solo se puede
+tomar a los grupos que tienen estudiantes.
+
+\subsection{Materias y registro de un grupo}\label{sec:doc-materias}
+
+\ruta{Grupos académicos y nóminas\menu Materias} muestra el catálogo institucional. Las materias en las que
+usted tiene grupos llevan el distintivo «Mis materias». Cada fila ofrece \boton{Ver grupos} o
+\boton{Registrar grupo} (figura~\ref{fig:doc-inicio}).
+
+\boton{Ver grupos} abre los grupos de la materia en esa carrera (figura~\ref{fig:doc-grupos-materia}). Si usted
+no tiene grupos en ella, aparece «Usted no tiene grupos en esta materia».
+
+\pantalla[0.3\textheight]{figuras/docente/materias-02.png}{Grupos de una materia.}{doc-grupos-materia}
+
+\begin{procedimiento}{Registrar un grupo}
+  \begin{enumerate}
+    \item En \ruta{Grupos académicos y nóminas\menu Materias}, busque la materia y presione
+      \boton{Registrar grupo} (o \boton{Añadir grupo} dentro de la materia).
+    \item Revise la \campo{Materia y carrera} y el \campo{Docente}, que no se pueden cambiar.
+    \item En \campo{N° de grupo}, escriba el número o la letra del grupo, de hasta 5 caracteres. Debe ser único
+      en la materia, la carrera, la gestión y el período.
+    \item Compruebe el \campo{Período académico}: por defecto es el vigente.
+    \item En \campo{Carreras que atiende el grupo}, marque una o más carreras.
+    \item Presione \boton{Registrar grupo}.
+  \end{enumerate}
+  \resultado{aparece «Grupo \{n\} registrado», con el acceso \boton{Cargar nómina}.}
+\end{procedimiento}
+
+\subsection{Mis grupos}\label{sec:doc-grupos}
+
+\ruta{Grupos académicos y nóminas\menu Mis grupos} reúne sus grupos del período vigente, de todas las
+carreras (figura~\ref{fig:doc-mis-grupos}). Cada tarjeta indica si el grupo tiene la nómina cargada.
+
+\pantalla[0.3\textheight]{figuras/docente/grupos-01.png}{Mis grupos del período vigente.}{doc-mis-grupos}
+
+Al abrir un grupo aparecen sus indicadores (\campo{Inscritos}, \campo{Nómina}, \campo{Período} y
+\campo{Docente}) y la tabla \campo{Estudiantes inscritos}, con un buscador por nombre o código SIS y, si el
+grupo atiende varias carreras, un filtro por carrera (figura~\ref{fig:doc-grupo-detalle}).
+
+\pantalla{figuras/docente/grupos-02.png}{Detalle de un grupo con su nómina.}{doc-grupo-detalle}
+
+Desde el grupo también se llega a sus exámenes (\campo{Examen}, \campo{Fecha y horario} y \campo{Estado},
+figura~\ref{fig:doc-grupo-examenes}) y a sus auxiliares (sección~\ref{sec:doc-mis-auxiliares}).
+
+\pantalla[0.3\textheight]{figuras/docente/grupos-04.png}{Exámenes de un grupo.}{doc-grupo-examenes}
+
+\paragraph{Editar un grupo.} \boton{Editar grupo} permite cambiar el \campo{N° de grupo} y las
+\campo{Carreras que atiende el grupo}. La materia, el docente y el período quedan fijos, y los estudiantes
+inscritos no se modifican (figura~\ref{fig:doc-grupo-editar}). Presione \boton{Guardar cambios}: aparece
+«Grupo actualizado».
+
+\pantalla{figuras/docente/grupos-03.png}{Edición de un grupo.}{doc-grupo-editar}
+
+\begin{nota}
+  Un grupo no se puede editar mientras uno de sus exámenes está en curso: «No se puede editar mientras un
+  examen del grupo está en curso». Los grupos de períodos anteriores solo se consultan.
+\end{nota}
+
+\subsection{Cargar la nómina de estudiantes}\label{sec:doc-nomina}
+
+La nómina es la lista de estudiantes del grupo. Se carga desde un archivo CSV o XLSX, en tres pasos:
+\campo{Archivo}, \campo{Previsualización} y \campo{Confirmación}. Hasta confirmar, nada se guarda.
+
+\begin{table}[H]\centering
+  \caption{Columnas de la plantilla de nómina.}\label{tab:doc-plantilla-nomina}
+  \begin{tabularx}{\linewidth}{@{}l Y l@{}}
+    \toprule
+    \textbf{Columna} & \textbf{Contenido} & \textbf{Ejemplo} \\
+    \midrule
+    \texttt{Estudiante} & Código SIS, de 8 a 12 dígitos. & \texttt{202400001} \\
+    \texttt{Apellidos} & Apellidos del estudiante. & \texttt{PEREZ MAMANI} \\
+    \texttt{Nombres} & Nombres del estudiante. & \texttt{JUAN CARLOS} \\
+    \texttt{Carrera} & Carrera, si el grupo atiende varias. Puede quedar vacía. & \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{procedimiento}{Cargar la nómina de un grupo}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Grupos académicos y nóminas\menu Cargar nómina de estudiantes} y elija el
+      \campo{Grupo}.
+    \item Si no tiene el archivo, presione \boton{Descargar plantilla} y complételo (tabla~\ref{tab:doc-plantilla-nomina}).
+      El archivo admite hasta 2000 filas.
+    \item En \campo{Archivo de nómina}, presione \boton{Seleccionar archivo} y elija el archivo.
+    \item En \campo{Carrera de esta nómina}, elija «Según la columna «Carrera» del archivo» o «Todos son de
+      \{carrera\}».
+    \item Presione \boton{Previsualizar} y revise las filas (figura~\ref{fig:doc-nomina-previa}).
+    \item Presione \boton{Continuar con \{n\} estudiantes} y, en la confirmación, \boton{Confirmar importación}.
+  \end{enumerate}
+  \resultado{aparece «Nómina actualizada» con los totales de la carga.}
+\end{procedimiento}
+
+\pantalla{figuras/docente/nomina-02.png}{Previsualización de una nómina antes de confirmarla.}{doc-nomina-previa}
+
+La previsualización cuenta las \campo{Filas leídas}, las que \campo{Se incorporarán}, las que ya están
+\campo{Ya en el grupo} y las \campo{Inconsistencias}. Cada fila lleva un estado: «Nuevo en SCIEM», «Se
+inscribirá», «Ya en el grupo» o «Inconsistente», con el motivo, por ejemplo «Faltan los apellidos» o «El código
+SIS debe tener solo dígitos». Las filas inconsistentes no se importan.
+
+\begin{nota}
+  La carga es aditiva: suma estudiantes al grupo y no quita a nadie. Ningún otro grupo se modifica. Mientras un
+  examen del grupo tiene el ingreso abierto o está en curso, la nómina no se puede cargar.
+\end{nota}
+
+\subsection{Mis auxiliares}\label{sec:doc-mis-auxiliares}
+
+Los auxiliares de un grupo ayudan en el control de ingreso de sus exámenes. El Administrador crea sus cuentas;
+el Docente los asigna a sus grupos. \ruta{Grupos académicos y nóminas\menu Mis auxiliares} lista a sus
+auxiliares con sus \campo{Grupos} y sus \campo{Exámenes} (figura~\ref{fig:doc-mis-auxiliares}).
+
+\pantalla[0.3\textheight]{figuras/docente/auxiliares-01.png}{Auxiliares asignados a los grupos del Docente.}{doc-mis-auxiliares}
+
+\begin{procedimiento}{Asignar un auxiliar a sus grupos}
+  \begin{enumerate}
+    \item En \ruta{Grupos académicos y nóminas\menu Mis auxiliares}, presione \boton{Asignar auxiliar}.
+    \item Busque al auxiliar por su nombre o su código SIS.
+    \item Marque los grupos y presione \boton{Asignar a \{n\} grupos}.
+  \end{enumerate}
+  \resultado{el auxiliar aparece en la lista con sus grupos.}
+\end{procedimiento}
+
+Si la búsqueda dice «No hay un auxiliar registrado con ese código», pida al Administrador que cree la cuenta.
+El menú de cada fila ofrece \boton{Mover de grupo}, \boton{Habilitar para examen}, \boton{Quitar de un examen} y
+\boton{Quitar de un grupo}. La misma asignación se hace desde el grupo, en su pestaña de auxiliares.
+
+\subsection{Solicitar el registro previo}\label{sec:doc-registro-previo}
+
+Para que la ficha del control de ingreso muestre la foto y el carnet del estudiante, cada estudiante registra
+su identidad desde un enlace que le llega por correo (apéndice~\ref{ap:identidad}). El Docente pide el envío
+desde \ruta{Grupos académicos y nóminas\menu Solicitar registro previo} (figura~\ref{fig:doc-registro-previo}).
+
+\pantalla{figuras/docente/registro-01.png}{Registro previo de los estudiantes de un grupo.}{doc-registro-previo}
+
+Al elegir el \campo{Grupo-materia}, la pantalla cuenta cuántos estudiantes hay \campo{En la nómina}, cuántos
+están \campo{Registrados}, \campo{Con enlace vigente}, \campo{En cola de envío}, \campo{Pendientes} y con
+\campo{Error o revisión}. Los botones de estado filtran la lista.
+
+\begin{procedimiento}{Enviar los enlaces de registro}
+  \begin{enumerate}
+    \item Elija el \campo{Grupo-materia}.
+    \item Presione \boton{Enviar enlaces (\{n\})}.
+    \item Revise el resumen: los pendientes se envían, los que tuvieron error se reenvían y los ya registrados o
+      con enlace vigente se omiten. Presione \boton{Enviar \{n\} enlaces}.
+  \end{enumerate}
+  \resultado{los estudiantes pasan a «En cola»; el estado se actualiza en la misma pantalla.}
+\end{procedimiento}
+
+\begin{nota}
+  Los correos salen por lotes, unos pocos por minuto, al correo institucional del estudiante. El enlace vale
+  7 días. Si vence sin uso, el estudiante vuelve a quedar pendiente y se le puede enviar otro.
+\end{nota}

@@ -1,0 +1,85 @@
+% Docente: revisión de incidencias, Central de riesgo y solicitudes de rectificación.
+\section{Incidencias y Central de riesgo}\label{sec:doc-riesgo}
+
+Un reporte de incidencia solo llega a la Central de riesgo si el Docente del examen lo aprueba. Esa doble
+comprobación evita que un error de quien controla la puerta quede como antecedente del estudiante.
+
+\subsection{Revisar los reportes de incidencias}\label{sec:doc-incidencias}
+
+\ruta{Central de riesgo\menu Revisar reportes de incidencias} reúne los reportes de sus exámenes que esperan su
+revisión, en las pestañas \campo{Pendientes} y \campo{Revisadas} (figura~\ref{fig:doc-incidencias}). El menú
+indica con un número cuántos están pendientes. \campo{Ordenar por} muestra primero los más antiguos o los más
+recientes.
+
+\pantalla{figuras/docente/incidencias-02.png}{Reporte de incidencia pendiente de revisión.}{doc-incidencias}
+
+Al elegir un reporte se ve quién lo hizo («Reportó \{nombre\} (\{rol\})»), el estudiante, el examen, el tipo de
+falta, la descripción, la evidencia, si se adjuntó, y si el estudiante fue retirado del examen.
+
+\begin{procedimiento}{Aprobar un reporte}
+  \begin{enumerate}
+    \item En la pestaña \campo{Pendientes}, elija el reporte y revise sus datos.
+    \item Presione \boton{Aprobar}.
+    \item Si quiere, escriba el \campo{Motivo de la aprobación (opcional)}.
+    \item Presione \boton{Aprobar y registrar}.
+  \end{enumerate}
+  \resultado{aparece «Incidencia aprobada» y el registro entra a la Central de riesgo.}
+\end{procedimiento}
+
+\begin{procedimiento}{Rechazar un reporte}
+  \begin{enumerate}
+    \item Elija el reporte y presione \boton{Rechazar}.
+    \item Escriba el \campo{Motivo del rechazo}, que es obligatorio.
+    \item Presione \boton{Rechazar incidencia}.
+  \end{enumerate}
+  \resultado{aparece «Incidencia rechazada»: «El reporte no entró a la Central de Riesgo.».}
+\end{procedimiento}
+
+En la pestaña \campo{Revisadas}, cada reporte indica cómo terminó: «Aprobado · en Central de Riesgo»,
+«Aprobado · retirado de la Central de Riesgo» o «Rechazado · no entra a la Central de Riesgo».
+
+\subsection{Consultar la Central de riesgo}\label{sec:doc-central}
+
+\ruta{Central de riesgo\menu Central de riesgo} muestra los antecedentes confirmados de toda la institución,
+de solo lectura (figura~\ref{fig:doc-central}). Funciona igual que la del Administrador
+(sección~\ref{sec:adm-central}): se busca por nombre o código SIS, se filtra por \campo{Tipo de falta} y cada
+registro abre su detalle.
+
+\pantalla{figuras/docente/central-01.png}{Central de riesgo vista por el Docente.}{doc-central}
+
+\subsection{Responder las solicitudes de rectificación}\label{sec:doc-rectificaciones}
+
+Cuando un registro entró a la Central por error, el Administrador pide retirarlo al Docente que aprobó el
+reporte (sección~\ref{sec:adm-rectificar}). Solo ese Docente puede responder, y tiene 7 días.
+
+\ruta{Central de riesgo\menu Solicitudes de rectificación} muestra cada solicitud pendiente con el examen, la
+materia, la fecha del hecho, quién \campo{Solicita}, cuándo \campo{Vence}, la descripción y la evidencia del
+reporte, y el \campo{Motivo de la solicitud} (figura~\ref{fig:doc-rectificaciones}). Cuando falta poco, la
+tarjeta avisa «Vence pronto».
+
+\pantalla[0.5\textheight]{figuras/docente/rectificaciones-01.png}{Solicitudes de rectificación del Docente.}{doc-rectificaciones}
+
+\begin{procedimiento}{Aceptar una solicitud de rectificación}
+  \begin{enumerate}
+    \item Lea el motivo de la solicitud y revise el reporte.
+    \item Presione \boton{Aceptar} y confirme con \boton{Sí, aceptar}.
+  \end{enumerate}
+  \resultado{aparece «Aceptó la solicitud: el registro de \{estudiante\} ya no figura en la Central de
+    Riesgo.».}
+\end{procedimiento}
+
+\begin{procedimiento}{Rechazar una solicitud de rectificación}
+  \begin{enumerate}
+    \item Presione \boton{Rechazar}.
+    \item Escriba el motivo, que es obligatorio. Si quiere, use \boton{Adjuntar una imagen}: jpg, png o webp de
+      hasta 5 MB.
+    \item Presione \boton{Rechazar solicitud} y confirme con \boton{Sí, rechazar}.
+  \end{enumerate}
+  \resultado{el registro sigue en la Central de riesgo y el Administrador ve su motivo.}
+\end{procedimiento}
+
+\begin{nota}
+  Si pasan 7 días sin respuesta, la solicitud queda \estado{Vencida}: el registro sigue en la Central y el
+  Administrador puede enviar otra. Las solicitudes \estado{Aceptada}, \estado{Rechazada} y \estado{Vencida}
+  quedan en la sección \campo{Respondidas y vencidas}.
+\end{nota}

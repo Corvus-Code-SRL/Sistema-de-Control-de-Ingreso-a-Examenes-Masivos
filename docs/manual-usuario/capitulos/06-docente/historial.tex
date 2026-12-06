@@ -1,0 +1,50 @@
+% Docente: historial de exámenes y reporte final.
+\section{Historial y reportes}\label{sec:doc-historial-reportes}
+
+Cuando un examen termina, sus datos quedan para consulta: quién ingresó, a qué hora, por qué ambiente y qué
+incidencias hubo. Nada de esto se puede cambiar.
+
+\subsection{Historial de mis exámenes}\label{sec:doc-historial}
+
+\ruta{Historial de exámenes y reportes\menu Historial de mis exámenes} lista sus exámenes finalizados, de solo
+lectura, con la asistencia y las incidencias de cada uno (figura~\ref{fig:doc-historial}). Se puede filtrar por
+materia o buscar un examen por su nombre.
+
+\pantalla[0.3\textheight]{figuras/docente/historial-01.png}{Historial de exámenes finalizados.}{doc-historial}
+
+\boton{Ver resumen} abre el examen (figura~\ref{fig:doc-historial-resumen}). Arriba están los totales: \campo{A
+tiempo}, \campo{Con retraso}, \campo{Ausentes}, \campo{No habilitados} e \campo{Incidencias}. Debajo, la
+\campo{Línea de tiempo} ordena lo que pasó (la apertura del control, el inicio, el cierre del ingreso ordinario,
+los retrasos, las incidencias y el fin) y la tarjeta \campo{Por ambiente} indica cuántos estudiantes estuvieron
+presentes en cada ambiente y quién controló el ingreso.
+
+\pantalla[0.5\textheight]{figuras/docente/historial-02.png}{Resumen de un examen finalizado.}{doc-historial-resumen}
+
+\subsection{Generar el reporte de un examen}\label{sec:doc-reporte}
+
+El reporte final reúne todo el examen en un documento para archivar o entregar.
+
+\begin{procedimiento}{Generar y descargar el reporte final}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Historial de exámenes y reportes\menu Generar reporte de examen}
+      (figura~\ref{fig:doc-reportes}).
+    \item En la fila del examen finalizado, presione \boton{Generar reporte}.
+    \item Revise el reporte en pantalla.
+    \item Presione \boton{Descargar PDF} o \boton{Descargar Excel}.
+  \end{enumerate}
+  \resultado{el navegador descarga el reporte final del examen.}
+\end{procedimiento}
+
+\pantalla[0.3\textheight]{figuras/docente/reportes-01.png}{Exámenes finalizados para generar su reporte.}{doc-reportes}
+
+El reporte tiene cuatro partes: \campo{Datos del examen}, \campo{Asistencia por grupo}, \campo{Estudiantes}
+(cada uno con su ambiente, su hora de ingreso y su estado) e \campo{Incidencias}
+(figura~\ref{fig:doc-reporte-final}). Si no hubo incidencias, el reporte lo dice: «No se registraron
+incidencias en este examen».
+
+\pantalla[0.5\textheight]{figuras/docente/reportes-02.png}{Reporte final de un examen.}{doc-reporte-final}
+
+\begin{consejo}
+  El reporte también se abre desde el detalle de un examen finalizado, con \boton{Generar reporte}, y desde el
+  resumen del historial.
+\end{consejo}

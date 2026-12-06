@@ -1,0 +1,179 @@
+% Docente: registrar, consultar, editar y cancelar exámenes; habilitados y distribución.
+\section{Preparación de exámenes}\label{sec:doc-preparacion}
+
+Un examen pasa por varios estados (tabla~\ref{tab:ciclo-examen}). Mientras está \estado{Programado}, el
+Docente que lo creó puede cambiarlo. Cuando se abre el control de ingreso, la información general y los grupos
+quedan fijos.
+
+\subsection{Exámenes programados}\label{sec:doc-programados}
+
+\ruta{Preparación de exámenes\menu Programados} lista sus exámenes del período vigente, del más próximo al más
+lejano, con su fecha y hora, sus ambientes, la cantidad de estudiantes y el estado
+(figura~\ref{fig:doc-programados}). \boton{Configurar} o \boton{Ver detalle} abre el examen.
+
+\pantalla[0.3\textheight]{figuras/docente/examenes-01.png}{Exámenes programados del Docente.}{doc-programados}
+
+El detalle muestra la \campo{Fecha y hora}, el \campo{Tipo de examen}, los grupos con su cantidad de
+estudiantes, los ambientes con su capacidad y las \campo{Normas del examen} (figura~\ref{fig:doc-examen-detalle}).
+
+\pantalla{figuras/docente/examenes-03.png}{Detalle de un examen programado.}{doc-examen-detalle}
+
+Los botones dependen del estado:
+
+\begin{itemize}
+  \item \estado{Programado}: \boton{Editar examen} y \boton{Cancelar examen}.
+  \item Control de ingreso abierto: \boton{Controlar ingreso}.
+  \item \estado{En curso}: además, \boton{Ver examen en curso}.
+  \item \estado{Finalizado}: \boton{Generar reporte}.
+\end{itemize}
+
+\subsection{Registrar un examen}\label{sec:doc-registrar-examen}
+
+\ruta{Preparación de exámenes\menu Registrar examen} abre el formulario del examen
+(figura~\ref{fig:doc-registrar-examen}). A la derecha, el \campo{Resumen} se actualiza mientras lo completa.
+
+\pantalla[0.42\textheight]{figuras/docente/examenes-02.png}{Formulario para registrar un examen.}{doc-registrar-examen}
+
+\begin{procedimiento}[breakable]{Registrar un examen}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Preparación de exámenes\menu Registrar examen}.
+    \item Elija la \campo{Materia}.
+    \item Escriba el \campo{Nombre del examen}, de hasta 25 caracteres, por ejemplo «Primer Parcial».
+    \item Elija la \campo{Fecha} y la \campo{Hora de inicio}: hora, minutos y AM o PM. Deben ser posteriores a
+      la hora actual.
+    \item Indique la \campo{Duración} en minutos (90 por defecto).
+    \item Elija la \campo{Categoría}: REGULAR o MESA.
+    \item En \campo{Apertura del control de ingreso}, indique cuántos minutos antes del inicio se abre la puerta:
+      de 0 a 120 (10 por defecto).
+    \item En \campo{Grupos}, marque los grupos que rinden. Solo aparecen los de la materia; los que no tienen
+      nómina dicen «Sin nómina · no seleccionable».
+    \item En \campo{Ambientes}, marque al menos un ambiente.
+    \item Si quiere, escriba las \campo{Normas del examen}, de hasta 255 caracteres.
+    \item Presione \boton{Guardar examen}.
+  \end{enumerate}
+  \resultado{aparece «Examen registrado · Programado». Desde ahí puede ver el examen en Programados, crear otro
+    o ver su detalle.}
+\end{procedimiento}
+
+Si los ambientes elegidos no alcanzan para todos los estudiantes, SCIEM avisa «Faltan \{n\} lugares» y pide
+confirmar en «Revise antes de confirmar»: \boton{Volver al formulario} para agregar ambientes, o
+\boton{Crear de todos modos}. Puede cambiar los ambientes después, hasta la apertura del control.
+
+\begin{table}[H]\centering
+  \caption{Mensajes del registro de un examen.}\label{tab:doc-mensajes-examen}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.55\linewidth} Y@{}}
+    \toprule
+    \textbf{Mensaje} & \textbf{Qué hacer} \\
+    \midrule
+    «El nombre del examen no debe exceder los 25 caracteres.» & Abrevie el nombre. \\
+    «La fecha y hora deben ser posteriores a la actual» & Elija una fecha u hora futuras. \\
+    «La duración debe ser un número entero de minutos, mayor a cero y menor a 24 horas.» & Corrija la
+      duración. \\
+    «Los minutos de apertura no pueden superar 120.» & Use 120 o menos. \\
+    «Debe elegir al menos un grupo habilitado para vincular al examen.» & Marque un grupo con nómina. \\
+    «El ambiente es obligatorio. Debe seleccionar un ambiente para el examen.» & Marque un ambiente. \\
+    «Por favor complete todos los campos obligatorios del formulario.» & Revise los campos marcados con
+      asterisco. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Editar o cancelar un examen}\label{sec:doc-editar-examen}
+
+\ruta{Preparación de exámenes\menu Editar examen} pide elegir el examen: solo aparecen sus exámenes
+programados (figura~\ref{fig:doc-editar-elegir}). Luego abre el mismo formulario del registro, con los datos
+del examen (figura~\ref{fig:doc-editar-examen}).
+
+\pantalla[0.22\textheight]{figuras/docente/examenes-04.png}{Elección del examen que se va a editar.}{doc-editar-elegir}
+
+\pantalla[0.5\textheight]{figuras/docente/examenes-05.png}{Edición de un examen programado.}{doc-editar-examen}
+
+La pantalla tiene dos partes, que se guardan por separado: la información general (nombre, fecha, hora,
+duración, apertura, ambientes y normas), con \boton{Guardar información general}, y los \campo{Grupos}, con
+\boton{Guardar grupos}. \boton{Cancelar edición} sale sin guardar. Solo el
+Docente que creó el examen puede editarlo; un colaborador lo ve como «Solo el docente que lo creó puede ver y
+modificar este examen.».
+
+\begin{aviso}
+  Cuando se abre el control de ingreso, la pantalla avisa «El control de ingreso de este examen ya se abrió: la
+  información general y sus grupos quedaron fijos.». Revise la fecha, la hora, los grupos y los ambientes antes
+  de esa hora.
+\end{aviso}
+
+\begin{procedimiento}{Cancelar un examen}
+  \begin{enumerate}
+    \item Abra el examen desde \ruta{Preparación de exámenes\menu Programados} o desde \ruta{Editar examen}.
+    \item Presione \boton{Cancelar examen}.
+    \item Lea el aviso y presione \boton{Sí, cancelar examen} (figura~\ref{fig:doc-cancelar-examen}).
+  \end{enumerate}
+  \resultado{el examen pasa a \estado{Cancelado}. No se elimina: queda en la lista como cancelado.}
+\end{procedimiento}
+
+\pantalla[0.26\textheight]{figuras/docente/examenes-06.png}{Confirmación para cancelar un examen.}{doc-cancelar-examen}
+
+\begin{peligro}
+  Un examen cancelado ya no admite cambios y no se tomará. Solo se puede cancelar un examen
+  \estado{Programado} cuyo control de ingreso todavía no se abrió.
+\end{peligro}
+
+\subsection{Cargar la lista de habilitados}\label{sec:doc-habilitados}
+
+No todos los estudiantes de la nómina pueden rendir: por ejemplo, quien no cumplió con la asistencia o las
+entregas. La lista de habilitados indica quién puede entrar. Al principio, todos los estudiantes de la nómina
+figuran como \estado{Habilitado}.
+
+\ruta{Preparación de exámenes\menu Cargar lista de habilitados} muestra el examen elegido, cuántos estudiantes
+hay \campo{En la nómina del examen}, cuántos están \campo{Habilitados} y cuántos \campo{No habilitados}, y la
+lista completa con el estado de cada uno (figura~\ref{fig:doc-habilitados}).
+
+\pantalla{figuras/docente/habilitados-01.png}{Lista de habilitados de un examen.}{doc-habilitados}
+
+\begin{procedimiento}{Cargar la lista de habilitados}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Preparación de exámenes\menu Cargar lista de habilitados} y elija el examen.
+    \item Presione \boton{Cargar lista de habilitados}.
+    \item Suba el archivo CSV o XLSX con los códigos SIS de los habilitados: una lista de asistencia o de
+      entregas sirve. \boton{Descargar plantilla} baja la misma plantilla de la nómina.
+    \item Revise la vista previa: cuántos \campo{Coinciden con la nómina}, cuántos \campo{De la nómina no
+      figuran}, cuántos \campo{No están en la nómina} y las \campo{Filas con error}.
+    \item Presione \boton{Reemplazar la lista}.
+  \end{enumerate}
+  \resultado{la lista queda reemplazada. Quien no figura en el archivo queda \estado{No habilitado}.}
+\end{procedimiento}
+
+\begin{nota}
+  Cada carga reemplaza la lista anterior completa: suba siempre el archivo con todos los habilitados. Cuando se
+  abre el control de ingreso, la lista queda fija: «La lista de habilitados quedó fija. Solo se puede
+  consultar.».
+\end{nota}
+
+\subsection{Distribuir a los habilitados entre los ambientes}\label{sec:doc-distribucion}
+
+Si el examen usa varios ambientes, la distribución indica a cada estudiante en qué ambiente rinde. En el
+control de ingreso, SCIEM avisa si un estudiante intenta entrar por un ambiente que no es el suyo.
+
+\ruta{Preparación de exámenes\menu Distribuir habilitados} muestra el resumen (\campo{Habilitados},
+\campo{No habilitados}, \campo{Capacidad total}, \campo{Asignados}, \campo{Sin ambiente} y \campo{Lugares
+faltantes}) y una columna por ambiente con sus estudiantes (figura~\ref{fig:doc-distribucion}).
+
+\pantalla{figuras/docente/distribucion-02.png}{Propuesta de distribución por apellido.}{doc-distribucion}
+
+\begin{procedimiento}{Distribuir a los habilitados}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Preparación de exámenes\menu Distribuir habilitados} y elija el examen.
+    \item Presione \boton{Distribuir por apellido}: SCIEM reparte a los estudiantes en orden alfabético
+      según la capacidad de cada ambiente.
+    \item Revise la propuesta. Para cambiar a un estudiante de ambiente, use \boton{Mover} en su fila.
+    \item Presione \boton{Guardar distribución}.
+  \end{enumerate}
+  \resultado{aparece «Distribución guardada».}
+\end{procedimiento}
+
+Mientras no guarde, \boton{Descartar cambios} vuelve a la última distribución guardada. Si un ambiente se
+llena, SCIEM avisa «El ambiente ya está lleno».
+
+\paragraph{Dejar de usar la distribución.} Durante el control de ingreso, la pantalla avisa «La distribución
+sigue activa en el control de ingreso». Si un ambiente no se puede usar, \boton{Dejar de usar la distribución}
+permite que cada estudiante entre por cualquier ambiente del examen. SCIEM pide confirmarlo en «¿Dejar de usar
+la distribución?», porque no se puede deshacer.

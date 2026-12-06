@@ -1,0 +1,138 @@
+% Docente: control de ingreso, retrasos, estudiantes excepcionales y seguimiento.
+% Las capturas de esta sección necesitan exámenes de hoy (sciem:poblar-demo --solo-hoy, de 08:00 a 18:00).
+\section{Control de ingreso}\label{sec:doc-ingreso}
+
+El control de ingreso se abre solo, los minutos antes del inicio que el Docente eligió al registrar el examen.
+Nadie lo abre a mano. Desde ese momento, el Docente, sus colaboradores y sus auxiliares verifican a cada
+estudiante en la puerta, normalmente desde el celular.
+
+\subsection{Verificar a un estudiante en la puerta}\label{sec:doc-control}
+
+\ruta{Control de ingreso y examen en curso\menu Control de ingreso} lista los exámenes con su estado: «Ingreso
+abierto», «Ingreso terminado» o la hora de la «Apertura programada» (figura~\ref{fig:doc-control-lista}).
+
+\pantalla[0.3\textheight]{figuras/docente/control-01.png}{Exámenes con el control de ingreso.}{doc-control-lista}
+
+\begin{procedimiento}{Verificar a un estudiante}
+  \begin{enumerate}
+    \item En la lista, abra el examen con el ingreso abierto.
+    \item El Docente elige el \campo{Ambiente de control}: la puerta en la que está.
+    \item Escriba el \campo{Código SIS} del estudiante, de 9 dígitos, o su \campo{Carnet de identidad (CI)}.
+      También puede usar \campo{Buscar estudiante por nombre}.
+    \item Presione \boton{Verificar estudiante}.
+    \item Compare la ficha con el estudiante: foto, nombre y CI.
+    \item Presione \boton{Aceptar ingreso} o \boton{Rechazar}.
+  \end{enumerate}
+  \resultado{aparece «Ingreso registrado: \{nombre\}.» o «Intento rechazado y registrado.».}
+\end{procedimiento}
+
+\moviles{figuras/docente/control-02.png}{Estudiante autorizado.}
+  {figuras/docente/control-03.png}{Estudiante no autorizado.}
+  {Control de ingreso en el celular.}{doc-control-movil}
+
+La ficha muestra un veredicto en letras grandes (figura~\ref{fig:doc-control-movil}). La
+tabla~\ref{tab:doc-veredictos} explica cada uno.
+
+\begin{table}[H]\centering
+  \caption{Veredictos del control de ingreso.}\label{tab:doc-veredictos}
+  \small
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.3\linewidth} Y@{}}
+    \toprule
+    \textbf{Veredicto} & \textbf{Qué significa} \\
+    \midrule
+    AUTORIZADO & Está habilitado y le corresponde este ambiente: puede entrar. \\
+    AUXILIAR DEL EXAMEN & Es un auxiliar habilitado en este examen. \\
+    NO AUTORIZADO & No se encontró al estudiante o no pertenece a este examen. \\
+    NO HABILITADO & Está en la nómina, pero no en la lista de habilitados. \\
+    CI NO COINCIDE & El CI escrito no es el registrado. Revise el documento. \\
+    INGRESO DUPLICADO & Ya registró su ingreso a este examen. \\
+    AULA INCORRECTA & Le corresponde otro ambiente. Se puede aceptar con aviso. \\
+    AULA NO ASIGNADA & No tiene ambiente en la distribución. \\
+    INGRESO RECHAZADO & Quien controla rechazó el ingreso con \boton{Rechazar}. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+El CI se guarda cifrado y nunca se muestra. La ficha muestra el CI que escribió quien controla, seguido de
+«· coincide», «· No coincide» o «· sin CI registrado». Si el estudiante no tiene foto, la ficha muestra sus
+iniciales y «Sin fotografía».
+
+\paragraph{Rechazos.} Al rechazar, elija el motivo: por ejemplo «Documento no válido» o «Identidad dudosa o
+posible suplantación». La pestaña \campo{Rechazos} reúne los intentos rechazados. Desde ahí, \boton{Reportar
+incidencia} envía un rechazo a revisión (sección~\ref{sec:doc-incidencias}).
+
+\paragraph{Cerrar el ingreso ordinario.} Cuando el examen está \estado{En curso}, el Docente puede cerrar la
+puerta: \boton{Cerrar ingreso ordinario} pide confirmar en «¿Cerrar el ingreso ordinario?». Desde ese momento,
+quien llega tarde entra como retraso (sección~\ref{sec:doc-retrasos}). La hora de inicio del examen no cambia.
+
+\begin{nota}
+  Las pantallas del control de ingreso, del seguimiento y del examen en curso se actualizan solas cada pocos
+  segundos. Si se pierde la conexión, avisan que los datos no están actualizados y vuelven a intentar.
+\end{nota}
+
+\subsection{Registrar a un estudiante con retraso}\label{sec:doc-retrasos}
+
+\ruta{Control de ingreso y examen en curso\menu Registrar estudiante con retraso} lista los exámenes en curso
+(figura~\ref{fig:doc-retrasos}).
+
+\pantalla{figuras/docente/retrasos-01.png}{Registro de un estudiante con retraso.}{doc-retrasos}
+
+\begin{procedimiento}{Registrar un ingreso con retraso}
+  \begin{enumerate}
+    \item Presione \boton{Registrar con retraso} en el examen.
+    \item Elija el \campo{Ambiente de control} y el \campo{Ambiente de ingreso}.
+    \item Escriba el código SIS de 9 dígitos y verifique al estudiante.
+    \item Presione \boton{Registrar con retraso}.
+  \end{enumerate}
+  \resultado{aparece «Ingreso con retraso registrado: \{nombre\} a las \{hora\}.».}
+\end{procedimiento}
+
+Los auxiliares no registran retrasos: envían una solicitud al Docente. Cuando llega, SCIEM muestra «Solicitud de
+ingreso con retraso: \{nombre\} · \{ambiente\}» con \boton{Autorizar} y \boton{Rechazar}
+(figura~\ref{fig:doc-solicitud-retraso}). La tabla \campo{Solicitudes de ingreso con retraso} guarda todas, con
+su estado: \estado{Pendiente}, \estado{Autorizada} o \estado{Rechazada}.
+
+\pantalla[0.3\textheight]{figuras/docente/retrasos-02.png}{Solicitud de ingreso con retraso de un auxiliar.}{doc-solicitud-retraso}
+
+\begin{aviso}
+  Si el estudiante ya ingresó a otro examen, SCIEM avisa «VERIFIQUE SU IDENTIDAD» y «Ya ingresó a \{examen\}».
+  Compruebe su identidad antes de presionar \boton{Registrar de todos modos}.
+\end{aviso}
+
+Cuando el tiempo del examen se cumple, ya no se registran retrasos: «El tiempo del examen terminó; ya no se
+pueden registrar ingresos con retraso.».
+
+\subsection{Registrar a un estudiante excepcional}\label{sec:doc-excepcional}
+
+Un estudiante excepcional no figura en la lista del examen pero debe rendirlo, por ejemplo por una
+convalidación. Solo el Docente lo registra, y solo mientras el examen está \estado{En curso}.
+
+\pantalla{figuras/docente/excepcional-01.png}{Registro de un estudiante excepcional.}{doc-excepcional}
+
+\begin{procedimiento}{Registrar un estudiante excepcional}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Control de ingreso y examen en curso\menu Registrar estudiante excepcional}.
+    \item Elija el \campo{Examen}.
+    \item Escriba el \campo{Código SIS} y presione \boton{Buscar}.
+    \item Elija el \campo{Grupo en el que se contará en el examen}, la \campo{Carrera} y el \campo{Ambiente}.
+    \item Escriba el \campo{Motivo del registro excepcional}, de 5 caracteres o más.
+    \item Presione \boton{Registrar estudiante}.
+  \end{enumerate}
+  \resultado{aparece «Estudiante excepcional registrado.» (figura~\ref{fig:doc-excepcional}).}
+\end{procedimiento}
+
+El estudiante entra solo a la lista de ese examen, como \estado{Caso especial}; no se suma a la nómina del
+grupo. Si ya figura en la lista, SCIEM avisa «Ya figura en la lista de estudiantes de este examen».
+
+\subsection{Seguimiento de ingreso}\label{sec:doc-seguimiento}
+
+\ruta{Control de ingreso y examen en curso\menu Seguimiento de ingreso} muestra, para un examen con el ingreso
+abierto o en curso, la situación de cada estudiante (figura~\ref{fig:doc-seguimiento}). Elija el examen y
+presione \boton{Consultar seguimiento}.
+
+\pantalla{figuras/docente/seguimiento-01.png}{Seguimiento del ingreso de un examen.}{doc-seguimiento}
+
+Los totales cuentan el \campo{Total de estudiantes}, los \campo{Habilitados}, los \campo{No habilitados}, los
+que \campo{Ingresaron a tiempo}, los que \campo{Ingresaron con retraso} y los \campo{Pendientes}. Los filtros
+(\campo{Carrera}, \campo{Ambiente}, \campo{Habilitación}, \campo{Estado de ingreso} y \campo{Tipo de
+estudiante}) acotan la lista; \boton{Limpiar filtros} los quita.

@@ -1,0 +1,120 @@
+% Docente: auxiliares del examen, auxiliares temporales, docentes colaboradores e invitaciones.
+\section{Auxiliares y colaboradores del examen}\label{sec:doc-equipo}
+
+En un examen masivo, el Docente no controla solo todas las puertas. Lo ayudan los auxiliares de sus grupos,
+auxiliares temporales creados para ese día y otros docentes de la materia que invita como colaboradores.
+
+\subsection{Habilitar auxiliares para un examen}\label{sec:doc-auxiliares-examen}
+
+\ruta{Preparación de exámenes\menu Habilitar auxiliar para el examen} pide elegir el examen
+(figura~\ref{fig:doc-aux-elegir}). Solo aparecen sus exámenes programados.
+
+\pantalla[0.22\textheight]{figuras/docente/aux-examen-01.png}{Elección del examen para habilitar auxiliares.}{doc-aux-elegir}
+
+La pantalla del examen tiene cuatro partes (figura~\ref{fig:doc-aux-examen}):
+
+\begin{itemize}
+  \item \campo{Auxiliares sugeridos}: los auxiliares de los grupos del examen, con el botón
+    \boton{Habilitar}.
+  \item \campo{Buscar otros auxiliares}: para habilitar a un auxiliar que no pertenece a los grupos del examen,
+    por nombre o código SIS.
+  \item \campo{Auxiliares habilitados}: los que ya ayudan en este examen, con su ambiente.
+  \item \campo{Auxiliares temporales}: personas sin cuenta de auxiliar que ayudan solo en este examen.
+\end{itemize}
+
+\pantalla[0.4\textheight]{figuras/docente/aux-examen-02.png}{Auxiliares de un examen.}{doc-aux-examen}
+
+\begin{procedimiento}{Habilitar un auxiliar y asignarle un ambiente}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Preparación de exámenes\menu Habilitar auxiliar para el examen} y elija el examen.
+    \item En \campo{Auxiliares sugeridos}, presione \boton{Habilitar} junto al auxiliar. Si no está en la lista,
+      búsquelo en \campo{Buscar otros auxiliares}.
+    \item En \campo{Auxiliares habilitados}, elija el ambiente del auxiliar, que al principio dice «Sin
+      asignar».
+  \end{enumerate}
+  \resultado{aparece «Ambiente asignado». El auxiliar ve el examen en \ruta{Mis exámenes} y controla el
+    ingreso en ese ambiente.}
+\end{procedimiento}
+
+Para quitar a un auxiliar del examen, presione \boton{Quitar auxiliar del examen} y confirme con
+\boton{Sí, quitar}.
+
+\begin{nota}
+  Cuando se abre el control de ingreso, la pantalla pasa a solo lectura: «El control de ingreso ya empezó o el
+  examen no permite modificaciones. Esta vista es de solo lectura.». Habilite a los auxiliares y asígneles un
+  ambiente antes de la apertura.
+\end{nota}
+
+\subsection{Crear un auxiliar temporal}\label{sec:doc-temporales}
+
+Un auxiliar temporal es una persona de confianza que ayuda en la puerta solo en un examen, sin código SIS. Su
+cuenta vence a las 23:59 del día del examen.
+
+\begin{procedimiento}{Crear un auxiliar temporal}
+  \begin{enumerate}
+    \item En la pantalla de auxiliares del examen, sección \campo{Auxiliares temporales}, presione
+      \boton{Crear auxiliar temporal} (figura~\ref{fig:doc-aux-temporal}).
+    \item Escriba los \campo{Nombres}, los \campo{Apellidos} y el \campo{CI}. El \campo{Teléfono} es opcional.
+    \item Elija el \campo{Ambiente} donde ayudará.
+    \item Presione \boton{Crear auxiliar temporal}.
+    \item Anote el \campo{Código} (\texttt{TMP} y 4 dígitos) y la \campo{Contraseña} que muestra SCIEM, o use
+      \boton{Copiar}. Presione \boton{Listo}.
+  \end{enumerate}
+  \resultado{la persona inicia sesión con ese código y esa contraseña, y controla el ingreso en su ambiente.}
+\end{procedimiento}
+
+\pantalla[0.42\textheight]{figuras/docente/aux-examen-03.png}{Formulario para crear un auxiliar temporal.}{doc-aux-temporal}
+
+\begin{aviso}
+  «Guarde esta contraseña: no se volverá a mostrar.» Si se pierde, use \boton{Regenerar contraseña} en la fila
+  del auxiliar temporal: la anterior deja de funcionar y su sesión se cierra.
+\end{aviso}
+
+\boton{Desactivar} quita el acceso de inmediato; la cuenta no se puede volver a activar. Cada fila indica el
+\campo{Código}, el \campo{Ambiente} y cuándo \campo{Vence}, o por qué se cerró: «Desactivado por el docente»,
+«Venció al terminar el día del examen» o «Examen cancelado».
+
+\subsection{Invitar docentes colaboradores}\label{sec:doc-colaboradores}
+
+Un docente colaborador es otro docente de la misma materia que ayuda a tomar el examen. Puede controlar el
+ingreso en cualquier ambiente, registrar retrasos, situaciones e incidencias, ver el examen en curso, el reporte
+final y el historial. No puede editar ni cancelar el examen, asignar grupos ni auxiliares, invitar a otros ni
+terminar el examen.
+
+\ruta{Preparación de exámenes\menu Invitar docentes colaboradores} tiene la tarjeta \campo{Nueva invitación} y,
+debajo, las \campo{Invitaciones enviadas} con su estado (figura~\ref{fig:doc-colaboradores}).
+
+\pantalla[0.4\textheight]{figuras/docente/colaboradores-01.png}{Invitación de docentes colaboradores.}{doc-colaboradores}
+
+\begin{procedimiento}{Invitar a un docente colaborador}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Preparación de exámenes\menu Invitar docentes colaboradores}.
+    \item En \campo{Examen}, elija un examen programado.
+    \item En \campo{Docente}, busque al docente por su nombre o código SIS. Solo aparecen docentes de la misma
+      materia; los ya invitados dicen «Ya invitado».
+    \item En «Invitar docente colaborador», marque si quiere \campo{Permitir que agregue sus grupos al examen}
+      y \campo{Mostrar la lista separada por grupo}.
+    \item Presione \boton{Enviar invitación}.
+  \end{enumerate}
+  \resultado{la invitación aparece en \campo{Invitaciones enviadas} como \estado{Pendiente}.}
+\end{procedimiento}
+
+Una invitación queda \estado{Aceptada}, \estado{Rechazada} o, si el control de ingreso se abre antes de la
+respuesta, \estado{Sin efecto}.
+
+\subsection{Responder una invitación}\label{sec:doc-invitaciones}
+
+\ruta{Preparación de exámenes\menu Invitaciones recibidas} muestra las invitaciones de otros docentes en tres
+pestañas: \campo{Pendientes}, \campo{Aceptadas} y \campo{Cerradas} (figura~\ref{fig:doc-invitaciones}). El menú
+indica con un número cuántas esperan respuesta.
+
+\pantalla[0.3\textheight]{figuras/docente/colaboradores-02.png}{Invitaciones recibidas.}{doc-invitaciones}
+
+Presione \boton{Aceptar invitación} o \boton{Rechazar invitación}. Si el docente le permitió agregar sus grupos,
+puede marcarlos y presionar \boton{Aceptar con \{n\} grupos}. Al aceptar, el examen aparece entre los suyos con
+el aviso «Usted colabora en este examen».
+
+\begin{nota}
+  Una invitación ya no se puede responder cuando el examen abre el control de ingreso: «La invitación ya no se
+  puede responder: el examen ya abrió el control de ingreso.».
+\end{nota}
