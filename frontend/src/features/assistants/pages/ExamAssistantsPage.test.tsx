@@ -105,6 +105,7 @@ describe('ExamAssistantsPage', () => {
     removeFromExam.mockResolvedValue(undefined)
     listTemporary.mockResolvedValue({
       estado: 'PROGRAMADO',
+      nombre_examen: 'Parcial',
       editable: true,
       ambientes: [],
       auxiliares: [],

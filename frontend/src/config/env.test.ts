@@ -37,3 +37,19 @@ describe('env · intervalos de sondeo del horario oficial (HU-047)', () => {
     expect(env.examSchedulePollInactiveMs).toBe(15_000)
   })
 })
+
+describe('env · dirección pública de la aplicación', () => {
+  it('sin VITE_PUBLIC_APP_URL (ausente o vacía) usa el origen de la página', async () => {
+    vi.stubEnv('VITE_PUBLIC_APP_URL', undefined)
+    expect((await loadEnv()).publicAppUrl).toBe(window.location.origin)
+
+    vi.stubEnv('VITE_PUBLIC_APP_URL', '   ')
+    expect((await loadEnv()).publicAppUrl).toBe(window.location.origin)
+  })
+
+  it('con la variable configurada la usa, sin la barra final', async () => {
+    vi.stubEnv('VITE_PUBLIC_APP_URL', 'https://sciem.umss.edu.bo//')
+
+    expect((await loadEnv()).publicAppUrl).toBe('https://sciem.umss.edu.bo')
+  })
+})

@@ -18,20 +18,29 @@ import {
   CREDENTIALS_PASSWORD_NOTICE,
 } from '../lib/temporaryAssistantTexts'
 import type { GeneratedCredentials } from '../types/temporaryAssistant.types'
+import { CredentialsShareActions } from './CredentialsShareActions'
 
 interface GeneratedCredentialsDialogProps {
   /** `null` mientras no haya credenciales que mostrar: al cerrarse, el padre las descarta. */
   credentials: GeneratedCredentials | null
   title: string
+  /** Examen y ambiente de la cuenta: van en el mensaje que se comparte con quien la usará. */
+  shareContext?: { examName: string | null; classroomName: string | null }
   onClose: () => void
 }
 
 /**
  * Código y contraseña de un auxiliar temporal recién creado o con la contraseña regenerada.
  *
- * Es la única vez que se ve la contraseña: el servidor no la guarda en claro ni la vuelve a entregar.
+ * Es la única vez que se ve la contraseña: el servidor no la guarda en claro ni la vuelve a entregar. Antes de
+ * cerrar se puede entregar a quien usará la cuenta (compartir, copiar todo o descargar).
  */
-export function GeneratedCredentialsDialog({ credentials, title, onClose }: GeneratedCredentialsDialogProps) {
+export function GeneratedCredentialsDialog({
+  credentials,
+  title,
+  shareContext,
+  onClose,
+}: GeneratedCredentialsDialogProps) {
   return (
     <Dialog open={credentials !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
@@ -53,6 +62,16 @@ export function GeneratedCredentialsDialog({ credentials, title, onClose }: Gene
               <TriangleAlert aria-hidden="true" />
               <AlertDescription>{CREDENTIALS_PASSWORD_NOTICE}</AlertDescription>
             </Alert>
+
+            <CredentialsShareActions
+              credentials={{
+                assistantName: credentials.nombre_completo,
+                examName: shareContext?.examName ?? null,
+                classroomName: shareContext?.classroomName ?? null,
+                code: credentials.cod_sis,
+                password: credentials.contrasenia,
+              }}
+            />
 
             <DialogFooter>
               <Button type="button" onClick={onClose}>

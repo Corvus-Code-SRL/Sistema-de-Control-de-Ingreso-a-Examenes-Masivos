@@ -189,6 +189,7 @@ class ManageTemporaryAssistantTest extends TestCase
         $data = $this->getJson($this->url())
             ->assertOk()
             ->assertJsonPath('data.estado', Exam::PROGRAMADO)
+            ->assertJsonPath('data.nombre_examen', $this->exam->nombre_examen)
             ->assertJsonPath('data.editable', true)
             ->assertJsonCount(2, 'data.ambientes')
             ->assertJsonCount(3, 'data.auxiliares')

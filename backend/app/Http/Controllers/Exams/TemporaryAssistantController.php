@@ -40,6 +40,7 @@ class TemporaryAssistantController extends Controller
 
         return ApiResponse::success([
             'estado' => $result['estado'],
+            'nombre_examen' => $result['nombre_examen'],
             'editable' => $result['editable'],
             'ambientes' => ClassroomResource::collection($result['ambientes']),
             'auxiliares' => TemporaryAssistantResource::collection($result['auxiliares']),
