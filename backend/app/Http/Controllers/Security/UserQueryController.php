@@ -37,7 +37,8 @@ class UserQueryController extends Controller
             $request->search(),
             $request->roleFilter(),
             $request->page(),
-            $request->perPage()
+            $request->perPage(),
+            $request->status()
         ))
             ->additional(['meta' => $this->users->meta($this->currentUser->id())]);
     }
