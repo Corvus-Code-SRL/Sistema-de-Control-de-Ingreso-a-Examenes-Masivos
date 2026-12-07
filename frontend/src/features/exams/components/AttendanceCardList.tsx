@@ -5,9 +5,9 @@ import type { ExamAttendanceStudent } from '../types/examAttendance.types'
 import { ELIGIBILITY, ENTRY_STATUS, ROOM_ORIGIN } from '../utils/attendanceLabels'
 
 /** Nómina del seguimiento en móvil: una tarjeta por estudiante con los mismos datos que la tabla. */
-export function AttendanceCardList({ students }: { students: ExamAttendanceStudent[] }) {
+export function AttendanceCardList({ students, label }: { students: ExamAttendanceStudent[]; label?: string }) {
   return (
-    <ul aria-label="Estudiantes del examen" className="space-y-3 md:hidden">
+    <ul aria-label={label ? `Estudiantes ${label}` : 'Estudiantes del examen'} className="space-y-3 md:hidden">
       {students.map((student) => (
         <li key={student.id_estudiante} className="min-w-0 space-y-3 rounded-lg border border-border bg-card p-3">
           <div className="flex items-start justify-between gap-3">

@@ -9,11 +9,12 @@ import { StatePanel } from '@/components/common/StatePanel'
 import { AppShell } from '@/components/layout/AppShell'
 import { ApiError } from '@/lib/api-client'
 import { ExamAttendanceRoster } from '../components/ExamAttendanceRoster'
-import { ExamStatusBadge } from '../components/ExamStatusBadge'
+import { ExamStatusBadge } from '@/components/common/ExamStatusBadge'
 import { EXAM_ATTENDANCE_CATALOG_PATH } from '../examAttendancePaths'
 import { isAttendanceUnavailable, useExamAttendancePolling } from '../hooks/useExamAttendancePolling'
 import { examAttendanceService } from '../services/examAttendanceService'
 import { attendanceFilters, boundedAttendanceId } from '../utils/attendanceFilters'
+import { Alert } from '@/components/ui/alert'
 
 const TITLE = 'Seguimiento de ingreso'
 
@@ -44,7 +45,7 @@ function ExamAttendanceDetail({ examId }: { examId: number }) {
   const { data, error, notice, isUpdating, reload } = useExamAttendancePolling(async (signal) => {
     const response = await examAttendanceService.getAttendance(examId, filters, signal)
     const { estado, ingreso_abierto_en } = response.data
-    if (estado !== 'EN_CURSO' && !(estado === 'PROGRAMADO' && ingreso_abierto_en)) {
+    if (estado !== 'EN_CURSO' && estado !== 'FINALIZADO' && !(estado === 'PROGRAMADO' && ingreso_abierto_en)) {
       throw new ApiError(409, 'El examen ya no está disponible para el seguimiento de ingreso.')
     }
     return { filters, response }
@@ -82,9 +83,12 @@ function ExamAttendanceDetail({ examId }: { examId: number }) {
       />
 
       {(notice || (data && error)) && (
-        <p role="status" className="rounded-lg border border-warn-border bg-warn-soft p-3 text-sm text-warn-fg">
+        <Alert variant="warning" role="status">
           {notice ?? 'No se pudo actualizar la nómina. Se reintentará automáticamente.'}
-        </p>
+        </Alert>
+      )}
+      {exam?.estado === 'FINALIZADO' && (
+        <Alert variant="info" role="status">El examen finalizó: el seguimiento es de solo lectura.</Alert>
       )}
       {unavailable ? (
         <StatePanel role="status" tone="neutral" icon={ClipboardList} title="La consulta del examen ha terminado">

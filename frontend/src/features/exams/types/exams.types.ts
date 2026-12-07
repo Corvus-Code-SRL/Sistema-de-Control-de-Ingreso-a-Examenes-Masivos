@@ -1,8 +1,10 @@
 /** Valores de public.categoria_examen. */
 export type ExamCategory = 'REGULAR' | 'MESA';
 
-/** Valores de public.estado_examen. */
-export type ExamStatus = 'PROGRAMADO' | 'EN_CURSO' | 'FINALIZADO' | 'CANCELADO';
+import type { ExamStatus } from '@/types/exam.types';
+
+/** Valores de public.estado_examen (el tipo vive en `@/types` porque también lo usa `components/common`). */
+export type { ExamStatus };
 
 /** Los mismos valores en tiempo de ejecución, para comparar sin literales sueltos. */
 export const EXAM_STATUS = {
@@ -69,6 +71,9 @@ export interface OfficialExamSchedule {
   tipo_cierre?: 'MANUAL' | 'AUTOMATICO' | null;
   fin_automatico?: boolean;
   es_creador?: boolean;
+  /** Solo en el horario del auxiliar y mientras el examen está en curso (HU-038). */
+  cronometro_iniciado_en?: string | null;
+  cronometro_vence_en?: string | null;
   materia?: { id_materia: number; nombre: string; codigo: string };
   carrera?: { id_carrera: number; nombre: string };
   grupos?: Group[];

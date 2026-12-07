@@ -1,4 +1,5 @@
 import { CheckCircle2, CircleSlash } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 
 interface RecordStatusBadgeProps {
   /** Estado tal como lo envía el backend: `ACTIVO` o `INACTIVO`. */
@@ -9,17 +10,17 @@ interface RecordStatusBadgeProps {
 export function RecordStatusBadge({ status }: RecordStatusBadgeProps) {
   if (status === 'ACTIVO') {
     return (
-      <span className="inline-flex w-fit shrink-0 items-center gap-1 rounded-full bg-ok-soft px-2 py-0.5 text-xs font-medium text-ok-fg">
-        <CheckCircle2 className="size-3" aria-hidden="true" />
+      <Badge variant="success">
+        <CheckCircle2 aria-hidden="true" />
         Activo
-      </span>
+      </Badge>
     )
   }
 
   return (
-    <span className="inline-flex w-fit shrink-0 items-center gap-1 rounded-full bg-warn-soft px-2 py-0.5 text-xs font-medium text-warn-fg">
-      <CircleSlash className="size-3" aria-hidden="true" />
+    <Badge variant="warning">
+      <CircleSlash aria-hidden="true" />
       Inactivo
-    </span>
+    </Badge>
   )
 }

@@ -1,4 +1,5 @@
 import type { RosterStudentLink, StateFilter, StudentLinkState } from '../types/identityLinkRequest.types'
+import type { BadgeVariant } from '@/components/ui/badge'
 
 export const STATE_LABELS: Record<StudentLinkState, string> = {
   REGISTRADO: 'Registrado',
@@ -9,14 +10,14 @@ export const STATE_LABELS: Record<StudentLinkState, string> = {
   REQUIERE_REVISION: 'Requiere revisión',
 }
 
-/** Clases por estado, solo con tokens del sistema de diseño. */
-export const STATE_CLASSES: Record<StudentLinkState, string> = {
-  REGISTRADO: 'bg-ok-soft text-ok-fg',
-  ENLACE_VIGENTE: 'bg-info-soft text-info',
-  EN_COLA: 'bg-neutral-soft text-neutral-fg',
-  PENDIENTE: 'bg-warn-soft text-warn-fg',
-  ERROR_ENVIO: 'bg-danger-soft text-danger-fg',
-  REQUIERE_REVISION: 'bg-danger-soft text-danger-fg',
+/** Variante de `Badge` por estado. */
+export const STATE_VARIANTS: Record<StudentLinkState, BadgeVariant> = {
+  REGISTRADO: 'success',
+  ENLACE_VIGENTE: 'info',
+  EN_COLA: 'neutral',
+  PENDIENTE: 'warning',
+  ERROR_ENVIO: 'destructive',
+  REQUIERE_REVISION: 'destructive',
 }
 
 export const FILTER_ORDER: StateFilter[] = [

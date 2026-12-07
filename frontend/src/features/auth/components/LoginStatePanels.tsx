@@ -6,7 +6,7 @@ import { inactiveAccountMailto, roleRequestMailto } from '../lib/support'
 import { TEMPORARY_ACCOUNT_ENDED_DETAIL, TEMPORARY_ACCOUNT_ENDED_MESSAGE } from '../lib/temporaryAccount'
 import { SupportFooter } from './SupportFooter'
 
-const ACTION_CLASSNAME = 'h-12 w-full text-base font-semibold md:h-10 md:text-sm'
+const ACTION_CLASSNAME = 'w-full text-base font-semibold md:text-sm'
 
 interface AccountPanelProps {
   /** El código SIS con el que se intentó entrar. */

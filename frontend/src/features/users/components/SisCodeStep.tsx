@@ -1,11 +1,13 @@
-import { AlertTriangle, CheckCircle, Info, Loader2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle, Info } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import type { CodeCheck } from '../hooks/useSisCodeCheck'
 import type { RegistrationDraft } from '../lib/registrationDraft'
 import { FormField } from '@/components/common/FormField'
+import { Spinner } from '@/components/ui/spinner'
 
 export type GuestCodeStatus = 'loading' | 'ready' | 'error'
 
@@ -53,7 +55,7 @@ export function SisCodeStep({
           aria-invalid={Boolean(shownError) || undefined}
           aria-describedby="registro-cod-sis-ayuda"
           onChange={(event) => onCodeChange(event.target.value)}
-          className="h-11 font-mono sm:max-w-sm"
+          className="font-mono sm:max-w-sm"
         />
       </FormField>
 
@@ -75,11 +77,10 @@ export function SisCodeStep({
       {!draft.isGuest && <CheckResult check={check} />}
 
       <label className="flex items-start gap-3 rounded-lg border border-border-soft bg-sunken p-3 text-sm">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={draft.isGuest}
-          onChange={(event) => onGuestChange(event.target.checked)}
-          className="mt-0.5 accent-brand"
+          onCheckedChange={(checked) => onGuestChange(checked === true)}
+          className="mt-0.5"
         />
         <span>
           <span className="font-semibold text-foreground">Registrar sin código SIS (docente invitado)</span>
@@ -96,7 +97,7 @@ function CheckResult({ check }: { check: CodeCheck }) {
   if (check.status === 'checking') {
     return (
       <p role="status" className="-mt-3 flex items-center gap-1.5 text-sm text-muted-foreground">
-        <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+        <Spinner aria-hidden="true" />
         Verificando el código…
       </p>
     )

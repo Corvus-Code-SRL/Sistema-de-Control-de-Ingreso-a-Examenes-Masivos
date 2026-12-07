@@ -1,8 +1,10 @@
-import { CircleSlash, RotateCcw } from 'lucide-react'
+import { CircleSlash, CircleX, RotateCcw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { UnassignableSubject } from '../types/unassignSubject.types'
 import { RecordStatusBadge } from './RecordStatusBadge'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Badge } from '@/components/ui/badge'
 
 interface UnassignSubjectsTableProps {
   subjects: UnassignableSubject[]
@@ -16,31 +18,10 @@ interface UnassignSubjectsTableProps {
 
 function UnassignedBadge() {
   return (
-    <span className="inline-flex w-fit shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-      <CircleSlash className="size-3" aria-hidden="true" />
+    <Badge variant="neutral">
+      <CircleSlash aria-hidden="true" />
       Desvinculada
-    </span>
-  )
-}
-
-function CircleCrossIcon() {
-  return (
-    <svg
-      className="size-4 shrink-0"
-      width="17"
-      height="17"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <path d="m15 9-6 6" />
-      <path d="m9 9 6 6" />
-    </svg>
+    </Badge>
   )
 }
 
@@ -57,32 +38,32 @@ export function UnassignSubjectsTable({
   onReactivate,
 }: UnassignSubjectsTableProps) {
   const headerCell =
-    'px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground'
+    'h-auto whitespace-normal px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted-foreground'
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead className="hidden border-b border-border bg-muted/40 md:table-header-group">
-          <tr>
-            <th scope="col" className={headerCell}>
+      <Table>
+        <TableHeader className="hidden border-b border-border bg-muted/40 md:table-header-group">
+          <TableRow className="border-b-0">
+            <TableHead scope="col" className={headerCell}>
               Código
-            </th>
-            <th scope="col" className={headerCell}>
+            </TableHead>
+            <TableHead scope="col" className={headerCell}>
               Materia
-            </th>
-            <th scope="col" className={headerCell}>
+            </TableHead>
+            <TableHead scope="col" className={headerCell}>
               Grupos en {periodLabel}
-            </th>
-            <th scope="col" className={headerCell}>
+            </TableHead>
+            <TableHead scope="col" className={headerCell}>
               Estado
-            </th>
-            <th scope="col" className={`${headerCell} text-right`}>
+            </TableHead>
+            <TableHead scope="col" className={`${headerCell} text-right`}>
               Acción
-            </th>
-          </tr>
-        </thead>
+            </TableHead>
+          </TableRow>
+        </TableHeader>
 
-        <tbody className="divide-y divide-border md:divide-y-0">
+        <TableBody className="divide-y divide-border md:divide-y-0">
           {subjects.map((subject) => {
             const unassigned = subject.estado === 'INACTIVO'
             const hasGroups = subject.grupos_count > 0
@@ -91,41 +72,41 @@ export function UnassignSubjectsTable({
               : 'Sin grupos'
 
             return (
-              <tr
+              <TableRow
                 key={subject.id_materia}
-                className="flex flex-col gap-2.5 p-4 md:table-row md:gap-0 md:border-b md:border-border md:p-0 md:last:border-b-0"
+                className="flex flex-col gap-2.5 p-4 md:table-row md:gap-0 md:border-b md:border-border md:p-0 md:last:border-b-0 border-b-0"
               >
                 {/* Vista móvil: Código · Materia · Grupos */}
-                <td className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 p-0 md:hidden">
+                <TableCell className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 p-0 md:hidden whitespace-normal">
                   <span className="sciem-tnum font-medium">{subject.codigo}</span>
                   <span>{subject.nombre}</span>
                   <span className={cn(!hasGroups && 'text-muted-foreground')}>{groupsText}</span>
-                </td>
+                </TableCell>
 
                 {/* Vista escritorio: celdas separadas */}
-                <td className="hidden whitespace-nowrap px-4 py-3 font-medium sciem-tnum md:table-cell">
+                <TableCell className="hidden whitespace-nowrap px-4 py-3 font-medium sciem-tnum md:table-cell">
                   {subject.codigo}
-                </td>
-                <td className="hidden px-4 py-3 md:table-cell">{subject.nombre}</td>
-                <td className="hidden whitespace-nowrap px-4 py-3 md:table-cell">
+                </TableCell>
+                <TableCell className="hidden px-4 py-3 md:table-cell whitespace-normal">{subject.nombre}</TableCell>
+                <TableCell className="hidden whitespace-nowrap px-4 py-3 md:table-cell">
                   {hasGroups ? (
                     groupsText
                   ) : (
                     <span className="text-muted-foreground">Sin grupos</span>
                   )}
-                </td>
+                </TableCell>
 
                 {/* Estado */}
-                <td className="p-0 md:table-cell md:px-4 md:py-3">
+                <TableCell className="p-0 md:table-cell md:px-4 md:py-3 whitespace-normal">
                   {unassigned ? (
                     <UnassignedBadge />
                   ) : (
                     <RecordStatusBadge status={subject.estado} />
                   )}
-                </td>
+                </TableCell>
 
                 {/* Acción */}
-                <td className="p-0 md:table-cell md:whitespace-nowrap md:px-4 md:py-3 md:text-right">
+                <TableCell className="p-0 md:table-cell md:whitespace-nowrap md:px-4 md:py-3 md:text-right whitespace-normal">
                   {!canChange ? (
                     <span
                       className="text-xs text-muted-foreground"
@@ -158,16 +139,16 @@ export function UnassignSubjectsTable({
                       )}
                       onClick={() => onUnassign(subject)}
                     >
-                      <CircleCrossIcon />
+                      <CircleX className="size-4 shrink-0" />
                       Desvincular
                     </Button>
                   )}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             )
           })}
-        </tbody>
-      </table>
+        </TableBody>
+      </Table>
     </div>
   )
 }

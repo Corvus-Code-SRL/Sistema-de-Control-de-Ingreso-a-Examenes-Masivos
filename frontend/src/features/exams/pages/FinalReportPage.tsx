@@ -19,13 +19,9 @@ import { useFinalReport } from '../hooks/useFinalReport'
 import { useFinalReportExcel } from '../hooks/useFinalReportExcel'
 import { useFinalReportPdf } from '../hooks/useFinalReportPdf'
 import type { FinalReport } from '../types/finalReport.types'
+import { formatDateShort } from '@/lib/format'
 
 const NO_INCIDENTS_MESSAGE = 'No se registraron incidencias en este examen'
-
-function formatDate(date: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date)
-  return match ? `${match[3]}/${match[2]}/${match[1]}` : date
-}
 
 function formatGeneratedAt(value: string): string {
   const date = new Date(value)
@@ -62,7 +58,7 @@ function HeaderSection({ report }: { report: FinalReport }) {
     ['Examen', cabecera.nombre_examen],
     ['Materia', orDash(cabecera.materia)],
     ['Docente', orDash(cabecera.docente)],
-    ['Fecha del examen', formatDate(cabecera.fecha)],
+    ['Fecha del examen', formatDateShort(cabecera.fecha)],
     ['Hora de inicio', orDash(cabecera.hora_inicio)],
     ['Hora de fin', orDash(cabecera.hora_fin)],
     ['Reporte generado', formatGeneratedAt(cabecera.generado_en)],

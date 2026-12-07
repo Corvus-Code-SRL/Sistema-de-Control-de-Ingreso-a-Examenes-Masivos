@@ -117,7 +117,7 @@ describe('HU-008 · Desvincular materia de carrera', () => {
     await waitForRow('Desvincular Programación')
     await user.click(screen.getByRole('button', { name: 'Desvincular Programación' }))
 
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('alertdialog')
 
     expect(within(dialog).getByText('¿Desvincular Programación?')).toBeInTheDocument()
     expect(
@@ -126,7 +126,7 @@ describe('HU-008 · Desvincular materia de carrera', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(postCalls(calls)).toHaveLength(0)
   })
 
@@ -137,7 +137,7 @@ describe('HU-008 · Desvincular materia de carrera', () => {
 
     await waitForRow('Desvincular Programación')
     await user.click(screen.getByRole('button', { name: 'Desvincular Programación' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Desvincular' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Desvincular' }))
 
     expect(await screen.findByText('Materia desvinculada')).toBeInTheDocument()
     expect(screen.getByText('Programación ya no se oferta en Ingeniería de Sistemas en 2/2026.')).toBeInTheDocument()
@@ -158,7 +158,7 @@ describe('HU-008 · Desvincular materia de carrera', () => {
     expect(
       await screen.findByText('No se puede desvincular: la materia tiene 3 grupos registrados en este período')
     ).toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(postCalls(calls)).toHaveLength(0)
   })
 
@@ -173,10 +173,10 @@ describe('HU-008 · Desvincular materia de carrera', () => {
 
     await waitForRow('Desvincular Programación')
     await user.click(screen.getByRole('button', { name: 'Desvincular Programación' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Desvincular' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Desvincular' }))
 
     expect(await screen.findByText(message)).toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     await waitFor(() => expect(listCalls(calls).length).toBeGreaterThan(1))
   })
 
@@ -213,13 +213,13 @@ describe('HU-008 · Desvincular materia de carrera', () => {
     await waitForRow('Reactivar Inglés I')
     await user.click(screen.getByRole('button', { name: 'Reactivar Inglés I' }))
 
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('alertdialog')
 
     expect(within(dialog).getByText('¿Reactivar Inglés I?')).toBeInTheDocument()
 
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(postCalls(calls)).toHaveLength(0)
   })
 
@@ -230,7 +230,7 @@ describe('HU-008 · Desvincular materia de carrera', () => {
 
     await waitForRow('Reactivar Inglés I')
     await user.click(screen.getByRole('button', { name: 'Reactivar Inglés I' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Reactivar' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Reactivar' }))
 
     expect(await screen.findByText('Materia reactivada')).toBeInTheDocument()
     expect(screen.getByText('Inglés I vuelve a ofertarse en Ingeniería de Sistemas en 2/2026.')).toBeInTheDocument()
@@ -255,10 +255,10 @@ describe('HU-008 · Desvincular materia de carrera', () => {
 
     await waitForRow('Reactivar Inglés I')
     await user.click(screen.getByRole('button', { name: 'Reactivar Inglés I' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Reactivar' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Reactivar' }))
 
     expect(await screen.findByText(message)).toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     await waitFor(() => expect(listCalls(calls).length).toBeGreaterThan(1))
   })
 })

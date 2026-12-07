@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/card'
 import { ClassroomForm } from '../components/ClassroomForm'
 import { useClassrooms } from '../hooks/useClassrooms'
 import type { Classroom } from '../types/classroom.types'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 export function ClassroomsPage() {
   const { classrooms, status, error, reload } = useClassrooms()
@@ -76,34 +77,34 @@ export function ClassroomsPage() {
 
           {status === 'success' && classrooms.length > 0 && (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="border-b bg-muted/40">
-                  <tr>
-                    <th className="px-6 py-3 text-left font-medium">Ambiente</th>
-                    <th className="px-6 py-3 text-left font-medium">Capacidad</th>
-                    <th className="px-6 py-3 text-left font-medium">Ubicación</th>
-                    <th className="px-6 py-3 text-left font-medium">Estado</th>
-                  </tr>
-                </thead>
+              <Table>
+                <TableHeader className="border-b bg-muted/40">
+                  <TableRow>
+                    <TableHead className="px-6 py-3 text-left font-medium h-auto whitespace-normal">Ambiente</TableHead>
+                    <TableHead className="px-6 py-3 text-left font-medium h-auto whitespace-normal">Capacidad</TableHead>
+                    <TableHead className="px-6 py-3 text-left font-medium h-auto whitespace-normal">Ubicación</TableHead>
+                    <TableHead className="px-6 py-3 text-left font-medium h-auto whitespace-normal">Estado</TableHead>
+                  </TableRow>
+                </TableHeader>
 
-                <tbody>
+                <TableBody>
                   {classrooms.map((classroom) => (
-                    <tr key={classroom.id_ambiente} className="border-b last:border-b-0">
-                      <td className="px-6 py-4 font-medium">{classroom.nro_aula}</td>
+                    <TableRow key={classroom.id_ambiente} className="border-b last:border-b-0">
+                      <TableCell className="px-6 py-4 font-medium whitespace-normal">{classroom.nro_aula}</TableCell>
 
-                      <td className="px-6 py-4">{classroom.capacidad}</td>
+                      <TableCell className="px-6 py-4 whitespace-normal">{classroom.capacidad}</TableCell>
 
-                      <td className="px-6 py-4">{classroom.ubicacion}</td>
+                      <TableCell className="px-6 py-4 whitespace-normal">{classroom.ubicacion}</TableCell>
 
-                      <td className="px-6 py-4">
+                      <TableCell className="px-6 py-4 whitespace-normal">
                         <Badge variant={classroom.activo ? 'default' : 'secondary'}>
                           {classroom.activo ? 'Activo' : 'Inactivo'}
                         </Badge>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </Card>

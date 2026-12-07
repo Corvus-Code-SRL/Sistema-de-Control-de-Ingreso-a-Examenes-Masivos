@@ -45,7 +45,7 @@ describe('EntryControlPage con aviso de ambiente', () => {
     await user.click(screen.getByRole('button', { name: 'Verificar estudiante' }))
     await user.click(await screen.findByRole('button', { name: 'Aceptar ingreso' }))
 
-    const dialog = await screen.findByRole('dialog', { name: '¿Registrar de todos modos?' })
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Registrar de todos modos?' })
     expect(within(dialog).getByText(WARNING.mensaje)).toBeInTheDocument()
     expect(confirmations()).toHaveLength(1)
     expect(confirmations()[0].body).toEqual({ id_estudiante: 19, id_ambiente: 5 })

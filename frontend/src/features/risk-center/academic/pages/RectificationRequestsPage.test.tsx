@@ -126,7 +126,7 @@ describe('RectificationRequestsPage — aceptar', () => {
 
     await user.click(within(first).getByRole('button', { name: 'Aceptar' }))
 
-    const dialog = await screen.findByRole('dialog', { name: '¿Aceptar la rectificación?' })
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Aceptar la rectificación?' })
 
     expect(dialog).toHaveTextContent('Carla Condori Vega')
     expect(dialog).toHaveTextContent('dejará de figurar en la Central')
@@ -134,7 +134,7 @@ describe('RectificationRequestsPage — aceptar', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(api.posts()).toHaveLength(0)
   })
 
@@ -148,7 +148,7 @@ describe('RectificationRequestsPage — aceptar', () => {
     const [first] = await cards()
 
     await user.click(within(first).getByRole('button', { name: 'Aceptar' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Sí, aceptar' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sí, aceptar' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Aceptó la solicitud: el registro de Carla Condori Vega ya no figura en la Central de Riesgo.'
@@ -170,7 +170,7 @@ describe('RectificationRequestsPage — aceptar', () => {
     const [first] = await cards()
 
     await user.click(within(first).getByRole('button', { name: 'Aceptar' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Sí, aceptar' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sí, aceptar' }))
 
     expect(await screen.findByText('Esta solicitud ya fue respondida o venció.')).toBeInTheDocument()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
@@ -210,7 +210,7 @@ describe('RectificationRequestsPage — rechazar', () => {
     await user.click(within(form).getByRole('button', { name: 'Rechazar solicitud' }))
 
     expect(within(form).getByText('El motivo es obligatorio')).toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(api.posts()).toHaveLength(0)
   })
 
@@ -225,7 +225,7 @@ describe('RectificationRequestsPage — rechazar', () => {
     await user.click(within(form).getByRole('button', { name: 'Rechazar solicitud' }))
 
     expect(within(form).getByText('El motivo debe tener al menos 10 caracteres.')).toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('una imagen de otro formato o de más de 5 MB muestra el mensaje y no se adjunta', async () => {
@@ -264,7 +264,7 @@ describe('RectificationRequestsPage — rechazar', () => {
     )
     await user.click(within(form).getByRole('button', { name: 'Rechazar solicitud' }))
 
-    const dialog = await screen.findByRole('dialog', { name: '¿Rechazar la solicitud?' })
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Rechazar la solicitud?' })
 
     expect(dialog).toHaveTextContent(REASON)
     expect(dialog).toHaveTextContent('prueba.png')
@@ -272,7 +272,7 @@ describe('RectificationRequestsPage — rechazar', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
 
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
     expect(api.posts()).toHaveLength(0)
     expect(within(form).getByLabelText(/motivo del rechazo/i)).toHaveValue(REASON)
   })
@@ -290,7 +290,7 @@ describe('RectificationRequestsPage — rechazar', () => {
       new File(['x'], 'prueba.png', { type: 'image/png' })
     )
     await user.click(within(form).getByRole('button', { name: 'Rechazar solicitud' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Sí, rechazar' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sí, rechazar' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Rechazó la solicitud: el registro de Carla Condori Vega sigue en la Central de Riesgo.'
@@ -313,7 +313,7 @@ describe('RectificationRequestsPage — rechazar', () => {
 
     await user.type(within(form).getByLabelText(/motivo del rechazo/i), REASON)
     await user.click(within(form).getByRole('button', { name: 'Rechazar solicitud' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Sí, rechazar' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sí, rechazar' }))
 
     await screen.findByRole('status')
 

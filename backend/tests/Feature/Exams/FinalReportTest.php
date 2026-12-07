@@ -3,7 +3,9 @@
 namespace Tests\Feature\Exams;
 
 use App\Models\Exam;
+use App\Services\Exams\FinalReportPdfService;
 use App\Services\Exams\FinalReportService;
+use App\Support\Reports\ReportPdf;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\SeedsExamCatalog;
@@ -72,6 +74,15 @@ class FinalReportTest extends TestCase
         ]);
 
         return $exam;
+    }
+
+    /** HTML del PDF con el formato estándar de reportes, sin pasar por dompdf. */
+    private function pdfHtml(Exam $exam): string
+    {
+        $report = app(FinalReportService::class)->build($exam, $this->docenteId);
+        $document = app(FinalReportPdfService::class)->document($report, $this->docenteId);
+
+        return app(ReportPdf::class)->html($document);
     }
 
     private function groupStudentIds(): array
@@ -262,6 +273,51 @@ class FinalReportTest extends TestCase
         $response = $this->get($this->url($exam) . '/pdf')->assertOk();
 
         $this->assertStringStartsWith('%PDF', $response->getContent());
+    }
+
+    public function test_el_pdf_sigue_el_formato_estandar_y_agrupa_a_los_estudiantes_por_grupo(): void
+    {
+        $exam = $this->finishedExam();
+        $groupNumber = DB::table('grupo')->where('id_grupo', $this->grupoPropioId)->value('num_grupo');
+
+        $html = $this->pdfHtml($exam);
+
+        $this->assertStringContainsString('Reporte final del examen', $html);
+        $this->assertStringContainsString('data:image/png;base64,', $html);
+        $this->assertStringContainsString('>1 de 1<', $html);
+        $this->assertStringContainsString('Grupo ' . $groupNumber, $html);
+        $this->assertStringContainsString('Total grupo ' . $groupNumber . ':', $html);
+        $this->assertStringContainsString('No se registraron incidencias en este examen', $html);
+        $this->assertStringContainsString('*** FIN DEL REPORTE ***', $html);
+        $this->assertStringContainsString('SCIEM · Sistema de Control de Ingreso a Exámenes Masivos', $html);
+    }
+
+    public function test_un_examen_grande_reparte_a_los_estudiantes_en_varias_hojas(): void
+    {
+        $exam = $this->finishedExam();
+        $this->enrollStudents($this->grupoPropioId, 60);
+        $rows = [];
+
+        foreach (array_slice($this->groupStudentIds(), 2) as $studentId) {
+            $rows[] = [
+                'id_examen' => $exam->id_examen,
+                'id_estudiante' => $studentId,
+                'id_grupo' => $this->grupoPropioId,
+                'estado_habilitacion' => 'HABILITADO',
+                'estado_ingreso' => 'INGRESO',
+                'hora_ingreso' => '08:05',
+                'id_ambiente' => $this->aulaId,
+            ];
+        }
+
+        DB::table('examen_estudiante')->insert($rows);
+
+        $html = $this->pdfHtml($exam);
+
+        $this->assertStringContainsString('(continuación)', $html);
+        $this->assertStringContainsString('Continúa en la página siguiente…', $html);
+        $this->assertSame(1, preg_match('/>1 de (\\d+)</', $html, $pages));
+        $this->assertGreaterThan(1, (int) $pages[1]);
     }
 
     public function test_un_estado_de_ingreso_desconocido_no_rompe_las_sumas_por_grupo(): void

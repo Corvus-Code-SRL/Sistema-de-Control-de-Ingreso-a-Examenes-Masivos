@@ -13,6 +13,7 @@ import { usePickableExams } from '../hooks/usePickableExams'
 import { EXAM_STATUS, type Exam } from '../types/exams.types'
 import type { ExamPickerConfig } from '../utils/examPickerConfigs'
 import { formatDate, formatTime } from '../utils/eligibleListUtils'
+import { Label } from '@/components/ui/label'
 
 const PREPARATION_CRUMB = 'Preparación de exámenes'
 const IN_PROGRESS_SUFFIX = 'En curso'
@@ -81,9 +82,9 @@ export function ExamPickerPage({ config }: ExamPickerPageProps) {
             }}
           >
             <div className="space-y-2">
-              <label htmlFor="exam-picker" className="sciem-label">
+              <Label htmlFor="exam-picker">
                 {config.selectLabel}
-              </label>
+              </Label>
               <FormSelect
                 id="exam-picker"
                 ariaLabel={config.selectLabel}

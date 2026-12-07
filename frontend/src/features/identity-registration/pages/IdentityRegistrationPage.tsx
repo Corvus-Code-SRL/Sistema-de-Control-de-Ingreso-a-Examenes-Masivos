@@ -230,7 +230,7 @@ export function IdentityRegistrationPage() {
           <div className="flex flex-col gap-2 sm:flex-row-reverse">
             <Button
               type="button"
-              size="xl"
+              size="lg"
               className="sm:flex-1"
               disabled={submitting}
               aria-busy={submitting}
@@ -243,7 +243,7 @@ export function IdentityRegistrationPage() {
             </Button>
             <Button
               type="button"
-              size="xl"
+              size="lg"
               variant="outline"
               className="sm:flex-1"
               disabled={submitting}

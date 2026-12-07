@@ -13,7 +13,7 @@ export function DistributionStopNotice({ busy, onStop }: Props) {
       <AlertTitle>{messages.stopTitle}</AlertTitle>
       <AlertDescription className="space-y-2">
         <p>{messages.stopDescription}</p>
-        <Button variant="outline" className="min-h-11 w-full sm:w-auto" disabled={busy} onClick={onStop}>
+        <Button variant="outline" className="w-full sm:w-auto" disabled={busy} onClick={onStop}>
           {messages.stopAction}
         </Button>
       </AlertDescription>

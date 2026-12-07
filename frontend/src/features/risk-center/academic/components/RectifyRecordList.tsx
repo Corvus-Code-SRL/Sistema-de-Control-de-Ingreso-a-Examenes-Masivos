@@ -53,7 +53,7 @@ export function RectifyRecordList({ records, onRectify }: RectifyRecordListProps
               <Button
                 type="button"
                 variant="success"
-                size="xl"
+                size="lg"
                 aria-label={`Rectificar registro del examen ${record.examen.nombre}, ${formatDate(record.fecha_registro)}`}
                 onClick={() => onRectify(record)}
               >

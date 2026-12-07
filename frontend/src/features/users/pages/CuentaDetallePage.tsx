@@ -146,11 +146,11 @@ export function CuentaDetallePage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="sciem-h2 truncate">{fullName}</h2>
                   {account.estado === 'ACTIVO' ? (
-                    <Badge className="bg-ok-soft text-ok-fg">Activa</Badge>
+                    <Badge variant="success">Activa</Badge>
                   ) : (
                     <Badge className="bg-bg-app text-dis-text">Deshabilitada</Badge>
                   )}
-                  {isOwnAccount && <Badge className="bg-info-soft text-info">Su cuenta</Badge>}
+                  {isOwnAccount && <Badge variant="info">Su cuenta</Badge>}
                 </div>
                 <p className="mt-1 truncate text-sm text-muted-foreground">
                   {account.es_invitado ? 'Código INV ' : 'Código SIS '}
@@ -283,7 +283,7 @@ function RoleHistory({ history }: { history: RoleHistoryEntry[] }) {
               {entry.fecha_fin ? (
                 formatDate(entry.fecha_fin)
               ) : (
-                <Badge className="bg-ok-soft text-ok-fg">Vigente</Badge>
+                <Badge variant="success">Vigente</Badge>
               )}
             </TableCell>
           </TableRow>

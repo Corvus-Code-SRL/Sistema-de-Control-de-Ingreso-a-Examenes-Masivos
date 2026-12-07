@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { mockApi, mockApiWith, mockNetworkFailure } from '@/test/http'
@@ -271,6 +271,7 @@ describe('EntryControlPage', () => {
     renderWithRouter(<EntryControlPage />, { route: '/examenes/7/control-ingreso', path: '/examenes/:examId/control-ingreso' })
 
     const sis = await screen.findByLabelText('Código SIS')
+    act(() => sis.focus())
     fireEvent.change(sis, { target: { value: '202' } })
     expect(screen.getByRole('button', { name: 'Verificar estudiante' })).toBeDisabled()
     const suggestion = await screen.findByRole('button', { name: /Carlos Daniel Rocha Mendoza/ })
@@ -317,10 +318,14 @@ describe('EntryControlPage', () => {
       path: '/examenes/:examId/control-ingreso',
     })
 
-    fireEvent.change(await screen.findByLabelText('Código SIS'), { target: { value: '202' } })
+    const sis = await screen.findByLabelText('Código SIS')
+    act(() => sis.focus())
+    fireEvent.change(sis, { target: { value: '202' } })
     expect(within(await screen.findByRole('list', { name: 'Sugerencias por código SIS' })).getAllByRole('listitem')).toHaveLength(5)
 
-    fireEvent.change(screen.getByLabelText('Buscar estudiante por nombre'), { target: { value: 'Estudiante' } })
+    const name = screen.getByLabelText('Buscar estudiante por nombre')
+    act(() => name.focus())
+    fireEvent.change(name, { target: { value: 'Estudiante' } })
     expect(within(await screen.findByRole('list', { name: 'Coincidencias de estudiantes' })).getAllByRole('listitem')).toHaveLength(5)
   })
 
@@ -437,6 +442,7 @@ describe('EntryControlPage', () => {
     renderWithRouter(<EntryControlPage />, { route: '/examenes/7/control-ingreso', path: '/examenes/:examId/control-ingreso' })
 
     const search = await screen.findByLabelText('Buscar estudiante por nombre')
+    act(() => search.focus())
     fireEvent.change(search, { target: { value: 'José' } })
     expect(screen.queryByText('No hay coincidencias en este examen.')).not.toBeInTheDocument()
     expect(await screen.findByText('No hay coincidencias en este examen.')).toBeInTheDocument()
@@ -775,6 +781,26 @@ describe('EntryControlPage', () => {
           (options as RequestInit | undefined)?.method === 'POST'
       )
     ).toBe(true)
+  })
+
+  it('de un examen finalizado, «Ver examen» abre su seguimiento de ingreso', async () => {
+    mockApi(routes(allowed, { ...context, estado: 'FINALIZADO' }))
+    function Destination() {
+      const { pathname, search } = useLocation()
+      return <p>Destino {pathname + search}</p>
+    }
+    render(
+      <MemoryRouter initialEntries={['/examenes/7/control-ingreso']}>
+        <Routes>
+          <Route path="/examenes/:examId/control-ingreso" element={<EntryControlPage />} />
+          <Route path="*" element={<Destination />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Ver examen' }))
+
+    expect(screen.getByText('Destino /examenes/seguimiento-ingreso?examen=7')).toBeInTheDocument()
   })
 
   it('avisa cuando el ingreso ordinario terminó en otra sesión', async () => {

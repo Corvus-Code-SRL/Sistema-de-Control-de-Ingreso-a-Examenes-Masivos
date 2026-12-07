@@ -26,7 +26,7 @@ describe('ClassroomForm', () => {
     const { container } = render(<ClassroomForm onCreated={onCreated} />)
 
     await user.type(screen.getByLabelText(/Nombre del ambiente/i), 'Aula 101')
-    await user.type(screen.getByLabelText(/Capacidad/i), '0')
+    await user.type(screen.getByRole('spinbutton', { name: 'Capacidad' }), '0')
     await user.type(screen.getByLabelText(/Ubicación/i), 'Modulo A')
 
     // Se dispara el evento de envío directo: un clic real en el botón dispara
@@ -54,7 +54,7 @@ describe('ClassroomForm', () => {
     render(<ClassroomForm onCreated={vi.fn()} />)
 
     await user.type(screen.getByLabelText(/Nombre del ambiente/i), 'Aula 101')
-    await user.type(screen.getByLabelText(/Capacidad/i), '30')
+    await user.type(screen.getByRole('spinbutton', { name: 'Capacidad' }), '30')
     await user.type(screen.getByLabelText(/Ubicación/i), 'Modulo A')
 
     await user.click(screen.getByRole('button', { name: /Registrar ambiente/i }))
@@ -93,7 +93,7 @@ describe('ClassroomForm', () => {
     render(<ClassroomForm onCreated={vi.fn()} />)
 
     await user.type(screen.getByLabelText(/Nombre del ambiente/i), 'Aula 101')
-    await user.type(screen.getByLabelText(/Capacidad/i), '99999999999')
+    await user.type(screen.getByRole('spinbutton', { name: 'Capacidad' }), '99999999999')
     await user.type(screen.getByLabelText(/Ubicación/i), 'Modulo A')
     await user.click(screen.getByRole('button', { name: /Registrar ambiente/i }))
 

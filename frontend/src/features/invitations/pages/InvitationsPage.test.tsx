@@ -11,6 +11,7 @@ import {
   withoutGroups,
 } from '@/test/invitationFixtures'
 import { renderWithRouter } from '@/test/render'
+import { tabsWithoutPanel } from '@/test/tabs'
 import { INVITATIONS_CHANGED_EVENT } from '../hooks/usePendingInvitationsCount'
 import { InvitationsPage } from './InvitationsPage'
 
@@ -150,7 +151,7 @@ describe('InvitationsPage — aceptar (CA-5, CA-7, CA-9)', () => {
     await user.click(screen.getByRole('button', { name: 'Aceptar con 0 grupos' }))
 
     expect(screen.getByText('Elija al menos uno de sus grupos.')).toBeInTheDocument()
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(backend.calls.some((call) => call.method === 'POST')).toBe(false)
   })
 
@@ -164,7 +165,7 @@ describe('InvitationsPage — aceptar (CA-5, CA-7, CA-9)', () => {
     await user.click(screen.getByRole('checkbox', { name: /Grupo 6/ }))
     await user.click(screen.getByRole('button', { name: 'Aceptar con 2 grupos' }))
 
-    const dialog = await screen.findByRole('dialog', { name: '¿Aceptar la invitación?' })
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Aceptar la invitación?' })
     expect(dialog).toHaveTextContent('El examen pasará de 55 a 115 estudiantes.')
     expect(within(dialog).getByText('Los ambientes no alcanzan')).toBeInTheDocument()
     expect(dialog).toHaveTextContent('El 691A y el 691B suman 60 lugares para 115 estudiantes.')
@@ -181,7 +182,7 @@ describe('InvitationsPage — aceptar (CA-5, CA-7, CA-9)', () => {
     await user.click(screen.getByRole('checkbox', { name: /Grupo 6/ }))
     await user.click(screen.getByRole('button', { name: 'Aceptar con 1 grupo' }))
 
-    const dialog = await screen.findByRole('dialog', { name: '¿Aceptar la invitación?' })
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Aceptar la invitación?' })
     expect(within(dialog).queryByText('Los ambientes no alcanzan')).not.toBeInTheDocument()
   })
 
@@ -196,7 +197,7 @@ describe('InvitationsPage — aceptar (CA-5, CA-7, CA-9)', () => {
     await user.click(screen.getByRole('checkbox', { name: /Grupo 3/ }))
     await user.click(screen.getByRole('checkbox', { name: /Grupo 6/ }))
     await user.click(screen.getByRole('button', { name: 'Aceptar con 2 grupos' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Aceptar invitación' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Aceptar invitación' }))
 
     const post = backend.calls.find((call) => call.method === 'POST')
     expect(post?.url).toMatch(/\/invitaciones\/11\/aceptar$/)
@@ -225,11 +226,11 @@ describe('InvitationsPage — aceptar (CA-5, CA-7, CA-9)', () => {
 
     await user.click(screen.getByRole('checkbox', { name: /Grupo 3/ }))
     await user.click(screen.getByRole('button', { name: 'Aceptar con 1 grupo' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Aceptar invitación' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Aceptar invitación' }))
 
     expect(await screen.findByText('La invitación ya no se puede responder')).toBeInTheDocument()
     expect(screen.getByText('El examen ya abrió el control de ingreso; la invitación quedó sin efecto.')).toBeInTheDocument()
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 })
 
@@ -266,7 +267,7 @@ describe('InvitationsPage — invitación que no permite sumar grupos', () => {
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Aceptar invitación' }))
-    const dialog = await screen.findByRole('dialog', { name: '¿Aceptar la invitación?' })
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Aceptar la invitación?' })
     expect(dialog).toHaveTextContent('Será docente colaborador del 2do Parcial de Cálculo I, sin sumar grupos.')
     expect(within(dialog).queryByText('Los ambientes no alcanzan')).not.toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Aceptar invitación' }))
@@ -284,7 +285,7 @@ describe('InvitationsPage — invitación que no permite sumar grupos', () => {
 
     expect(screen.getByText('No tiene grupos de Cálculo I en el período vigente.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Aceptar invitación' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Aceptar invitación' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Aceptar invitación' }))
 
     await waitFor(() => expect(backend.calls.find((call) => call.method === 'POST')?.body).toEqual({ grupos: [] }))
   })
@@ -298,7 +299,7 @@ describe('InvitationsPage — rechazar y vencida (CA-8, CA-10)', () => {
     await openInvitation(user, /1er Parcial/)
 
     await user.click(screen.getByRole('button', { name: 'Rechazar' }))
-    const dialog = await screen.findByRole('dialog', { name: '¿Rechazar la invitación?' })
+    const dialog = await screen.findByRole('alertdialog', { name: '¿Rechazar la invitación?' })
     expect(dialog).toHaveTextContent('Marcelo verá «Rechazada» y el examen no cambia.')
     expect(within(dialog).queryByRole('textbox')).not.toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: 'Rechazar invitación' }))
@@ -320,7 +321,7 @@ describe('InvitationsPage — rechazar y vencida (CA-8, CA-10)', () => {
     await openInvitation(user, /1er Parcial/)
 
     await user.click(screen.getByRole('button', { name: 'Rechazar' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Rechazar invitación' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Rechazar invitación' }))
 
     expect(await screen.findByText('La invitación ya no se puede responder')).toBeInTheDocument()
     expect(screen.getByText('La invitación ya fue respondida o quedó sin efecto.')).toBeInTheDocument()
@@ -355,5 +356,21 @@ describe('InvitationsPage — rechazar y vencida (CA-8, CA-10)', () => {
 
     expect(screen.getByText(/Rechazada el 21\/10 09:00/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Rechazar' })).not.toBeInTheDocument()
+  })
+})
+
+describe('pestañas accesibles', () => {
+  it('cada pestaña controla un panel que existe, antes y después de cambiar', async () => {
+    const user = userEvent.setup()
+    stubInvitationsBackend([firstPartial, rejected])
+    renderPage()
+    await list()
+
+    expect(tabsWithoutPanel(screen.getAllByRole('tab'))).toEqual([])
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', screen.getByRole('tab', { selected: true }).id)
+
+    await user.click(screen.getByRole('tab', { name: /Cerradas/ }))
+
+    expect(tabsWithoutPanel(screen.getAllByRole('tab'))).toEqual([])
   })
 })

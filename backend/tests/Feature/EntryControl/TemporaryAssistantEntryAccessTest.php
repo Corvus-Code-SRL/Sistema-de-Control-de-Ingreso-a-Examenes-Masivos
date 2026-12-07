@@ -4,7 +4,11 @@ namespace Tests\Feature\EntryControl;
 
 use App\Models\Exam;
 use App\Models\Student;
+use App\Models\User;
+use App\Services\EntryControl\EntryControlSnapshotService;
 use App\Services\EntryControl\RoomAssignmentService;
+use App\Services\Security\TemporaryAssistantLifetime;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\SeedsTemporaryAssistants;
@@ -89,6 +93,72 @@ class TemporaryAssistantEntryAccessTest extends TestCase
             'id_estudiante' => $this->student->id_estudiante,
             'id_usuario_controlador' => $userId,
         ]);
+    }
+
+    /** Habilita por la API con el control ya abierto, sin volver a preparar la foto de Redis. */
+    private function enableAfterOpening(Exam $exam, int $roomId): string
+    {
+        $this->actAsTeacher($this->docenteId);
+        $this->postJson("/api/examenes/{$exam->id_examen}/auxiliares-temporales", [
+            'nombre' => 'Rosa', 'apellidos' => 'Mamani', 'ci' => '8123456', 'id_ambiente' => $roomId,
+        ])->assertCreated();
+
+        return DB::table('auxiliar_temporal')->where('id_examen', $exam->id_examen)->value('id_usuario');
+    }
+
+    public function test_habilitado_con_el_control_abierto_controla_solo_su_ambiente(): void
+    {
+        $exam = $this->examWithRooms([$this->aulaId, $this->otraAulaId], 'Propio');
+        $other = $this->examWithRooms([$this->aulaId], 'Ajeno');
+        $userId = $this->enableAfterOpening($exam, $this->aulaId);
+        $this->actAsUserId($userId);
+
+        $this->getJson($this->url($exam, 'contexto'))->assertOk()
+            ->assertJsonPath('data.id_ambiente_asignado', $this->aulaId);
+        $this->getJson($this->url($exam, 'estado'))->assertOk();
+        $this->postJson($this->url($exam, 'verificar'), $this->verifyInput($this->aulaId))->assertOk();
+        $this->postJson($this->url($exam, 'confirmar-ingreso'), [
+            'id_estudiante' => $this->student->id_estudiante,
+            'id_ambiente' => $this->aulaId,
+        ])->assertCreated();
+        $this->postJson($this->url($exam, 'verificar'), $this->verifyInput($this->otraAulaId))->assertForbidden();
+        $this->getJson($this->url($other, 'contexto'))->assertForbidden();
+    }
+
+    public function test_desactivado_con_el_control_abierto_sale_de_la_foto(): void
+    {
+        $exam = $this->examWithRooms([$this->aulaId]);
+        $userId = $this->enableAfterOpening($exam, $this->aulaId);
+        $user = User::findOrFail($userId);
+        $snapshots = app(EntryControlSnapshotService::class);
+        $snapshots->assertCanControl((int) $exam->id_examen, $user);
+
+        $this->postJson("/api/examenes/{$exam->id_examen}/auxiliares-temporales/{$userId}/desactivar")->assertOk();
+
+        $this->expectException(AuthorizationException::class);
+        $snapshots->assertCanControl((int) $exam->id_examen, $user);
+    }
+
+    public function test_pierde_el_acceso_al_finalizar_el_examen(): void
+    {
+        $exam = $this->examWithRooms([$this->aulaId]);
+        $userId = $this->enableAfterOpening($exam, $this->aulaId);
+        $exam->forceFill(['estado' => Exam::EN_CURSO])->save();
+        $this->postJson("/api/examenes/{$exam->id_examen}/finalizar")->assertOk();
+        $this->actAsUserId($userId);
+
+        $this->postJson($this->url($exam, 'verificar'), $this->verifyInput($this->aulaId))->assertStatus(409);
+        $this->getJson("/api/examenes/{$exam->id_examen}/seguimiento-ingreso")->assertForbidden();
+    }
+
+    public function test_vencido_no_controla_el_ingreso(): void
+    {
+        $exam = $this->examWithRooms([$this->aulaId]);
+        $userId = $this->enableAfterOpening($exam, $this->aulaId);
+        $this->travelTo(app(TemporaryAssistantLifetime::class)->expiresAt($exam->fecha->toDateString())->addSecond());
+        $this->actAsUserId($userId);
+
+        $this->postJson($this->url($exam, 'verificar'), $this->verifyInput($this->aulaId))->assertForbidden();
     }
 
     public function test_solo_ve_su_examen_en_la_lista_de_control_y_en_mis_examenes(): void

@@ -26,7 +26,7 @@ export function GroupDetailAction({ group, compact = false }: GroupDetailActionP
 
   if (compact) {
     return (
-      <Button variant="ghost" size="icon" asChild>
+      <Button variant="ghost" size="icon-sm" asChild>
         <Link to={to} aria-label={label}>
           <ChevronRight className="size-4" />
         </Link>

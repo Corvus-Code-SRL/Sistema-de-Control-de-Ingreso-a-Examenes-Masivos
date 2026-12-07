@@ -1,6 +1,7 @@
-import { AlertCircle, Search } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
+import { SearchInput } from '@/components/common/SearchInput'
+import { DatePicker } from '@/components/common/DatePicker'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { FormSelect } from '@/components/common/FormSelect'
 
@@ -43,16 +44,16 @@ export function AuditLogReportFilters({
         }
       }}
     >
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[auto_auto_minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      {/* Desde y Hasta van siempre juntas; desde lg, Usuario las acompaña y Acción y Módulo comparten la segunda fila. */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <Label htmlFor="audit-report-desde">
             Desde *
           </Label>
 
-          <Input
+          <DatePicker
             id="audit-report-desde"
-            type="date"
             required
             value={draft.desde}
             max={draft.hasta || undefined}
@@ -60,24 +61,23 @@ export function AuditLogReportFilters({
             aria-describedby={
               rangeError ? 'audit-report-range-error' : undefined
             }
-            onChange={(event) =>
+            onChange={(value) =>
               onChange({
                 ...draft,
-                desde: event.target.value,
+                desde: value,
               })
             }
-            className="h-10 w-full"
+            className="w-full"
           />
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <Label htmlFor="audit-report-hasta">
             Hasta *
           </Label>
 
-          <Input
+          <DatePicker
             id="audit-report-hasta"
-            type="date"
             required
             value={draft.hasta}
             min={draft.desde || undefined}
@@ -85,45 +85,37 @@ export function AuditLogReportFilters({
             aria-describedby={
               rangeError ? 'audit-report-range-error' : undefined
             }
-            onChange={(event) =>
+            onChange={(value) =>
               onChange({
                 ...draft,
-                hasta: event.target.value,
+                hasta: value,
               })
             }
-            className="h-10 w-full"
+            className="w-full"
           />
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="col-span-2 flex flex-col gap-1.5">
           <Label htmlFor="audit-report-user">
             Usuario
           </Label>
 
-          <div className="relative">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-
-            <Input
-              id="audit-report-user"
-              type="search"
-              value={draft.q}
-              maxLength={100}
-              placeholder="Buscar por nombre o código SIS"
-              onChange={(event) =>
-                onChange({
-                  ...draft,
-                  q: event.target.value,
-                })
-              }
-              className="h-10 pl-8"
-            />
-          </div>
+          <SearchInput
+            id="audit-report-user"
+            type="search"
+            value={draft.q}
+            maxLength={100}
+            placeholder="Buscar por nombre o código SIS"
+            onChange={(event) =>
+              onChange({
+                ...draft,
+                q: event.target.value,
+              })
+            }
+          />
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="col-span-2 flex flex-col gap-1.5 sm:col-span-1 lg:col-span-2">
           <Label htmlFor="audit-report-action">
             Acción
           </Label>
@@ -131,7 +123,6 @@ export function AuditLogReportFilters({
           <FormSelect
             id="audit-report-action"
             ariaLabel="Acción"
-            className="!h-10"
             value={draft.accion ?? ALL}
             placeholder={
               optionsUnavailable
@@ -158,7 +149,7 @@ export function AuditLogReportFilters({
           />
         </div>
 
-        <div className="flex flex-col gap-1.5">
+        <div className="col-span-2 flex flex-col gap-1.5 sm:col-span-1 lg:col-span-2">
           <Label htmlFor="audit-report-module">
             Módulo
           </Label>
@@ -166,7 +157,6 @@ export function AuditLogReportFilters({
           <FormSelect
             id="audit-report-module"
             ariaLabel="Módulo"
-            className="!h-10"
             value={draft.modulo ?? ALL}
             placeholder={
               optionsUnavailable
@@ -198,10 +188,10 @@ export function AuditLogReportFilters({
         <p
           id="audit-report-range-error"
           role="alert"
-          className="flex items-center gap-1.5 text-sm text-danger-fg"
+          className="flex items-start gap-1.5 text-sm text-danger-fg"
         >
           <AlertCircle
-            className="size-4 shrink-0"
+            className="mt-0.5 size-4 shrink-0"
             aria-hidden="true"
           />
           {rangeError}
@@ -224,7 +214,6 @@ export function AuditLogReportFilters({
           variant="outline"
           onClick={onClear}
           disabled={generating}
-          className="h-10"
         >
           Limpiar filtros
         </Button>
@@ -232,7 +221,6 @@ export function AuditLogReportFilters({
         <Button
           type="submit"
           disabled={rangeError !== null || generating}
-          className="h-10"
         >
           {generating ? 'Generando...' : 'Generar reporte'}
         </Button>

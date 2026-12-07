@@ -20,7 +20,7 @@ describe('menú del Auxiliar temporal (HU-067)', () => {
       'Mis exámenes',
       'Control de ingreso',
       'Seguimiento de ingreso',
-      'En curso',
+      'Control del examen',
       'Registrar estudiante con retraso'
     ])
   })
@@ -65,8 +65,8 @@ describe('findActiveItem', () => {
     ['/examenes/nuevo', 'teacher-create-exam'],
     ['/control-ingreso', 'teacher-entry-control'],
     ['/examenes/12/control-ingreso', 'teacher-entry-control'],
-    ['/examenes/en-curso', 'teacher-exam-in-progress'],
-    ['/examenes/12/en-curso', 'teacher-exam-in-progress'],
+    ['/examenes/control', 'teacher-exam-control'],
+    ['/examenes/12/seguimiento-ingreso', 'teacher-exam-attendance'],
     ['/incidencias', 'teacher-incident-reports'],
     ['/central-riesgo', 'teacher-risk-query'],
     ['/central-riesgo/9941', 'teacher-risk-query']
@@ -93,8 +93,8 @@ describe('findActiveItem', () => {
     ['/mis-examenes', 'assistant-my-exams'],
     ['/control-ingreso', 'assistant-entry-control'],
     ['/examenes/3/control-ingreso', 'assistant-entry-control'],
-    ['/examenes/en-curso', 'assistant-exam-in-progress'],
-    ['/examenes/3/en-curso', 'assistant-exam-in-progress']
+    ['/examenes/control', 'assistant-exam-control'],
+    ['/examenes/3/seguimiento-ingreso', 'assistant-exam-attendance']
   ])('auxiliar: %s resalta %s', (pathname, expected) => {
     expect(activeItemId('Auxiliar', pathname)).toBe(expected)
   })

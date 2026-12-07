@@ -16,7 +16,7 @@ function renderDialog(busy = false) {
     />
   )
 
-  return { dialog: screen.getByRole('dialog'), onConfirm, onOpenChange }
+  return { dialog: screen.getByRole('alertdialog'), onConfirm, onOpenChange }
 }
 
 describe('LateEntryOtherExamDialog', () => {
@@ -45,13 +45,13 @@ describe('LateEntryOtherExamDialog', () => {
     expect(onConfirm).not.toHaveBeenCalled()
   })
 
-  it('mientras registra deshabilita ambos botones de 44 px', () => {
+  it('mientras registra deshabilita ambos botones de 48 px en el celular', () => {
     const { dialog } = renderDialog(true)
 
     for (const name of ['Cancelar', 'Registrar de todos modos']) {
       const button = within(dialog).getByRole('button', { name })
       expect(button).toBeDisabled()
-      expect(button).toHaveClass('h-11', 'w-full')
+      expect(button).toHaveClass('h-12', 'md:h-10', 'w-full')
     }
   })
 })

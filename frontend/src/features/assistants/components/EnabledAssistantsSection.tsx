@@ -2,6 +2,7 @@ import { UserPlus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { Assistant, ExamAssistant, ExamAssistantsData } from '../types/assistant.types'
 import { AssistantClassroomRow } from './AssistantClassroomRow'
+import { Alert } from '@/components/ui/alert'
 
 interface EnabledAssistantsSectionProps {
   data: ExamAssistantsData
@@ -50,9 +51,9 @@ export function EnabledAssistantsSection({
       </div>
 
       {(lockedMessage ?? assignError) && (
-        <p role="alert" className="mb-3 rounded-lg border border-danger/20 bg-danger-soft p-3 text-sm text-danger-fg">
+        <Alert variant="destructive" className="mb-3">
           {lockedMessage ?? assignError}
-        </p>
+        </Alert>
       )}
 
       {data.auxiliares.length === 0 ? (

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -76,7 +76,7 @@ vi.mock('@/features/invitations', () => ({
   }
 }))
 
-type RoleName = 'Administrador' | 'Docente' | 'Auxiliar' | 'Invitado'
+type RoleName = 'Administrador' | 'Docente' | 'Auxiliar' | 'Invitado' | 'Auxiliar temporal'
 
 function renderSidebar(
   role: RoleName,
@@ -206,11 +206,11 @@ describe('AppSidebar — desplazamiento', () => {
     ['Administrador', '/cuentas'],
     ['Docente', '/mis-cursos'],
     ['Auxiliar', '/mis-examenes']
-  ] as const)('%s: solo el nav se desplaza y no muestra la barra', (role, route) => {
+  ] as const)('%s: solo el nav se desplaza, con la barra fina del menú', (role, route) => {
     const { container } = renderSidebar(role, route)
     const nav = screen.getByRole('navigation', { name: MAIN_NAV })
 
-    expect(nav).toHaveClass('scrollbar-hidden', 'overflow-y-auto')
+    expect(nav).toHaveClass('sciem-scroll-sidebar', 'overflow-y-auto')
     expect(nav).not.toHaveClass('overflow-hidden')
 
     const scrollers = [...container.querySelectorAll('*')].filter((element) =>
@@ -218,6 +218,48 @@ describe('AppSidebar — desplazamiento', () => {
     )
 
     expect(scrollers).toEqual([nav])
+  })
+})
+
+describe('AppSidebar — aviso de contenido oculto', () => {
+  it('muestra el degradado solo del lado donde queda menú por ver', () => {
+    const observed: { callback: IntersectionObserverCallback; targets: Element[] }[] = []
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        targets: Element[] = []
+        constructor(callback: IntersectionObserverCallback) {
+          observed.push({ callback, targets: this.targets })
+        }
+        observe(target: Element) {
+          this.targets.push(target)
+        }
+        disconnect() {}
+      }
+    )
+    renderSidebar('Docente', '/mis-cursos')
+    const [{ callback, targets }] = observed
+    const [top, bottom] = targets
+    const report = (topVisible: boolean, bottomVisible: boolean) =>
+      act(() =>
+        callback(
+          [
+            { target: top, isIntersecting: topVisible },
+            { target: bottom, isIntersecting: bottomVisible }
+          ] as IntersectionObserverEntry[],
+          {} as IntersectionObserver
+        )
+      )
+
+    report(true, false)
+    expect(screen.getByTestId('nav-fade-top')).toHaveClass('opacity-0', 'pointer-events-none')
+    expect(screen.getByTestId('nav-fade-bottom')).toHaveClass('opacity-100')
+
+    report(false, true)
+    expect(screen.getByTestId('nav-fade-top')).toHaveClass('opacity-100')
+    expect(screen.getByTestId('nav-fade-bottom')).toHaveClass('opacity-0')
+
+    vi.unstubAllGlobals()
   })
 })
 
@@ -308,7 +350,7 @@ describe('AppSidebar — desplazamiento recordado (panel móvil)', () => {
     )
   })
 
-  it('sin las props nuevas (escritorio) no restaura, no acerca nada ni avisa', () => {
+  it('sin las props del panel (escritorio) no restaura ni avisa, pero sí acerca la entrada activa', () => {
     const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView')
     const frames = manualFrames()
     layoutWithActiveAt(800, 840)
@@ -317,7 +359,8 @@ describe('AppSidebar — desplazamiento recordado (panel móvil)', () => {
     fireEvent.scroll(getNav())
 
     expect(getNav().scrollTop).toBe(0)
-    expect(scrollIntoView).not.toHaveBeenCalled()
+    expect(scrollIntoView).toHaveBeenCalledTimes(1)
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' })
     expect(frames.pending).toBe(0)
   })
 
@@ -528,9 +571,7 @@ describe('AppSidebar — entradas y estado activo', () => {
       ['Distribuir habilitados', '/examenes/distribucion'],
       ['Control de ingreso', '/control-ingreso'],
       ['Seguimiento de ingreso', '/examenes/seguimiento-ingreso'],
-      ['Controlar tiempo del examen', '/examenes/controlar-tiempo'],
-      ['En curso', '/examenes/en-curso'],
-      ['Terminar examen', '/examenes/terminar'],
+      ['Control del examen', '/examenes/control'],
       ['Registrar estudiante con retraso', '/retrasos'],
       ['Registrar situación excepcional', '/situacion-excepcional'],
       ['Registrar estudiante excepcional', '/estudiante-excepcional'],
@@ -590,19 +631,11 @@ describe('AppSidebar — entradas y estado activo', () => {
     expect(screen.getAllByRole('link').filter((link) => link.getAttribute('aria-current'))).toHaveLength(1)
   })
 
-  it.each(['Docente', 'Invitado'] as const)('%s ve Terminar examen como la entrada activa', (role) => {
-    renderSidebar(role, '/examenes/terminar')
-
-    expect(screen.getByRole('link', { name: 'Terminar examen', current: 'page' }))
-      .toHaveAttribute('href', '/examenes/terminar')
-    expect(screen.getByRole('link', { name: 'En curso' })).not.toHaveAttribute('aria-current')
-  })
-
-  it.each(['Auxiliar', 'Administrador'] as const)('%s no ve Terminar examen', async (role) => {
-    renderSidebar(role, '/examenes/terminar')
+  it('el Administrador no ve «Control del examen»', async () => {
+    renderSidebar('Administrador', '/examenes/control')
     await openAllSections(userEvent.setup())
 
-    expect(screen.queryByRole('link', { name: 'Terminar examen' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Control del examen' })).not.toBeInTheDocument()
   })
 
   it('/examenes/:id/control-ingreso resalta Control de ingreso y no Programados', async () => {
@@ -623,15 +656,14 @@ describe('AppSidebar — entradas y estado activo', () => {
     expect(screen.getByRole('link', { name: 'Programados' })).not.toHaveAttribute('aria-current')
   })
 
-  it.each(['Docente', 'Invitado'] as const)('resalta Controlar tiempo del examen para %s', async (role) => {
+  it.each(['Docente', 'Invitado', 'Auxiliar', 'Auxiliar temporal'] as const)('resalta Control del examen para %s', async (role) => {
     const user = userEvent.setup()
-    renderSidebar(role, '/examenes/controlar-tiempo')
+    renderSidebar(role, '/examenes/control')
     await openAllSections(user)
 
-    const timer = screen.getByRole('link', { name: 'Controlar tiempo del examen' })
-    expect(timer).toHaveAttribute('href', '/examenes/controlar-tiempo')
-    expect(timer).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Programados' })).not.toHaveAttribute('aria-current')
+    const control = screen.getByRole('link', { name: 'Control del examen' })
+    expect(control).toHaveAttribute('href', '/examenes/control')
+    expect(control).toHaveAttribute('aria-current', 'page')
   })
 
     it('/examenes/:id/reporte-final resalta Generar reporte de examen y no Programados', async () => {

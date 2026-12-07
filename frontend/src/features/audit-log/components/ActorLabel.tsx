@@ -1,5 +1,6 @@
 import { Cog, Timer } from 'lucide-react'
 import type { AuditActor } from '../types/auditLog.types'
+import { Badge } from '@/components/ui/badge'
 
 interface ActorLabelProps {
   actor: AuditActor
@@ -12,19 +13,19 @@ interface ActorLabelProps {
 export function ActorLabel({ actor }: ActorLabelProps) {
   if (actor.tipo === 'automatico') {
     return (
-      <span className="inline-flex w-fit items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-deep">
-        <Timer className="size-3 shrink-0" aria-hidden="true" />
+      <Badge variant="brand">
+        <Timer aria-hidden="true" />
         {actor.etiqueta}
-      </span>
+      </Badge>
     )
   }
 
   if (actor.tipo === 'sistema') {
     return (
-      <span className="inline-flex w-fit items-center gap-1 rounded-full bg-sunken px-2 py-0.5 text-xs font-medium text-foreground">
-        <Cog className="size-3 shrink-0" aria-hidden="true" />
+      <Badge variant="neutral">
+        <Cog aria-hidden="true" />
         {actor.etiqueta}
-      </span>
+      </Badge>
     )
   }
 

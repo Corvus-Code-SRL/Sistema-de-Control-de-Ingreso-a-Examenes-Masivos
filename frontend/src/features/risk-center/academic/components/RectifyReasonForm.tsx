@@ -70,10 +70,10 @@ export function RectifyReasonForm({
         </div>
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" size="lg" onClick={onCancel} disabled={disabled}>
+          <Button type="button" variant="outline" onClick={onCancel} disabled={disabled}>
             Cancelar
           </Button>
-          <Button type="submit" variant={variant} size="lg" disabled={disabled}>
+          <Button type="submit" variant={variant} disabled={disabled}>
             {submitLabel}
           </Button>
         </div>

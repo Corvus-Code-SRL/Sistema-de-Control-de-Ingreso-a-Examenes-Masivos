@@ -10,6 +10,7 @@ use App\Models\Role;
 use App\Models\TemporaryAssistant;
 use App\Models\User;
 use App\Services\Exams\ExamAttendanceAccess;
+use App\Services\Exams\ExamAttendanceQueryService;
 use App\Services\Security\TemporaryAssistantLifetime;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -37,7 +38,7 @@ class ExamAttendanceAccessTest extends TestCase
         $this->access = app(ExamAttendanceAccess::class);
     }
 
-    public function test_owner_and_accepted_collaborator_each_see_only_their_groups(): void
+    public function test_owner_and_accepted_collaborator_see_every_group_of_the_exam(): void
     {
         $exam = $this->examForGroups([$this->grupoPropioId, $this->grupoAjenoId]);
         $this->createInvitation($exam, $this->otroDocenteId, ExamInvitation::ACEPTADA);
@@ -45,16 +46,13 @@ class ExamAttendanceAccessTest extends TestCase
         $owner = $this->access->forExam(User::findOrFail($this->docenteId), $exam->id_examen);
         $collaborator = $this->access->eligibleExams(User::findOrFail($this->otroDocenteId))->sole();
 
-        $this->assertSame([$this->grupoPropioId], $this->access->groupsFor($owner)->pluck('grupo.id_grupo')->all());
-        $this->assertSame(
-            [$this->grupoAjenoId],
-            $this->access->groupsFor($collaborator)->pluck('grupo.id_grupo')->all()
-        );
+        $this->assertSame($this->allGroups(), $this->groupIds($this->docenteId, $exam));
+        $this->assertSame($this->allGroups(), $this->groupIds($this->otroDocenteId, $exam));
         $this->assertNull($owner->attendance_room_id);
         $this->assertSame($exam->id_examen, $collaborator->id_examen);
     }
 
-    public function test_an_exam_requires_both_a_teacher_link_and_own_groups(): void
+    public function test_a_collaborator_needs_an_accepted_invitation_but_no_group_of_their_own(): void
     {
         $withPendingInvitation = $this->examForGroups([$this->grupoPropioId, $this->grupoAjenoId]);
         $this->createInvitation($withPendingInvitation, $this->otroDocenteId);
@@ -63,12 +61,12 @@ class ExamAttendanceAccessTest extends TestCase
 
         $collaborator = User::findOrFail($this->otroDocenteId);
 
-        $this->assertFalse($this->access->eligibleExams($collaborator)->exists());
+        $this->assertSame([$withoutOwnGroups->id_examen], $this->eligibleIds($this->otroDocenteId));
         $this->expectException(AuthorizationException::class);
         $this->access->forExam($collaborator, $withPendingInvitation->id_examen);
     }
 
-    public function test_invited_role_sees_its_own_exam_and_only_its_own_groups(): void
+    public function test_invited_role_sees_its_own_exam_with_every_group(): void
     {
         $guestId = $this->guestId();
         $guestGroupId = $this->guestGroupId($guestId);
@@ -77,20 +75,18 @@ class ExamAttendanceAccessTest extends TestCase
         $scope = $this->access->forExam(User::findOrFail($guestId), $exam->id_examen);
 
         $this->assertSame([$exam->id_examen], $this->eligibleIds($guestId));
-        $this->assertSame([$guestGroupId], $this->access->groupsFor($scope)->pluck('grupo.id_grupo')->all());
+        $this->assertSame($this->sorted([$this->grupoPropioId, $guestGroupId]), $this->groupIds($guestId, $exam));
         $this->assertNull($scope->attendance_room_id);
     }
 
-    public function test_invited_role_sees_an_accepted_collaboration_only_in_its_groups(): void
+    public function test_invited_role_sees_an_accepted_collaboration_with_every_group(): void
     {
         $guestId = $this->guestId();
         $guestGroupId = $this->guestGroupId($guestId);
         $exam = $this->examForGroups([$this->grupoPropioId, $guestGroupId]);
         $this->createInvitation($exam, $guestId, ExamInvitation::ACEPTADA);
 
-        $scope = $this->access->forExam(User::findOrFail($guestId), $exam->id_examen);
-
-        $this->assertSame([$guestGroupId], $this->access->groupsFor($scope)->pluck('grupo.id_grupo')->all());
+        $this->assertSame($this->sorted([$this->grupoPropioId, $guestGroupId]), $this->groupIds($guestId, $exam));
     }
 
     public function test_invited_role_is_denied_in_any_other_exam(): void
@@ -129,14 +125,13 @@ class ExamAttendanceAccessTest extends TestCase
             'cronometro_iniciado_en' => now()->subMinutes(20),
             'cronometro_vence_en' => now()->subMinutes(5),
         ])->save();
-        foreach ([Exam::FINALIZADO, Exam::CANCELADO] as $state) {
-            $this->examForGroups([$this->grupoPropioId], array_merge(['estado' => $state], $this->entryOpen()));
-        }
+        $finished = $this->examForGroups([$this->grupoPropioId], ['estado' => Exam::FINALIZADO]);
+        $this->examForGroups([$this->grupoPropioId], array_merge(['estado' => Exam::CANCELADO], $this->entryOpen()));
 
         $owner = User::findOrFail($this->docenteId);
 
         $this->assertSame(
-            [$withOpening->id_examen, $inProgress->id_examen, $timerExpired->id_examen],
+            [$withOpening->id_examen, $inProgress->id_examen, $timerExpired->id_examen, $finished->id_examen],
             $this->access->eligibleExams($owner)->orderBy('examen.id_examen')->get()->modelKeys()
         );
         $this->expectException(ExamStateException::class);
@@ -151,7 +146,7 @@ class ExamAttendanceAccessTest extends TestCase
         $this->access->forExam(User::findOrFail($this->otroDocenteId), $exam->id_examen);
     }
 
-    public function test_assistant_is_scoped_to_the_enabling_collaborator_groups_and_assigned_room(): void
+    public function test_assistant_sees_every_group_limited_to_the_assigned_room(): void
     {
         $exam = $this->examForGroups(
             [$this->grupoPropioId, $this->grupoAjenoId],
@@ -164,9 +159,8 @@ class ExamAttendanceAccessTest extends TestCase
 
         $scope = $this->access->forExam($assistant, $exam->id_examen);
 
-        $this->assertSame($this->otroDocenteId, $scope->attendance_teacher_id);
         $this->assertSame($this->otraAulaId, $scope->attendance_room_id);
-        $this->assertSame([$this->grupoAjenoId], $this->access->groupsFor($scope)->pluck('grupo.id_grupo')->all());
+        $this->assertSame($this->allGroups(), $this->groupIds($assistant->id_usuario, $exam));
 
         $invitation->delete();
 
@@ -175,15 +169,33 @@ class ExamAttendanceAccessTest extends TestCase
         $this->access->forExam($assistant, $exam->id_examen);
     }
 
-    public function test_room_is_required_even_when_an_exam_has_only_one_room(): void
+    public function test_without_an_assigned_room_the_assistant_uses_the_only_room_of_the_exam(): void
+    {
+        $single = $this->examForGroups([$this->grupoPropioId], [], [$this->aulaId]);
+        $several = $this->examForGroups([$this->grupoPropioId], [], [$this->aulaId, $this->otraAulaId]);
+        $assistant = $this->groupAssistant();
+        $this->assignAssistant($single, $assistant, $this->docenteId, null);
+        $this->assignAssistant($several, $assistant, $this->docenteId, null);
+
+        $this->assertSame($this->aulaId, $this->access->forExam($assistant, $single->id_examen)->attendance_room_id);
+        $this->expectException(AuthorizationException::class);
+        $this->access->forExam($assistant, $several->id_examen);
+    }
+
+    public function test_group_assistant_keeps_a_finished_exam_and_the_temporary_loses_it(): void
     {
         $exam = $this->examForGroups([$this->grupoPropioId], [], [$this->aulaId]);
         $assistant = $this->groupAssistant();
-        $this->assignAssistant($exam, $assistant, $this->docenteId, null);
+        $this->assignAssistant($exam, $assistant, $this->docenteId, $this->aulaId);
+        $temporary = $this->createTemporaryAssistant($exam->id_examen, $this->aulaId);
+        $this->assertSame($exam->id_examen, $this->access->forExam($temporary, $exam->id_examen)->id_examen);
 
-        $this->assertFalse($this->access->eligibleExams($assistant)->exists());
+        $exam->forceFill(['estado' => Exam::FINALIZADO])->save();
+
+        $this->assertSame($exam->id_examen, $this->access->forExam($assistant, $exam->id_examen)->id_examen);
+        $this->assertFalse($this->access->eligibleExams($temporary)->exists());
         $this->expectException(AuthorizationException::class);
-        $this->access->forExam($assistant, $exam->id_examen);
+        $this->access->forExam($temporary, $exam->id_examen);
     }
 
     public function test_each_read_uses_the_current_assignment(): void
@@ -234,7 +246,7 @@ class ExamAttendanceAccessTest extends TestCase
 
         $this->assertSame($exam->id_examen, $scope->id_examen);
         $this->assertSame($this->aulaId, $scope->attendance_room_id);
-        $this->assertSame([$this->grupoPropioId], $this->access->groupsFor($scope)->pluck('grupo.id_grupo')->all());
+        $this->assertSame($this->allGroups(), $this->groupIds($assistant->id_usuario, $exam));
         $this->expectException(AuthorizationException::class);
         $this->access->forExam($assistant, $differentExam->id_examen);
     }
@@ -268,6 +280,27 @@ class ExamAttendanceAccessTest extends TestCase
 
         $this->expectException(AuthorizationException::class);
         $this->access->eligibleExams($assistant)->exists();
+    }
+
+    /** @return list<int> */
+    private function groupIds(string $userId, Exam $exam): array
+    {
+        $detail = app(ExamAttendanceQueryService::class)->detail(User::findOrFail($userId), $exam->id_examen, []);
+
+        return $this->sorted(array_column($detail['groups'], 'id_grupo'));
+    }
+
+    /** @return list<int> */
+    private function allGroups(): array
+    {
+        return $this->sorted([$this->grupoPropioId, $this->grupoAjenoId]);
+    }
+
+    private function sorted(array $ids): array
+    {
+        sort($ids);
+
+        return $ids;
     }
 
     private function guestId(): string

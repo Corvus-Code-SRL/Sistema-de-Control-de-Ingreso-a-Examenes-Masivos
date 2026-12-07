@@ -14,12 +14,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { AlertTriangle, Loader2, Save } from 'lucide-react';
+import { AlertTriangle, Save } from 'lucide-react';
 import { Exam } from '../types/exams.types';
 import { examDetailPath } from '../utils/paths';
 import { groupExamsPath } from '@/features/groups';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Toast } from '@/components/ui/toast';
+import { Spinner } from '@/components/ui/spinner';
 
 function formatExamToastDate(value: string): string {
   const date = new Date(`${value}T00:00:00`);
@@ -101,7 +102,7 @@ export const CreateExamContainer: React.FC<{ initialGroupId?: number }> = ({ ini
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[350px] gap-3 text-muted-foreground">
-        <Loader2 className="h-7 w-7 animate-spin text-brand-fg" />
+        <Spinner aria-hidden="true" className="text-brand-fg size-7" />
         <p className="text-xs font-medium">Cargando formulario y catálogo de materias...</p>
       </div>
     );
@@ -148,9 +149,9 @@ export const CreateExamContainer: React.FC<{ initialGroupId?: number }> = ({ ini
       )}
 
       {apiError && (
-        <div role="alert" className="rounded-xl border border-danger-border bg-danger-soft p-4 text-sm font-medium text-danger-fg">
+        <Alert variant="destructive" className="font-medium">
           {apiError}
-        </div>
+        </Alert>
       )}
 
       <form onSubmit={handleSubmit} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_260px]">
@@ -207,7 +208,7 @@ export const CreateExamContainer: React.FC<{ initialGroupId?: number }> = ({ ini
                 </Button>
                 <Button type="submit" disabled={submitting || warnings.length > 0}>
                   {submitting ? (
-                    <><Loader2 className="size-4 animate-spin" /> Guardando...</>
+                    <><Spinner aria-hidden="true" /> Guardando...</>
                   ) : (
                     <><Save className="size-4" /> Guardar examen</>
                   )}
@@ -243,10 +244,10 @@ export const CreateExamContainer: React.FC<{ initialGroupId?: number }> = ({ ini
                 />
               </div>
               {hasSelectedRooms && hasSelectedGroups && capacityDeficit > 0 && (
-                <p role="status" className="mt-2 flex gap-2 rounded-lg border border-warn-border bg-warn-soft p-2 text-xs text-warn-fg">
+                <Alert variant="warning" role="status" className="mt-2 flex gap-2">
                   <AlertTriangle aria-hidden="true" className="size-4 shrink-0" />
                   {createdExam ? `Faltan ${capacityDeficit} lugares. Modifique los ambientes antes de la apertura del control.` : `Faltan ${capacityDeficit} lugares; podrá confirmar el registro de todos modos.`}
-                </p>
+                </Alert>
               )}
               {createdExam && capacityDeficit > 0 && (
                 <Button asChild variant="outline" className="mt-3 w-full"><Link to={`/examenes/${createdExam.id_examen}/editar`}>Modificar examen</Link></Button>
@@ -325,7 +326,7 @@ export const CreateExamContainer: React.FC<{ initialGroupId?: number }> = ({ ini
             >
               {submitting ? (
                 <>
-                  <Loader2 className="size-4 animate-spin" />
+                  <Spinner aria-hidden="true" />
                   Registrando...
                 </>
               ) : (

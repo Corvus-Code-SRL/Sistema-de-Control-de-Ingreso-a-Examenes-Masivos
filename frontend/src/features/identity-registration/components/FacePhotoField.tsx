@@ -3,6 +3,7 @@ import { Camera, Images } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { formatFileSize, PHOTO_TYPES, validatePhoto } from '../lib/identityValidation'
+import { FilePicker } from '@/components/common/FilePicker'
 
 interface FacePhotoFieldProps {
   file: File | null
@@ -61,24 +62,20 @@ export function FacePhotoField({ file, error, disabled = false, onChange }: Face
         Fotografía del rostro <span aria-hidden="true">*</span>
       </Label>
 
-      <input
+      <FilePicker
         ref={galleryRef}
         id={PHOTO_INPUT_ID}
-        type="file"
         accept={PHOTO_TYPES.join(',')}
-        className="sr-only"
         disabled={disabled}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         onChange={handleChange}
       />
-      <input
+      <FilePicker
         ref={cameraRef}
         id={CAMERA_INPUT_ID}
-        type="file"
         accept={PHOTO_TYPES.join(',')}
         capture="user"
-        className="sr-only"
         tabIndex={-1}
         aria-hidden="true"
         disabled={disabled}
@@ -86,7 +83,7 @@ export function FacePhotoField({ file, error, disabled = false, onChange }: Face
       />
 
       {file && previewUrl ? (
-        <div className="flex items-center gap-3 rounded-lg border border-border bg-subtle p-3">
+        <div className="flex items-center gap-3 rounded-lg border border-border bg-sunken p-3">
           <img src={previewUrl} alt="Vista previa de su foto" className="h-24 w-20 flex-none rounded-md object-cover" />
           <p className="min-w-0 flex-1 truncate text-sm text-foreground">
             {file.name} · {formatFileSize(file.size)}
@@ -98,7 +95,7 @@ export function FacePhotoField({ file, error, disabled = false, onChange }: Face
         <Button
           type="button"
           variant="outline"
-          size="xl"
+          size="lg"
           className={error ? 'border-danger text-danger-fg' : undefined}
           disabled={disabled}
           onClick={() => cameraRef.current?.click()}
@@ -109,7 +106,7 @@ export function FacePhotoField({ file, error, disabled = false, onChange }: Face
         <Button
           type="button"
           variant="outline"
-          size="xl"
+          size="lg"
           className={error ? 'border-danger text-danger-fg' : undefined}
           disabled={disabled}
           onClick={() => galleryRef.current?.click()}

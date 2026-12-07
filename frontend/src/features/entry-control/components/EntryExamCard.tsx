@@ -2,6 +2,7 @@ import { Clock3, MapPin, Users } from 'lucide-react'
 import { FormSelect } from '@/components/common/FormSelect'
 import { Label } from '@/components/ui/label'
 import type { EntryContext, EntryStatus } from '../types/entry-control.types'
+import { Badge } from '@/components/ui/badge'
 
 interface Props {
   context: EntryContext
@@ -27,7 +28,7 @@ export function EntryExamCard({ context, status, stale = false, roomId, onRoomCh
             <h2 className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl">{context.nombre_examen}</h2>
             <p className="mt-1 text-sm text-muted-foreground">{[context.materia, context.grupos.length ? `Grupo ${context.grupos.join(', ')}` : null].filter(Boolean).join(' · ')}</p>
           </div>
-          <span className={`rounded-full px-3 py-1 text-xs font-semibold ${isOpen ? 'bg-ok-soft text-ok-fg' : 'bg-warn-soft text-warn-fg'}`}>{ended ? 'Ingreso terminado' : isOpen ? 'Ingreso abierto' : context.estado.replace(/_/g, ' ')}</span>
+          <Badge variant={isOpen ? 'success' : 'warning'}>{ended ? 'Ingreso terminado' : isOpen ? 'Ingreso abierto' : context.estado.replace(/_/g, ' ')}</Badge>
         </div>
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-brand-deep">
           <span className="flex items-center gap-1.5"><Clock3 className="size-4" aria-hidden="true" />{context.hora_inicio ?? '—'}–{context.hora_fin ?? '—'}</span>

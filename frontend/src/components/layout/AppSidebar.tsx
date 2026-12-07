@@ -3,6 +3,7 @@ import { LogIn, LogOut, PanelLeft } from 'lucide-react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import bertoSmall from '@/assets/logos/berto-pequeno-oscuro-animado.svg'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { cn } from '@/lib/utils'
 import { AREA_LABELS, LOGIN_PATH, LogoutConfirmDialog, useAuth, useCurrentUser } from '@/features/auth'
 import { usePendingIncidentsCount } from '@/features/incidents'
 import { usePendingInvitationsCount } from '@/features/invitations'
@@ -31,6 +32,15 @@ interface AppSidebarProps {
   initialNavScroll?: number
 }
 
+/** Si la entrada activa quedó fuera del área visible, la acerca lo justo (`nearest`) y sin animación. */
+function revealActiveLink(nav: HTMLElement) {
+  const activeLink = nav.querySelector<HTMLElement>('[aria-current="page"]')
+
+  if (activeLink !== null && !isFullyVisible(nav, activeLink)) {
+    activeLink.scrollIntoView({ block: 'nearest' })
+  }
+}
+
 /** `true` si el elemento cabe entero dentro del área visible del contenedor. */
 function isFullyVisible(container: HTMLElement, element: HTMLElement): boolean {
   const area = container.getBoundingClientRect()
@@ -45,14 +55,17 @@ function isFullyVisible(container: HTMLElement, element: HTMLElement): boolean {
  * Las secciones salen de las capacidades del usuario, no de su rol (ver `visibleSections`), y se
  * pueden contraer; cuáles están abiertas se recuerda por usuario.
  *
- * El `<nav>` es el único elemento que se desplaza (la cabecera y la cuenta quedan fijas) y no
- * muestra barra de desplazamiento; sigue respondiendo al tacto, la rueda y el foco por teclado.
+ * El `<nav>` es el único elemento que se desplaza (la cabecera y la cuenta quedan fijas). Lleva la
+ * barra fina del menú (`sciem-scroll-sidebar`, con los colores del sidebar) y un degradado de 16 px
+ * arriba o abajo cuando queda contenido oculto en esa dirección, para que se note que hay más; en el
+ * celular, donde la barra solo aparece al deslizar, el degradado es el aviso principal.
  *
  * En el panel móvil el menú se vuelve a montar en cada apertura. Para que reabrirlo lo deje donde
  * estaba, `onNavScroll` informa del desplazamiento e `initialNavScroll` lo restaura antes del
- * primer pintado (sin salto visible). Después, si la entrada activa quedó fuera del área visible,
- * se acerca con `block: 'nearest'`; si ya se ve, la posición se conserva exacta. Todo es
- * instantáneo (nunca `behavior: 'smooth'`), así que `prefers-reduced-motion` se respeta.
+ * primer pintado (sin salto visible). Al montar (escritorio y celular) y cada vez que cambia la
+ * entrada activa, si esta quedó fuera del área visible se acerca con `block: 'nearest'`; si ya se
+ * ve, la posición se conserva exacta. Todo es instantáneo (nunca `behavior: 'smooth'`), así que
+ * `prefers-reduced-motion` se respeta.
  *
  * Va sobre el teal profundo de la marca, así que sus colores salen de los tokens
  * del sidebar y no de los de superficie clara: el gris de texto secundario de la
@@ -66,6 +79,10 @@ export function AppSidebar({
   initialNavScroll
 }: AppSidebarProps) {
   const navRef = useRef<HTMLElement>(null)
+  const topSentinelRef = useRef<HTMLDivElement>(null)
+  const bottomSentinelRef = useRef<HTMLDivElement>(null)
+  const [hiddenAbove, setHiddenAbove] = useState(false)
+  const [hiddenBelow, setHiddenBelow] = useState(false)
   const latestScroll = useRef(0)
   const pendingFrame = useRef<number | null>(null)
   const reportScroll = useRef(onNavScroll)
@@ -74,19 +91,38 @@ export function AppSidebar({
     reportScroll.current = onNavScroll
   })
 
-  // Al montar (una vez): restaura el desplazamiento y acerca la entrada activa si quedó fuera.
+  // Al montar (una vez): restaura el desplazamiento del panel móvil y acerca la entrada activa si quedó fuera.
   useLayoutEffect(() => {
     const nav = navRef.current
-    if (nav === null || initialNavScroll === undefined) return
+    if (nav === null) return
 
-    nav.scrollTop = initialNavScroll
+    if (initialNavScroll !== undefined) nav.scrollTop = initialNavScroll
 
-    const activeLink = nav.querySelector<HTMLElement>('[aria-current="page"]')
-
-    if (activeLink !== null && !isFullyVisible(nav, activeLink)) {
-      activeLink.scrollIntoView({ block: 'nearest' })
-    }
+    revealActiveLink(nav)
     // Solo al montar: después el usuario manda sobre el desplazamiento.
+  }, [])
+
+  // Contenido oculto arriba o abajo: un centinela en cada extremo del `<nav>`; si no se ve, hay más en esa
+  // dirección. El observador sigue también los cambios de alto (abrir o cerrar una sección) sin escuchar el scroll.
+  useEffect(() => {
+    const nav = navRef.current
+    const top = topSentinelRef.current
+    const bottom = bottomSentinelRef.current
+    if (nav === null || top === null || bottom === null || typeof IntersectionObserver === 'undefined') return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.target === top) setHiddenAbove(!entry.isIntersecting)
+          if (entry.target === bottom) setHiddenBelow(!entry.isIntersecting)
+        }
+      },
+      { root: nav }
+    )
+    observer.observe(top)
+    observer.observe(bottom)
+
+    return () => observer.disconnect()
   }, [])
 
   // Al desmontar, un fotograma pendiente no debe perder el último valor: se entrega al instante.
@@ -125,6 +161,17 @@ export function AppSidebar({
   const sectionIds = useMemo(() => sections.map((section) => section.id), [sections])
   const active = useMemo(() => findActiveItem(sections, pathname), [sections, pathname])
   const state = useSidebarSections(usuario?.id_usuario, sectionIds, active?.sectionId)
+  const activeLinkShown = active ? state.isOpen(active.sectionId) : false
+
+  // Al cambiar de ruta (el montaje ya lo cubre el efecto de arriba), la entrada activa queda a la vista.
+  const mounted = useRef(false)
+  useEffect(() => {
+    if (!mounted.current) {
+      mounted.current = true
+      return
+    }
+    if (navRef.current !== null && activeLinkShown) revealActiveLink(navRef.current)
+  }, [active?.itemId, activeLinkShown])
 
   // Solo se pide el contador si alguna entrada visible lo muestra.
   const showsPendingIncidents = sections.some((section) =>
@@ -171,24 +218,48 @@ export function AppSidebar({
         )}
       </div>
 
-      <nav
-        ref={navRef}
-        onScroll={handleNavScroll}
-        aria-label="Navegación principal"
-        className="scrollbar-hidden flex-1 overflow-y-auto overscroll-contain px-2 py-3"
-      >
-        {sections.map((section) => (
-          <SidebarSection
-            key={section.id}
-            section={section}
-            open={state.isOpen(section.id)}
-            onToggle={() => state.toggle(section.id)}
-            activeItemId={active?.sectionId === section.id ? active.itemId : undefined}
-            badges={badges}
-            onNavigate={onNavigate}
-          />
-        ))}
-      </nav>
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <nav
+          ref={navRef}
+          onScroll={handleNavScroll}
+          aria-label="Navegación principal"
+          className="sciem-scroll-sidebar flex-1 overflow-y-auto overscroll-contain px-2 py-3"
+        >
+          <div ref={topSentinelRef} aria-hidden="true" className="h-px" />
+          {sections.map((section) => (
+            <SidebarSection
+              key={section.id}
+              section={section}
+              open={state.isOpen(section.id)}
+              onToggle={() => state.toggle(section.id)}
+              activeItemId={active?.sectionId === section.id ? active.itemId : undefined}
+              badges={badges}
+              onNavigate={onNavigate}
+            />
+          ))}
+          <div ref={bottomSentinelRef} aria-hidden="true" className="h-px" />
+        </nav>
+
+        {/* Aviso de «hay más»: no tapa la barra (6 px a la derecha) ni recibe clics. */}
+        <div
+          aria-hidden="true"
+          data-testid="nav-fade-top"
+          className={cn(
+            'pointer-events-none absolute top-0 right-1.5 left-0 h-4 bg-linear-to-b from-sidebar to-transparent',
+            'transition-opacity duration-150 motion-reduce:transition-none',
+            hiddenAbove ? 'opacity-100' : 'opacity-0'
+          )}
+        />
+        <div
+          aria-hidden="true"
+          data-testid="nav-fade-bottom"
+          className={cn(
+            'pointer-events-none absolute right-1.5 bottom-0 left-0 h-4 bg-linear-to-t from-sidebar to-transparent',
+            'transition-opacity duration-150 motion-reduce:transition-none',
+            hiddenBelow ? 'opacity-100' : 'opacity-0'
+          )}
+        />
+      </div>
 
       <section aria-label="Cuenta" className="border-t border-sidebar-border px-4 py-3">
         <p className="sciem-overline pb-2 text-sb-group">Cuenta</p>

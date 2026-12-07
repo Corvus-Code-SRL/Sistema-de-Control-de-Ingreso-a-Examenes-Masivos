@@ -27,7 +27,7 @@ export function DistributionFeedback({ data, missingSeats, unassigned, error, mu
             {fieldMessages.length > 0 ? (
               <ul className="list-inside list-disc">{fieldMessages.map((message) => <li key={message}>{message}</li>)}</ul>
             ) : <p>{error.message}</p>}
-            {(mustReload || error.isValidation) && <Button variant="outline" className="h-11" disabled={busy} onClick={onReload}>
+            {(mustReload || error.isValidation) && <Button variant="outline" disabled={busy} onClick={onReload}>
               Recargar distribución
             </Button>}
           </AlertDescription>

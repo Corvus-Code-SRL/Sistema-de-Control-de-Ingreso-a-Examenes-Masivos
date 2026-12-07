@@ -23,7 +23,7 @@ export function RoomStudentRow({ student, rooms, editable, onMove }: Props) {
         <p className="text-xs tabular-nums text-muted-foreground">{student.codigo_sis}</p>
       </div>
       {editable && onlyTarget && (
-        <Button variant="outline" className="h-11 self-start text-xs" onClick={() => onMove(student.id_estudiante, onlyTarget.id_ambiente)}
+        <Button variant="outline" className="self-start" onClick={() => onMove(student.id_estudiante, onlyTarget.id_ambiente)}
           aria-label={`Mover a ${onlyTarget.nro_aula}: ${student.nombre_completo}, SIS ${student.codigo_sis}`}>
           <ArrowRightLeft aria-hidden="true" />Mover a {onlyTarget.nro_aula}
         </Button>
@@ -31,7 +31,7 @@ export function RoomStudentRow({ student, rooms, editable, onMove }: Props) {
       {editable && !onlyTarget && targets.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="h-11 self-start text-xs"
+            <Button variant="outline" className="self-start"
               aria-label={`Asignar ambiente: ${student.nombre_completo}, SIS ${student.codigo_sis}`}>
               <ArrowRightLeft aria-hidden="true" />{student.id_ambiente === null ? 'Asignar ambiente' : 'Mover'}
               <ChevronDown aria-hidden="true" />

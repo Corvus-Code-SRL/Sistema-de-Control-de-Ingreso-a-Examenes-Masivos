@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { Search, AlertCircle } from 'lucide-react'
+import { AlertCircle } from 'lucide-react'
+import { SearchInput } from '@/components/common/SearchInput'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import {
@@ -8,10 +9,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { assistantsService } from '../services/assistantsService'
 import type { Assistant, AssistantWithGroups } from '../types/assistant.types'
+import { initialsFromNames } from '@/lib/format'
 
 interface GroupOption {
   id_grupo: number
@@ -149,23 +151,19 @@ export function AssignAssistantModal({
         {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
 
         <form onSubmit={handleSearch}>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-            <Input
-              value={criterion}
-              onChange={(e) => setCriterion(e.target.value)}
-              placeholder="Nombre, código SIS"
-              className="pl-9"
-              disabled={isSearching || isSubmitting}
-            />
-          </div>
+          <SearchInput
+            value={criterion}
+            onChange={(e) => setCriterion(e.target.value)}
+            placeholder="Nombre, código SIS"
+            disabled={isSearching || isSubmitting}
+          />
         </form>
 
         {result && (
           <>
             <div className="flex items-center gap-3 rounded-md border border-input bg-muted/30 px-3 py-2">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand text-on-solid text-xs font-medium">
-                {initialsOf(result)}
+                {initialsFromNames(result.nombre, result.apellido_paterno)}
               </span>
               <div className="min-w-0">
                 <p className="text-sm font-medium truncate">{result.nombre_completo}</p>
@@ -198,12 +196,10 @@ export function AssignAssistantModal({
                         isAssigned ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
                       }`}
                     >
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={isAssigned || isSelected}
                         disabled={isAssigned || isSubmitting}
-                        onChange={() => !isAssigned && toggleGroup(g.id_grupo)}
-                        className="size-4 rounded border-input"
+                        onCheckedChange={() => !isAssigned && toggleGroup(g.id_grupo)}
                       />
                       <span className="text-sm">{g.label}</span>
                       {isAssigned && (
@@ -220,7 +216,7 @@ export function AssignAssistantModal({
         )}
 
         {hasSearched && result === null && !isSearching && !error && (
-          <Alert className="border-info-border bg-info-soft text-info">
+          <Alert variant="info">
             <AlertCircle className="size-4" />
             <AlertTitle>No hay un auxiliar registrado con ese código</AlertTitle>
             <AlertDescription>
@@ -252,10 +248,4 @@ export function AssignAssistantModal({
       </DialogContent>
     </Dialog>
   )
-}
-
-function initialsOf(assistant: Assistant): string {
-  const n = assistant.nombre?.[0] ?? ''
-  const a = assistant.apellido_paterno?.[0] ?? ''
-  return (n + a).toUpperCase()
 }

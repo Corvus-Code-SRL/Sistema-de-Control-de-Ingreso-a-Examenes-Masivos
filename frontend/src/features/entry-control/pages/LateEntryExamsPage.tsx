@@ -14,6 +14,7 @@ import { LATE_ENTRY_MESSAGES } from '../components/lateEntryMessages'
 import { MAX_TIMEOUT_MS } from '../constants'
 import { lateEntryPath } from '../paths'
 import { openForLateEntry, scheduledEndOf } from '../utils/lateEntryExamWindow'
+import { Alert } from '@/components/ui/alert'
 
 /**
  * Exámenes EN_CURSO cuyo fin programado no pasó; siempre en lista, también con uno solo. Un examen
@@ -67,7 +68,7 @@ export function LateEntryExamsPage() {
         title={LATE_ENTRY_MESSAGES.examsTitle}
         subtitle={LATE_ENTRY_MESSAGES.examsSubtitle}
         actions={
-          <Button type="button" variant="outline" className="h-11" onClick={refresh}>
+          <Button type="button" variant="outline" onClick={refresh}>
             <RefreshCw className="size-4" aria-hidden="true" />
             {LATE_ENTRY_MESSAGES.refresh}
           </Button>
@@ -77,9 +78,9 @@ export function LateEntryExamsPage() {
       {status === 'loading' && <LoadingState rows={3} label={LATE_ENTRY_MESSAGES.loadingExams} />}
 
       {throttleSeconds !== null && (
-        <p role="status" className="rounded-lg border border-warn-border bg-warn-soft p-3 text-sm text-warn-fg">
+        <Alert variant="warning" role="status">
           {throttleNotice(throttleSeconds)}
-        </p>
+        </Alert>
       )}
       {throttleSeconds === null && status === 'error' && error && <ErrorState error={error} onRetry={refresh} />}
 
@@ -104,7 +105,7 @@ export function LateEntryExamsPage() {
                 roomsLabel={LATE_ENTRY_MESSAGES.roomsLabel}
                 rooms={exam.rooms}
                 action={
-                  <Button asChild className="h-11 w-full sm:w-auto">
+                  <Button asChild className="w-full sm:w-auto">
                     <Link to={lateEntryPath(exam.id)}>{LATE_ENTRY_MESSAGES.openExam}</Link>
                   </Button>
                 }

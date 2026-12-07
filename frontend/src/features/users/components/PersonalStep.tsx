@@ -45,7 +45,6 @@ export function PersonalStep({ draft, serverErrors, onChange, onClearServerError
             aria-invalid={Boolean(errorOf('nombre')) || undefined}
             onBlur={() => touch('nombre')}
             onChange={(event) => edit('nombre', { nombre: event.target.value })}
-            className="h-11"
           />
         </FormField>
         <FormField id="registro-paterno" label="Apellido paterno" required error={errorOf('apellido_paterno')}>
@@ -57,7 +56,6 @@ export function PersonalStep({ draft, serverErrors, onChange, onClearServerError
             aria-invalid={Boolean(errorOf('apellido_paterno')) || undefined}
             onBlur={() => touch('apellido_paterno')}
             onChange={(event) => edit('apellido_paterno', { apellidoPaterno: event.target.value })}
-            className="h-11"
           />
         </FormField>
         <FormField id="registro-materno" label="Apellido materno" error={errorOf('apellido_materno')}>
@@ -66,7 +64,6 @@ export function PersonalStep({ draft, serverErrors, onChange, onClearServerError
             value={draft.apellidoMaterno}
             maxLength={MAX_SURNAME_LENGTH}
             onChange={(event) => edit('apellido_materno', { apellidoMaterno: event.target.value })}
-            className="h-11"
           />
         </FormField>
       </div>
@@ -88,7 +85,6 @@ export function PersonalStep({ draft, serverErrors, onChange, onClearServerError
           aria-invalid={Boolean(errorOf('correo')) || undefined}
           onBlur={() => touch('correo')}
           onChange={(event) => edit('correo', { correo: event.target.value })}
-          className="h-11"
         />
       </FormField>
 

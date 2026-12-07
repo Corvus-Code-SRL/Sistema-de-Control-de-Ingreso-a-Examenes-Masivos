@@ -22,7 +22,7 @@ Un registro **rectificado** (HU-062) fue retirado de la Central (el docente que 
 | Detalle (`GET /api/central-riesgo/{id}`) | **404** |
 | Evidencia (`GET /api/central-riesgo/{id}/evidencia`) | **404**, aunque el archivo exista |
 | Aviso del control de ingreso (`summaryForStudent`, `summariesForSnapshot`, ingreso tardío y snapshot abierto) | No lo cuenta; el aviso desaparece al rectificar |
-| Reporte de intentos ajenos (HU-063) | No marca al estudiante «en la Central» ni lo cuenta en `total_en_central_riesgo` |
+| Reporte de incidencias (HU-063) | No lee la Central: muestra el estado de revisión del reporte («Aprobada»), aunque después se haya rectificado |
 | Revisión de incidencias (HU-045) | El reporte aprobado muestra «Retirado de la Central de Riesgo» (`retirado_de_central_riesgo: true`, `en_central_riesgo: false`) |
 | Historial del examen | La incidencia aprobada dice «Aprobada · retirada de la Central de Riesgo» |
 

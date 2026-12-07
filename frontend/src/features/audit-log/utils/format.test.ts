@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EMPTY_VALUE, formatDateTime, formatValue, initialsOf } from './format'
+import { EMPTY_VALUE, formatDateTime, formatValue } from './format'
 
 describe('formatDateTime', () => {
   it('muestra la hora de La Paz (UTC-4) sin importar la zona del navegador', () => {
@@ -41,16 +41,5 @@ describe('formatValue', () => {
   it('listas y objetos salen como JSON en una línea', () => {
     expect(formatValue([1, 2])).toBe('[1,2]')
     expect(formatValue({ a: 1 })).toBe('{"a":1}')
-  })
-})
-
-describe('initialsOf', () => {
-  it('toma el primer nombre y el penúltimo término', () => {
-    expect(initialsOf('Marcelo Quiroga Andrade')).toBe('MQ')
-    expect(initialsOf('Daniela Ferrufino')).toBe('DF')
-  })
-
-  it('un nombre vacío da un signo de interrogación', () => {
-    expect(initialsOf('   ')).toBe('?')
   })
 })

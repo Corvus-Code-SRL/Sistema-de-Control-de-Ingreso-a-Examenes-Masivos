@@ -317,8 +317,8 @@ describe('AuditLogPage — filtros en la URL (CA-8)', () => {
     expect(screen.getByRole('searchbox', { name: /Buscar usuario/ })).toHaveValue('marcelo')
     expect(screen.getByRole('combobox', { name: 'Acción' })).toHaveTextContent('Modificar')
     expect(screen.getByRole('combobox', { name: 'Módulo' })).toHaveTextContent('Grupos')
-    expect(screen.getByLabelText('Desde')).toHaveValue('2026-10-01')
-    expect(screen.getByLabelText('Hasta')).toHaveValue('2026-10-31')
+    expect(screen.getByLabelText('Desde')).toHaveValue('01/10/2026')
+    expect(screen.getByLabelText('Hasta')).toHaveValue('31/10/2026')
   })
 
   it('una página inválida en la URL vuelve a la primera', async () => {
@@ -350,6 +350,20 @@ describe('AuditLogPage — sin resultados (CA-10)', () => {
     await waitFor(() => expect(location()).toBe('/bitacora'))
     expect((await loadedTable()).getAllByRole('row').slice(1)).toHaveLength(5)
     expect(screen.getByRole('searchbox', { name: /Buscar usuario/ })).toHaveValue('')
+  })
+
+  it('«Limpiar filtros» borra también una fecha escrita a medias', async () => {
+    const user = userEvent.setup()
+    stubAuditLogApi()
+    renderPage('/bitacora?q=zzzz')
+
+    const since = screen.getByLabelText('Desde')
+    await user.type(since, '1512')
+    expect(since).toHaveValue('15/12')
+
+    await user.click(await screen.findByRole('button', { name: 'Limpiar filtros' }))
+
+    expect(since).toHaveValue('')
   })
 
   it('«Limpiar filtros» conserva el detalle abierto', async () => {

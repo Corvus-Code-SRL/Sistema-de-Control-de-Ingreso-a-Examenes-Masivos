@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
-import { AlertCircle, CheckCircle2, Search, XCircle } from 'lucide-react'
+import { AlertCircle, CheckCircle2, XCircle } from 'lucide-react'
+import { SearchInput } from '@/components/common/SearchInput'
 
 import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 import type {
@@ -11,6 +11,7 @@ import type {
   EligibilityStatus,
 } from '../types/eligibleList.types'
 import { eligibilityLabel, normalizeText } from '../utils/eligibleListUtils'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
 interface EligibleListCurrentTableProps {
   students: EligibleStudent[]
@@ -54,28 +55,35 @@ export function EligibleListCurrentTable({ students, toolbar }: EligibleListCurr
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
-          <FilterButton active={filter === 'todos'} onClick={() => setFilter('todos')}>
+        <ToggleGroup
+          type="single"
+          value={filter}
+          // Siempre queda un filtro elegido: tocar el activo no lo desmarca.
+          onValueChange={(value) => {
+            const next = FILTERS.find((option) => option === value)
+            if (next) setFilter(next)
+          }}
+          aria-label="Filtrar por estado de habilitación"
+          className="rounded-lg bg-muted p-1"
+        >
+          <ToggleGroupItem value="todos" className={FILTER_ITEM}>
             Todos · {counts.total}
-          </FilterButton>
-          <FilterButton active={filter === 'habilitados'} onClick={() => setFilter('habilitados')}>
+          </ToggleGroupItem>
+          <ToggleGroupItem value="habilitados" className={FILTER_ITEM}>
             Habilitados · {counts.habilitados}
-          </FilterButton>
-          <FilterButton active={filter === 'no_habilitados'} onClick={() => setFilter('no_habilitados')}>
+          </ToggleGroupItem>
+          <ToggleGroupItem value="no_habilitados" className={FILTER_ITEM}>
             No habilitados · {counts.noHabilitados}
-          </FilterButton>
-        </div>
+          </ToggleGroupItem>
+        </ToggleGroup>
 
-        <div className="relative w-full max-w-xs">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-          <Input
-            aria-label="Buscar por nombre o código SIS"
-            placeholder="Nombre o código SIS"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-          />
-        </div>
+        <SearchInput
+          className="w-full max-w-xs"
+          aria-label="Buscar por nombre o código SIS"
+          placeholder="Nombre o código SIS"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
 
         {toolbar && <div className="ml-auto">{toolbar}</div>}
       </div>
@@ -145,45 +153,21 @@ function StickyHead({ children }: { children: React.ReactNode }) {
   return <TableHead className="sticky top-0 z-10 bg-background shadow-[0_1px_0_0] shadow-border-soft">{children}</TableHead>
 }
 
-function FilterButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean
-  onClick: () => void
-  children: React.ReactNode
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-        active
-          ? 'bg-background text-foreground shadow-sm border border-border-soft'
-          : 'text-muted-foreground hover:text-foreground'
-      }`}
-    >
-      {children}
-    </button>
-  )
-}
+const FILTERS: readonly EligibilityFilter[] = ['todos', 'habilitados', 'no_habilitados']
+
+const FILTER_ITEM =
+  'rounded-md border border-transparent px-3 py-1.5 text-xs data-[state=off]:text-muted-foreground data-[state=off]:hover:text-foreground data-[state=on]:border-border-soft data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm'
 
 function StatusBadge({ estado }: { estado: EligibilityStatus }) {
   const variant =
-    estado === 'HABILITADO'
-      ? 'bg-ok-soft text-ok-fg border-ok-border'
-      : estado === 'NO_HABILITADO'
-        ? 'bg-danger-soft text-danger-fg border-danger-border'
-        : 'bg-warn-soft text-warn-fg border-warn-border'
+    estado === 'HABILITADO' ? 'success' : estado === 'NO_HABILITADO' ? 'destructive' : 'warning'
 
   const Icon =
     estado === 'HABILITADO' ? CheckCircle2 : estado === 'NO_HABILITADO' ? XCircle : AlertCircle
 
   return (
-    <Badge variant="outline" className={`gap-1 ${variant}`}>
-      <Icon className="size-3.5" aria-hidden="true" />
+    <Badge variant={variant}>
+      <Icon aria-hidden="true" />
       {eligibilityLabel(estado)}
     </Badge>
   )

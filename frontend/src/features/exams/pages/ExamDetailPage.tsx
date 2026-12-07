@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/dialog'
 import { ShieldAlert } from 'lucide-react'
 import { examsService } from '../services/examsService'
-import { ExamStatusBadge } from '../components/ExamStatusBadge'
+import { ExamStatusBadge } from '@/components/common/ExamStatusBadge'
 import { examLockedMessage } from '../utils/examLockedMessage'
 import { examFinalReportPath } from '../utils/paths'
 import type { Exam } from '../types/exams.types'
@@ -233,9 +233,9 @@ export function ExamDetailPage() {
               )}
               <Button
                 type="button"
-                onClick={() => navigate(`/examenes/${id}/en-curso`)}
+                onClick={() => navigate(`/examenes/${id}/seguimiento-ingreso`)}
               >
-                Ver examen en curso
+                Ver seguimiento de ingreso
               </Button>
             </div>
           ) : exam?.estado === 'FINALIZADO' ? (

@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Reports\Academic\AlienAttemptsReportController;
+use App\Http\Controllers\Reports\Academic\IncidentsReportController;
 use App\Http\Controllers\Reports\Security\AuditLogReportController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,9 +17,13 @@ Route::prefix('reportes')->group(function () {
     Route::get('bitacora/excel', [AuditLogReportController::class, 'excel'])
         ->name('reportes.bitacora.excel');
 
-    Route::get('intentos-ajenos', [AlienAttemptsReportController::class, 'index'])
-        ->name('reportes.intentos-ajenos');
+    // HU-063: incidencias por tipo (reemplaza al reporte de intentos a exámenes ajenos).
+    Route::get('incidencias', [IncidentsReportController::class, 'index'])
+        ->name('reportes.incidencias');
 
-    Route::get('intentos-ajenos/pdf', [AlienAttemptsReportController::class, 'pdf'])
-        ->name('reportes.intentos-ajenos.pdf');
+    Route::get('incidencias/pdf', [IncidentsReportController::class, 'pdf'])
+        ->name('reportes.incidencias.pdf');
+
+    Route::get('incidencias/excel', [IncidentsReportController::class, 'excel'])
+        ->name('reportes.incidencias.excel');
 });

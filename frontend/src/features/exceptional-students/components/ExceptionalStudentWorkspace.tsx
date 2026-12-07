@@ -98,7 +98,7 @@ export function ExceptionalStudentWorkspace({ exam, onExamChanged }: Exceptional
               inputMode="numeric"
               onChange={(event) => setCode(event.target.value)}
               aria-invalid={codeError !== ''}
-              className="h-11 sm:w-72"
+              className="sm:w-72"
             />
             <Button type="submit" disabled={searching}>
               <Search aria-hidden="true" className="size-4" />

@@ -1,6 +1,6 @@
 # Sistema de color de SCIEM
 
-Versión 1.1.0 · Requerimiento RNF-19 · Fuente de verdad: `frontend/src/index.css`
+Versión 1.1.1 · Requerimiento RNF-19 · Fuente de verdad: `frontend/src/index.css`
 
 ## 1. Propósito y alcance
 
@@ -117,7 +117,8 @@ Todas las barras, incluida la de la página, son finas en ambos temas: pulgar `-
 
 ### 3.12. Dimensiones
 
-`--sciem-topbar-height` fija la altura común de la barra superior del contenido y de la cabecera del sidebar (`h-topbar`), de modo que ambas forman una sola línea continua.
+`--sciem-topbar-height` fija la altura común de la barra superior del contenido y de la cabecera del sidebar (`h-topbar`), de modo que ambas forman una sola línea continua. La altura de botones, campos y selectores sigue la escala de
+[`componentes.md`](componentes.md).
 
 ### 3.13. Cómo agregar o cambiar un token
 
@@ -247,6 +248,8 @@ Los valores se muestran tal como están escritos en `index.css`; un valor `var(-
 | `--sciem-sb-hover` | `#0B474E` | `#171F1D` | Hover de ítems y sección abierta. | `bg-sb-hover` |
 | `--sciem-sb-active` | `#1E5A61` | `#1F2927` | Fondo del avatar de la cuenta. | `bg-sidebar-accent` |
 | `--sciem-sb-focus` | `var(--sciem-sb-sub)` | `var(--sciem-brand-fg)` | Anillo de foco dentro del sidebar. | `ring-sidebar-ring` |
+| `--sciem-sb-scroll-thumb` | `color-mix(in srgb, var(--sciem-sb-text) 22%, transparent)` | Igual que el claro | Pulgar en reposo de la barra del menú lateral. | — (CSS base) |
+| `--sciem-sb-scroll-thumb-hover` | `color-mix(in srgb, var(--sciem-sb-text) 40%, transparent)` | Igual que el claro | Pulgar de la barra del menú al pasar el cursor. | — (CSS base) |
 
 #### 4.1.11. Barras de desplazamiento
 
@@ -511,7 +514,7 @@ Cada cambio visual se revisa en ambos temas (cambiando la preferencia del sistem
 
 1. Control de ingreso: lista de exámenes abiertos, verificación con los tres veredictos (permitido, precaución y rechazado), auxiliar, aviso de aula incorrecta y solicitudes de ingreso con retraso.
 2. Ingreso al sistema: panel de marca, formulario, barra fija inferior y avisos de bloqueo.
-3. Exámenes: registro y edición (campos y menús), programados, en curso (botón «Terminar examen» y su diálogo), control de tiempo, habilitados, distribución, reporte final y su vista de impresión, historial.
+3. Exámenes: registro y edición (campos y menús), programados, control del examen (totales, cronómetro, su tarjeta, botón «Terminar examen» y su diálogo), seguimiento de ingreso, habilitados, distribución, reporte final y su vista de impresión, historial.
 4. Incidencias, Central de Riesgo y rectificaciones.
 5. Gestión académica, nóminas, cuentas, bitácora y reportes.
 
@@ -523,3 +526,4 @@ En cada pantalla se revisa: borde visible en tarjetas y diálogos, hover y selec
 |---|---|---|---|
 | 1.0.0 | 2026-11-26 | RNF-19 | Tokens en tres capas para tema claro y oscuro, correcciones de contraste del tema claro, modo oscuro por `prefers-color-scheme`, pruebas de tokens y contraste. |
 | 1.1.0 | 2026-11-26 | RNF-19 | Sidebar oscuro neutro, campos unificados, menús en teal, barras de desplazamiento finas, altura común de la barra superior y este documento con su prueba de sincronización. |
+| 1.1.1 | 2026-12-02 | RNF-19 | Se documentan los tokens de la barra de desplazamiento del menú lateral (`--sciem-sb-scroll-thumb` y `-hover`) y se sincroniza `sciem-tokens.css`. |

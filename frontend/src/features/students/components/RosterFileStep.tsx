@@ -1,10 +1,16 @@
 import { FileSpreadsheet, FileText, RefreshCw, Upload } from 'lucide-react'
 import { useId } from 'react'
 
+import { FormSelect } from '@/components/common/FormSelect'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import type { GroupCareer } from '@/features/groups'
+import { Label } from '@/components/ui/label'
+import { FilePicker } from '@/components/common/FilePicker'
+
+/** Opción «según el archivo»: Radix Select no admite un valor vacío. */
+const FROM_FILE = 'archivo'
 
 interface RosterFileStepProps {
   subjectName: string
@@ -71,22 +77,17 @@ export function RosterFileStep({
 
       <CardContent className="space-y-5">
         <div className="space-y-2">
-          <label
-            htmlFor={inputId}
-            className="sciem-label block text-foreground"
-          >
+          <Label htmlFor={inputId} className="sciem-label text-foreground">
             Archivo de nómina
-          </label>
+          </Label>
 
-          <input
+          <FilePicker
             id={inputId}
-            type="file"
             accept=".csv,.xlsx"
-            className="sr-only"
             onChange={handleFileChange}
           />
 
-          <label
+          <Label
             htmlFor={inputId}
             className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-border-strong bg-sunken p-4 transition-colors hover:bg-muted focus-within:ring-2 focus-within:ring-ring"
           >
@@ -103,30 +104,25 @@ export function RosterFileStep({
                 CSV o XLSX, hasta 10 MB · una fila por estudiante
               </span>
             </span>
-          </label>
+          </Label>
         </div>
 
         {isMultiCareer && onSelectCareer && (
           <div className="space-y-2">
-            <label htmlFor={careerSelectId} className="sciem-label block text-foreground">
+            <Label htmlFor={careerSelectId} className="text-foreground">
               Carrera de esta nómina
-            </label>
+            </Label>
 
-            <select
+            <FormSelect
               id={careerSelectId}
-              value={careerId ?? ''}
-              onChange={(event) =>
-                onSelectCareer(event.target.value === '' ? null : Number(event.target.value))
-              }
-              className="h-10 w-full rounded-md border border-input bg-field px-3 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              <option value="">Según la columna «Carrera» del archivo</option>
-              {careers.map((career) => (
-                <option key={career.id_carrera} value={career.id_carrera}>
-                  Todos son de {career.nombre}
-                </option>
-              ))}
-            </select>
+              placeholder="Según la columna «Carrera» del archivo"
+              value={careerId === null || careerId === undefined ? FROM_FILE : String(careerId)}
+              onValueChange={(value) => onSelectCareer(value === FROM_FILE ? null : Number(value))}
+              options={[
+                { value: FROM_FILE, label: 'Según la columna «Carrera» del archivo' },
+                ...careers.map((career) => ({ value: String(career.id_carrera), label: `Todos son de ${career.nombre}` })),
+              ]}
+            />
 
             <p className="sciem-supporting text-muted-foreground">
               Si el archivo mezcla carreras, deje «Según la columna» y agregue la columna «Carrera»

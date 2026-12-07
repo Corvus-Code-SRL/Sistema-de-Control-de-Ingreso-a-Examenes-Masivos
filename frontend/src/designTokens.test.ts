@@ -70,7 +70,7 @@ describe('regla de tokens en el código fuente', () => {
 
   it('no referencia propiedades personalizadas que no existen', () => {
     // Se fijan en tiempo de ejecución (estilo en línea) o las publica una librería, no index.css.
-    const runtime = (name: string) => name === '--sidebar-width' || /^--(?:radix|tw|card-spacing)-?/.test(name)
+    const runtime = (name: string) => name === '--sidebar-width' || name === '--bottom-bar-offset' || /^--(?:radix|tw|card-spacing)-?/.test(name)
 
     expect(findAll(/var\((--[a-z0-9-]+)|-\((--[a-z0-9-]+)\)/g, ([, viaVar, viaShorthand]) => {
       const name = viaVar ?? viaShorthand
@@ -88,8 +88,10 @@ describe('regla de tokens en index.css', () => {
 
   it('cada var(--x) de index.css apunta a una propiedad declarada', () => {
     const referenced = [...withoutComments(indexCss).matchAll(/var\((--[a-z0-9-]+)/g)].map(([, name]) => name)
+    // Radix publica estas variables al abrir un panel (p. ej. el alto disponible del calendario); no se declaran aquí.
+    const providedByRadix = (name: string) => name.startsWith('--radix-')
 
-    expect(referenced.filter((name) => !declaredProperties.has(name))).toEqual([])
+    expect(referenced.filter((name) => !declaredProperties.has(name) && !providedByRadix(name))).toEqual([])
   })
 
   it('docs/design/sciem-tokens.css reproduce todo lo que sigue a los @import', () => {

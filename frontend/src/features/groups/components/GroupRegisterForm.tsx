@@ -147,7 +147,7 @@ export function RegistrarGrupoForm({
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div className="flex flex-col gap-1">
-            <Label htmlFor="num_grupo" className="text-xs font-medium text-foreground">
+            <Label htmlFor="num_grupo" className="sciem-label text-foreground">
               N° de grupo <span className="text-destructive" aria-hidden="true">*</span>
             </Label>
             <Input
@@ -158,7 +158,7 @@ export function RegistrarGrupoForm({
               disabled={isSubmitting}
               aria-invalid={Boolean(numGrupoError)}
               onChange={(event) => setNumGrupo(event.target.value)}
-              className={`h-8.5 px-3 py-1.5 text-xs bg-field text-foreground placeholder:text-muted-foreground/60 ${
+              className={`${
                 numGrupoError
                   ? 'border-danger-fg bg-danger-soft/20 focus-visible:ring-danger-fg'
                   : 'border-input'
@@ -177,7 +177,7 @@ export function RegistrarGrupoForm({
           </div>
 
           <div className="flex flex-col gap-1">
-            <Label htmlFor="id_periodo" className="text-xs font-medium text-foreground">
+            <Label htmlFor="id_periodo" className="sciem-label text-foreground">
               Período académico <span className="text-destructive" aria-hidden="true">*</span>
             </Label>
             <Select
@@ -188,7 +188,7 @@ export function RegistrarGrupoForm({
               <SelectTrigger
                 id="id_periodo"
                 aria-invalid={Boolean(periodoError)}
-                className={`w-full h-8.5 py-1.5 text-foreground text-xs bg-field ${
+                className={`w-full ${
                   periodoError
                     ? 'border-danger-fg bg-danger-soft/20 focus:ring-danger-fg'
                     : 'border-input'
@@ -202,7 +202,6 @@ export function RegistrarGrupoForm({
                     key={period.id_periodo}
                     value={String(period.id_periodo)}
                     title={period.nombre_periodo}
-                    className="text-xs"
                   >
                     {period.etiqueta}
                     {period.id_periodo === activePeriodId ? ' (vigente)' : ''}
@@ -233,10 +232,10 @@ export function RegistrarGrupoForm({
         />
 
         <div className="flex justify-end gap-2 pt-3 border-t mt-1">
-          <Button type="button" variant="secondary" size="sm" disabled={isSubmitting} onClick={onCancel} className="text-xs">
+          <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onCancel}>
             Cancelar
           </Button>
-          <Button type="submit" size="sm" disabled={isSubmitting} className="text-xs">
+          <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Registrando…' : 'Registrar grupo'}
           </Button>
         </div>

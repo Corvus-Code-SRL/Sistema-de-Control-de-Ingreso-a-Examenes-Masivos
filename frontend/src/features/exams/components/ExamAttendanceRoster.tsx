@@ -35,12 +35,19 @@ const STATISTICS = {
   a_tiempo: 'Ingresaron a tiempo',
   con_retraso: 'Ingresaron con retraso',
   pendientes: 'Pendientes',
+  ausentes: 'Ausentes',
+  expulsados: 'Expulsados',
 } satisfies Record<keyof ExamAttendanceMeta['estadisticas'], string>
 
 const HEADERS = ['Código SIS', 'Apellidos y nombres', 'Carrera', 'Grupo', 'Ambiente',
   'Habilitación', 'Estado de ingreso', 'Hora de ingreso']
 const ALL = 'todos'
 type FilterKey = Exclude<typeof ATTENDANCE_FILTER_KEYS[number], 'q'>
+
+const QUICK_FILTERS = [
+  { filter: 'habilitacion', value: 'NO_HABILITADO', label: 'No habilitados', total: 'no_habilitados' },
+  { filter: 'expulsados', value: '1', label: 'Expulsados', total: 'expulsados' },
+] as const
 
 interface AttendanceFilterSelectProps {
   filter: FilterKey
@@ -77,6 +84,8 @@ export function ExamAttendanceRoster({ detail, isUpdating }: {
   const { data, meta } = detail
   const { filtros, estadisticas } = meta
   const hasFilters = ATTENDANCE_FILTER_KEYS.some((key) => params.has(key))
+  // En un examen finalizado quien no ingresó está ausente; antes, pendiente.
+  const hidden = data.estado === 'FINALIZADO' ? 'pendientes' : 'ausentes'
 
   function updateFilter(key: typeof ATTENDANCE_FILTER_KEYS[number] | 'page', value: string) {
     setParams((current) => {
@@ -98,8 +107,8 @@ export function ExamAttendanceRoster({ detail, isUpdating }: {
 
   return (
     <>
-      <dl aria-label="Estadísticas de ingreso" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {Object.entries(STATISTICS).map(([key, label]) => (
+      <dl aria-label="Estadísticas de ingreso" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-7">
+        {Object.entries(STATISTICS).filter(([key]) => key !== hidden).map(([key, label]) => (
           <div key={key} className="rounded-lg border bg-card px-3 py-2">
             <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="sciem-h3 sciem-tnum">{estadisticas[key as keyof typeof estadisticas]}</dd>
@@ -133,21 +142,29 @@ export function ExamAttendanceRoster({ detail, isUpdating }: {
               value={params.get('tipo_estudiante')} onChange={updateFilter}
               options={ATTENDANCE_STUDENT_TYPES.map((value) => ({ value, label: STUDENT_TYPE_LABELS[value] }))} />
           </div>
-          {hasFilters && <Button type="button" variant="outline" onClick={clearFilters}>Limpiar filtros</Button>}
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Filtros rápidos">
+            {QUICK_FILTERS.map(({ filter, value, label, total }) => {
+              const active = params.get(filter) === value
+              return (
+                <Button key={filter} type="button" size="sm" variant={active ? 'default' : 'outline'} aria-pressed={active}
+                  onClick={() => updateFilter(filter, active ? '' : value)}>
+                  {label} ({estadisticas[total]})
+                </Button>
+              )
+            })}
+            {hasFilters && <Button type="button" size="sm" variant="ghost" onClick={clearFilters}>Limpiar filtros</Button>}
+          </div>
 
           {isUpdating ? (
             <LoadingState rows={3} label="Cargando resultados" />
           ) : data.estudiantes.length > 0 ? (
-            <>
-              <AttendanceCardList students={data.estudiantes} />
-              <AttendanceTable students={data.estudiantes} />
-            </>
+            data.lista_por_grupo ? <AttendanceByGroup detail={data} /> : <AttendanceList students={data.estudiantes} />
           ) : meta.total === 0 && hasFilters ? (
             <EmptyState icon={SearchX} title="No hay estudiantes que coincidan"
               description="0 coincidencias. Cambie la búsqueda o limpie los filtros para ver más estudiantes." />
           ) : (
             <EmptyState icon={Users} title="No hay estudiantes para mostrar"
-              description="Consulte los grupos que tiene asignados en el examen." />
+              description="No hay estudiantes dentro de lo que puede consultar en este examen." />
           )}
         </CardContent>
         {!isUpdating && (
@@ -160,11 +177,37 @@ export function ExamAttendanceRoster({ detail, isUpdating }: {
   )
 }
 
-function AttendanceTable({ students }: { students: ExamAttendanceStudent[] }) {
+function AttendanceList({ students, label }: { students: ExamAttendanceStudent[]; label?: string }) {
   return (
-    <div role="region" aria-label="Nómina de seguimiento" tabIndex={0}
+    <>
+      <AttendanceCardList students={students} label={label} />
+      <AttendanceTable students={students} label={label} />
+    </>
+  )
+}
+
+/** «Lista por grupo» (HU-027): las filas llegan ordenadas por grupo; un grupo puede seguir en la página siguiente. */
+function AttendanceByGroup({ detail }: { detail: ExamAttendanceDetailResponse['data'] }) {
+  return detail.grupos.map((group) => {
+    const students = detail.estudiantes.filter((student) => student.grupo.id_grupo === group.id_grupo)
+    if (students.length === 0) return null
+    const title = `Grupo ${group.num_grupo}`
+
+    return (
+      <section key={group.id_grupo} aria-label={title} className="space-y-2">
+        <h2 className="sciem-h3">{title}</h2>
+        <p className="text-sm text-muted-foreground">Docente: {group.docente ?? 'Sin docente asignado'}</p>
+        <AttendanceList students={students} label={`del grupo ${group.num_grupo}`} />
+      </section>
+    )
+  })
+}
+
+function AttendanceTable({ students, label }: { students: ExamAttendanceStudent[]; label?: string }) {
+  return (
+    <div role="region" aria-label={label ? `Nómina ${label}` : 'Nómina de seguimiento'} tabIndex={0}
       className="hidden overflow-x-auto rounded-md md:block [&_[data-slot=table-container]]:overflow-visible">
-      <Table aria-label="Estudiantes del examen">
+      <Table aria-label={label ? `Estudiantes ${label}` : 'Estudiantes del examen'}>
         <TableHeader>
           <TableRow>
             {HEADERS.map((label) => <TableHead scope="col" key={label}>{label}</TableHead>)}

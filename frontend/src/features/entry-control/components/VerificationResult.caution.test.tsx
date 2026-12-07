@@ -30,7 +30,7 @@ describe('VerificationResult: precaución y fila de botones (HU-037)', () => {
     expect(screen.getByText(COMPARE)).toHaveClass('text-ok-fg')
     expect(container.querySelector('section')).not.toHaveClass('@container')
     const accept = screen.getByRole('button', { name: 'Aceptar ingreso' })
-    expect(accept).toHaveClass('h-11', 'w-full', 'sm:w-auto', 'sm:flex-1')
+    expect(accept).toHaveClass('h-12', 'w-full', 'sm:w-auto', 'sm:flex-1')
     expect(accept.parentElement).toHaveClass('flex-col', 'sm:flex-row')
   })
 
@@ -64,7 +64,7 @@ describe('VerificationResult: precaución y fila de botones (HU-037)', () => {
     expect(container.querySelector('section')).toHaveClass('@container')
     for (const name of ['Rechazar', 'Aceptar ingreso']) {
       const button = screen.getByRole('button', { name })
-      expect(button).toHaveClass('h-11', 'w-full', '@xl:w-auto', '@xl:flex-1')
+      expect(button).toHaveClass('h-12', 'w-full', '@xl:w-auto', '@xl:flex-1')
       expect(classesOf(button)).not.toContain('flex-1')
       expect(classesOf(button)).not.toContain('sm:flex-1')
     }
