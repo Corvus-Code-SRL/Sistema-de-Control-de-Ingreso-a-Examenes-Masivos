@@ -107,10 +107,11 @@ export interface UserAccounts {
 /** Valor de `?rol=` para las cuentas que aún no tienen rol. */
 export const WITHOUT_ROLE_FILTER = 'sin-rol'
 
-/** Filtros del listado, guardados en la URL: búsqueda, rol (id o `sin-rol`) y página. */
+/** Filtros del listado, guardados en la URL: búsqueda, rol (id o `sin-rol`), estado y página. */
 export interface AccountFilters {
   q: string
   rol: string | null
+  estado: AccountStatus | null
   page: number
 }
 

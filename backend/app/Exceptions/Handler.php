@@ -15,6 +15,7 @@ use App\Exceptions\Exams\DuplicateInvitationException;
 use App\Exceptions\Exams\ExamAssistantNotFoundException;
 use App\Exceptions\Exams\ExamOwnershipException;
 use App\Exceptions\Exams\ExamStateException;
+use App\Exceptions\Exams\ExamTimerAdjustmentException;
 use App\Exceptions\Exams\ExamTimerLimitException;
 use App\Exceptions\Exams\ExamWarningsException;
 use App\Exceptions\Exams\FinalReportUnavailableException;
@@ -23,6 +24,7 @@ use App\Exceptions\Exams\TemporaryAssistantEndedException;
 use App\Exceptions\Exams\TemporaryAssistantExamStateException;
 use App\Exceptions\Exams\TemporaryAssistantNotFoundException;
 use App\Exceptions\Exams\TemporaryAssistantOwnershipException;
+use App\Exceptions\Security\AccountStatusException;
 use App\Exceptions\Security\DuplicateAccountException;
 use App\Exceptions\Security\InactiveAccountException;
 use App\Exceptions\Security\InvalidCredentialsException;
@@ -32,6 +34,7 @@ use App\Exceptions\Security\SelfRoleAssignmentException;
 use App\Exceptions\Security\GuestCodeTakenException;
 use App\Exceptions\Security\GuestCodesExhaustedException;
 use App\Exceptions\Security\RoleNotAllowedForAccountException;
+use App\Exceptions\Security\SystemAccountProtectedException;
 use App\Exceptions\Security\TemporaryAccountEndedException;
 use App\Support\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
@@ -82,10 +85,12 @@ class Handler extends ExceptionHandler
         ExamOwnershipException::class,
         ExamStateException::class,
         \App\Exceptions\EntryControl\EntryRoomWarningException::class,
+        ExamTimerAdjustmentException::class,
         ExamTimerLimitException::class,
         ExamWarningsException::class,
         FinalReportUnavailableException::class,
         StaleDistributionException::class,
+        AccountStatusException::class,
         DuplicateAccountException::class,
         InactiveAccountException::class,
         InvalidCredentialsException::class,
@@ -95,6 +100,7 @@ class Handler extends ExceptionHandler
         GuestCodeTakenException::class,
         GuestCodesExhaustedException::class,
         RoleNotAllowedForAccountException::class,
+        SystemAccountProtectedException::class,
         TemporaryAccountEndedException::class,
         TemporaryAssistantEndedException::class,
         TemporaryAssistantExamStateException::class,

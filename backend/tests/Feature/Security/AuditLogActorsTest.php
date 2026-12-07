@@ -119,7 +119,7 @@ class AuditLogActorsTest extends TestCase
         $system = User::findOrFail((string) app(SystemActor::class)->id());
         $this->assertContains($system->cod_sis, config('sciem.cuentas_sistema'));
 
-        $id = $this->logRow($system, 'CREAR', 'ambiente', null, ['id_ambiente' => 1]);
+        $id = $this->logRow($system, 'VENCER_AUXILIAR_TEMPORAL', 'auxiliar_temporal', null, ['id_examen' => 1]);
 
         $this->getJson('/api/bitacora')
             ->assertOk()
@@ -135,7 +135,7 @@ class AuditLogActorsTest extends TestCase
         config(['sciem.cuentas_sistema' => ['ADM0000X']]);
         $system = $this->namedAccount('Cuenta', 'Interna', 'ADM0000X');
 
-        $this->logRow($system, 'CREAR', 'ambiente', null, ['id_ambiente' => 1]);
+        $this->logRow($system, 'VENCER_AUXILIAR_TEMPORAL', 'auxiliar_temporal', null, ['id_examen' => 1]);
 
         $this->getJson('/api/bitacora')->assertOk()->assertJsonPath('data.0.usuario.etiqueta', 'Sistema');
     }

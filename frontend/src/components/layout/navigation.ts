@@ -1,8 +1,6 @@
 import {
   AlertTriangle,
   BookOpen,
-  BookPlus,
-  Building2,
   CalendarCheck,
   CalendarClock,
   CalendarPlus,
@@ -139,24 +137,6 @@ export const NAVIGATION: readonly NavSection[] = [
         icon: Library,
         capability: 'administracion.gestionar',
         to: '/materias/catalogo'
-      },
-      {
-        id: 'admin-register-faculty',
-        label: 'Registrar facultad',
-        icon: Building2,
-        capability: 'administracion.gestionar'
-      },
-      {
-        id: 'admin-register-career',
-        label: 'Registrar carrera',
-        icon: GraduationCap,
-        capability: 'administracion.gestionar'
-      },
-      {
-        id: 'admin-register-subject',
-        label: 'Registrar materia',
-        icon: BookPlus,
-        capability: 'administracion.gestionar'
       },
       {
         id: 'admin-assign-subject',

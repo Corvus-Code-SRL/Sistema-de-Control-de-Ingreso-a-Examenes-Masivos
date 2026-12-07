@@ -21,6 +21,17 @@ class IndexClassroomRequest extends FormRequest
 
     public function rules(): array
     {
-        return [];
+        // Un OFFSET desbordado haría fallar la consulta: se acota la página que se puede pedir.
+        return ['page' => ['nullable', 'integer', 'min:1', 'max:100000']];
+    }
+
+    public function attributes(): array
+    {
+        return ['page' => 'página'];
+    }
+
+    public function page(): int
+    {
+        return (int) ($this->validated()['page'] ?? 1);
     }
 }

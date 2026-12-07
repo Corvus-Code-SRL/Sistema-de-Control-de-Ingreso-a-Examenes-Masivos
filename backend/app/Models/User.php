@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\SisCode;
+use App\Support\SystemAccounts;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -24,6 +25,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property string $cod_sis
  * @property string $estado
  * @property bool $debe_cambiar_contrasenia
+ * @property \Carbon\Carbon|null $fecha_deshabilitacion
  */
 class User extends Authenticatable
 {
@@ -48,10 +50,12 @@ class User extends Authenticatable
         'cod_sis',
         'estado',
         'debe_cambiar_contrasenia',
+        'fecha_deshabilitacion',
     ];
 
     protected $casts = [
         'debe_cambiar_contrasenia' => 'boolean',
+        'fecha_deshabilitacion' => 'datetime',
     ];
 
     /** Nunca se serializa la contraseña, pase lo que pase. */
@@ -71,6 +75,18 @@ class User extends Authenticatable
                 $user->id_usuario = (string) Str::uuid();
             }
         });
+    }
+
+    /** Excluye las cuentas de sistema: no pertenecen a ninguna persona y no se administran. */
+    public function scopeExcludingSystem(Builder $query): Builder
+    {
+        return $query->whereNotIn($this->qualifyColumn('cod_sis'), SystemAccounts::codes());
+    }
+
+    /** ¿Es una cuenta de sistema (las que firman la bitácora de las automatizaciones)? */
+    public function isSystemAccount(): bool
+    {
+        return SystemAccounts::isSystemCode((string) $this->cod_sis);
     }
 
     /** El SIS se guarda siempre en su forma canónica (ver SisCode). */
