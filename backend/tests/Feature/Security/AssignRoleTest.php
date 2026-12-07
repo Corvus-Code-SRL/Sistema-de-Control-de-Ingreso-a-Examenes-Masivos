@@ -190,7 +190,7 @@ class AssignRoleTest extends TestCase
 
     public function test_el_administrador_no_puede_modificar_su_propio_rol(): void
     {
-        $administrator = User::findOrFail($this->administratorId);
+        $administrator = $this->useRealAdministrator();
 
         $this->postJson($this->roleUrl($administrator), ['id_rol' => $this->roleId(Role::DOCENTE)])
             ->assertForbidden()

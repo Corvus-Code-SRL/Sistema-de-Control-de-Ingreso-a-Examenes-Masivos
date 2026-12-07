@@ -4,6 +4,7 @@ namespace App\Services\Security;
 
 use App\Exceptions\Security\RoleNotAllowedForAccountException;
 use App\Exceptions\Security\SelfRoleAssignmentException;
+use App\Exceptions\Security\SystemAccountProtectedException;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Academic\SubjectCatalogService;
@@ -39,6 +40,10 @@ class UserRoleService
      */
     public function assignRole(User $user, int $roleId, string $actorId): Role
     {
+        if ($user->isSystemAccount()) {
+            throw SystemAccountProtectedException::role();
+        }
+
         if ($actorId === $user->id_usuario) {
             throw new SelfRoleAssignmentException();
         }
