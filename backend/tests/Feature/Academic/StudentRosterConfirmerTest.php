@@ -305,6 +305,23 @@ class StudentRosterConfirmerTest extends TestCase
         }
     }
 
+    public function test_de_noche_en_la_paz_la_inscripcion_lleva_la_fecha_local(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-07 20:30', 'America/La_Paz')->utc());
+        $this->seedAcademicCatalog();
+        $groupId = $this->ownGroupId('1');
+        $analysis = $this->analyze([
+            new StudentRosterRow(2, '20230001', 'ROJAS FLORES', 'ANA'),
+        ]);
+
+        app(StudentRosterConfirmer::class)->confirm($groupId, $analysis);
+
+        $this->assertSame(
+            ['2026-12-07'],
+            DB::table('grupo_estudiante')->where('id_grupo', $groupId)->pluck('fecha_inscripcion')->all()
+        );
+    }
+
     private function confirmer(): StudentRosterConfirmer
     {
         return new StudentRosterConfirmer(

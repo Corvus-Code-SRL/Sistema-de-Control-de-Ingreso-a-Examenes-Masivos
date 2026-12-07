@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\UserRole;
 use App\Support\RecordStatus;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\SeedsAcademicCatalog;
 use Tests\TestCase;
@@ -586,6 +587,36 @@ class AssistantControllerTest extends TestCase
         $this->assertDatabaseHas('examen_auxiliar', [
             'id_examen' => $this->examId,
             'id_usuario' => $this->auxiliarBId,
+        ]);
+    }
+
+    public function test_de_noche_en_la_paz_la_incorporacion_a_un_grupo_lleva_la_fecha_local(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-07 20:30', 'America/La_Paz')->utc());
+
+        $this->postJson("/api/docente/grupos/{$this->grupoPropioId}/auxiliares", [
+            'id_usuario' => $this->auxiliarAId,
+        ])->assertStatus(201);
+
+        $this->assertDatabaseHas('grupo_auxiliar', [
+            'id_grupo' => $this->grupoPropioId,
+            'id_usuario' => $this->auxiliarAId,
+            'fecha_incorporacion' => '2026-12-07',
+        ]);
+    }
+
+    public function test_de_noche_en_la_paz_la_incorporacion_a_varios_grupos_lleva_la_fecha_local(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-07 20:30', 'America/La_Paz')->utc());
+
+        $this->postJson("/api/docente/auxiliares/{$this->auxiliarAId}/grupos", [
+            'grupos' => [$this->grupoPropioId],
+        ])->assertSuccessful();
+
+        $this->assertDatabaseHas('grupo_auxiliar', [
+            'id_grupo' => $this->grupoPropioId,
+            'id_usuario' => $this->auxiliarAId,
+            'fecha_incorporacion' => '2026-12-07',
         ]);
     }
 }

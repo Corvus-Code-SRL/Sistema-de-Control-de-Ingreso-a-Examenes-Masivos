@@ -128,4 +128,12 @@ class SisCodeFormatTest extends TestCase
         $this->assertTrue(SisCodeFormat::isValid('203012345', Role::AUXILIAR));
         $this->assertFalse(SisCodeFormat::isValid('203112345', Role::AUXILIAR));
     }
+
+    public function test_la_noche_del_31_de_diciembre_el_anio_actual_es_el_de_la_paz(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-31 20:30', 'America/La_Paz')->utc());
+
+        $this->assertTrue(SisCodeFormat::isValid('202612345', Role::AUXILIAR));
+        $this->assertFalse(SisCodeFormat::isValid('202712345', Role::AUXILIAR));
+    }
 }
