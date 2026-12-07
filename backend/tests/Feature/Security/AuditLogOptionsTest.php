@@ -22,13 +22,17 @@ class AuditLogOptionsTest extends TestCase
         $this->prepareAuditLog();
     }
 
-    public function test_ofrece_las_48_acciones_del_catalogo_con_su_etiqueta(): void
+    public function test_ofrece_las_49_acciones_del_catalogo_con_su_etiqueta(): void
     {
         $actions = collect($this->getJson('/api/bitacora/opciones')->assertOk()->json('data.acciones'));
 
-        $this->assertCount(48, $actions);
+        $this->assertCount(49, $actions);
         $this->assertSame('Deshabilitar cuenta', $actions->firstWhere('codigo', 'DESHABILITAR_CUENTA')['etiqueta']);
         $this->assertSame('Habilitar cuenta', $actions->firstWhere('codigo', 'HABILITAR_CUENTA')['etiqueta']);
+        $this->assertSame(
+            'Restablecer contraseña',
+            $actions->firstWhere('codigo', 'RESTABLECER_CONTRASENIA')['etiqueta']
+        );
         $this->assertSame(
             'Vencer auxiliar temporal',
             $actions->firstWhere('codigo', 'VENCER_AUXILIAR_TEMPORAL')['etiqueta']
