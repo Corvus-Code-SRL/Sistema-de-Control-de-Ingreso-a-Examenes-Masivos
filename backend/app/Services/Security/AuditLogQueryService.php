@@ -8,6 +8,7 @@ use App\Models\Session;
 use App\Models\User;
 use App\Support\Audit\AuditLogChanges;
 use App\Support\Audit\AuditLogSanitizer;
+use App\Support\Audit\SystemAuditVisibility;
 use App\Support\Database\AccentInsensitiveSearch;
 use App\Support\SystemAccounts;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -45,10 +46,16 @@ class AuditLogQueryService
 
     private AuditLogChanges $changes;
 
-    public function __construct(AuditLogSanitizer $sanitizer, AuditLogChanges $changes)
-    {
+    private SystemAuditVisibility $systemVisibility;
+
+    public function __construct(
+        AuditLogSanitizer $sanitizer,
+        AuditLogChanges $changes,
+        SystemAuditVisibility $systemVisibility
+    ) {
         $this->sanitizer = $sanitizer;
         $this->changes = $changes;
+        $this->systemVisibility = $systemVisibility;
     }
 
     /**
@@ -85,7 +92,7 @@ class AuditLogQueryService
     {
         $log = $id < 1
             ? null
-            : $this->withActorRole(AuditLog::query())
+            : $this->withActorRole($this->systemVisibility->apply(AuditLog::query()))
                 ->with(self::RELATIONS)
                 ->find($id);
 
@@ -128,7 +135,7 @@ class AuditLogQueryService
      */
     private function filteredQuery(array $filters): Builder
     {
-        $query = AuditLog::query();
+        $query = $this->systemVisibility->apply(AuditLog::query());
 
         $this->filterByUser($query, $filters['q'] ?? null);
         $this->filterByAction($query, $filters['accion'] ?? null);
