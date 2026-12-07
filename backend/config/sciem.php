@@ -539,6 +539,7 @@ return [
             'HABILITAR' => 'Habilitar',
             'DESHABILITAR_CUENTA' => 'Deshabilitar cuenta',
             'HABILITAR_CUENTA' => 'Habilitar cuenta',
+            'RESTABLECER_CONTRASENIA' => 'Restablecer contraseña',
             'ASIGNAR_ROL' => 'Asignar rol',
             'CANCELAR' => 'Cancelar',
             'INICIAR' => 'Iniciar',
@@ -644,7 +645,7 @@ return [
             'exactos' => [
                 'evidencia_url', 'evidencia_public_id', 'ci_cifrado', 'ci_hmac', 'foto_ruta', 'foto_miniatura_ruta',
             ],
-            'excepciones' => ['debe_cambiar_contrasenia', 'contrasenia_cambiada'],
+            'excepciones' => ['debe_cambiar_contrasenia', 'contrasenia_cambiada', 'contrasenia_restablecida'],
         ],
     ],
 
