@@ -11,22 +11,25 @@ class ActionSeederTest extends TestCase
 {
     use DatabaseTransactions;
 
+    /** Tamaño del catálogo: se actualiza al agregar una acción en ActionSeeder. */
+    public const ACTION_COUNT = 48;
+
     /** @return array<int, array<string, mixed>> */
     private function catalog(): array
     {
         return DB::table('accion')->orderBy('id_accion')->get()->map(fn ($row) => (array) $row)->all();
     }
 
-    public function test_dos_ejecuciones_dejan_cuarenta_y_seis_acciones_sin_duplicados(): void
+    public function test_dos_ejecuciones_dejan_el_catalogo_completo_sin_duplicados(): void
     {
         $this->seed(ActionSeeder::class);
         $afterFirst = $this->catalog();
 
         $this->seed(ActionSeeder::class);
 
-        $this->assertCount(46, $afterFirst);
+        $this->assertCount(self::ACTION_COUNT, $afterFirst);
         $this->assertSame($afterFirst, $this->catalog());
-        $this->assertSame(46, DB::table('accion')->distinct()->count('operacion'));
+        $this->assertSame(self::ACTION_COUNT, DB::table('accion')->distinct()->count('operacion'));
     }
 
     public function test_incluye_las_acciones_de_aprobacion_y_rechazo_de_reportes(): void
@@ -108,7 +111,7 @@ class ActionSeederTest extends TestCase
                 ->value('descripcion')
         );
 
-        $this->assertSame(46, DB::table('accion')->count());
+        $this->assertSame(self::ACTION_COUNT, DB::table('accion')->count());
     }
 
     public function test_conserva_inicio_y_las_dos_acciones_de_situaciones(): void
@@ -128,7 +131,7 @@ class ActionSeederTest extends TestCase
                 ->pluck('tipo_operacion', 'operacion')
                 ->all()
         );
-        $this->assertSame(46, DB::table('accion')->count());
+        $this->assertSame(self::ACTION_COUNT, DB::table('accion')->count());
     }
 
     public function test_las_acciones_nuevas_van_al_final_del_catalogo(): void
