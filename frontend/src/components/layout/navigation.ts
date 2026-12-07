@@ -122,6 +122,13 @@ export const NAVIGATION: readonly NavSection[] = [
         capability: 'administracion.gestionar',
         to: '/cuentas/roles',
         matches: ['/cuentas/:idUsuario']
+      },
+      {
+        id: 'admin-reset-password',
+        label: 'Restablecer contraseña',
+        icon: KeyRound,
+        capability: 'administracion.gestionar',
+        to: '/cuentas/contrasenas'
       }
     ]
   },
