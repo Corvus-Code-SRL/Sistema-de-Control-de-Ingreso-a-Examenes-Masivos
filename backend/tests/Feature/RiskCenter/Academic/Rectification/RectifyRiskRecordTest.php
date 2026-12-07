@@ -276,6 +276,8 @@ class RectifyRiskRecordTest extends TestCase
 
     public function test_la_rectificacion_aparece_en_la_consulta_de_la_bitacora(): void
     {
+        // La cuenta de sistema no figura en la bitácora: la rectifica una persona.
+        $this->useRealAdministrator();
         $this->rectify($this->recordId)->assertOk();
 
         $this->getJson('/api/bitacora?accion=RECTIFICAR_SIN_CONFIRMACION&modulo=central_riesgo')

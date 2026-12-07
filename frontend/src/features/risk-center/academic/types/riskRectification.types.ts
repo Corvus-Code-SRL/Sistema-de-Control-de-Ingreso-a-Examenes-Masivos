@@ -23,7 +23,7 @@ export interface EvidenceInfo {
 }
 
 /** De dónde sale la fecha desde la que un docente inactivo cuenta como inactivo. */
-export type InactiveSource = 'ROL_CERRADO' | 'PRIMERA_DETECCION'
+export type InactiveSource = 'CUENTA_DESHABILITADA' | 'ROL_CERRADO' | 'PRIMERA_DETECCION'
 
 /** El docente que aprobó el reporte y si todavía puede responder. */
 export interface ApprovingTeacher {

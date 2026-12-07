@@ -4,9 +4,11 @@ namespace App\Services\Security;
 
 use App\Exceptions\Security\RoleNotAllowedForAccountException;
 use App\Exceptions\Security\SelfRoleAssignmentException;
+use App\Exceptions\Security\SystemAccountProtectedException;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Academic\SubjectCatalogService;
+use App\Support\CampusClock;
 use App\Support\RecordStatus;
 use App\Support\SisCode;
 use Illuminate\Support\Carbon;
@@ -39,6 +41,10 @@ class UserRoleService
      */
     public function assignRole(User $user, int $roleId, string $actorId): Role
     {
+        if ($user->isSystemAccount()) {
+            throw SystemAccountProtectedException::role();
+        }
+
         if ($actorId === $user->id_usuario) {
             throw new SelfRoleAssignmentException();
         }
@@ -263,7 +269,7 @@ class UserRoleService
         $examCount = (clone $activeGroups)
             ->join('grupo_examen', 'grupo_examen.id_grupo', '=', 'grupo.id_grupo')
             ->join('examen', 'examen.id_examen', '=', 'grupo_examen.id_examen')
-            ->whereDate('examen.fecha', '>=', now()->toDateString())
+            ->whereDate('examen.fecha', '>=', CampusClock::today())
             ->distinct()
             ->count('examen.id_examen');
 

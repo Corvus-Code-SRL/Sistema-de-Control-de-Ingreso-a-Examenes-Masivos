@@ -19,6 +19,7 @@ export interface TemporaryAssistant {
 /** `estado` y `editable` los decide el backend: la vista nunca los deduce de la hora ni de la fecha. */
 export interface TemporaryAssistantsData {
   estado: 'PROGRAMADO' | 'EN_CURSO' | 'FINALIZADO' | 'CANCELADO'
+  nombre_examen: string
   editable: boolean
   ambientes: ExamClassroom[]
   auxiliares: TemporaryAssistant[]

@@ -39,10 +39,20 @@ export const examTimerService = {
     const { data } = await apiClient<{ data: ExamTimerDetail }>(timerPath(examId), { signal })
     return data
   },
-  async save(examId: number, minutes: number, adjust: boolean, signal: AbortSignal) {
+  /** Inicia el cronómetro con los minutos concedidos. */
+  async start(examId: number, minutes: number, signal: AbortSignal) {
     const { data } = await apiClient<{ data: ExamTimerDetail }>(timerPath(examId), {
-      method: adjust ? 'PUT' : 'POST',
+      method: 'POST',
       body: { minutos: minutes },
+      signal,
+    })
+    return data
+  },
+  /** Suma (positivo) o resta (negativo) minutos al vencimiento que hoy tiene el cronómetro. */
+  async adjust(examId: number, deltaMinutes: number, signal: AbortSignal) {
+    const { data } = await apiClient<{ data: ExamTimerDetail }>(timerPath(examId), {
+      method: 'PUT',
+      body: { ajuste_minutos: deltaMinutes },
       signal,
     })
     return data

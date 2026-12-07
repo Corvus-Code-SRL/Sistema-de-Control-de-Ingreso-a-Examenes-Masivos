@@ -56,6 +56,7 @@ class TemporaryAssistantQueryService
 
         return [
             'estado' => $exam->estado,
+            'nombre_examen' => $exam->nombre_examen,
             'editable' => in_array($exam->estado, [Exam::PROGRAMADO, Exam::EN_CURSO], true),
             'ambientes' => $classrooms->values(),
             'auxiliares' => $assistants,

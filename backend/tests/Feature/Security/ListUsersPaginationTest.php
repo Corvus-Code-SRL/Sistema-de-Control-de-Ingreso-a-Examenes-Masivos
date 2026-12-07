@@ -18,6 +18,7 @@ class ListUsersPaginationTest extends TestCase
     {
         parent::setUp();
         $this->seedSecurityAccounts();
+        $this->useRealAdministrator();
     }
 
     private function names($response): array

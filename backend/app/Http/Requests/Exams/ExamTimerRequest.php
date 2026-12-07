@@ -21,12 +21,26 @@ class ExamTimerRequest extends FormRequest
 
     public function rules(): array
     {
-        return $this->isMethod('GET') ? [] : ['minutos' => ['required', 'integer', 'between:1,' . $this->maxMinutes()]];
+        if ($this->isMethod('GET')) {
+            return [];
+        }
+
+        if ($this->isMethod('PUT')) {
+            $max = $this->maxMinutes();
+
+            return ['ajuste_minutos' => ['required', 'integer', 'not_in:0', "between:-{$max},{$max}"]];
+        }
+
+        return ['minutos' => ['required', 'integer', 'between:1,' . $this->maxMinutes()]];
     }
 
     public function messages(): array
     {
-        return ['minutos.*' => 'Indique un número entero de minutos entre 1 y ' . $this->maxMinutes() . '.'];
+        return [
+            'minutos.*' => 'Indique un número entero de minutos entre 1 y ' . $this->maxMinutes() . '.',
+            'ajuste_minutos.*' => 'Indique un número entero de minutos para sumar o restar, distinto de cero, '
+                . 'de hasta ' . $this->maxMinutes() . '.',
+        ];
     }
 
     private function maxMinutes(): int

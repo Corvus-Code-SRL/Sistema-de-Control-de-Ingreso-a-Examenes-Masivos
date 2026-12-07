@@ -13,6 +13,8 @@ use Carbon\Carbon;
  */
 class ApprovingTeacherStatus
 {
+    public const SOURCE_ACCOUNT_DISABLED = 'CUENTA_DESHABILITADA';
+
     public const SOURCE_ROLE_CLOSED = 'ROL_CERRADO';
 
     public const SOURCE_FIRST_DETECTION = 'PRIMERA_DETECCION';

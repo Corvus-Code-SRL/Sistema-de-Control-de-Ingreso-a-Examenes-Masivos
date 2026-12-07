@@ -143,6 +143,11 @@ export function TemporaryAssistantsSection({ examId }: TemporaryAssistantsSectio
       <GeneratedCredentialsDialog
         credentials={credentials?.data ?? null}
         title={credentials?.title ?? ''}
+        shareContext={{
+          examName: data?.nombre_examen ?? null,
+          classroomName:
+            data?.ambientes.find((room) => room.id_ambiente === credentials?.data.id_ambiente)?.nro_aula ?? null,
+        }}
         onClose={closeCredentials}
       />
     </section>

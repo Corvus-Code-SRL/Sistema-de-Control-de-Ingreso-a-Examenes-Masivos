@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Clock } from 'lucide-react'
+import { Clock, Minus, Plus } from 'lucide-react'
 import { LoadingState } from '@/components/common/LoadingState'
 import { NumberInput } from '@/components/common/NumberInput'
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import { formatScheduleTime } from '../utils/officialExamSchedule'
 
 const MINUTE_MS = 60_000
 const MAX_MINUTES = 1439
+const DEFAULT_ADJUSTMENT_MINUTES = '5'
 
 function TimerBody({ exam, readOnly }: { exam: ExamTimer; readOnly: boolean }) {
   const { clock, ready, accept } = useExamTimers()
@@ -31,6 +32,9 @@ function TimerBody({ exam, readOnly }: { exam: ExamTimer; readOnly: boolean }) {
   const limitSeconds = useExamTimerRemaining({ ...exam, cronometro_vence_en: exam.fin_permitido_en }, clock)
   const expired = limitSeconds === 0
   const canAdjust = timer && !expired && Number.isFinite(limit)
+  // Minutos que todavía caben entre el vencimiento actual y el fin oficial (con su ampliación).
+  const roomMinutes = timer ? Math.floor((limit - Date.parse(timer.cronometro_vence_en ?? '')) / MINUTE_MS) : 0
+  const atLimit = Boolean(timer) && Number.isFinite(roomMinutes) && roomMinutes < 1
   const count = Number(minutes)
   const validMinutes = Number.isInteger(count) && count >= 1 && count <= MAX_MINUTES
   const configuring = !readOnly && (!timer || adjusting)
@@ -48,14 +52,15 @@ function TimerBody({ exam, readOnly }: { exam: ExamTimer; readOnly: boolean }) {
 
   function openAdjustment() {
     if (!timer) return
-    const total = Math.ceil((Date.parse(timer.cronometro_vence_en ?? '') - Date.parse(timer.cronometro_iniciado_en ?? '')) / MINUTE_MS)
-    setMinutes(String(total))
+    setMinutes(DEFAULT_ADJUSTMENT_MINUTES)
     setError(null)
     setAdjusting(true)
   }
 
-  async function save() {
+  /** `start` inicia la cuenta; `1` y `-1` suman o restan los minutos escritos al vencimiento actual. */
+  async function save(action: 'start' | 1 | -1) {
     if (requestRef.current || !ready || !validMinutes || expired || !configuring) return
+    const adjusting = action !== 'start'
 
     const controller = new AbortController()
     requestRef.current = controller
@@ -88,14 +93,16 @@ function TimerBody({ exam, readOnly }: { exam: ExamTimer; readOnly: boolean }) {
         }
       }
 
-      const result = await examTimerService.save(exam.id_examen, count, adjusting, controller.signal)
+      const result = action === 'start'
+        ? await examTimerService.start(exam.id_examen, count, controller.signal)
+        : await examTimerService.adjust(exam.id_examen, action * count, controller.signal)
       if (controller.signal.aborted) return
       accept(result)
       setAdjusting(false)
     } catch (cause) {
       if (controller.signal.aborted) return
       setError(cause instanceof ApiError && cause.status >= 400 && cause.status < 500
-        ? cause.errors.minutos?.[0] ?? cause.message
+        ? cause.errors.minutos?.[0] ?? cause.errors.ajuste_minutos?.[0] ?? cause.message
         : 'No se pudo guardar el cronómetro. Intente nuevamente.')
     } finally {
       requestRef.current = null
@@ -124,19 +131,37 @@ function TimerBody({ exam, readOnly }: { exam: ExamTimer; readOnly: boolean }) {
 
       {configuring && (
         <div className="space-y-2 sm:max-w-sm">
-          <Label htmlFor="exam-timer-minutes">{adjusting ? 'Duración total en minutos' : 'Minutos concedidos'}</Label>
+          <Label htmlFor="exam-timer-minutes">{adjusting ? 'Minutos a sumar o restar' : 'Minutos concedidos'}</Label>
           <NumberInput id="exam-timer-minutes" label="minutos" suffix="min" min={1} max={MAX_MINUTES} value={minutes}
             disabled={checking || expired} onValueChange={setMinutes} />
           {adjusting && (
             <p className="text-sm text-muted-foreground">
-              Se cuentan desde el inicio del cronómetro. El límite oficial es {formatScheduleTime(exam.fin_permitido_en)}.
+              Se suman o restan al tiempo que hoy tiene el cronómetro. El límite oficial es{' '}
+              {formatScheduleTime(exam.fin_permitido_en)}.
+              {atLimit && ' Llegó al límite: para dar más tiempo, use «Ampliar horario».'}
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button type="button" disabled={!ready || !validMinutes || checking || expired} onClick={() => void save()}>
-              <Clock aria-hidden="true" />
-              {adjusting ? 'Guardar ajuste' : 'Iniciar cronómetro'}
-            </Button>
+            {adjusting ? (
+              <>
+                <Button type="button" disabled={!ready || !validMinutes || checking || expired || atLimit}
+                  onClick={() => void save(1)}>
+                  <Plus aria-hidden="true" />
+                  Sumar minutos
+                </Button>
+                <Button type="button" variant="outline" disabled={!ready || !validMinutes || checking || expired}
+                  onClick={() => void save(-1)}>
+                  <Minus aria-hidden="true" />
+                  Restar minutos
+                </Button>
+              </>
+            ) : (
+              <Button type="button" disabled={!ready || !validMinutes || checking || expired}
+                onClick={() => void save('start')}>
+                <Clock aria-hidden="true" />
+                Iniciar cronómetro
+              </Button>
+            )}
             {adjusting && (
               <Button type="button" variant="outline" disabled={checking} onClick={() => {
                 setError(null)

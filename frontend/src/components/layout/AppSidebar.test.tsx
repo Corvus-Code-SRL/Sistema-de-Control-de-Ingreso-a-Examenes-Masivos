@@ -76,6 +76,31 @@ vi.mock('@/features/invitations', () => ({
   }
 }))
 
+// Hoy ninguna entrada real está deshabilitada: el comportamiento se prueba con una entrada sin destino añadida
+// a la primera sección que ve el usuario.
+const fixture = vi.hoisted(() => ({ withPendingItem: false }))
+
+vi.mock('./navigationSelectors', async (importOriginal) => {
+  const original = await importOriginal<typeof import('./navigationSelectors')>()
+
+  return {
+    ...original,
+    visibleSections: (...args: Parameters<typeof original.visibleSections>) => {
+      const sections = original.visibleSections(...args)
+
+      if (!fixture.withPendingItem || sections.length === 0) return sections
+
+      const [first, ...rest] = sections
+      const model = first.items[0]
+
+      const { icon, capability } = model
+      const pending = { id: 'fixture-pending', label: 'Entrada pendiente', icon, capability }
+
+      return [{ ...first, items: [...first.items, pending] }, ...rest]
+    }
+  }
+})
+
 type RoleName = 'Administrador' | 'Docente' | 'Auxiliar' | 'Invitado' | 'Auxiliar temporal'
 
 function renderSidebar(
@@ -112,6 +137,7 @@ beforeEach(() => {
   session.pending = 0
   session.invitations = 0
   session.rectifications = 0
+  fixture.withPendingItem = false
   session.logout.mockReset()
   pendingIncidentsSpy.mockClear()
   pendingInvitationsSpy.mockClear()
@@ -754,13 +780,14 @@ describe('AppSidebar — entradas y estado activo', () => {
   })
 
   it('una entrada sin destino no es un enlace: es un botón deshabilitado con aviso', async () => {
+    fixture.withPendingItem = true
     const user = userEvent.setup()
     renderSidebar('Administrador', '/cuentas')
     await openAllSections(user)
 
-    expect(screen.queryByRole('link', { name: 'Registrar facultad' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Entrada pendiente' })).not.toBeInTheDocument()
 
-    const pending = screen.getByRole('button', { name: 'Registrar facultad' })
+    const pending = screen.getByRole('button', { name: 'Entrada pendiente' })
 
     expect(pending).toHaveAttribute('aria-disabled', 'true')
     expect(pending).not.toHaveAttribute('href')
@@ -770,11 +797,12 @@ describe('AppSidebar — entradas y estado activo', () => {
   })
 
   it('el aviso también llega por teclado', async () => {
+    fixture.withPendingItem = true
     const user = userEvent.setup()
     renderSidebar('Administrador', '/cuentas')
     await openAllSections(user)
 
-    screen.getByRole('button', { name: 'Registrar facultad' }).focus()
+    screen.getByRole('button', { name: 'Entrada pendiente' }).focus()
 
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Disponible próximamente')
     await user.keyboard('{Escape}')
@@ -791,12 +819,13 @@ describe('AppSidebar — entradas y estado activo', () => {
   })
 
   it('una entrada deshabilitada no cierra el panel ni navega', async () => {
+    fixture.withPendingItem = true
     const user = userEvent.setup()
     const onNavigate = vi.fn()
     renderSidebar('Administrador', '/cuentas', { onNavigate })
     await openAllSections(user)
 
-    await user.click(screen.getByRole('button', { name: 'Registrar facultad' }))
+    await user.click(screen.getByRole('button', { name: 'Entrada pendiente' }))
 
     expect(onNavigate).not.toHaveBeenCalled()
   })

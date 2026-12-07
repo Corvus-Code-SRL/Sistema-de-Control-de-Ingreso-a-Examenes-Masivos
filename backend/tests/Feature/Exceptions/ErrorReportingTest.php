@@ -5,6 +5,7 @@ namespace Tests\Feature\Exceptions;
 use App\Exceptions\Academic\ActivePeriodNotConfiguredException;
 use App\Exceptions\Handler;
 use App\Exceptions\Maintenance\DatabaseBackupException;
+use App\Exceptions\Security\AccountStatusException;
 use App\Exceptions\Security\DuplicateAccountException;
 use App\Exceptions\Security\SisNoDisponibleException;
 use Illuminate\Contracts\Debug\ExceptionHandler;
@@ -161,6 +162,11 @@ class ErrorReportingTest extends TestCase
     /** Crea la excepción con los argumentos que pida su constructor. */
     private function makeException(string $class): \Throwable
     {
+        // Su constructor es privado: solo se crea con sus métodos de fábrica.
+        if ($class === AccountStatusException::class) {
+            return AccountStatusException::alreadyDisabled();
+        }
+
         $constructor = (new ReflectionClass($class))->getConstructor();
 
         // Sin constructor propio se usa el de Exception: basta el mensaje.

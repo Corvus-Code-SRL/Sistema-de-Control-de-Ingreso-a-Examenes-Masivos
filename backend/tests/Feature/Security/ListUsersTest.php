@@ -19,6 +19,7 @@ class ListUsersTest extends TestCase
         parent::setUp();
 
         $this->seedSecurityAccounts();
+        $this->useRealAdministrator();
     }
 
     public function test_lista_las_cuentas_con_su_rol_vigente_o_sin_rol(): void

@@ -3,7 +3,8 @@ import { FormSelect } from '@/components/common/FormSelect'
 import { Label } from '@/components/ui/label'
 import { MAX_SEARCH_LENGTH } from '../lib/accountFilters'
 import { roleLabel } from '@/lib/roleLabel'
-import { WITHOUT_ROLE_FILTER, type Role } from '../types/users.types'
+import { ALL_STATUSES, parseStatusFilter, STATUS_FILTER_OPTIONS } from '../lib/accountStatus'
+import { WITHOUT_ROLE_FILTER, type AccountStatus, type Role } from '../types/users.types'
 
 const ALL_ROLES = 'todos'
 
@@ -25,9 +26,12 @@ interface AccountFiltersProps {
   /** El catálogo de roles no cargó: el filtro se deshabilita, el listado sigue funcionando. */
   rolesUnavailable: boolean
   onRoleChange: (role: string | null) => void
+  /** Estado elegido (`?estado=`), o null para todos. */
+  status: AccountStatus | null
+  onStatusChange: (status: AccountStatus | null) => void
 }
 
-/** Búsqueda por nombre o código (SIS o INV) y filtro por rol activo del listado. */
+/** Búsqueda por nombre o código (SIS o INV) y filtros por rol activo y por estado del listado. */
 export function AccountFilters({
   searchInput,
   onSearchChange,
@@ -35,6 +39,8 @@ export function AccountFilters({
   roles,
   rolesUnavailable,
   onRoleChange,
+  status,
+  onStatusChange,
 }: AccountFiltersProps) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row">
@@ -64,6 +70,19 @@ export function AccountFilters({
             { value: WITHOUT_ROLE_FILTER, label: 'Sin rol' },
           ]}
           onValueChange={(value) => onRoleChange(value === ALL_ROLES ? null : value)}
+        />
+      </div>
+
+      <div className="sm:w-56">
+        <Label htmlFor="cuentas-estado" className="sr-only">
+          Estado de la cuenta
+        </Label>
+        <FormSelect
+          id="cuentas-estado"
+          value={status ?? ALL_STATUSES}
+          placeholder="Todos los estados"
+          options={[...STATUS_FILTER_OPTIONS]}
+          onValueChange={(value) => onStatusChange(value === ALL_STATUSES ? null : parseStatusFilter(value))}
         />
       </div>
     </div>

@@ -5,6 +5,7 @@ namespace App\Services\Exams;
 use App\Models\Classroom;
 use App\Services\Security\AuditLogService;
 use App\Support\RecordStatus;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +21,15 @@ class ClassroomService
     public function __construct(AuditLogService $auditLog)
     {
         $this->auditLog = $auditLog;
+    }
+
+    /** Una página del catálogo, en orden alfabético; el tamaño de página es el de `sciem.ambientes.por_pagina`. */
+    public function paginate(int $page): LengthAwarePaginator
+    {
+        return Classroom::query()
+            ->orderBy('nro_aula')
+            ->orderBy('id_ambiente')
+            ->paginate((int) config('sciem.ambientes.por_pagina', 10), ['*'], 'page', $page);
     }
 
     /** Catálogo completo, del más reciente uso al listado alfabético (HU-24 lo consume igual). */

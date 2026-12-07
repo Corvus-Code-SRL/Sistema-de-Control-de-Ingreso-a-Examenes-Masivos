@@ -5,6 +5,7 @@ namespace App\Services\RiskCenter\Academic;
 use App\Models\InactiveTeacherDetection;
 use App\Models\User;
 use App\Services\Security\UserRoleService;
+use App\Support\RecordStatus;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -14,15 +15,16 @@ use Illuminate\Support\Facades\DB;
  *
  * Regla vigente: el docente está inactivo si su cuenta no está ACTIVA o ya no tiene un rol docente (los de
  * sciem.access.risk_rectify_confirm). La fecha de inactividad es:
+ *  - CUENTA_DESHABILITADA: la fecha en que un Administrador deshabilitó la cuenta (usuario.fecha_deshabilitacion).
+ *    Es la fuente principal; las dos siguientes quedan de respaldo para lo anterior a esa gestión.
  *  - ROL_CERRADO: el cierre (usuario_rol.fecha_fin) de su último rol docente, cuando ya no tiene ninguno abierto.
  *  - PRIMERA_DETECCION: si no hay fecha de cierre (cuenta no ACTIVA con el rol aún abierto, o un reporte sin
  *    aprobador), la primera vez que un Administrador intentó enviarle una solicitud o rectificar uno de sus
  *    registros. Esa fecha se guarda en docente_inactivo_deteccion para que los N días sean reales y no se
  *    reinicien. Nunca se usa la fecha en que el registro entró a la Central.
  *
- * Regla futura (no implementada): cuando exista la gestión de habilitar y deshabilitar cuentas, la fecha de
- * inactividad saldrá SOLO de la fecha de deshabilitación de la cuenta, porque una cuenta puede conservar su rol
- * estando deshabilitada. Entonces ROL_CERRADO y PRIMERA_DETECCION dejan de usarse.
+ * ROL_CERRADO y PRIMERA_DETECCION se conservan: cubren a un docente cuyo rol se cerró con la cuenta activa y a las
+ * cuentas deshabilitadas antes de que se guardara la fecha de deshabilitación.
  *
  * Limitación conocida: si un docente vuelve a estar activo y deja de estarlo otra vez sin que nadie intente
  * rectificar entre ambos momentos, la detección anterior se conserva. Solo la limpia una consulta con
@@ -54,6 +56,12 @@ class ApprovingTeacherStatusService
             return new ApprovingTeacherStatus(true, null, null, null);
         }
 
+        $disabledAt = $teacherId === null ? null : $this->disabledAt($teacherId);
+
+        if ($disabledAt !== null) {
+            return $this->inactive($disabledAt, ApprovingTeacherStatus::SOURCE_ACCOUNT_DISABLED);
+        }
+
         $closedAt = $teacherId === null ? null : $this->lastTeachingRoleClosedAt($teacherId);
 
         if ($closedAt !== null) {
@@ -79,6 +87,17 @@ class ApprovingTeacherStatusService
     private function isActive(string $teacherId): bool
     {
         return $this->roles->canUse($teacherId, 'risk_rectify_confirm');
+    }
+
+    /** Fecha de deshabilitación de la cuenta, solo si hoy sigue deshabilitada. */
+    private function disabledAt(string $teacherId): ?Carbon
+    {
+        $disabledAt = DB::table('usuario')
+            ->where('id_usuario', $teacherId)
+            ->where('estado', RecordStatus::INACTIVE)
+            ->value('fecha_deshabilitacion');
+
+        return $disabledAt === null ? null : Carbon::parse($disabledAt);
     }
 
     /** Cierre del último rol docente, solo si la cuenta ya no tiene ninguno abierto. */
