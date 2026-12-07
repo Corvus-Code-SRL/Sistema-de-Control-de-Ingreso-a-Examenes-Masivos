@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Support\Database\AccentInsensitiveSearch;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 /**
  * Consulta de cuentas para su administración.
@@ -21,11 +22,19 @@ class UserQueryService
      * Cuentas de una página. `$search` coincide con el nombre o el código, sin distinguir
      * mayúsculas ni tildes, y cada palabra debe coincidir. `$roleFilter` es un id de rol o `sin-rol`.
      *
+     * `$status` es `ACTIVO`, `INACTIVO` o null (todas).
+     *
      * @param  int|string|null  $roleFilter
      */
-    public function paginate(?string $search, $roleFilter, int $page, int $perPage): LengthAwarePaginator
-    {
+    public function paginate(
+        ?string $search,
+        $roleFilter,
+        int $page,
+        int $perPage,
+        ?string $status = null
+    ): LengthAwarePaginator {
         $query = User::query()
+            ->excludingSystem()
             ->with(['activeRoles', 'temporaryAssistant.exam:id_examen,nombre_examen,fecha'])
             ->orderBy('apellido_paterno')
             ->orderBy('apellido_materno')
@@ -34,6 +43,10 @@ class UserQueryService
 
         foreach ($this->searchTerms($search) as $term) {
             $this->matchTerm($query, AccentInsensitiveSearch::pattern($term));
+        }
+
+        if ($status !== null) {
+            $query->where('usuario.estado', $status);
         }
 
         if ($roleFilter === 'sin-rol') {
@@ -48,6 +61,11 @@ class UserQueryService
     /** El historial se ordena del rol más reciente al más antiguo. */
     public function findUser(User $user): User
     {
+        // La cuenta de sistema no se administra: para el Administrador es como si no existiera.
+        if ($user->isSystemAccount()) {
+            throw (new ModelNotFoundException())->setModel(User::class, [$user->getKey()]);
+        }
+
         return $user->load([
             'activeRoles',
             'temporaryAssistant.exam:id_examen,nombre_examen,fecha',

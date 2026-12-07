@@ -6,6 +6,7 @@ use App\Http\Controllers\Security\RoleController;
 use App\Http\Controllers\Security\UserController;
 use App\Http\Controllers\Security\UserQueryController;
 use App\Http\Controllers\Security\UserRoleController;
+use App\Http\Controllers\Security\UserStatusController;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsurePasswordIsChanged;
 use Illuminate\Support\Facades\Route;
@@ -41,6 +42,14 @@ Route::get('/usuarios/{user}/rol', [UserRoleController::class, 'show'])
 Route::post('/usuarios/{user}/rol', [UserRoleController::class, 'store'])
      ->whereUuid('user')
      ->name('usuarios.rol.store');
+
+Route::post('/usuarios/{user}/deshabilitar', [UserStatusController::class, 'disable'])
+     ->whereUuid('user')
+     ->name('usuarios.deshabilitar');
+
+Route::post('/usuarios/{user}/habilitar', [UserStatusController::class, 'enable'])
+     ->whereUuid('user')
+     ->name('usuarios.habilitar');
 
 Route::get('/usuarios/{user}/asignaciones', [UserRoleController::class, 'assignments'])
      ->whereUuid('user')

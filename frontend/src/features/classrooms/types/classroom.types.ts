@@ -14,6 +14,21 @@ export interface ClassroomFormState {
 
 export interface ClassroomListResponse {
   data: Classroom[]
+  meta: {
+    current_page: number
+    per_page: number
+    total: number
+    last_page: number
+  }
+}
+
+/** Una página del catálogo, tal como la paginó el servidor. */
+export interface ClassroomsPage {
+  classrooms: Classroom[]
+  page: number
+  perPage: number
+  total: number
+  totalPages: number
 }
 
 export interface ClassroomResponse {

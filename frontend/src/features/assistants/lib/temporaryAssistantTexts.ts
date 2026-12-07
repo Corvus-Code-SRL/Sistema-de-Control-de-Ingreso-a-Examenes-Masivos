@@ -43,3 +43,26 @@ export const COPY_FAILED_NOTICE = 'No se pudo copiar. Seleccione el texto y cóp
 /** Longitudes de las columnas de usuario; el servidor las comprueba de nuevo. */
 export const MAX_FIRST_NAMES = 50
 export const MAX_LAST_NAMES = 60
+
+/** Entrega de las credenciales a quien usará la cuenta (diálogo «Auxiliar temporal creado»). */
+export const SHARE_SECTION_LABEL = 'Entregar las credenciales'
+
+export const SHARE_LABEL = 'Compartir'
+
+export const SHARE_WHATSAPP_LABEL = 'WhatsApp'
+
+export const SHARE_TELEGRAM_LABEL = 'Telegram'
+
+export const COPY_ALL_LABEL = 'Copiar todo'
+
+export const COPIED_ALL_LABEL = 'Copiado'
+
+export const DOWNLOAD_LABEL = 'Descargar'
+
+export const SHARE_TITLE = 'Acceso de auxiliar temporal a SCIEM'
+
+export const SHARE_MESSAGE_HEADER = 'SCIEM — Acceso de auxiliar temporal'
+
+export const SHARE_VALIDITY_NOTICE = 'Válida hasta las 23:59 del día del examen.'
+
+export const SHARE_FILE_PREFIX = 'credenciales'

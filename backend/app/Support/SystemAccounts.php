@@ -17,8 +17,8 @@ final class SystemAccounts
         return in_array(SisCode::normalize($code), self::codes(), true);
     }
 
-    /** @return array<int, string> */
-    private static function codes(): array
+    /** @return array<int, string> Códigos normalizados de las cuentas de sistema. */
+    public static function codes(): array
     {
         return array_map(
             [SisCode::class, 'normalize'],

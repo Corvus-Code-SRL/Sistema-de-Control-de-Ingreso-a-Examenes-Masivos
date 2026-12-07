@@ -45,7 +45,14 @@ function assistant(overrides: Partial<TemporaryAssistant> = {}): TemporaryAssist
 }
 
 function data(overrides: Partial<TemporaryAssistantsData> = {}): TemporaryAssistantsData {
-  return { estado: 'PROGRAMADO', editable: true, ambientes: [roomA, roomB], auxiliares: [], ...overrides }
+  return {
+    estado: 'PROGRAMADO',
+    nombre_examen: 'Parcial de Cálculo I',
+    editable: true,
+    ambientes: [roomA, roomB],
+    auxiliares: [],
+    ...overrides,
+  }
 }
 
 const credentials: GeneratedCredentials = {

@@ -231,6 +231,24 @@ class ActionSeeder extends Seeder
             ]
         );
 
+        // Habilitar y deshabilitar cuentas; al final para no mover los ids existentes.
+        $accountStatus = [
+            [
+                'operacion' => 'DESHABILITAR_CUENTA',
+                'tipo_operacion' => 'UPDATE',
+                'descripcion' => 'Deshabilitación de una cuenta de usuario',
+            ],
+            [
+                'operacion' => 'HABILITAR_CUENTA',
+                'tipo_operacion' => 'UPDATE',
+                'descripcion' => 'Habilitación de una cuenta de usuario deshabilitada',
+            ],
+        ];
+
+        foreach ($accountStatus as $action) {
+            DB::table('accion')->updateOrInsert(['operacion' => $action['operacion']], $action);
+        }
+
         // RNF-07, registro de sesiones: al final para no mover los ids existentes.
         $sessions = [
             [

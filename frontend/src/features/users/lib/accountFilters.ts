@@ -1,9 +1,10 @@
 import { WITHOUT_ROLE_FILTER, type AccountFilters } from '../types/users.types'
+import { parseStatusFilter } from './accountStatus'
 
 const MAX_PAGE = 100000
 export const MAX_SEARCH_LENGTH = 50
 
-const FILTER_KEYS = ['q', 'rol', 'page'] as const
+const FILTER_KEYS = ['q', 'rol', 'estado', 'page'] as const
 
 /** Entero positivo escrito solo con dígitos y dentro del rango que acepta el servidor; si no, null. */
 function boundedInteger(value: string | null, max: number): number | null {
@@ -30,6 +31,7 @@ export function parseAccountFilters(params: URLSearchParams): AccountFilters {
   return {
     q: q.length <= MAX_SEARCH_LENGTH ? q : '',
     rol: parseRole(params.get('rol')),
+    estado: parseStatusFilter(params.get('estado')),
     page: boundedInteger(params.get('page'), MAX_PAGE) ?? 1,
   }
 }
@@ -42,6 +44,7 @@ export function withAccountFilters(current: URLSearchParams, filters: AccountFil
 
   if (filters.q !== '') next.set('q', filters.q)
   if (filters.rol !== null) next.set('rol', filters.rol)
+  if (filters.estado !== null) next.set('estado', filters.estado)
   if (filters.page > 1) next.set('page', String(filters.page))
 
   return next

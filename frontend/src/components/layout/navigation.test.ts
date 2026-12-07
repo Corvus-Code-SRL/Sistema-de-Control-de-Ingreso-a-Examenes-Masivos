@@ -74,9 +74,6 @@ describe('menú por capacidades', () => {
         label: 'Catálogo académico y ambientes',
         items: [
           ['Catálogo académico', '/materias/catalogo'],
-          ['Registrar facultad', undefined],
-          ['Registrar carrera', undefined],
-          ['Registrar materia', undefined],
           ['Asignar materia a carrera', '/materias/asignaciones'],
           ['Desvincular materia de carrera', '/catalogo/desvincular-materia'],
           ['Registrar ambiente', '/ambientes']

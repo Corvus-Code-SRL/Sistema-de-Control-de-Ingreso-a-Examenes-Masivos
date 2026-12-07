@@ -23,6 +23,7 @@ class IndexUserRequest extends AdministratorRequest
         return [
             'q' => ['nullable', 'string', 'max:50'],
             'rol' => ['nullable', 'regex:/^([0-9]{1,9}|' . self::WITHOUT_ROLE . ')$/'],
+            'estado' => ['nullable', 'in:ACTIVO,INACTIVO'],
             'page' => ['nullable', 'integer', 'min:1', 'max:' . self::MAX_PAGE],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:' . self::MAX_PER_PAGE],
         ];
@@ -33,6 +34,7 @@ class IndexUserRequest extends AdministratorRequest
         return [
             'q' => 'búsqueda',
             'rol' => 'rol',
+            'estado' => 'estado',
             'page' => 'página',
             'per_page' => 'cuentas por página',
         ];
@@ -53,6 +55,11 @@ class IndexUserRequest extends AdministratorRequest
         }
 
         return (int) $role;
+    }
+
+    public function status(): ?string
+    {
+        return $this->validated()['estado'] ?? null;
     }
 
     public function page(): int

@@ -23,13 +23,14 @@ export const ACCOUNTS_PER_PAGE = 10
 
 /** Una página de cuentas: la búsqueda (sin tildes), el rol y la paginación los resuelve el servidor. */
 export async function getUserAccounts(
-  { q, rol, page }: AccountFilters,
+  { q, rol, estado, page }: AccountFilters,
   signal?: AbortSignal
 ): Promise<UserAccounts> {
   const response = await apiClient<UserAccountsResponse>('/usuarios', {
     query: {
       q: q === '' ? undefined : q,
       rol: rol ?? undefined,
+      estado: estado ?? undefined,
       page,
       per_page: ACCOUNTS_PER_PAGE,
     },
@@ -97,6 +98,16 @@ export async function getGuestCode(signal?: AbortSignal): Promise<string> {
 /** Crea la cuenta y, si se eligió, le asigna el rol en una sola operación del servidor. */
 export async function registerUser(account: NewUserAccount): Promise<UserAccount> {
   const response = await apiPost<{ data: UserAccount }>('/usuarios', account)
+
+  return response.data
+}
+
+/** Habilita o deshabilita una cuenta. El servidor cierra la sesión abierta de la cuenta que se deshabilita. */
+export async function changeAccountStatus(
+  userId: string,
+  action: 'habilitar' | 'deshabilitar'
+): Promise<UserAccount> {
+  const response = await apiPost<{ data: UserAccount }>(`/usuarios/${userId}/${action}`, {})
 
   return response.data
 }

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { SearchX, Users } from 'lucide-react'
 import { DataPagination } from '@/components/common/DataPagination'
 import { EmptyState } from '@/components/common/EmptyState'
@@ -10,8 +10,11 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { AccountFilters } from '../components/AccountFilters'
+import { AccountStatusDialog } from '../components/AccountStatusDialog'
 import { RoleAccountsTable } from '../components/RoleAccountsTable'
+import { SuccessToast, type ToastMessage } from '../components/SuccessToast'
 import { useAccountFilters } from '../hooks/useAccountFilters'
+import { useAccountStatusChange } from '../hooks/useAccountStatusChange'
 import { useRoles } from '../hooks/useRoles'
 import { useUserAccounts } from '../hooks/useUserAccounts'
 import { WITHOUT_ROLE_FILTER } from '../types/users.types'
@@ -23,10 +26,20 @@ import { WITHOUT_ROLE_FILTER } from '../types/users.types'
  * de cambio de rol de la cuenta, con su historial.
  */
 export function ModificarRolPage() {
-  const { filters, searchInput, setSearchInput, setRole, setPage, clear, hasActiveFilters } =
+  const { filters, searchInput, setSearchInput, setRole, setStatus, setPage, clear, hasActiveFilters } =
     useAccountFilters()
   const roles = useRoles()
   const { accounts, isStale, status, error, reload } = useUserAccounts(filters)
+  const [toast, setToast] = useState<ToastMessage | null>(null)
+  const statusChange = useAccountStatusChange(
+    useCallback(
+      (message: ToastMessage) => {
+        setToast(message)
+        reload()
+      },
+      [reload]
+    )
+  )
 
   const settled = accounts !== null && !isStale && status !== 'error'
 
@@ -67,6 +80,8 @@ export function ModificarRolPage() {
           roles={roles.data ?? []}
           rolesUnavailable={roles.status === 'error'}
           onRoleChange={(role) => setRole(role)}
+          status={filters.estado}
+          onStatusChange={setStatus}
         />
 
         <Card className="overflow-hidden p-0" aria-busy={status === 'loading' || isStale}>
@@ -80,7 +95,7 @@ export function ModificarRolPage() {
             <EmptyState
               icon={SearchX}
               title="Ninguna cuenta coincide"
-              description="Pruebe con otro nombre o código, o cambie el filtro de rol."
+              description="Pruebe con otro nombre o código, o cambie los filtros de rol o de estado."
               action={
                 <Button variant="outline" size="sm" onClick={clear}>
                   Limpiar filtros
@@ -102,6 +117,7 @@ export function ModificarRolPage() {
               <RoleAccountsTable
                 accounts={accounts.accounts}
                 currentUserId={accounts.currentUserId}
+                onChangeStatus={statusChange.ask}
               />
 
               <DataPagination
@@ -118,6 +134,15 @@ export function ModificarRolPage() {
           )}
         </Card>
       </div>
+
+      <AccountStatusDialog
+        account={statusChange.pending}
+        busy={statusChange.busy}
+        error={statusChange.error}
+        onCancel={statusChange.dismiss}
+        onConfirm={() => void statusChange.confirm()}
+      />
+      <SuccessToast message={toast} onDismiss={() => setToast(null)} />
     </AppShell>
   )
 }

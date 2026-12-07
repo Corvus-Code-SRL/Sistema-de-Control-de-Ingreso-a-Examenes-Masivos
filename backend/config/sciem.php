@@ -404,6 +404,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Catálogo de ambientes
+    |--------------------------------------------------------------------------
+    |
+    | - por_pagina: filas por página del listado de «Registrar ambiente». Lo fija el servidor, no el cliente.
+    |
+    */
+
+    'ambientes' => [
+        'por_pagina' => (int) env('SCIEM_AMBIENTES_POR_PAGINA', 10),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Consulta de la bitácora (HU-015)
     |--------------------------------------------------------------------------
     |
@@ -417,6 +430,10 @@ return [
     |   «Nombre (SIS)».
     | - etiquetas_accion: texto del filtro y de la lista; un código ausente se muestra tal cual.
     | - etiquetas_campo: nombre legible de los campos del detalle; si falta se deduce del nombre.
+    | - acciones_sistema_visibles: lo único que firmado por una cuenta de sistema (cuentas_sistema) se muestra:
+    |   las automatizaciones. Cada par es una operación y, si se indica, su tabla. Todo lo demás que firme la
+    |   cuenta de sistema (seeders, alta del primer administrador) queda oculto en la lista, el detalle y los
+    |   reportes. Ver App\Support\Audit\SystemAuditVisibility.
     | - campos_ocultos: nunca se devuelven (ver App\Support\Audit\AuditLogSanitizer). Se comparan sin
     |   distinguir mayúsculas ni separadores (rememberToken = remember_token). `fragmentos` oculta
     |   cualquier campo que los contenga; `exactos` solo ese nombre; `excepciones` son indicadores
@@ -426,6 +443,11 @@ return [
 
     'bitacora' => [
         'por_pagina' => 50,
+
+        'acciones_sistema_visibles' => [
+            ['accion' => 'VENCER_AUXILIAR_TEMPORAL', 'tabla' => 'auxiliar_temporal'],
+            ['accion' => 'MODIFICAR', 'tabla' => 'gestion_periodo'],
+        ],
 
         'modulos' => [
             'cuentas' => 'Cuentas',
@@ -515,6 +537,8 @@ return [
             'MODIFICAR' => 'Modificar',
             'DESHABILITAR' => 'Deshabilitar',
             'HABILITAR' => 'Habilitar',
+            'DESHABILITAR_CUENTA' => 'Deshabilitar cuenta',
+            'HABILITAR_CUENTA' => 'Habilitar cuenta',
             'ASIGNAR_ROL' => 'Asignar rol',
             'CANCELAR' => 'Cancelar',
             'INICIAR' => 'Iniciar',
@@ -562,9 +586,11 @@ return [
         'etiquetas_campo' => [
             'cronometro_iniciado_en' => 'Inicio del cronómetro',
             'cronometro_vence_en' => 'Vencimiento del cronómetro',
+            'ajuste_minutos' => 'Ajuste del cronómetro (minutos)',
             'num_grupo' => 'Número de grupo',
             'id_gestion_periodo' => 'Gestión y período',
             'estado' => 'Estado',
+            'fecha_deshabilitacion' => 'Fecha de deshabilitación',
             'estado_ingreso' => 'Estado de ingreso',
             'nro_aula' => 'Número de aula',
             'cod_sis' => 'Código SIS',

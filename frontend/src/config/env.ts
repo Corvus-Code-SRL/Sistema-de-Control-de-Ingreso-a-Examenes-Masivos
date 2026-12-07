@@ -43,4 +43,14 @@ export const env = {
   get supportEmail(): string | null {
     return (import.meta.env.VITE_SUPPORT_EMAIL ?? '').trim() || null
   },
+  /**
+   * Dirección pública de SCIEM (sin barra final) para armar los enlaces que se entregan a otras personas, como el
+   * ingreso de un auxiliar temporal. Sin `VITE_PUBLIC_APP_URL` es el origen de la página, que en producción es el
+   * mismo donde Apache sirve la SPA y la API.
+   */
+  get publicAppUrl(): string {
+    const configured = (import.meta.env.VITE_PUBLIC_APP_URL ?? '').trim().replace(/\/+$/, '')
+
+    return configured || window.location.origin
+  },
 }

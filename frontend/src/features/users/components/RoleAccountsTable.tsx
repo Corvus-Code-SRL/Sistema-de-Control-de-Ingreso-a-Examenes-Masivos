@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { roleLockedMessage } from '../lib/accountRoles'
+import { canChangeStatus } from '../lib/accountStatus'
 import { accountFullName, type UserAccount } from '../types/users.types'
 import { RoleBadge } from './RoleBadge'
 import { TemporaryAccountSummary } from './TemporaryAccountSummary'
@@ -18,6 +19,8 @@ import { TemporaryAccountSummary } from './TemporaryAccountSummary'
 interface RoleAccountsTableProps {
   accounts: UserAccount[]
   currentUserId: string | null
+  /** Pide confirmar la habilitación o deshabilitación de la cuenta. */
+  onChangeStatus: (account: UserAccount) => void
 }
 
 /**
@@ -25,8 +28,9 @@ interface RoleAccountsTableProps {
  *
  * Cada fila tiene una sola acción: «Modificar rol» o, si la cuenta no tiene ninguno, «Asignar rol».
  * En una cuenta de docente invitado o de auxiliar temporal el botón está deshabilitado: su rol no se cambia.
+ * Junto a él, «Deshabilitar» o «Habilitar» la cuenta (no en la propia ni en las de auxiliar temporal).
  */
-export function RoleAccountsTable({ accounts, currentUserId }: RoleAccountsTableProps) {
+export function RoleAccountsTable({ accounts, currentUserId, onChangeStatus }: RoleAccountsTableProps) {
   return (
     <TooltipProvider>
       <div className="hidden md:block">
@@ -62,7 +66,10 @@ export function RoleAccountsTable({ accounts, currentUserId }: RoleAccountsTable
                   <RoleBadge role={account.rol} showTemporary />
                 </TableCell>
                 <TableCell className="text-right">
-                  <AccountAction account={account} scope="tabla" />
+                  <div className="flex items-center justify-end gap-2">
+                    <StatusButton account={account} currentUserId={currentUserId} onChangeStatus={onChangeStatus} />
+                    <AccountAction account={account} scope="tabla" />
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
@@ -80,7 +87,10 @@ export function RoleAccountsTable({ accounts, currentUserId }: RoleAccountsTable
             <p className="font-mono text-sm text-muted-foreground">{account.cod_sis}</p>
             <p className="break-all text-sm text-muted-foreground">{account.correo}</p>
             {account.temporal && <TemporaryAccountSummary info={account.temporal} />}
-            <AccountAction account={account} scope="lista" />
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusButton account={account} currentUserId={currentUserId} onChangeStatus={onChangeStatus} />
+              <AccountAction account={account} scope="lista" />
+            </div>
           </li>
         ))}
       </ul>
@@ -95,6 +105,31 @@ function AccountName({ account, isOwn }: { account: UserAccount; isOwn: boolean 
       {isOwn && <Badge variant="info">Su cuenta</Badge>}
       {account.estado === 'INACTIVO' && <Badge className="bg-bg-app text-dis-text">Deshabilitada</Badge>}
     </span>
+  )
+}
+
+interface StatusButtonProps {
+  account: UserAccount
+  currentUserId: string | null
+  onChangeStatus: (account: UserAccount) => void
+}
+
+function StatusButton({ account, currentUserId, onChangeStatus }: StatusButtonProps) {
+  if (!canChangeStatus(account, currentUserId)) return null
+
+  const disabling = account.estado === 'ACTIVO'
+  const label = disabling ? 'Deshabilitar' : 'Habilitar'
+
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      aria-label={`${label} cuenta de ${accountFullName(account)}`}
+      onClick={() => onChangeStatus(account)}
+    >
+      {label}
+    </Button>
   )
 }
 

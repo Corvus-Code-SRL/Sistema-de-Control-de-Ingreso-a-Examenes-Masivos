@@ -25,7 +25,7 @@ class ClassroomController extends Controller
 
     public function index(IndexClassroomRequest $request): AnonymousResourceCollection
     {
-        return ClassroomResource::collection($this->classroomService->listAll());
+        return ClassroomResource::collection($this->classroomService->paginate($request->page()));
     }
 
     public function store(StoreClassroomRequest $request): JsonResponse

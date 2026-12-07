@@ -171,7 +171,7 @@ describe('HU-038 — Cronómetro en «Control del examen»', () => {
 
   it('muestra el 422 de minutos sin ofrecer reducir el tiempo', async () => {
     const { calls } = mockBackend()
-    vi.spyOn(examTimerService, 'save').mockRejectedValueOnce(new ApiError(422, 'Validación fallida', {
+    vi.spyOn(examTimerService, 'start').mockRejectedValueOnce(new ApiError(422, 'Validación fallida', {
       minutos: ['El tiempo solicitado excede el límite disponible'],
     }))
     mountPage()
@@ -231,7 +231,7 @@ describe('HU-038 — Cronómetro en «Control del examen»', () => {
     expect(calls.every(({ method }) => method === 'GET')).toBe(true)
   })
 
-  it('guarda el nuevo total con PUT y muestra el vencimiento persistido por el servidor', async () => {
+  it('suma minutos con PUT y muestra el vencimiento persistido por el servidor', async () => {
     const { state, calls } = mockBackend()
     state.exams = [started]
     state.now = () => '2026-11-17T18:25:00Z'
@@ -239,10 +239,45 @@ describe('HU-038 — Cronómetro en «Control del examen»', () => {
     mountPage()
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Ajustar tiempo' }))
-    fireEvent.change(screen.getByRole('spinbutton', { name: 'Duración total en minutos' }), { target: { value: '30' } })
-    await user.click(screen.getByRole('button', { name: 'Guardar ajuste' }))
-    expect(calls.filter(({ method }) => method === 'PUT').map(({ body }) => body)).toEqual([{ minutos: 30 }])
+    expect(screen.getByRole('spinbutton', { name: 'Minutos a sumar o restar' })).toHaveValue(5)
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Minutos a sumar o restar' }), { target: { value: '10' } })
+    await user.click(screen.getByRole('button', { name: 'Sumar minutos' }))
+    expect(calls.filter(({ method }) => method === 'PUT').map(({ body }) => body)).toEqual([{ ajuste_minutos: 10 }])
     expect(screen.getByRole('timer')).toHaveTextContent('00:25:00')
+  })
+
+  it('resta minutos enviando un ajuste negativo', async () => {
+    const { state, calls } = mockBackend([started])
+    state.now = () => '2026-11-17T18:25:00Z'
+    state.mutation = { ...started, cronometro_vence_en: '2026-11-17T18:35:00Z' }
+    mountPage()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Ajustar tiempo' }))
+    await user.click(screen.getByRole('button', { name: 'Restar minutos' }))
+    expect(calls.filter(({ method }) => method === 'PUT').map(({ body }) => body)).toEqual([{ ajuste_minutos: -5 }])
+    expect(screen.getByRole('timer')).toHaveTextContent('00:10:00')
+  })
+
+  it('al llegar al tope oficial no deja sumar y sugiere «Ampliar horario»', async () => {
+    const atCap = { ...started, cronometro_vence_en: '2026-11-17T20:00:00Z' }
+    const { state, calls } = mockBackend([atCap])
+    state.now = () => '2026-11-17T18:25:00Z'
+    mountPage()
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Ajustar tiempo' }))
+    expect(screen.getByRole('button', { name: 'Sumar minutos' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Restar minutos' })).toBeEnabled()
+    expect(screen.getByText(/use «Ampliar horario»/)).toBeInTheDocument()
+    expect(calls.every(({ method }) => method === 'GET')).toBe(true)
+  })
+
+  it('muestra el rechazo del servidor al ajustar', async () => {
+    mockBackend([started])
+    vi.spyOn(examTimerService, 'adjust').mockRejectedValueOnce(new ApiError(409, 'No cabe', {}))
+    mountPage()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Ajustar tiempo' }))
+    await user.click(screen.getByRole('button', { name: 'Sumar minutos' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('No cabe')
   })
 
   it('permite ajustar una cuenta agotada antes del límite del examen', async () => {
@@ -254,8 +289,8 @@ describe('HU-038 — Cronómetro en «Control del examen»', () => {
     expect(await screen.findByText('Tiempo agotado')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Ajustar tiempo' }))
     fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '30' } })
-    await user.click(screen.getByRole('button', { name: 'Guardar ajuste' }))
-    expect(calls.filter(({ method }) => method === 'PUT').map(({ body }) => body)).toEqual([{ minutos: 30 }])
+    await user.click(screen.getByRole('button', { name: 'Sumar minutos' }))
+    expect(calls.filter(({ method }) => method === 'PUT').map(({ body }) => body)).toEqual([{ ajuste_minutos: 30 }])
     expect(screen.getByRole('timer')).toHaveTextContent('00:09:00')
   })
 
@@ -327,11 +362,11 @@ describe('HU-038 — Cronómetro en «Control del examen»', () => {
     let answerRead!: (response: Awaited<ReturnType<typeof examTimerService.list>>) => void
     let answerSave!: (response: ExamTimerDetail) => void
     vi.spyOn(examTimerService, 'list').mockImplementationOnce(() => new Promise((resolve) => { answerRead = resolve }))
-    vi.spyOn(examTimerService, 'save').mockImplementationOnce(() => new Promise((resolve) => { answerSave = resolve }))
+    vi.spyOn(examTimerService, 'adjust').mockImplementationOnce(() => new Promise((resolve) => { answerSave = resolve }))
     fireEvent(window, new Event('focus'))
     await advance(0)
     fireEvent.click(screen.getByRole('button', { name: 'Ajustar tiempo' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar ajuste' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sumar minutos' }))
 
     state.officialExams = [{ ...official, estado: 'FINALIZADO' }]
     await advance(3_000)
@@ -353,7 +388,8 @@ describe('HU-038 — Cronómetro en «Control del examen»', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ajustar tiempo' }))
     await advance(1_000)
     expect(screen.getByRole('spinbutton')).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Guardar ajuste' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Sumar minutos' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Restar minutos' })).toBeDisabled()
     expect(screen.getByText(/La hora final permitida ya pasó/)).toBeInTheDocument()
     expect(calls.every(({ method }) => method === 'GET')).toBe(true)
   })

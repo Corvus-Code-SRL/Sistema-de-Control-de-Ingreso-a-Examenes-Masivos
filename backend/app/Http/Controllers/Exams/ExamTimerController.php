@@ -41,12 +41,13 @@ class ExamTimerController extends Controller
 
     public function save(ExamTimerRequest $request, Exam $exam): JsonResponse
     {
-        return $this->respond($this->timers->save(
-            $exam,
-            $this->currentUser->teacherId(),
-            (int) $request->validated()['minutos'],
-            $request->isMethod('PUT')
-        ));
+        $teacherId = $this->currentUser->teacherId();
+        $data = $request->validated();
+
+        // PUT suma o resta minutos al cronómetro ya iniciado; POST lo inicia con los minutos concedidos.
+        return $this->respond($request->isMethod('PUT')
+            ? $this->timers->adjust($exam, $teacherId, (int) $data['ajuste_minutos'])
+            : $this->timers->start($exam, $teacherId, (int) $data['minutos']));
     }
 
     private function respond(Exam $exam): JsonResponse
