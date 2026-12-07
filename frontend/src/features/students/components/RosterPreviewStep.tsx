@@ -1,4 +1,4 @@
-import { CheckCircle2, FileText, Filter, Info, XCircle } from 'lucide-react'
+import { FileText, Filter, Info, XCircle } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 
 import { Alert, AlertDescription } from '@/components/ui/alert'
