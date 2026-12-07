@@ -307,14 +307,16 @@ Compartir una sola base tiene una consecuencia que conviene tener presente: un e
 
 ## Datos de prueba compartidos
 
-> **Datos temporales, solo para desarrollo.** Son inventados: no corresponden a personas reales y el dominio de correo `sciem.test` no existe. Se eliminarán cuando haya datos reales. No los cargue en producción.
+> **Datos ficticios de QA.** Úselos exclusivamente en entornos locales, aislados y descartables, con una base
+> propia para cada entorno. Nunca ejecute los seeders de QA sobre producción ni en bases institucionales o compartidas.
 
-Todo el equipo trabaja con los mismos registros: cada valor está escrito a mano en `backend/database/seeders/TestData/` (sin Faker), incluidos los ids y los uuid. Cargarlos dos veces no duplica nada: cada tabla se escribe con *upsert* por clave primaria y el historial de roles de las cuentas de prueba se restablece a su estado original.
+Cada entorno carga su propia copia del mismo conjunto: cada valor está escrito a mano en `backend/database/seeders/TestData/` (sin Faker), incluidos los ids y los uuid. Cargarlos dos veces no duplica nada: cada tabla se escribe con *upsert* por clave primaria y el historial de roles de las cuentas de prueba se restablece a su estado original.
 
 ### Cómo cargarlos
 
-1. Partir de una base local creada con `php artisan migrate` (ver `docs/database/migracion-base.md`). Si la base ya tiene datos armados a mano con los mismos códigos (por ejemplo la carrera `SIS` o la gestión `2026` con otro id), el seeder se detiene sin escribir nada y lo explica.
-2. En `backend/.env`, `APP_ENV=local` (o `development`) y este valor, que ya trae `.env.example`:
+1. Cree una base local vacía, aislada y descartable, por ejemplo `sciem_demo`. En `backend/.env`, configure la
+   conexión a esa instancia local (`DB_HOST`, `DB_PORT` y `DB_DATABASE=sciem_demo`) y use `APP_ENV=local`
+   (o `development`). Conserve este valor que ya trae `.env.example`:
 
     ```dotenv
     SCIEM_USUARIO_PRUEBA=00000000-0000-4000-8000-000000000001
@@ -324,23 +326,34 @@ Todo el equipo trabaja con los mismos registros: cada valor está escrito a mano
 
     > `SCIEM_DOCENTE_FIJO_ID` **ya no existe** (RNF-02): el usuario que actúa es el autenticado con su token. Un `.env` anterior que todavía la tenga no se rompe: la variable se ignora. `SCIEM_USUARIO_PRUEBA` queda solo para los seeders (`SystemActor`, ver `docs/architecture/usuario-actual.md`).
 
-3. Ejecutar:
+2. Entre en `backend/` (`cd backend`) en el mismo entorno donde ejecutará los comandos de Laravel. Si usa una
+   configuración en caché, ejecute `php artisan config:clear`. Antes de migrar, verifique el host, el puerto y el
+   nombre de la base que Laravel usa efectivamente. Confirme el nombre con `SELECT current_database()` en esa
+   misma conexión y compruebe que apunta a su instancia local aislada.
+
+3. Una vez verificada la conexión, ejecute las migraciones y luego cargue los datos de QA
+   (ver `docs/database/migracion-base.md`):
 
     ```bash
-    cd backend
-    php artisan config:clear
+    php artisan migrate
     php artisan db:seed --class="Database\Seeders\TestData\TestDataSeeder"
     ```
 
+   Si la base ya tiene datos creados a mano con los mismos códigos (por ejemplo la carrera `SIS` o la gestión
+   `2026` con otro ID), el seeder se detiene sin escribir nada y explica el conflicto.
+
 El seeder no está registrado en `DatabaseSeeder`, así que `php artisan db:seed` a secas no lo carga. Se niega a correr con cualquier `APP_ENV` que no sea `local` o `development` y rechaza expresamente la base `sciem_test`, incluso en entorno local. La suite construye su propio esquema y nunca usa estos datos. También ejecuta `RoleSeeder`, `ActionSeeder` y `ExamTypeSeeder`, que son idempotentes.
 
-**Estos seeders ya no se pueden ejecutar contra la base compartida:** escriben ids fijos con *upsert* y se niegan a correr si `DB_HOST` no es `postgres`, `127.0.0.1` ni `localhost` (ver «Seeders: para qué sirve cada uno»). Si hay que cargarlos en un servidor remoto, el cambio de la guarda se decide primero con el equipo.
+**Guarda de host.** Los seeders de QA escriben IDs fijos con `upsert` y rechazan conexiones cuyo `DB_HOST` no sea
+`postgres`, `127.0.0.1` o `localhost` (ver «Seeders: para qué sirve cada uno»). La guarda solo comprueba el nombre
+del host. Un túnel o un proxy puede apuntar a otra instancia incluso con uno de esos valores, así que debe
+verificar el destino efectivo antes de cargar los datos.
 
 ### Comprobar qué datos ve el frontend
 
-Cambiar `.env.example` no modifica un `.env` existente. La API debe usar el periodo `9303` y la misma base donde se ejecutó el seeder; el docente es quien inicie sesión (por ejemplo `10452`, uuid `…0011`). Después de modificar su `.env`, limpiar la configuración y reiniciar el servidor PHP. Si PHP corre en Docker, ejecutar estos pasos **en el contenedor que atiende el puerto 8000**; un contenedor sin el repositorio montado conserva su propia copia del código y de `.env`.
+Cambiar `.env.example` no modifica un `.env` existente. La API debe usar el periodo `9303` y la misma base donde se ejecutó el seeder. Las consultas del docente se resuelven con la cuenta que inició sesión. Después de modificar su `.env`, limpiar la configuración y reiniciar el servidor PHP. Si PHP corre en Docker, ejecutar estos pasos **en el contenedor que atiende el puerto 8000**; un contenedor sin el repositorio montado conserva su propia copia del código y de `.env`.
 
-Para trabajar contra una base propia en lugar de la compartida, crear una base local vacía (por ejemplo `sciem_demo`), ejecutar en ella `php artisan migrate` y seleccionar `DB_DATABASE=sciem_demo` antes de sembrar. El esquema de exámenes debe incluir los cambios de HU-06; el seeder lo comprueba antes de escribir.
+El esquema de exámenes debe incluir los cambios de HU-06. El seeder lo comprueba antes de escribir.
 
 La verificación de la carga debe mostrar 8 materias, 15 pares materia-carrera, 11 grupos, 24 estudiantes y 8 exámenes en una base nueva. `GET /api/materias` debe devolver los pares y `GET /api/carreras/9101/materias/9201/grupos` los grupos propios y ajenos de Cálculo I en Sistemas.
 
@@ -350,18 +363,19 @@ La verificación de la carga debe mostrar 8 materias, 15 pares materia-carrera, 
 
 ### Cuentas
 
-Todas tienen la contraseña `password` (hash bcrypt fijo). Se entra con `POST /api/auth/login` (o la pantalla de ingreso): toda la API, salvo el login, exige el token.
+Inicie sesión en la pantalla de ingreso o mediante `POST /api/auth/login` con el código SIS y la contraseña del fixture local.
+Use el token devuelto por el login para acceder a las rutas protegidas.
 
-| Cuenta | uuid (`usuario.id_usuario`) | cod_sis | Correo | Rol vigente |
-| --- | --- | --- | --- | --- |
-| Valeria Montaño Ríos | `00000000-0000-4000-8000-000000000001` | `ADM0001` | valeria.montano@sciem.test | Administrador (uuid de `SCIEM_USUARIO_PRUEBA`, la cuenta de sistema de los seeders) |
-| Marcelo Quiroga Andrade | `00000000-0000-4000-8000-000000000011` | `10452` | marcelo.quiroga@sciem.test | Docente; antes Auxiliar |
-| Rosario Salazar Vidal | `00000000-0000-4000-8000-000000000012` | `10487` | rosario.salazar@sciem.test | Docente |
-| Gustavo Rocha | `00000000-0000-4000-8000-000000000013` | `10533` | gustavo.rocha@sciem.test | Docente (sin apellido materno) |
-| Daniela Ferrufino Soliz | `00000000-0000-4000-8000-000000000021` | `201800451` | daniela.ferrufino@sciem.test | Auxiliar |
-| Iván Choque Mamani | `00000000-0000-4000-8000-000000000022` | `201900782` | ivan.choque@sciem.test | Auxiliar |
-| Lucía Terrazas Paz | `00000000-0000-4000-8000-000000000031` | `202000315` | lucia.terrazas@sciem.test | ninguno |
-| Óscar Villarroel Gutiérrez | `00000000-0000-4000-8000-000000000041` | `10398` | oscar.villarroel@sciem.test | ninguno; cuenta INACTIVA con rol Docente cerrado |
+| Cuenta de prueba                | Nombre ficticio            | Rol vigente y escenario                                                 |
+| ------------------------------- | -------------------------- | ----------------------------------------------------------------------- |
+| Administrador de prueba         | Valeria Montaño Ríos       | Administrador. Comparte el UUID de la cuenta de sistema de los seeders. |
+| Docente con historial de roles  | Marcelo Quiroga Andrade    | Docente con un rol anterior de Auxiliar.                                |
+| Docente de Contabilidad General | Rosario Salazar Vidal      | Docente con grupos en el par de Contabilidad General en Administración. |
+| Docente sin apellido materno    | Gustavo Rocha              | Docente con asignaciones activas.                                       |
+| Primer auxiliar de prueba       | Daniela Ferrufino Soliz    | Auxiliar.                                                               |
+| Segundo auxiliar de prueba      | Iván Choque Mamani         | Auxiliar.                                                               |
+| Cuenta activa sin rol           | Lucía Terrazas Paz         | Sin rol vigente.                                                        |
+| Cuenta deshabilitada            | Óscar Villarroel Gutiérrez | Sin rol vigente. Su asignación anterior de Docente está cerrada.        |
 
 Los códigos SIS siguen el formato de cada tipo de cuenta: el Administrador es alfanumérico, los docentes tienen 5 dígitos, y los auxiliares y estudiantes, 9. **El inicio de sesión de RNF-02 usa el código SIS como identificador**, así que debe aceptar los dos formatos: la validación estricta de la carga de nóminas (solo dígitos, 8 a 12) no se reutiliza en el login.
 
@@ -372,32 +386,32 @@ Los códigos SIS siguen el formato de cada tipo de cuenta: el Administrador es a
 | Materia compartida por carreras de facultades distintas | Cálculo I en Sistemas, Informática (FCYT) y Economía (FCE) | HU-03 |
 | Materia INACTIVA con par activo | Taller de Sistemas Operativos en Sistemas | HU-03 |
 | Par INACTIVO con materia activa | Base de Datos I en Informática; su grupo 1 (9409) responde 422 en el detalle | HU-03 |
-| Par sin grupos del docente 10452 | Contabilidad General en Administración (solo Rosario Salazar) | HU-03 |
+| Par sin grupos del docente con historial de roles | Contabilidad General en Administración, con grupos de otro docente | HU-03 |
 | Par sin ningún grupo | Microeconomía en Economía | HU-03 |
 | Mismo número de grupo, misma materia, otra carrera | Grupo 1 de Cálculo I en Sistemas (9401) y en Economía (9403) | HU-03 |
-| Grupos de otro docente en el mismo par | Cálculo I en Sistemas: grupo 1 del docente 10452 y grupo 2 de Rosario Salazar (9402), abierto en el listado y con 403 en el detalle | HU-03 |
+| Grupos de otro docente en el mismo par | Cálculo I en Sistemas: grupo 1 del docente con historial de roles y grupo 2 del docente de Contabilidad General (9402), visible en el listado y con 403 en el detalle | HU-03 |
 | Grupo sin nómina | Base de Datos I en Sistemas, grupo 1 (9404) | HU-03 |
-| Estudiante existente que no está en la nómina de un grupo | Gabriela Guzmán (`202150007`) respecto del grupo 9401: al cargarla se inscribe sin crear otro estudiante | HU-05 |
+| Estudiante existente que no está en la nómina de un grupo | Gabriela Guzmán está fuera del grupo 9401: al cargarla se inscribe sin crear otro estudiante | HU-05 |
 | Grupo de un periodo anterior | Cálculo I en Sistemas, grupo 1 del periodo 1-2026 (9410) | HU-03 |
-| Cuenta sin rol | Lucía Terrazas | RNF-01, RNF-02 |
-| Cuenta deshabilitada | Óscar Villarroel | RNF-01, RNF-02 |
-| Historial de roles de dos tramos | Marcelo Quiroga: Auxiliar → Docente | RNF-01 |
-| Docente con asignaciones activas | Marcelo Quiroga, Rosario Salazar, Gustavo Rocha | RNF-01 |
-| Código SIS con cuenta existente | Cualquier cod_sis de la tabla de cuentas, por ejemplo `10452` | HU-01 |
-| Código SIS libre y reconocido por el SIS simulado | `202312345`, `202312346`, `202312347`, `201900001` | HU-01 |
-| Código SIS no reconocido | `999999999` | HU-01 |
+| Cuenta sin rol | Cuenta activa sin asignación de rol vigente | RNF-01, RNF-02 |
+| Cuenta deshabilitada | Cuenta inactiva con un rol Docente cerrado | RNF-01, RNF-02 |
+| Historial de roles de dos tramos | Docente con una asignación anterior de Auxiliar | RNF-01 |
+| Docente con asignaciones activas | Cualquiera de los tres docentes del conjunto de prueba | RNF-01 |
+| Código SIS con cuenta existente | El código SIS de una cuenta ya presente en la base local de QA | HU-01 |
+| Código SIS libre y reconocido por el SIS simulado | Un código que el SIS simulado reconoce y todavía no tiene cuenta local | HU-01 |
+| Código SIS no reconocido | Un código ausente del SIS simulado | HU-01 |
 | Ambiente fuera de servicio | Aula `612` (INACTIVO) | HU-06, HU-07 |
 | Tipos de examen Parcial y Final | `tipo_examen` 9701 y 9702 (categoría REGULAR) | HU-06 |
-| Exámenes propios y ajenos en el mismo par | 9801 (Marcelo) y 9803 (Rosario), Cálculo I/Sistemas, 15-10-2026 a las 08:00 | HU-06 |
+| Exámenes propios y ajenos en el mismo par | 9801 del docente con historial de roles y 9803 de otro docente, Cálculo I/Sistemas, 15-10-2026 a las 08:00 | HU-06 |
 | Misma materia en otra facultad | 9802, Final Cálculo ECO, 20-11-2026 a las 10:00 | HU-06 |
 | Examen cancelado, sin reserva efectiva de horario | 9804, Base de Datos I/Sistemas, 16-10-2026 a las 14:00 | HU-06 |
 | Estados que bloquean edición y cancelación | 9805 PROGRAMADO con el control de ingreso abierto, 9806 EN_CURSO, 9807 FINALIZADO | HU-06 |
 | Examen que cruza medianoche | 9808, Programación/Sistemas, 17-10-2026 de 23:00 a 01:00 (120 minutos) | HU-06 |
-| Intento de ingreso rechazado con reporte | 9901–9909: cada uno originó un reporte (9921–9929) de los exámenes 9807 y 9805, controlados por Daniela Ferrufino e Iván Choque | HU-042 |
+| Intento de ingreso rechazado con reporte | 9901–9909: cada uno originó un reporte (9921–9929) de los exámenes 9807 y 9805, controlados por los dos auxiliares de prueba | HU-042 |
 | Intento rechazado de un estudiante identificado, sin reporte | 9910, Diego Delgadillo en el examen 9807 | HU-042 |
-| Intento de un estudiante que no figura en el sistema | 9911, motivo `NO_ENCONTRADO`, `cod_sis` `202199999`, sin `id_estudiante` | HU-042 |
-| Reportes en los tres estados, con y sin evidencia | 2 PENDIENTE, 2 RECHAZADO y 5 APROBADO; los revisa Marcelo Quiroga. Los que tienen evidencia apuntan a `evidencias/reportes/<id>.<ext>` del disco público, donde el seeder deja un archivo mínimo si el path está libre (nunca pisa uno existente) | HU-045 |
-| Central de riesgo con reincidentes | 5 filas (9941–9945) de 3 estudiantes y los 4 tipos de falta: José Pérez Mamani (`202150025`, id 9525), Camila Camacho y Bruno Balderrama | HU-046 |
+| Intento de un estudiante que no figura en el sistema | 9911, motivo `NO_ENCONTRADO`, con un código SIS no reconocido y sin `id_estudiante` | HU-042 |
+| Reportes en los tres estados, con y sin evidencia | 2 PENDIENTE, 2 RECHAZADO y 5 APROBADO. Los revisa el docente con historial de roles. Los que tienen evidencia apuntan a `evidencias/reportes/<id>.<ext>` del disco público, donde el seeder deja un archivo mínimo si el path está libre (nunca pisa uno existente) | HU-045 |
+| Central de riesgo con reincidentes | 5 filas (9941–9945) de 3 estudiantes y los 4 tipos de falta: José Pérez Mamani (id 9525), Camila Camacho y Bruno Balderrama | HU-046 |
 
 Periodos: `2-2025` (9301), `1-2026` (9302) y `2-2026` (9303, el activo). Hay 25 estudiantes, repartidos entre 2 y 7 por grupo (José Pérez Mamani, 9525, se suma a los grupos 9401 y 9407 solo con `RiskCenterTestDataSeeder`, que también habilita a los dos auxiliares en los exámenes 9805 y 9807). Los ocho exámenes (9801–9808) tienen un ambiente y un grupo del mismo par cada uno. Sus fechas y estados son fijos: no avanzan con el reloj. Cuando esas fechas queden en el pasado, el formulario de HU-06 rechazará reutilizarlas para crear o editar; actualizar el conjunto compartido de forma coordinada si se necesita otro calendario.
 
