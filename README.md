@@ -1,318 +1,186 @@
 # SCIEM — Sistema de Control de Ingreso a Exámenes Masivos
 
-Plataforma web para el control de ingreso, validación de estudiantes y gestión de incidentes en exámenes universitarios.
+SCIEM es un sistema web para el control de ingreso a exámenes universitarios masivos. Permite verificar la identidad y la habilitación del estudiante, registrar el ingreso, seguir el avance del control y gestionar incidencias con trazabilidad durante la evaluación. Corvus Code S.R.L. lo desarrolló para la Universidad Mayor de San Simón en el marco de Taller de Ingeniería de Software (TIS), convocatoria CPTIS-452026-2026.
 
-Proyecto desarrollado por **Corvus Code** para la materia TIS de la Universidad Mayor de San Simón.
-
-Plataforma web para el control de ingreso, la validación de estudiantes y la gestión de incidentes en exámenes universitarios.
-
-Proyecto desarrollado por **Corvus Code S.R.L.** para la Convocatoria Pública **CPTIS-452026-2026**, en el marco de la materia **Taller de Ingeniería de Software (TIS)** de la Universidad Mayor de San Simón (UMSS).
-
----
-
-# Contenido
-El directorio `backend/` contiene la API, las reglas de negocio y el acceso a datos desarrollados con Laravel.
+## Contenido
 
 - [Funcionalidades principales](#funcionalidades-principales)
 - [Arquitectura](#arquitectura)
-- [Stack tecnológico](#stack-tecnológico)
 - [Estructura del repositorio](#estructura-del-repositorio)
-- [Requisitos previos](#requisitos-previos)
-- [Instalación y ejecución](#instalación-y-ejecución)
-- [Base de datos compartida](#base-de-datos-compartida)
-- [Datos de prueba compartidos](#datos-de-prueba-compartidos)
+- [Stack tecnológico](#stack-tecnológico)
+- [Entornos y despliegue](#entornos-y-despliegue)
+- [Instalación y ejecución local](#instalación-y-ejecución-local)
+- [Datos ficticios de QA](#datos-ficticios-de-qa)
 - [Pruebas](#pruebas)
-- [Convenciones](#convenciones)
-- [Flujo de trabajo](#flujo-de-trabajo)
-- [Documentación](#documentación)
+- [Convenciones y flujo de trabajo](#convenciones-y-flujo-de-trabajo)
+- [Documentación y transferencia](#documentación-y-transferencia)
+- [Licenciamiento](#licenciamiento)
 - [Empresa](#empresa)
-
-- PHP 8.0.30
-- Laravel Framework 8.83.29
-- Eloquent ORM
-- Composer 2.9.6
-- PostgreSQL 15.0
-- Redis 7.4.3
 
 ## Funcionalidades principales
 
-- **Seguridad:** cuentas de usuario, roles (Administrador, Docente, Auxiliar), permisos y bitácora de operaciones.
-- **Gestión académica:** materias, grupos y carga de nóminas de estudiantes (CSV, XLSX y PDF).
-- **Exámenes:** creación de exámenes, asignación de grupos y ambientes, invitación a docentes colaboradores y habilitación de auxiliares.
-- **Control de ingreso:** punto de control, identificación y validación de estudiantes, registro de tardanzas e intentos no autorizados, en tiempo real.
-- **Incidencias:** registro y revisión de faltas durante el examen, con evidencia y trazabilidad.
-- **Centrales de riesgo:** historial de antecedentes disciplinarios, con una central académica y otra de admisión independientes entre sí.
-- **Admisión** *(fase posterior)*: modalidades, convocatorias y exámenes de admisión.
+- **Control y seguimiento del ingreso.** Búsqueda y verificación del estudiante, validación de habilitación y ambiente, registro o rechazo del ingreso, ingreso con retraso y seguimiento del avance.
+- **Identidad estudiantil.** Solicitud y envío de enlaces de registro previo, registro de CI y fotografía y protección de los datos de identidad.
+- **Incidencias y Central de Riesgo Académica.** Registro y revisión de incidencias con evidencia, consulta de antecedentes y rectificación de registros.
+- **Gestión de exámenes.** Programación, cronómetro, ampliación de horario y finalización. La preparación incluye grupos, ambientes, docentes colaboradores, auxiliares ordinarios y temporales, listas de habilitados, distribución por ambientes y estudiantes excepcionales.
+- **Gestión académica.** Catálogo, períodos, asignación de materias a carreras, grupos y carga de nóminas en CSV o XLSX (HU-021).
+- **Cuentas y seguridad.** Autenticación con Sanctum, gestión y estado de cuentas, roles, permisos por capacidad y bitácora de operaciones.
+- **Historial y reportes.** Historial de exámenes, reporte final, reportes de incidencias y bitácora con exportación a PDF y Excel.
 
----
+Admisiones y Central de Riesgo de Admisión conservan puntos de extensión. El flujo operativo de esta entrega es el control de ingreso a exámenes académicos.
 
 ## Arquitectura
-El directorio `frontend/` contiene la aplicación web desarrollada con React y TypeScript.
 
-SCIEM utiliza un **monolito modular desacoplado** con **MVC + capa de Services**:
+SCIEM es un monolito modular con cliente y API desacoplados. El frontend es una SPA en React y TypeScript organizada por funcionalidades. La API REST en Laravel separa controladores, validación, servicios de negocio y persistencia. En el despliegue del repositorio, Apache sirve la SPA compilada y la API desde el mismo origen.
 
-- **Frontend:** SPA en React + TypeScript, organizada por *features*.
-- **Backend:** API REST en Laravel. Los controladores delegan la lógica de negocio a Services organizados por módulo.
-- **Despliegue:** una sola aplicación. Apache sirve el frontend compilado y la API desde el mismo origen.
+En una operación típica, Laravel resuelve las rutas y sus middleware, y valida el Form Request cuando está declarado antes de ejecutar el método del controlador. El controlador delega en el Service. Cuando hay una respuesta JSON estructurada, el controlador utiliza un Resource o el formato común de respuesta.
 
 ```mermaid
 flowchart LR
-    A["React + TypeScript<br/>(SPA)"] -- "HTTP / JSON" --> B["API REST<br/>Laravel"]
-    B --> C["FormRequest<br/>(validación)"]
-    C --> D["Services<br/>(lógica de negocio)"]
-    D --> E["Eloquent ORM"]
-    E --> F[("PostgreSQL")]
-    D -. "caché" .-> G[("Redis")]
-    D --> H["Resources<br/>(respuesta JSON)"]
+    SPA["React y TypeScript"] --> HTTP["Cliente HTTP"]
+    HTTP --> ROUTE["Ruta y middleware de Laravel"]
+    ROUTE --> VALID["Form Request cuando aplica"]
+    VALID --> CTRL["Método del controlador"]
+    CTRL --> SRV["Service del módulo"]
+    SRV --> MODEL["Eloquent o consulta de datos"]
+    MODEL --> PG[("PostgreSQL")]
+    SRV -. "infraestructura transversal" .-> REDIS[("Redis")]
+    SRV -- "resultado" --> CTRL
+    CTRL --> RES["Resource o respuesta API"]
+    RES -- "HTTP / JSON" --> HTTP
 ```
 
-### Módulos
-- Node.js 22.23.2
-- npm 10.9.8
-- React 18.3.1
-- React DOM 18.3.1
-- TypeScript 5.7.3
-- Vite 6.4.3
-- Tailwind CSS 4.3.3
-- @tailwindcss/vite 4.3.3
-- shadcn CLI 4.21.0
-- Radix UI 1.6.7
-- Lucide React 1.45.0
-- tw-animate-css 1.4.0
+| Área                          | Backend                          | Funcionalidades del frontend                                                                                |
+| ----------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Seguridad                     | `Security`                       | `auth`, `users`, `audit-log`                                                                                |
+| Gestión académica e identidad | `Academic`                       | `subjects`, `groups`, `students`, `identity-link-requests`, `identity-registration`, `exceptional-students` |
+| Exámenes                      | `Exams`                          | `exams`, `classrooms`, `assistants`, `collaborators`, `invitations`                                         |
+| Ingreso e incidencias         | `EntryControl`, `Incidents`      | `entry-control`, `incidents`                                                                                |
+| Riesgo y reportes             | `RiskCenter/Academic`, `Reports` | `risk-center/academic`, `reports`                                                                           |
 
-| Módulo backend | Feature(s) frontend | Responsabilidad |
-|---|---|---|
-| `Security` | `auth`, `users`, `audit-log` | Autenticación, cuentas, roles, permisos y bitácora |
-| `Academic` | `subjects`, `groups`, `students` | Materias, grupos y nóminas |
-| `Exams` | `exams`, `classrooms`, `assistants` | Exámenes, ambientes, auxiliares y reportes |
-| `EntryControl` | `entry-control` | Punto de control y validación de ingreso |
-| `Incidents` | `incidents` | Registro y revisión de incidencias |
-| `RiskCenter/Academic` | `risk-center/academic` | Central de Riesgo Académica |
-| `RiskCenter/Admission` | `risk-center/admission` | Central de Riesgo de Admisión |
-| `Admissions` | `admissions` | Procesos de admisión |
-
-### Actualización en tiempo real
-
-Las pantallas de control de ingreso, seguimiento del examen e incidencias se actualizan sin recargar mediante **consulta periódica** (*polling*) contra la API.
-
-Se evaluó WebSockets + Redis y **se descartó**: el servidor del laboratorio de la UMSS mantiene abiertos únicamente los puertos de PHP y PostgreSQL y unos pocos más, sin lugar para el puerto adicional ni para el proceso permanente que ese enfoque necesita. La justificación completa está en [`docs/architecture/decisions/0001-actualizacion-en-tiempo-real-por-consulta-periodica.md`](docs/architecture/decisions/0001-actualizacion-en-tiempo-real-por-consulta-periodica.md).
-
-**Regla de implementación:** el sondeo vive en exactamente dos lugares — `RedControlService` en el backend y el hook `usePolling()` (`frontend/src/hooks/usePolling.ts`) en el frontend. Ninguna otra feature llama al endpoint de estado ni monta su propio temporizador: todas consumen el hook. Si cada pantalla sondea por su cuenta, las peticiones se multiplican por pantalla abierta y el objetivo de rendimiento de RNF-14 se cae.
-El directorio `deployment/` contiene la configuración relacionada con el despliegue del sistema.
-
-El endpoint de estado se cachea 2 segundos y responde «sin cambios» cuando la versión del cliente coincide con la actual. Esa mitigación no es opcional: sin ella cada sondeo reejecuta la consulta agregada. Cada pantalla fija su intervalo (hoy entre 2 y 20 segundos), **nunca por debajo de 2 segundos**, y con la pestaña oculta no consulta.
-
-> La justificación completa de la arquitectura se documentará en `docs/architecture/justificacion-arquitectura.md` (pendiente de redactar).
-
----
-
-> Docker no es requerido para el desarrollo local. Los integrantes trabajan con las dependencias instaladas directamente en su entorno de desarrollo.
-
-## Stack tecnológico
-
-Las versiones están fijadas por compatibilidad con los servidores de despliegue de la UMSS. **No actualizar dependencias sin coordinación previa con el equipo.**
-
-| Capa | Tecnología | Versión |
-|---|---|---|
-| Backend | PHP | 8.0.30 |
-| | Laravel Framework | 8.83.29 |
-| | Composer | 2.9.6 |
-| | Eloquent ORM | incluido con Laravel |
-| Servidor | Apache HTTP Server | 2.4.62 |
-| Datos | PostgreSQL | 15.0 |
-| | Redis | 7.4.3 |
-| Frontend | Node.js | 22.23.2 |
-| | npm | 10.9.8 |
-| | React / React DOM | 18.3.1 |
-| | TypeScript | 5.7.3 |
-| | Vite | 6.4.3 |
-| | Tailwind CSS / @tailwindcss/vite | 4.3.3 |
-| | shadcn CLI | 4.21.0 |
-| UI base | shadcn/ui · Radix · Lucide Icons · Preset Nova | — |
-
-Detalle en [`docs/architecture/stack.md`](docs/architecture/stack.md).
-
-- Node.js: 22.23.2
-- npm: 10.9.8
-- React: 18.3.1
-- React DOM: 18.3.1
-- TypeScript: 5.7.3
-- Vite: 6.4.3
-- Tailwind CSS: 4.3.3
-- @tailwindcss/vite: 4.3.3
-- shadcn CLI: 4.21.0
-- Radix UI: 1.6.7
-- Lucide React: 1.45.0
-- tw-animate-css: 1.4.0
-
-## Requisitos para desarrollo
-
-Antes de clonar el proyecto se recomienda disponer de:
-
-```text
-Git
-Node.js 22.23.2
-npm 10.9.8
-PHP 8.0.30
-Composer 2.9.6
-PostgreSQL 15
-```
-
-El proyecto utiliza `mise` para fijar la versión de Node.js mediante el archivo:
-
-```text
-mise.toml
-```
+Las vistas de control de ingreso, seguimiento y horario oficial consultan periódicamente la API. El [ADR 0001](docs/architecture/decisions/0001-actualizacion-en-tiempo-real-por-consulta-periodica.md) recoge la decisión, el sondeo del horario oficial (HU-047) y el criterio de rendimiento (RNF-14). El [mapa de arquitectura](docs/architecture/overview.md) amplía las responsabilidades por capa.
 
 ## Estructura del repositorio
 
-> La estructura de abajo es la **estructura objetivo** documentada en `docs/architecture/`. El despliegue Docker actual se define en `docker-compose.yml` en la raíz, con sus Dockerfile y configuraciones en `deployment/docker/`.
+Árbol resumido de directorios y archivos versionados en esta versión.
 
 ```text
 .
-├── backend/                    # API REST (Laravel 8)
+├── backend/
 │   ├── app/
-│   │   ├── Http/
-│   │   │   ├── Controllers/    # Por módulo
-│   │   │   ├── Requests/       # Validación, por módulo
-│   │   │   ├── Resources/      # Formato de respuesta, por módulo
-│   │   │   └── Middleware/
-│   │   ├── Models/             # Modelos Eloquent
-│   │   ├── Policies/           # Autorización
-│   │   ├── Services/           # Lógica de negocio, por módulo
-│   │   └── Support/            # Utilidades transversales (caché, almacenamiento, respuestas)
-│   ├── database/               # Migraciones, factories y seeders
-│   ├── routes/
-│   │   ├── api.php             # Carga las rutas de cada módulo
-│   │   └── api/                # Rutas por módulo
-│   └── tests/                  # Feature/ y Unit/Services/, por módulo
-├── frontend/                   # SPA (React + TypeScript + Vite)
+│   │   ├── Console/        # Comandos y tareas programadas
+│   │   ├── Http/           # Controllers, Requests, Resources y Middleware
+│   │   ├── Models/         # Modelos Eloquent
+│   │   ├── Policies/       # Autorización
+│   │   ├── Services/       # Lógica por módulo
+│   │   └── Support/        # Utilidades transversales
+│   ├── config/
+│   ├── database/           # data, factories, migrations, schema y seeders
+│   ├── resources/          # Vistas y recursos de reportes
+│   ├── routes/             # api.php carga los archivos de api/
+│   └── tests/              # Feature, Unit y utilidades de pruebas
+├── frontend/
+│   ├── public/             # Recursos estáticos y plantillas
 │   └── src/
-│       ├── app/                # App, providers y router
-│       ├── components/         # ui/ (shadcn), layout/, common/
-│       ├── features/           # Un directorio por funcionalidad
-│       ├── hooks/               # Hooks reutilizables
-│       ├── lib/                # Cliente HTTP y utilidades
-│       ├── types/               # Tipos compartidos
-│       └── config/              # Configuración y variables de entorno
-├── deployment/
-│   └── docker/                 # docker-compose, Apache, PostgreSQL, Redis
-└── docs/
-    ├── architecture/           # Arquitectura, stack y decisiones (ADR)
-    └── design/                 # Sistema de color, tokens de diseño y mockups
+│       ├── app/            # Aplicación y enrutador
+│       ├── components/     # ui, layout y common
+│       ├── config/         # Configuración del cliente
+│       ├── features/       # Páginas, servicios y pruebas por funcionalidad
+│       ├── hooks/          # Hooks compartidos
+│       ├── lib/            # Cliente HTTP y otras utilidades
+│       └── test/           # Configuración y utilidades de pruebas
+├── deployment/docker/     # Compose de desarrollo, imágenes y scripts
+├── docs/                  # Contratos, arquitectura, datos, diseño y operación
+├── docker-compose.yml      # Manifiesto autónomo en la rama de entrega
+└── mise.toml               # Versión de Node.js para desarrollo
 ```
 
-Cada feature del frontend sigue esta plantilla (las subcarpetas se crean solo cuando se necesitan):
+## Stack tecnológico
 
-```text
-features/<feature>/
-├── components/
-├── hooks/
-├── pages/
-├── services/
-├── types/
-└── index.ts        # API pública del feature
-```
+Use los lockfiles y las versiones indicadas. El [stack del proyecto](docs/architecture/stack.md) describe el marco de compatibilidad.
 
----
+| Componente                    | Versión                                                               | Evidencia                                                                       |
+| ----------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| PHP y Composer                | PHP 8.0.30, Composer 2.9.6                                            | Dockerfiles de desarrollo y despliegue                                          |
+| Laravel y PHPUnit             | Laravel 8.83.29, PHPUnit 9.6.36                                       | Resueltos en [composer.lock](backend/composer.lock). Eloquent viene con Laravel |
+| Apache                        | Apache HTTP Server 2.4.62                                             | Dockerfile de despliegue                                                        |
+| PostgreSQL                    | 15.0 en desarrollo y en el ejemplo autónomo                           | Manifiesto de desarrollo y plantilla autónoma. Webtis tiene un perfil separado  |
+| Redis                         | 7.4.3                                                                 | Compose de desarrollo y valores de ejemplo                                      |
+| Node.js y npm                 | Node.js 22.23.2, npm 10.9.8                                           | mise.toml para Node.js y comprobaciones del Dockerfile                          |
+| React y herramientas frontend | React y React DOM 18.3.1, TypeScript 5.7.3, Vite 6.4.3 y Vitest 3.2.7 | Declarados y resueltos en los manifests del frontend                            |
+| Estilos                       | Tailwind CSS y @tailwindcss/vite 4.3.3, tw-animate-css 1.4.0          | Declarados y resueltos en el frontend e importados en el build                  |
+| Componentes e iconos          | shadcn CLI 4.21.0, Radix UI 1.6.7, Lucide React 1.45.0 y cmdk 1.1.1   | Declarados y resueltos en [package-lock.json](frontend/package-lock.json)       |
+| Variantes y clases            | class-variance-authority 0.7.1 y cn 0.3.0                             | Resueltas en el lockfile e importadas por las primitivas                        |
+| Fuentes                       | @fontsource-variable/inter 5.1.1 y @fontsource/poppins 5.1.1          | Resueltas en el lockfile del frontend                                           |
 
-## Requisitos previos
+### Componentes y tema
 
-- PHP 8.0 con las extensiones `pdo_pgsql`, `pgsql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json` y `bcmath`
-- Extensión `redis` de PHP (o el paquete `predis/predis`, según `REDIS_CLIENT`)
-- Composer 2
-- Node.js 22 y npm 10
-- PostgreSQL 15 — **local, para la base de pruebas** (ver [Pruebas](#pruebas)); la base de desarrollo es compartida y está en la nube
-- Redis 7
-- Docker y Docker Compose *(opcional; permite ejecutar el backend sin instalar PHP, PostgreSQL ni Redis: ver [`deployment/docker/README.md`](deployment/docker/README.md))*
+[components.json](frontend/components.json) configura shadcn/ui con el estilo `radix-nova`. La CLI genera componentes durante el desarrollo. Los [componentes versionados](frontend/src/components/ui/) derivan de shadcn/ui y se adaptan a SCIEM. Por ejemplo, el [formulario de exámenes](frontend/src/features/exams/components/CreateExamContainer.tsx) usa `Button` y `Dialog`, y [Dialog](frontend/src/components/ui/dialog.tsx) se apoya en primitivas de Radix. [Command](frontend/src/components/ui/command.tsx) usa cmdk y la [vista de cuentas](frontend/src/features/users/pages/RegistrarCuentaPage.tsx) usa iconos Lucide. Las [pestañas](frontend/src/components/ui/tabs.tsx) usan class-variance-authority y cn para las variantes y clases.
 
----
+[Vite](frontend/vite.config.ts) aplica el plugin de Tailwind. La [hoja de estilos](frontend/src/index.css) importa tw-animate-css, los estilos de shadcn y las fuentes Inter y Poppins. También define los tokens semánticos de los temas claro y oscuro. Consulte las [reglas de los componentes](docs/design/componentes.md) y el [sistema de color](docs/design/sistema-de-color.md).
 
-## Instalación y ejecución
+## Entornos y despliegue
 
-### 1. Clonar el repositorio
+| Perfil                             | Configuración del repositorio                                                                 | Servidor PostgreSQL y cliente de respaldos                                                                                              |
+| ---------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Desarrollo                         | Instalación local directa o [Compose de desarrollo](deployment/docker/docker-compose.dev.yml) | Base local de desarrollo, base descartable de QA y una segunda base descartable para PHPUnit                                            |
+| Despliegue autónomo                | [Compose de esta rama](docker-compose.yml), con `app-init`, PostgreSQL propio y Redis         | El ejemplo usa servidor 15.0. El [Dockerfile de esta rama](deployment/docker/apache/Dockerfile) incorpora `pg_dump` y `pg_restore` 15.0 |
+| Despliegue institucional en Webtis | Manifiesto de `main`, con `corvus-init` y PostgreSQL externo                                  | El Dockerfile de `main` instala `pg_dump` y `pg_restore` de la familia 18 por RNF-04. Esta fijación corresponde al cliente de la imagen |
+
+La versión 18.6 de Webtis es un dato del equipo. El repositorio permite comprobar la familia del cliente en `main`, y el operador debe confirmar la versión del servidor y la imagen efectiva antes de aplicar el procedimiento institucional. La [guía del despliegue autónomo](deployment/docker/PRODUCCION.md) y la [guía de respaldo y restauración](docs/database/respaldo-y-restauracion.md) son referencias para sus perfiles documentados.
+
+Durante el desarrollo se utilizó una base compartida en Supabase. Ese antecedente explica valores de ejemplo históricos, como `DB_HOST` en `backend/.env.example`. Para desarrollo y QA, configure una conexión local propia. Las bases institucionales se gestionan mediante el procedimiento aprobado por su operador. Los cambios de esquema se entregan como migraciones.
+
+## Instalación y ejecución local
+
+Se necesita Git, las herramientas del [stack](#stack-tecnológico) e instancias locales de PostgreSQL y Redis para la configuración documentada de control de ingreso. En instalación directa habilite las extensiones que pide Composer, además de PDO para PostgreSQL, BCMath, ZIP, GD con JPEG y phpredis según el [Dockerfile de desarrollo](deployment/docker/php/Dockerfile). La [guía de desarrollo con Docker](deployment/docker/README.md) detalla el perfil en contenedores.
+
+### Backend
+
+1. Desde la raíz del repositorio, entre en `backend/` y ejecute `composer install` con el lockfile existente. Si aún no tiene `.env`, créelo a partir de `.env.example`.
+2. Configure PostgreSQL y Redis locales en `backend/.env`. Sustituya cualquier valor histórico de Supabase, configure `APP_URL` y `SCIEM_FRONTEND_URL` para sus direcciones locales y use `MAIL_MAILER=log` para evitar envíos reales. Genere `APP_KEY` con `php artisan key:generate`. Genere las claves locales de [protección del CI](docs/security/ci-cifrado.md) con `php artisan sciem:claves-ci`, guárdelas en `.env` y use `php artisan sciem:verificar-claves-ci` para comprobarlas.
+3. En el mismo entorno desde el que ejecutará Artisan, ejecute `php artisan config:clear` si hay configuración en caché. Consulte `current_database()`, `inet_server_addr()` e `inet_server_port()` mediante la conexión efectiva de Laravel y contraste la base y la instancia con la instalación local que preparó. Compruebe también la instancia Redis cuando el perfil la use. Prepare el [entorno descartable de QA](#datos-ficticios-de-qa) por separado.
+4. Para una base de desarrollo nueva y verificada, ejecute desde `backend/`:
+
+    ```bash
+    php artisan migrate
+    php artisan db:seed
+    php artisan serve
+    ```
+
+    La API local de Artisan escucha por defecto en `http://localhost:8000`. Consulte la [guía de esquema](docs/database/migracion-base.md) para el tratamiento de bases que ya contienen datos.
+
+Con Docker, ejecute primero los pasos de configuración en contenedores de ejecución puntual derivados de `app`, desde la raíz del repositorio. El servicio `app` requiere las claves de CI antes de iniciarse. Desde `app`, use los destinos internos `postgres:5432` y `redis:6379`. Verifique la conexión efectiva y siga el orden de migraciones y seeders indicado arriba. Prepare `.env.testing` por separado antes de ejecutar pruebas.
+
+La cuenta administrativa humana se aprovisiona aparte de la cuenta técnica. Con el servicio de desarrollo `app` ya iniciado, ejecute desde la raíz del repositorio la utilidad interactiva de alta para una base local verificada:
 
 ```bash
-git clone https://github.com/Corvus-Code-SRL/Sistema-de-Control-de-Ingreso-a-Examenes-Masivos.git
-cd Sistema-de-Control-de-Ingreso-a-Examenes-Masivos
-git checkout develop
+docker compose -f deployment/docker/docker-compose.dev.yml exec app \
+  php /var/www/sciem/deployment/docker/scripts/bootstrap-admin.php
 ```
 
-### 2. Backend
+El [script](deployment/docker/scripts/bootstrap-admin.php) busca el backend en `/var/www/sciem/backend`. Para el despliegue autónomo, consulte su [procedimiento de inicialización](deployment/docker/PRODUCCION.md#primera-instalación-en-una-base-vacía). Para procesos automáticos consulte la [guía local del planificador](deployment/docker/README.md#apertura-automática-de-ingreso). En desarrollo directo, `php artisan schedule:list` lista las tareas y `php artisan schedule:work` ejecuta el planificador desde `backend/`. En Docker, el servicio `scheduler` se activa mediante su perfil y fija la conexión a la base local del Compose. En ambos casos, compruebe PostgreSQL, Redis y su configuración efectiva antes de activar tareas que cambian estados.
 
-```bash
-cd backend
-composer install
-cp .env.example .env
-php artisan key:generate
-```
+### Frontend
 
-Configurar la conexión a la **base de datos compartida**: los valores y la contraseña están en `docs/Guia_Conexion_Supabase_SCIEM.md` (la entrega el líder en privado: lleva credenciales y no se versiona). Leer esa guía completa antes de conectarse — contiene las operaciones prohibidas sobre una base que usan siete personas a la vez.
-
-```bash
-php artisan serve        # http://localhost:8000
-```
-
-**No ejecutar `php artisan migrate` a ciegas contra la base compartida.** El esquema ya está cargado; las migraciones nuevas se aplican después de un `git pull` y coordinando con el equipo.
-
-**Control de ingreso (HU-10 y HU-11).** Todas sus rutas exigen iniciar sesión: no hay usuario de desarrollo implícito. El control de ingreso de un examen se abre solo por el planificador de Laravel (`php artisan schedule:work`), según `minutos_apertura` de cada examen (10 minutos por defecto), sin cambiar su estado (`PROGRAMADO` con `ingreso_abierto_en`). **Nunca ejecutes el planificador con el `.env` de la base compartida**: abriría controles y movería exámenes reales de estado. Los pasos para correrlo contra una base local están en [`deployment/docker/README.md`](deployment/docker/README.md#apertura-automática-de-ingreso). El servicio `scheduler` de Docker no arranca con `up -d`: pertenece al perfil opcional `scheduler`.
-
-> Usar `composer install`, **nunca** `composer update`, para respetar las versiones de `composer.lock`.
-
-### 3. Frontend
+Desde la raíz del repositorio:
 
 ```bash
 cd frontend
 npm ci
-npm run dev              # http://localhost:5173
+npm run dev
 ```
 
-En desarrollo, Vite redirige las peticiones de `/api` al backend (`VITE_API_PROXY_TARGET`, por defecto `http://localhost:8000`) para simular el mismo origen del despliegue. **Es obligatorio**: la sesión viaja en una cookie httpOnly (`SameSite=Strict`, `Path=/api`) que solo llega si la página y la API comparten origen. En `frontend/.env` deje `VITE_API_URL=/api` (o sin definir); una URL a otro origen, como `http://127.0.0.1:8000/api`, deja el login sin sesión.
+Vite sirve la SPA en `http://localhost:5173` y reenvía `/api` al backend de desarrollo. `VITE_API_PROXY_TARGET` permite cambiar el destino local. La base de API por defecto es `/api`. Mantenga la SPA y la API bajo el origen de Vite en el navegador para que el inicio de sesión use la cookie de SCIEM. `SESSION_SECURE_COOKIE=false` corresponde al HTTP local. Use HTTPS y la configuración aprobada para el perfil institucional. Los ejemplos están en [`frontend/.env.example`](frontend/.env.example).
 
-| Variable (`frontend/.env`) | Para qué |
-|---|---|
-| `VITE_API_URL` | Base de la API. Por defecto `/api` |
-| `VITE_API_PROXY_TARGET` | Backend al que el proxy de Vite reenvía `/api` en desarrollo |
-| `VITE_SUPPORT_EMAIL` | Correo de soporte de la pantalla de acceso. Vacío: se ocultan los enlaces de contacto por correo |
-
-> Usar `npm ci`, **nunca** `npm update`, para respetar las versiones de `package-lock.json`.
-
-### 4. Entorno con Docker (opcional)
-
-Para desarrollar sin instalar PHP ni Redis en el sistema, el backend puede ejecutarse con Docker Compose. La guía está en [`deployment/docker/README.md`](deployment/docker/README.md).
-
-Si PHP corre en Docker, el contenedor tiene que poder salir a internet por el puerto 5432 para alcanzar la base compartida, y la verificación de la conexión debe hacerse **dentro del contenedor**, no en el host.
-
-La configuración de producción usa una imagen Apache con el frontend compilado y la API en el mismo origen, más servicios de PostgreSQL, Redis y scheduler. Archivos, variables, primera instalación y comprobaciones: [`deployment/docker/PRODUCCION.md`](deployment/docker/PRODUCCION.md). La versión para compartir con el equipo está en [`output/pdf/guia-produccion-sciem.pdf`](output/pdf/guia-produccion-sciem.pdf).
-
----
-
-## Base de datos compartida
-
-Desde el Sprint 2 y hasta el Sprint 5, el equipo desarrolla contra **una sola base PostgreSQL en la nube (Supabase)**, para que todos trabajen con los mismos datos. En el Sprint 6 se migra a un PostgreSQL local para el despliegue en el servidor del laboratorio (RNF-15).
-
-Todo lo que se escriba en estos sprints debe poder moverse a ese PostgreSQL sin reescribir nada, así que **no se usa ninguna función exclusiva de Supabase** (Auth, Storage, Realtime, Edge Functions). La autenticación es RNF-02 con Sanctum y el tiempo real es HU-10, ambos en nuestro propio backend.
-
-Lo esencial, con el detalle completo y las credenciales en `docs/Guia_Conexion_Supabase_SCIEM.md` (la entrega el líder en privado: lleva credenciales y no se versiona):
-
-- Se usa el **Session Pooler, puerto 5432**. Nunca el Transaction Pooler (6543): rompe Eloquent.
-- `DB_SSLMODE=require` y `DB_SCHEMA=public`.
-- **Nunca** `migrate:fresh`, `migrate:refresh`, `migrate:reset`, `db:wipe` ni `migrate:rollback` contra la base compartida.
-- **Nunca** `php artisan test` con el `.env` apuntando a la base compartida: la suite trunca y recrea. Usar `.env.testing` con una base local.
-- Los cambios estructurales van por migración de Laravel, nunca editando tablas desde el panel web.
-
-Compartir una sola base tiene una consecuencia que conviene tener presente: un error individual afecta a los siete a la vez, y en el mismo segundo.
-
----
-
-## Datos de prueba compartidos
+## Datos ficticios de QA
 
 > **Datos ficticios de QA.** Úselos exclusivamente en entornos locales, aislados y descartables, con una base
 > propia para cada entorno. Nunca ejecute los seeders de QA sobre producción ni en bases institucionales o compartidas.
 
 Cada entorno carga su propia copia del mismo conjunto: cada valor está escrito a mano en `backend/database/seeders/TestData/` (sin Faker), incluidos los ids y los uuid. Cargarlos dos veces no duplica nada: cada tabla se escribe con *upsert* por clave primaria y el historial de roles de las cuentas de prueba se restablece a su estado original.
 
-### Cómo cargarlos
+### Preparar la base y cargar los datos
 
 1. Cree una base local vacía, aislada y descartable, por ejemplo `sciem_demo`. En `backend/.env`, configure la
    conexión a esa instancia local (`DB_HOST`, `DB_PORT` y `DB_DATABASE=sciem_demo`) y use `APP_ENV=local`
@@ -322,9 +190,9 @@ Cada entorno carga su propia copia del mismo conjunto: cada valor está escrito 
     SCIEM_USUARIO_PRUEBA=00000000-0000-4000-8000-000000000001
     ```
 
-    El período vigente **ya no se configura por entorno**: el seeder deja vigente el período `9303` (`2/2026`) en `gestion_periodo.vigente`. Sin ningún período vigente, los endpoints que lo necesitan responden 409 con un mensaje que lo indica (`GET /api/periodos` sigue funcionando, con `id_periodo_activo` en `null`). Cómo fijar otro, la diferencia entre `estado` y `vigente`, y cómo migrar una base con datos: `docs/database/periodo-vigente.md`.
+    El período vigente se guarda en `gestion_periodo.vigente`. Consulte la [guía de períodos](docs/database/periodo-vigente.md) para cambiarlo.
 
-    > `SCIEM_DOCENTE_FIJO_ID` **ya no existe** (RNF-02): el usuario que actúa es el autenticado con su token. Un `.env` anterior que todavía la tenga no se rompe: la variable se ignora. `SCIEM_USUARIO_PRUEBA` queda solo para los seeders (`SystemActor`, ver `docs/architecture/usuario-actual.md`).
+    > `SCIEM_DOCENTE_FIJO_ID` **ya no existe** (RNF-02): el usuario que actúa es el autenticado con su token. Un `.env` anterior que todavía la tenga no se rompe: la variable se ignora. `SCIEM_USUARIO_PRUEBA` identifica la cuenta técnica de las operaciones sin una persona autenticada, incluidas las de seeders y tareas del planificador. Consulte [SystemActor y usuario actual](docs/architecture/usuario-actual.md).
 
 2. Entre en `backend/` (`cd backend`) en el mismo entorno donde ejecutará los comandos de Laravel. Si usa una
    configuración en caché, ejecute `php artisan config:clear`. Antes de migrar, verifique el host, el puerto y el
@@ -349,22 +217,24 @@ El seeder no está registrado en `DatabaseSeeder`, así que `php artisan db:seed
 del host. Un túnel o un proxy puede apuntar a otra instancia incluso con uno de esos valores, así que debe
 verificar el destino efectivo antes de cargar los datos.
 
-### Comprobar qué datos ve el frontend
+### Verificar la carga
 
-Cambiar `.env.example` no modifica un `.env` existente. La API debe usar el periodo `9303` y la misma base donde se ejecutó el seeder. Las consultas del docente se resuelven con la cuenta que inició sesión. Después de modificar su `.env`, limpiar la configuración y reiniciar el servidor PHP. Si PHP corre en Docker, ejecutar estos pasos **en el contenedor que atiende el puerto 8000**; un contenedor sin el repositorio montado conserva su propia copia del código y de `.env`.
+El seeder deja activo el período `2/2026` (9303). La API y los comandos deben usar la misma base local. Configure la base de QA en el `.env` del backend que atiende las peticiones y compruebe la conexión desde ese proceso. Si proporciona `DB_DATABASE` solo como variable del proceso al lanzar `php artisan serve`, use `--no-reload` para conservarla en el servidor de desarrollo.
 
-El esquema de exámenes debe incluir los cambios de HU-06. El seeder lo comprueba antes de escribir.
+| Conjunto             | Registros del fixture                                                                     |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| Catálogo de QA       | 8 materias y 15 pares materia-carrera. La muestra de asignaciones añade 1 materia y 1 par |
+| Grupos y estudiantes | 11 grupos y 24 estudiantes. El escenario de riesgo añade 1 estudiante                     |
+| Exámenes             | 8 exámenes                                                                                |
+| Incidencias y riesgo | 11 intentos, 9 reportes y 5 registros de la Central de Riesgo                             |
 
-La verificación de la carga debe mostrar 8 materias, 15 pares materia-carrera, 11 grupos, 24 estudiantes y 8 exámenes en una base nueva. `GET /api/materias` debe devolver los pares y `GET /api/carreras/9101/materias/9201/grupos` los grupos propios y ajenos de Cálculo I en Sistemas.
+Así, el conjunto completo define **9 materias, 16 pares materia-carrera, 11 grupos, 25 estudiantes y 8 exámenes**. Son los registros del fixture. Una base que ya contenga catálogos puede tener más filas. Las cifras de incidencias están cubiertas por [`RiskCenterTestDataSeedingTest`](backend/tests/Feature/Seeders/RiskCenterTestDataSeedingTest.php).
 
-**Limitación actual de la aplicación:** `ExamsPage.tsx` inicializa su lista con `[]` y no consulta el backend; tampoco existe `GET /api/examenes`. Por eso «Exámenes programados» seguirá vacío aun con datos cargados. El formulario de creación sí consulta `/api/examenes/formulario`, y los exámenes sembrados permiten probar las advertencias de superposición y las operaciones de edición/cancelación por API. Conectar el listado es parte de la corrección de HU-06.
+**Exámenes programados.** [`ExamsPage.tsx`](frontend/src/features/exams/pages/ExamsPage.tsx) usa [`useExams`](frontend/src/features/exams/hooks/useExams.ts), que llama a `listScheduledExams` del [servicio de exámenes](frontend/src/features/exams/services/examsService.ts). El cliente solicita `GET /api/examenes?vista=programados` y [la ruta de exámenes](backend/routes/api/exams.php) delega en `ExamController::index`. La [prueba de la página](frontend/src/features/exams/pages/ExamsPage.test.tsx) comprueba la consulta con ese filtro. El listado depende del estado, período y permisos del docente.
 
-`UserSeeder` escribe en el mismo uuid del Administrador de prueba. Si después se corre `php artisan db:seed`, el nombre y el código SIS de esa cuenta vuelven a los de `UserSeeder`; basta con volver a cargar los datos de prueba.
+### Cuentas ficticias
 
-### Cuentas
-
-Inicie sesión en la pantalla de ingreso o mediante `POST /api/auth/login` con el código SIS y la contraseña del fixture local.
-Use el token devuelto por el login para acceder a las rutas protegidas.
+Use el código SIS y la contraseña de la cuenta del fixture local para ingresar en la pantalla de acceso o mediante `POST /api/auth/login`. Para consultar rutas protegidas con un cliente HTTP, conserve la cookie de sesión en el mismo origen y envíe la cabecera `X-Requested-With: XMLHttpRequest`. El [contrato de autenticación](docs/api/autenticacion.md) explica el inicio de sesión por código SIS (RNF-02), la gestión de cuentas y los formatos de registro.
 
 | Cuenta de prueba                | Nombre ficticio            | Rol vigente y escenario                                                 |
 | ------------------------------- | -------------------------- | ----------------------------------------------------------------------- |
@@ -377,174 +247,160 @@ Use el token devuelto por el login para acceder a las rutas protegidas.
 | Cuenta activa sin rol           | Lucía Terrazas Paz         | Sin rol vigente.                                                        |
 | Cuenta deshabilitada            | Óscar Villarroel Gutiérrez | Sin rol vigente. Su asignación anterior de Docente está cerrada.        |
 
-Los códigos SIS siguen el formato de cada tipo de cuenta: el Administrador es alfanumérico, los docentes tienen 5 dígitos, y los auxiliares y estudiantes, 9. **El inicio de sesión de RNF-02 usa el código SIS como identificador**, así que debe aceptar los dos formatos: la validación estricta de la carga de nóminas (solo dígitos, 8 a 12) no se reutiliza en el login.
+### Escenarios incluidos
 
-### Casos borde
+Los períodos de prueba son `2/2025` (9301), `1/2026` (9302) y `2/2026` (9303, vigente).
+Las fechas de los ocho exámenes son fijas. Si quedan en el pasado, la validación de programación puede
+rechazarlas al crear o editar, y el planificador puede cambiar los estados según esas fechas.
+`RiskCenterTestDataSeeder` incorpora al estudiante ficticio del caso de riesgo a los grupos 9401 y 9407
+y habilita a los dos auxiliares en los exámenes 9805 y 9807.
 
-| Caso | Registro de prueba | Historia |
-| --- | --- | --- |
-| Materia compartida por carreras de facultades distintas | Cálculo I en Sistemas, Informática (FCYT) y Economía (FCE) | HU-03 |
-| Materia INACTIVA con par activo | Taller de Sistemas Operativos en Sistemas | HU-03 |
-| Par INACTIVO con materia activa | Base de Datos I en Informática; su grupo 1 (9409) responde 422 en el detalle | HU-03 |
-| Par sin grupos del docente con historial de roles | Contabilidad General en Administración, con grupos de otro docente | HU-03 |
-| Par sin ningún grupo | Microeconomía en Economía | HU-03 |
-| Mismo número de grupo, misma materia, otra carrera | Grupo 1 de Cálculo I en Sistemas (9401) y en Economía (9403) | HU-03 |
-| Grupos de otro docente en el mismo par | Cálculo I en Sistemas: grupo 1 del docente con historial de roles y grupo 2 del docente de Contabilidad General (9402), visible en el listado y con 403 en el detalle | HU-03 |
-| Grupo sin nómina | Base de Datos I en Sistemas, grupo 1 (9404) | HU-03 |
-| Estudiante existente que no está en la nómina de un grupo | Gabriela Guzmán está fuera del grupo 9401: al cargarla se inscribe sin crear otro estudiante | HU-05 |
-| Grupo de un periodo anterior | Cálculo I en Sistemas, grupo 1 del periodo 1-2026 (9410) | HU-03 |
-| Cuenta sin rol | Cuenta activa sin asignación de rol vigente | RNF-01, RNF-02 |
-| Cuenta deshabilitada | Cuenta inactiva con un rol Docente cerrado | RNF-01, RNF-02 |
-| Historial de roles de dos tramos | Docente con una asignación anterior de Auxiliar | RNF-01 |
-| Docente con asignaciones activas | Cualquiera de los tres docentes del conjunto de prueba | RNF-01 |
-| Código SIS con cuenta existente | El código SIS de una cuenta ya presente en la base local de QA | HU-01 |
-| Código SIS libre y reconocido por el SIS simulado | Un código que el SIS simulado reconoce y todavía no tiene cuenta local | HU-01 |
-| Código SIS no reconocido | Un código ausente del SIS simulado | HU-01 |
-| Ambiente fuera de servicio | Aula `612` (INACTIVO) | HU-06, HU-07 |
-| Tipos de examen Parcial y Final | `tipo_examen` 9701 y 9702 (categoría REGULAR) | HU-06 |
-| Exámenes propios y ajenos en el mismo par | 9801 del docente con historial de roles y 9803 de otro docente, Cálculo I/Sistemas, 15-10-2026 a las 08:00 | HU-06 |
-| Misma materia en otra facultad | 9802, Final Cálculo ECO, 20-11-2026 a las 10:00 | HU-06 |
-| Examen cancelado, sin reserva efectiva de horario | 9804, Base de Datos I/Sistemas, 16-10-2026 a las 14:00 | HU-06 |
-| Estados que bloquean edición y cancelación | 9805 PROGRAMADO con el control de ingreso abierto, 9806 EN_CURSO, 9807 FINALIZADO | HU-06 |
-| Examen que cruza medianoche | 9808, Programación/Sistemas, 17-10-2026 de 23:00 a 01:00 (120 minutos) | HU-06 |
-| Intento de ingreso rechazado con reporte | 9901–9909: cada uno originó un reporte (9921–9929) de los exámenes 9807 y 9805, controlados por los dos auxiliares de prueba | HU-042 |
-| Intento rechazado de un estudiante identificado, sin reporte | 9910, Diego Delgadillo en el examen 9807 | HU-042 |
-| Intento de un estudiante que no figura en el sistema | 9911, motivo `NO_ENCONTRADO`, con un código SIS no reconocido y sin `id_estudiante` | HU-042 |
-| Reportes en los tres estados, con y sin evidencia | 2 PENDIENTE, 2 RECHAZADO y 5 APROBADO. Los revisa el docente con historial de roles. Los que tienen evidencia apuntan a `evidencias/reportes/<id>.<ext>` del disco público, donde el seeder deja un archivo mínimo si el path está libre (nunca pisa uno existente) | HU-045 |
-| Central de riesgo con reincidentes | 5 filas (9941–9945) de 3 estudiantes y los 4 tipos de falta: José Pérez Mamani (id 9525), Camila Camacho y Bruno Balderrama | HU-046 |
+#### Catálogo, grupos y nóminas
 
-Periodos: `2-2025` (9301), `1-2026` (9302) y `2-2026` (9303, el activo). Hay 25 estudiantes, repartidos entre 2 y 7 por grupo (José Pérez Mamani, 9525, se suma a los grupos 9401 y 9407 solo con `RiskCenterTestDataSeeder`, que también habilita a los dos auxiliares en los exámenes 9805 y 9807). Los ocho exámenes (9801–9808) tienen un ambiente y un grupo del mismo par cada uno. Sus fechas y estados son fijos: no avanzan con el reloj. Cuando esas fechas queden en el pasado, el formulario de HU-06 rechazará reutilizarlas para crear o editar; actualizar el conjunto compartido de forma coordinada si se necesita otro calendario.
+- **Materia compartida por carreras de facultades distintas.** Cálculo I en Sistemas, Informática (FCYT) y
+  Economía (FCE) (HU-03).
+- **Materia INACTIVA con par activo.** Taller de Sistemas Operativos en Sistemas (HU-03).
+- **Par INACTIVO con materia activa.** Base de Datos I en Informática y su grupo 1 (9409) responde 422 en el
+  detalle (HU-03).
+- **Par sin grupos del docente con historial de roles.** Contabilidad General en Administración, con grupos
+  de otro docente (HU-03).
+- **Par sin ningún grupo.** Microeconomía en Economía (HU-03).
+- **Mismo número de grupo, misma materia, otra carrera.** Grupo 1 de Cálculo I en Sistemas (9401) y en
+  Economía (9403) (HU-03).
+- **Grupos de otro docente en el mismo par.** Cálculo I en Sistemas: grupo 1 del docente con historial de
+  roles y grupo 2 del docente de Contabilidad General (9402), visible en el listado y con 403 en el detalle
+  (HU-03).
+- **Grupo sin nómina.** Base de Datos I en Sistemas, grupo 1 (9404) (HU-03).
+- **Estudiante existente que no está en la nómina de un grupo.** Gabriela Guzmán está fuera del grupo 9401:
+  al cargarla se inscribe sin crear otro estudiante (HU-05).
+- **Grupo de un periodo anterior.** Cálculo I en Sistemas, grupo 1 del periodo 1-2026 (9410) (HU-03).
 
-### Cómo retirarlos
+#### Cuentas, roles y códigos SIS
 
-Todos los ids numéricos de prueba están en el rango 9000–9999 y todos los uuid empiezan con `00000000-0000-4000-8000-`. Para retirar los datos, recrear la base desde el script de creación y borrar `backend/database/seeders/TestData/`, esta sección y los valores de datos de prueba de `.env.example`.
+- **Cuenta sin rol.** Cuenta activa sin asignación de rol vigente (RNF-01, RNF-02).
+- **Cuenta deshabilitada.** Cuenta inactiva con un rol Docente cerrado (RNF-01, RNF-02).
+- **Historial de roles de dos tramos.** Docente con una asignación anterior de Auxiliar (RNF-01).
+- **Docente con asignaciones activas.** Cualquiera de los tres docentes del conjunto de prueba (RNF-01).
+- **Código SIS con cuenta existente.** El código SIS de una cuenta ya presente en la base local de QA
+  (HU-01).
+- **Código SIS libre y reconocido por el SIS simulado.** Un código que el SIS simulado reconoce y todavía no
+  tiene cuenta local (HU-01).
+- **Código SIS no reconocido.** Un código ausente del SIS simulado (HU-01).
 
-### Seeders: para qué sirve cada uno
+#### Ambientes y exámenes
 
-| Seeder | Qué hace | ¿Base compartida? |
-| --- | --- | --- |
-| `ActionSeeder` | Catálogo `accion`: las 14 acciones de la bitácora, en MAYÚSCULAS (incluye `APROBAR_REPORTE` y `RECHAZAR_REPORTE`). `updateOrInsert` por `operacion`. | **Sí**, siempre con `--class` |
-| `IncidentTypeSeeder` | Catálogo `tipo_falta`: 4 tipos de falta. Solo inserta los que faltan y nunca actualiza: una fila existente con otra descripción se deja como está. | **Sí**, siempre con `--class` |
-| `RoleSeeder`, `ExamTypeSeeder` | Catálogos `rol` y `tipo_examen`. Usan `updateOrInsert`: reescriben la descripción o la categoría si cambiaron. | Ya aplicados; no repetir sin necesidad |
-| `UserSeeder`, `AdministratorAccountSeeder` | La cuenta de sistema que firma la bitácora de seeders y comandos (`SCIEM_USUARIO_PRUEBA`, vía `SystemActor`). `UserSeeder` sobrescribe su nombre y su SIS (`000000000`) y le deja una contraseña inutilizable: es una cuenta de firma, nadie puede iniciar sesión con ella (RNF-02); conserva el rol Administrador. | Solo local |
-| `TestData\*` | Datos temporales con ids fijos y *upsert* por clave primaria (ver arriba). | Solo local: se niegan a correr si el host no es local |
-| `AcademicPeriodSeeder` | Crea de forma idempotente los períodos 1, 2, 3 y 4 de la gestión anterior, actual y siguiente con las fechas de la plantilla de `periodo`, y **solo si no hay un período vigente** activa el de hoy (America/La_Paz). Nunca cambia un vigente existente ni crea el período 0. Firma la bitácora con la cuenta de sistema. | Tras `UserSeeder`; idempotente; corre en cada despliegue |
-| `DatabaseSeeder` (`php artisan db:seed` a secas) | Llama a los seeders institucionales, incluido `AcademicPeriodSeeder`. No carga `TestData`. | Inicialización local o producción; idempotente |
+- **Ambiente fuera de servicio.** Aula `612` (INACTIVO) (HU-06, HU-07).
+- **Tipos de examen Parcial y Final.** `tipo_examen` 9701 y 9702 (categoría REGULAR) (HU-06).
+- **Exámenes propios y ajenos en el mismo par.** 9801 del docente con historial de roles y 9803 de otro
+  docente, Cálculo I/Sistemas, 15-10-2026 a las 08:00 (HU-06).
+- **Misma materia en otra facultad.** 9802, Final Cálculo ECO, 20-11-2026 a las 10:00 (HU-06).
+- **Examen cancelado, sin reserva efectiva de horario.** 9804, Base de Datos I/Sistemas, 16-10-2026 a las
+  14:00 (HU-06).
+- **Estados que bloquean edición y cancelación.** 9805 PROGRAMADO con el control de ingreso abierto, 9806
+  EN_CURSO, 9807 FINALIZADO (HU-06).
+- **Examen que cruza medianoche.** 9808, Programación/Sistemas, 17-10-2026 de 23:00 a 01:00 (120 minutos)
+  (HU-06).
 
-Sobre la base compartida solo se ejecutan los dos seguros, y **siempre por clase**, nunca con `db:seed` a secas:
+#### Ingreso e incidencias
 
-```bash
-php artisan db:seed --class="Database\Seeders\ActionSeeder"
-php artisan db:seed --class="Database\Seeders\IncidentTypeSeeder"
-```
+- **Intento de ingreso rechazado con reporte.** 9901–9909: cada uno originó un reporte (9921–9929) de los
+  exámenes 9807 y 9805, controlados por los dos auxiliares de prueba (HU-042).
+- **Intento rechazado de un estudiante identificado, sin reporte.** 9910, Diego Delgadillo en el examen 9807
+  (HU-042).
+- **Intento de un estudiante que no figura en el sistema.** 9911, motivo `NO_ENCONTRADO`, con un código SIS
+  no reconocido y sin `id_estudiante` (HU-042).
+- **Reportes en los tres estados, con y sin evidencia.** 2 PENDIENTE, 2 RECHAZADO y 5 APROBADO. Los revisa
+  el docente con historial de roles. Los que tienen evidencia apuntan a `evidencias/reportes/<id>.<ext>` del
+  disco público, donde el seeder deja un archivo mínimo si el path está libre (nunca pisa uno existente)
+  (HU-045).
+- **Central de riesgo con reincidentes.** 5 filas (9941–9945) de 3 estudiantes y los 4 tipos de falta: José
+  Pérez Mamani (id 9525), Camila Camacho y Bruno Balderrama (HU-046).
 
-**Guarda de host.** `TestDataSeeder` y los cuatro seeders que llama (`CatalogTestDataSeeder`, `AccountTestDataSeeder`, `GroupTestDataSeeder`, `ExamTestDataSeeder`) llaman a `Database\Seeders\Support\LocalDatabaseGuard` como primera instrucción: si `DB_HOST` de la conexión por defecto no es `postgres`, `127.0.0.1` ni `localhost`, se detienen con un error claro y sin escribir nada, incluso si se ejecutan con `--class` por separado. Con un `.env` que apunte a Supabase, estos seeders no pueden correr.
 
----
+### Retirar datos de QA
+
+Deje de usar la base aislada y cambie la conexión local a otra base de desarrollo autorizada. Si esa base descartable necesita retirarse, confirme su identidad y solicite la operación a su propietario. Conserve los seeders y archivos versionados para reproducir los escenarios futuros.
+
+### Seeders y cuentas técnicas
+
+| Seeder                                                 | Responsabilidad                                                                                                                                                                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `UserSeeder`                                           | Crea o actualiza por UUID la cuenta técnica que usa `SystemActor` a partir de `SCIEM_USUARIO_PRUEBA`. Le asigna el código de sistema y un hash de contraseña inutilizable para el ingreso                          |
+| `AdministratorAccountSeeder`                           | Asigna el rol Administrador a esa misma cuenta técnica si existe y carece de un rol abierto. La cuenta administrativa humana se aprovisiona por separado                                                           |
+| `ActionSeeder`                                         | Registra 48 operaciones por código: 46 propias y 2 mediante `ExamSituationActionSeeder`. [`ActionSeederTest`](backend/tests/Feature/Seeders/ActionSeederTest.php) cubre la cantidad y la repetición sin duplicados |
+| `IncidentTypeSeeder`                                   | Agrega los 4 tipos base de falta si faltan                                                                                                                                                                         |
+| `RoleSeeder`, `RolePermissionSeeder`, `ExamTypeSeeder` | Mantienen los catálogos de roles, permisos y tipos de examen                                                                                                                                                       |
+| `AcademicCatalogSeeder`, `AcademicPeriodSeeder`        | Cargan el catálogo académico y preparan períodos. El último selecciona el período vigente solo si falta                                                                                                            |
+| `DatabaseSeeder`                                       | Ejecuta los seeders base, incluidos los de cuenta técnica y catálogos. El conjunto ficticio de QA se carga aparte                                                                                                  |
+| `TestDataSeeder`                                       | Carga cuentas y registros ficticios en una base local aislada                                                                                                                                                      |
+
+**Riesgo del fixture local.** El administrador de QA comparte el UUID predeterminado de la cuenta técnica. Volver a ejecutar `UserSeeder`, también llamado por `DatabaseSeeder`, puede sobrescribir su nombre, código SIS y hash. El inicio de sesión rechaza códigos de sistema. Esta coincidencia también afecta la identificación del autor en la bitácora. Para el despliegue, mantenga un UUID técnico distinto del de las cuentas humanas. Consulte el [usuario actual y la cuenta técnica](docs/architecture/usuario-actual.md) y el [contrato de bitácora](docs/api/bitacora.md).
 
 ## Pruebas
 
-**La base de pruebas es local y obligatoria.** La suite usa `RefreshDatabase`, que trunca y recrea la base entera. Un `.env` apuntando a la base compartida más un `php artisan test` destruye el trabajo de los siete, y es más fácil de cometer que cualquier comando destructivo, porque correr las pruebas es algo que uno hace sin pensar.
+### Backend con PHPUnit
 
-Cada integrante crea su propia base local llamada `sciem_test` y un `.env.testing` que apunte ahí (plantilla en `.env.testing.example`). `tests/TestCase.php` aborta si la base no se llama `sciem_test`: esa red de seguridad no se debilita ni se elude.
+Configure [`backend/.env.testing.example`](backend/.env.testing.example) como `backend/.env.testing` con una base local descartable llamada `sciem_test`. Limpie la caché de configuración si existe y compruebe desde el entorno `testing` que el host, el puerto, la base y la identidad de PostgreSQL correspondan a su instancia descartable. [`tests/TestCase.php`](backend/tests/TestCase.php) exige ese nombre y un host permitido y reconstruye el esquema `public` al iniciar la suite. Reserve esa base para PHPUnit. **Ejecute las pruebas exclusivamente en esa instancia aislada.**
+
+Desde la raíz del repositorio:
 
 ```bash
-# Backend
 cd backend
 php artisan test
+```
 
-# Frontend
+### Frontend con Vitest
+
+Vitest usa `jsdom` y la configuración de [`vitest.config.ts`](frontend/vitest.config.ts). Los scripts están en [`package.json`](frontend/package.json). Desde la raíz del repositorio:
+
+```bash
 cd frontend
+npm ci
+npm test
 npm run build
 ```
 
-> El frontend todavía no tiene ESLint configurado (`npm run lint` no existe como script); la única validación disponible hoy es que `npm run build` (type-check + build) termine sin errores.
+`npm test` ejecuta Vitest una vez. `npm run test:watch` activa el modo interactivo y `npm run test:coverage` genera cobertura. `npm run build` comprueba tipos y compila la SPA. En las pruebas de interfaz, use las respuestas simuladas del proyecto y mantenga las conexiones institucionales fuera del entorno de pruebas.
 
----
+## Convenciones y flujo de trabajo
 
-## Convenciones
+- **Backend.** Form Requests para validar, Services para lógica y transacciones, Resources para respuestas. Pase al Service el actor obtenido en el controlador. Mantenga separados los contextos de riesgo académico y de admisión. Consulte el [estándar de código PHP](.claude/rules/code-style-backend.md).
+- **Frontend.** Componentes en PascalCase, hooks `useNombre.ts`, servicios `nombreService.ts` y tipos `nombre.types.ts`. Use `index.ts` como entrada pública de cada funcionalidad, [el cliente HTTP común](frontend/src/lib/api-client.ts) y las primitivas de `components/ui/`. Consulte las [reglas de componentes](docs/design/componentes.md) y los [tokens de color](docs/design/sistema-de-color.md).
+- **Dependencias y entorno.** Use `composer install` y `npm ci` con los lockfiles versionados. Mantenga `.env`, `.env.testing` y las credenciales reales fuera de Git.
+- **Ramas.** `develop` integra el trabajo ordinario y `main` conserva la línea estable. Use el flujo de integración y los nombres del [estándar de ramas](.claude/skills/git-branches/SKILL.md). Preserve las ramas RNF y las referencias históricas por instrucción del líder.
+- **Commits.** Use Conventional Commits con una descripción breve en imperativo español. Añada referencias HU o RNF verificadas cuando expliquen el cambio. El [estándar de commits](.claude/rules/git-commits.md) detalla la convención.
 
-### Backend
+## Documentación y transferencia
 
-- Flujo obligatorio: `Controller → FormRequest → Service → Model`; la respuesta se devuelve mediante un `Resource`.
-- Los controladores no contienen lógica de negocio ni consultas Eloquent directas.
-- Las transacciones se abren en los Services.
-- Los modelos usan nombres en inglés y declaran la tabla explícitamente (`protected $table = 'grupo';`).
-- **Los Services no leen la sesión ni el usuario actual por su cuenta**: lo reciben del controlador como argumento explícito. Es lo que permite que las pruebas controlen quién actúa.
-- Las Centrales de Riesgo Académica y de Admisión no se referencian entre sí.
+- **Arquitectura y decisiones.** [Arquitectura](docs/architecture/overview.md), [versiones](docs/architecture/stack.md), [usuario actual](docs/architecture/usuario-actual.md) y [ADR de sondeo](docs/architecture/decisions/0001-actualizacion-en-tiempo-real-por-consulta-periodica.md).
+- **Desarrollo y operaciones.** [Desarrollo con Docker](deployment/docker/README.md), [despliegue autónomo](deployment/docker/PRODUCCION.md), [respaldo y restauración](docs/database/respaldo-y-restauracion.md).
+- **Persistencia.** [Esquema y migraciones](docs/database/migracion-base.md), [período vigente](docs/database/periodo-vigente.md), [sesiones](docs/database/sesiones.md), [vigencia de roles](docs/database/vigencia-roles-permisos.md).
+- **Autenticación y bitácora.** [Cuentas y autenticación](docs/api/autenticacion.md), [bitácora](docs/api/bitacora.md).
+- **Nómina, habilitados y ambientes.** [Nómina](docs/api/nomina.md), [lista de habilitados](docs/api/habilitados.md), [distribución por ambiente](docs/api/distribucion-habilitados.md).
+- **Colaboración e ingreso.** [Invitaciones](docs/api/invitaciones-colaboradores.md), [invitaciones recibidas](docs/api/invitaciones-recibidas.md), [auxiliares temporales](docs/api/auxiliares-temporales.md), [estudiantes excepcionales](docs/api/estudiantes-excepcionales.md).
+- **Identidad estudiantil.** [Solicitud previa](docs/api/solicitar-registro-previo.md), [registro](docs/api/registro-identidad.md), [protección del CI](docs/security/ci-cifrado.md).
+- **Incidencias, riesgo y reportes.** [Reporte de incidencias](docs/api/reporte-incidencias.md), [Central de Riesgo Académica](docs/api/central-riesgo.md), [rectificación](docs/api/rectificacion-riesgo.md), [formato de reportes](docs/reports/formato-estandar.md).
+- **Escenarios de QA.** [Carga de habilitados](docs/qa/hu028-carga-habilitados.md), [distribución por ambientes](docs/qa/hu031-distribucion.md).
+- **Diseño y marca.** [Componentes](docs/design/componentes.md), [sistema de color](docs/design/sistema-de-color.md), [identidad visual](docs/branding/logo/README.md).
 
-Detalle completo (idioma, PSR-12, naming, capas) en [`.claude/rules/code-style-backend.md`](.claude/rules/code-style-backend.md).
+### Entregables
 
-### Frontend
+El PETIS §§3.2–3.3 fija la plataforma web del laboratorio y el marco técnico de la instalación. La Parte B §§4.4.2–4.4.3 incluye el código fuente, la estructura del proyecto, los [scripts de base de datos](backend/database/), la documentación técnica y la explicación de instalación y mantenimiento al personal designado. El documento formal de entrega del código fuente acompaña ese traspaso.
 
-| Elemento | Convención | Ejemplo |
-|---|---|---|
-| Componente | `PascalCase.tsx` | `StudentTable.tsx` |
-| Página | `NombrePage.tsx` | `StudentsPage.tsx` |
-| Hook | `useNombre.ts` | `useStudents.ts` |
-| Servicio | `nombreService.ts` | `studentService.ts` |
-| Tipos | `nombre.types.ts` | `student.types.ts` |
+El PETIS §3.7 y la Parte B §4.3 contemplan los manuales Técnico, de Usuario y de Instalación en PDF. El Manual de Usuario tiene una versión de trabajo con fuente LaTeX y PDF en `tech/RNF-21-manual-de-usuario`, fuera del árbol de esta rama. La ubicación y versión de los PDF definitivos, el modelo definitivo de base de datos y el informe final de QA quedan pendientes de confirmación en el paquete de entrega. El PETIS §3.6 y la Parte B §4.5 contemplan la capacitación de usuarios y personal técnico.
 
-- `.tsx` solo para archivos con JSX; el resto, `.ts`.
-- Un feature solo importa de otro feature a través de su `index.ts`.
-- `components/ui/` se gestiona solo con el CLI de shadcn (`npm run shadcn -- add <componente>`); los componentes propios van en `components/common/`.
-- Todas las peticiones HTTP pasan por `lib/api-client.ts`.
-- Los colores salen solo de los tokens de diseño de `src/index.css` (tema claro y oscuro); nunca valores hex ni la paleta por defecto de Tailwind. Reglas, tabla completa de tokens y contrastes verificados en [`docs/design/sistema-de-color.md`](docs/design/sistema-de-color.md); las pruebas `src/design*.test.ts` lo vigilan.
+## Licenciamiento
 
-### General
+Los manifests de [backend](backend/composer.json) y [frontend](frontend/package.json) declaran MIT e ISC, respectivamente. La licencia del producto SCIEM y los avisos de redistribución quedan pendientes de aprobación por sus titulares y las instancias correspondientes. Los lockfiles registran las licencias declaradas de las dependencias. Revise también los avisos de componentes, iconos, tipografías y recursos de marca antes de distribuir.
 
-- No subir archivos `.env` ni `.env.testing` (ya excluidos vía `.gitignore`). Ninguna credencial real va en un archivo versionado.
-- `composer.lock` y `package-lock.json` se mantienen versionados.
-
----
-
-## Flujo de trabajo
-
-- `develop` es la rama de integración; `main` representa versiones estables. No se desarrolla directamente sobre ninguna de las dos.
-- Cada ítem del backlog se desarrolla en una rama propia creada desde `develop`, siguiendo el formato y los tipos definidos en [`.claude/skills/git-branches/SKILL.md`](.claude/skills/git-branches/SKILL.md):
-
-| Tipo | Uso | Ejemplo |
-|---|---|---|
-| `feature/` | Historia de Usuario del Product Backlog (`HU-…`): entrega valor al cliente o al usuario | `feature/HU-11-verificar-informacion-estudiante` |
-| `tech/` | Requerimiento no funcional (`RNF-…`): seguridad, rendimiento, despliegue, respaldos | `tech/RNF-02-autenticacion` |
-| `fix/` | Corrección sobre un ítem ya integrado | `fix/HU-05-modelo-nomina` |
-| `refactor/` | Reestructuración sin cambio de comportamiento, sin ID de backlog | `refactor/reorganizar-modulo-autenticacion` |
-| `release/` | Preparación de versión | `release/v1.3.0` |
-| `hotfix/` | Corrección urgente sobre una versión publicada | `hotfix/v1.2.1-login-docente` |
-
-- Los identificadores funcionales (`HU-`) y no funcionales (`RNF-`) son **dos secuencias independientes y correlativas**, y no llevan información autocontenida: `HU-11` no dice de qué módulo es ni qué hace, y eso es a propósito. El significado vive en el Product Backlog y en la tarjeta de Trello.
-- Las ramas creadas antes del Product Backlog v5 usan la numeración anterior de tres dígitos (`HU-017`, `HU-021`) y **no se renombran**, para no romper la trazabilidad del historial. Los dos formatos se cruzan y no significan lo mismo: `HU-012` del backlog original es hoy `HU-07`, mientras que `HU-12` del actual es otra historia.
-- Los commits siguen el formato Conventional Commits definido en [`.claude/rules/git-commits.md`](.claude/rules/git-commits.md) (`feat:`, `fix:`, `refactor:`, `docs:`, `style:`, `test:`, `perf:`, `build:`, `ci:`, `chore:`).
-- Los cambios se integran mediante Pull Request hacia `develop`, con revisión de al menos un integrante.
-- Al fusionar, la rama se elimina del remoto.
-
----
-
-## Documentación
-
-| Documento | Descripción |
-|---|---|
-| [`docs/architecture/overview.md`](docs/architecture/overview.md) | Descripción de la arquitectura y sus capas |
-| `docs/architecture/justificacion-arquitectura.md` | Justificación de la arquitectura y de la estructura del repositorio *(pendiente de redactar)* |
-| [`docs/architecture/stack.md`](docs/architecture/stack.md) | Stack tecnológico y versiones |
-| `docs/Guia_Conexion_Supabase_SCIEM.md` (la entrega el líder en privado: lleva credenciales y no se versiona) | Conexión a la base compartida y buenas prácticas del equipo |
-| [`deployment/docker/README.md`](deployment/docker/README.md) | Entorno de desarrollo con Docker (PHP, PostgreSQL y Redis) |
-| [`docs/architecture/decisions/`](docs/architecture/decisions/) | Registro de decisiones de arquitectura (ADR) |
-| [`docs/architecture/decisions/0001-actualizacion-en-tiempo-real-por-consulta-periodica.md`](docs/architecture/decisions/0001-actualizacion-en-tiempo-real-por-consulta-periodica.md) | ADR 0001 — por qué la actualización en tiempo real es por consulta periódica |
-| [`.claude/skills/git-branches/SKILL.md`](.claude/skills/git-branches/SKILL.md) | Convención de nombres de ramas |
-| [`.claude/rules/git-commits.md`](.claude/rules/git-commits.md) | Convención de mensajes de commit |
-| [`.claude/rules/code-style-backend.md`](.claude/rules/code-style-backend.md) | Estándares de código del backend |
-
----
+El PETIS §§3.4–3.5 requiere disponer del código fuente para su evolución sin herramientas comerciales obligatorias. El trabajo puede realizarse con Git, PHP, Composer, Node.js y npm. El perfil en contenedores puede usar [Docker Engine](https://docs.docker.com/engine/install/) y [Compose](https://docs.docker.com/compose/install/linux/) en Linux. Los asistentes de código son opcionales. Redis 7.4 se distribuye con las opciones RSALv2 o SSPLv1. La revisión de su distribución y encaje con el PETIS forma parte de la decisión de entrega. [Licencias de Redis](https://redis.io/legal/licenses/).
 
 ## Empresa
 
-| | |
-|---|---|
-| **Razón social** | Corvus Code S.R.L. |
-| **Representante legal** | Carlos Diego Mariscal Segovia |
-| **Correo** | corvuscodesrl@gmail.com |
-| **Consultora TIS** | Leticia Blanco Coca |
-| **Convocatoria** | CPTIS-452026-2026 |
-
-Proyecto académico desarrollado para la materia Taller de Ingeniería de Software — UMSS.
+| Campo               | Valor                         |
+| ------------------- | ----------------------------- |
+| Razón social        | Corvus Code S.R.L.            |
+| Representante legal | Carlos Diego Mariscal Segovia |
+| Correo              | corvuscodesrl@gmail.com       |
+| Consultora TIS      | Leticia Blanco Coca           |
+| Convocatoria        | CPTIS-452026-2026             |
