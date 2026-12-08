@@ -11,6 +11,9 @@ use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Expone el seguimiento de ingreso y sus resúmenes para los actores autorizados del examen.
+ */
 class ExamAttendanceController extends Controller
 {
     public function index(Request $request, ExamAttendanceQueryService $service): JsonResponse
