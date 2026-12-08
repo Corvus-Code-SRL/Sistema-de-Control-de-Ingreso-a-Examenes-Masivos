@@ -62,7 +62,7 @@ if (ONLY_CREDENTIALS) {
   steps.push(
     ['control', async () => {
       await go(page, '/control-ingreso');
-      await shot(page, 'docente/control-01', { max: 552 });
+      await shot(page, 'docente/control-01', { max: 416 });
     }],
     ['control del examen', async () => {
       await go(page, `/examenes/control?examen=${A}`);

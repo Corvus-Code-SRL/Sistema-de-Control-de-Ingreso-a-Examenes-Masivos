@@ -103,7 +103,7 @@ await run([
   }],
   ['colaboradores', async () => {
     await go(page, '/colaboradores/invitar');
-    await shot(page, 'docente/colaboradores-01');
+    await shot(page, 'docente/colaboradores-01', { max: 900 });
     await go(page, '/invitaciones');
     await shot(page, 'docente/colaboradores-02');
   }],
@@ -125,7 +125,7 @@ await run([
   }],
   ['historial', async () => {
     await go(page, '/historial');
-    await shot(page, 'docente/historial-01');
+    await shot(page, 'docente/historial-01', { max: 820 });
     await go(page, `/historial/${FINISHED}`);
     await shot(page, 'docente/historial-02');
     await go(page, '/examenes/reportes');
