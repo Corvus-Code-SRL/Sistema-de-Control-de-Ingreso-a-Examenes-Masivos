@@ -7,6 +7,9 @@ use App\Models\AuditLog;
 use App\Support\Audit\AuditContext;
 use LogicException;
 
+/**
+ * Registra operaciones en la bitácora, filtra los campos sensibles previstos y vincula la sesión cuando corresponde.
+ */
 class AuditLogService
 {
     /** Campos que NUNCA deben quedar guardados en la bitácora. */
