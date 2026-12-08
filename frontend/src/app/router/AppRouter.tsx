@@ -76,7 +76,12 @@ import {
   SubjectsPage,
   UnassignSubjectCareerPage,
 } from '@/features/subjects'
-import { CuentaDetallePage, ModificarRolPage, RegistrarCuentaPage } from '@/features/users'
+import {
+  CuentaDetallePage,
+  ModificarRolPage,
+  RegistrarCuentaPage,
+  RestablecerContrasenaPage,
+} from '@/features/users'
 import {
   ExamSituationsPage,
   IncidentsPage,
@@ -443,6 +448,10 @@ function AdministradorRoutes() {
         <Route
           path="/cuentas/roles"
           element={guarded('administracion.gestionar', <ModificarRolPage />)}
+        />
+        <Route
+          path="/cuentas/contrasenas"
+          element={guarded('administracion.gestionar', <RestablecerContrasenaPage />)}
         />
         <Route
           path="/cuentas/:idUsuario"

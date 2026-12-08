@@ -11,3 +11,4 @@ backend/database/schema/*.sql text eol=lf
 backend/database/data/*.sql text eol=lf
 # Markdown de docs/ siempre en LF (los tests leen estos archivos)
 docs/**/*.md text eol=lf
+docker-compose.yml text eol=lf

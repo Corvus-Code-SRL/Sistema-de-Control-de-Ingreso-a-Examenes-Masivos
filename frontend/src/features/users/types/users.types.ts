@@ -51,6 +51,17 @@ export interface UserAccount {
   rol: AccountRole | null
 }
 
+/**
+ * Contraseña temporal de una cuenta recién restablecida. Solo existe en la respuesta del restablecimiento:
+ * el servidor no la guarda en claro ni la vuelve a entregar.
+ */
+export interface ResetPasswordResult {
+  id_usuario: string
+  nombre_completo: string
+  cod_sis: string
+  contrasenia: string
+}
+
 /** Un tramo del historial; `fecha_fin` nula indica el rol vigente. */
 export interface RoleHistoryEntry {
   id_rol: number
