@@ -3,7 +3,6 @@
 namespace Tests\Feature\Exams;
 
 use App\Models\Exam;
-use App\Support\MotivoNoHabilitacion;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\SeedsExamCatalog;

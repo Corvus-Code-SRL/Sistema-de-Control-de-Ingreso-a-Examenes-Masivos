@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
 import { useRiskCenterRecord } from '../hooks/useRiskCenterRecord'
-import type { RiskCenterEvidence, RiskCenterRecordDetail } from '../types/riskCenter.types'
+import type { RiskCenterRecordDetail } from '../types/riskCenter.types'
 import { initialsOf } from '@/lib/format'
 import { formatDate, formatDayMonthTime, formatPlainDate, formatTime } from '../utils/format'
 import { EvidenceLink } from './EvidenceLink'

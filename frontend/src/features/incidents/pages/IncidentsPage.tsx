@@ -40,6 +40,9 @@ interface ToastState {
   description: string
 }
 
+/**
+ * Organiza la revisión de incidencias pendientes y revisadas, con lista y detalle adaptables.
+ */
 export function IncidentsPage() {
   const [filter, setFilter] = useState<IncidentFilter>('pendiente')
   const [orden, setOrden] = useState<Orden>('asc')

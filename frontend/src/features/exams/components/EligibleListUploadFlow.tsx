@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { AlertTriangle, CheckCircle2, Download, FileUp, Upload, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Download, FileUp, Upload } from 'lucide-react'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'

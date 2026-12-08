@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\RiskCenter\Academic\Rectification;
 
-use App\Models\Exam;
 use App\Models\RiskCenter;
 use App\Models\Role;
 use App\Services\EntryControl\EntryControlSnapshotService;

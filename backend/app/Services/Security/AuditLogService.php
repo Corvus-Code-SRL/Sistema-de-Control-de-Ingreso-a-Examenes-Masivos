@@ -7,6 +7,9 @@ use App\Models\AuditLog;
 use App\Support\Audit\AuditContext;
 use LogicException;
 
+/**
+ * Registra operaciones en la bitácora, filtra los campos sensibles previstos y vincula la sesión cuando corresponde.
+ */
 class AuditLogService
 {
     /** Campos que NUNCA deben quedar guardados en la bitácora. */
@@ -39,7 +42,7 @@ class AuditLogService
             'id_usuario'     => $idUsuario,
             'id_sesion'      => $idSesion ?? $this->context->sessionIdFor($idUsuario),
         ]);
-  }
+    }
     private function resolverAccion(string $operacion): int
     {
         $idAccion = Action::where('operacion', $operacion)
@@ -53,7 +56,7 @@ class AuditLogService
 
         return (int) $idAccion;
     }
-   /** Quita contraseñas y datos sensibles antes de persistir. */
+    /** Quita contraseñas y datos sensibles antes de persistir. */
     private function limpiar(?array $datos): ?array
     {
         if ($datos === null) {

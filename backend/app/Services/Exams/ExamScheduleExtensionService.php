@@ -10,6 +10,9 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
+/**
+ * Aplica una única ampliación del horario oficial entre el fin programado y el cierre automático.
+ */
 class ExamScheduleExtensionService
 {
     public function __construct(

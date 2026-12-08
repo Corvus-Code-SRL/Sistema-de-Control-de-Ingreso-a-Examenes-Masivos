@@ -13,25 +13,21 @@ use Illuminate\Support\Facades\Route;
 class RouteServiceProvider extends ServiceProvider
 {
     /**
-     * The path to the "home" route for your application.
-     *
-     * This is used by Laravel authentication to redirect users after login.
+     * Destino de los usuarios autenticados que intentan acceder a una ruta para invitados.
      *
      * @var string
      */
     public const HOME = '/home';
 
     /**
-     * The controller namespace for the application.
-     *
-     * When present, controller route declarations will automatically be prefixed with this namespace.
+     * Espacio de nombres opcional que se antepone a los controladores declarados en las rutas.
      *
      * @var string|null
      */
     // protected $namespace = 'App\\Http\\Controllers';
 
     /**
-     * Define your route model bindings, pattern filters, etc.
+     * Registra las rutas web y de la API y configura los limitadores de solicitudes.
      *
      * @return void
      */
@@ -52,7 +48,7 @@ class RouteServiceProvider extends ServiceProvider
     }
 
     /**
-     * Configure the rate limiters for the application.
+     * Define los límites por usuario, IP, código SIS o token según la ruta.
      *
      * @return void
      */

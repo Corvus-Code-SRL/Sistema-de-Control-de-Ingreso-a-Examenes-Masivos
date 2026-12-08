@@ -16,7 +16,7 @@ class TrustProxies extends Middleware
     protected $proxies;
 
     /**
-     * The headers that should be used to detect proxies.
+     * Máscara de cabeceras reenviadas que se aceptan desde los proxies de confianza.
      *
      * @var int
      */

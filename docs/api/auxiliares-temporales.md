@@ -1,4 +1,4 @@
-# Auxiliares temporales (HU-067)
+# Auxiliares temporales
 
 El docente dueño de un examen crea una cuenta de ayuda en la puerta, sin código SIS (por ejemplo, un familiar). La
 cuenta sirve solo para ese examen y en un solo ambiente, y vence a las 23:59:59 (America/La_Paz) del día del examen.
@@ -6,15 +6,15 @@ Después queda desactivada y no se reutiliza.
 
 ## Endpoints
 
-Todos exigen sesión (`auth:sanctum`) y que el usuario sea el docente que creó el examen; un colaborador (HU-027)
+Todos exigen sesión (`auth:sanctum`) y que el usuario sea el docente que creó el examen; un colaborador
 recibe 403. Los ids son numéricos (`[0-9]{1,9}`) y los de usuario, UUID.
 
-| Método | Ruta | Acción |
-|---|---|---|
-| GET | `/api/examenes/{exam}/auxiliares-temporales` | Lista con `estado`, `editable`, `ambientes` y `auxiliares` |
-| POST | `/api/examenes/{exam}/auxiliares-temporales` | Crea la cuenta y devuelve las credenciales |
-| POST | `/api/examenes/{exam}/auxiliares-temporales/{user}/regenerar-contrasenia` | Nueva contraseña |
-| POST | `/api/examenes/{exam}/auxiliares-temporales/{user}/desactivar` | Cierra la cuenta |
+| Método | Ruta                                                                      | Acción                                                                      |
+| ------ | ------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| GET    | `/api/examenes/{exam}/auxiliares-temporales`                              | Lista con `estado`, `nombre_examen`, `editable`, `ambientes` y `auxiliares` |
+| POST   | `/api/examenes/{exam}/auxiliares-temporales`                              | Crea la cuenta y devuelve las credenciales                                  |
+| POST   | `/api/examenes/{exam}/auxiliares-temporales/{user}/regenerar-contrasenia` | Nueva contraseña                                                            |
+| POST   | `/api/examenes/{exam}/auxiliares-temporales/{user}/desactivar`            | Cierra la cuenta                                                            |
 
 ### Crear
 
@@ -26,12 +26,12 @@ solo aparece en esta respuesta y en la de regeneración: se guarda con hash y nu
 
 ### Errores
 
-| Código | Caso |
-|---|---|
-| 403 | No es el dueño del examen |
-| 404 | La cuenta no es un auxiliar temporal de ese examen |
-| 409 | Examen finalizado o cancelado; cuenta ya cerrada |
-| 422 | Validación de campos; quitar un ambiente con un temporal activo |
+| Código | Caso                                                            |
+| ------ | --------------------------------------------------------------- |
+| 403    | No es el dueño del examen                                       |
+| 404    | La cuenta no es un auxiliar temporal de ese examen              |
+| 409    | Examen finalizado o cancelado; cuenta ya cerrada                |
+| 422    | Validación de campos; quitar un ambiente con un temporal activo |
 
 ## Vigencia
 
@@ -59,19 +59,24 @@ reabrir el control; al desactivarla o vencer, sale de ese estado. La fuente úni
 
 ## Antes de desplegar
 
-1. **Prefijo reservado.** Los códigos de estas cuentas empiezan con `TMP`. Confirme, con una consulta de solo lectura,
-   que ninguna cuenta existente lo usa:
+1. **Prefijo reservado.** `TMP` es el prefijo predeterminado y se puede configurar mediante
+   `SCIEM_AUXILIAR_TEMPORAL_PREFIJO`. Antes de incorporar por primera vez la funcionalidad, compruebe con una
+   consulta de solo lectura que ninguna cuenta existente use el prefijo configurado. Este ejemplo usa `TMP`:
 
    ```sql
    SELECT cod_sis FROM usuario WHERE upper(cod_sis) LIKE 'TMP%';
    ```
 
-   Debe devolver cero filas. Si devuelve alguna, resuélvalo antes de desplegar.
+   En esa comprobación inicial se esperan cero filas. Si hay coincidencias, resuélvalas antes de incorporar la funcionalidad.
 2. **Vencimiento automático.** La tarea `expire-temporary-assistants` registra su actividad en la bitácora con la cuenta
    de sistema (`sciem.usuario_prueba`, sembrada por `UserSeeder`), así que esa cuenta debe existir. Además, el
    planificador (`php artisan schedule:run` cada minuto, o `schedule:work`) debe estar corriendo; sin él las cuentas
    no se cierran por tarea (aunque el middleware sigue rechazándolas pasada la hora de vencimiento).
-3. **Despliegue con Docker Compose:** el servicio `app-init` ejecuta `php artisan migrate --force` y `php artisan db:seed --force`; `DatabaseSeeder` ya incluye `ActionSeeder`, `RoleSeeder` y `RolePermissionSeeder`. No es necesario correrlos manualmente después de `app-init`. Antes de producción, hacer el respaldo y dejar que el encargado del deploy aplique el flujo de actualización documentado en `deployment/docker/PRODUCCION.md`.
+3. **Despliegue con Docker Compose.** El servicio de inicialización es `app-init` en el despliegue autónomo y
+   `corvus-init` en el despliegue institucional de Webtis (`main`). Ambos ejecutan `php artisan migrate --force` y
+   `php artisan db:seed --force`. `DatabaseSeeder` ya incluye `ActionSeeder`, `RoleSeeder` y `RolePermissionSeeder`,
+   de modo que el servicio ya ejecuta esas cargas. Antes de desplegar en producción, el encargado debe hacer
+   el respaldo y aplicar el flujo documentado en `deployment/docker/PRODUCCION.md`.
 
    En un despliegue que no use Compose, ejecutar migraciones y seeders una sola vez, en este orden: `php artisan migrate --force` y `php artisan db:seed --force`.
 
@@ -80,7 +85,17 @@ reabrir el control; al desactivarla o vencer, sale de ese estado. La fuente úni
 `POST /api/examenes/{examen}/auxiliares-temporales` y `.../{user}/regenerar-contrasenia` devuelven la contraseña
 generada una sola vez, con `Cache-Control: private, no-store` y `Pragma: no-cache`.
 
-## Datos de QA
+En la pantalla de generación o regeneración, el docente puede compartir, copiar o descargar el mensaje
+con las credenciales temporales y el enlace de ingreso.
 
-`php artisan db:seed --class="Database\Seeders\TestData\Sprint6QaSeeder"` (solo base local) crea al docente
-INV0067 y cinco cuentas TMP9001–TMP9005 (activas, desactivada, vencida y de examen cancelado). Contraseña: `password`.
+## Datos de prueba
+
+El seeder prepara escenarios ficticios con auxiliares temporales activos, desactivados o vencidos,
+y una cuenta asociada a un examen cancelado.
+
+Ejecuta este comando exclusivamente en una base local de QA, aislada y descartable, separada de la
+base que usa PHPUnit.
+
+```bash
+php artisan db:seed --class="Database\Seeders\TestData\Sprint6QaSeeder"
+```

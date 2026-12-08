@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources\Exams;
 
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class EligibleListPreviewResource extends JsonResource

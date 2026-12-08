@@ -13,7 +13,7 @@ class ExamSituation extends Model
     public $timestamps = false;
 
     protected $fillable = [
-        'id_examen', 'id_estudiante', 'tipo', 'id_ambiente_origen', 
+        'id_examen', 'id_estudiante', 'tipo', 'id_ambiente_origen',
         'id_ambiente_destino', 'motivo', 'registrado_en', 'id_usuario_registrante',
     ];
 

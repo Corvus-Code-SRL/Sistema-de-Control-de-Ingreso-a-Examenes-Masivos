@@ -6,6 +6,9 @@ use App\Models\Student;
 use App\Models\User;
 use App\Support\Identity\CiFingerprint;
 
+/**
+ * Busca por nombre o prefijo SIS e identifica por id, código SIS o huella del CI.
+ */
 class IdentificationService
 {
     /** Veredicto de identify() cuando encuentra al estudiante. */

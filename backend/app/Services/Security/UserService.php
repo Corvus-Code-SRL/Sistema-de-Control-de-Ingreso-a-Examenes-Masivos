@@ -15,6 +15,9 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
+/**
+ * Gestiona el alta de cuentas y su registro en bitácora, con asignación inicial de rol cuando corresponde.
+ */
 class UserService
 {
     private const GUEST_MIN_NUMBER = 1000;

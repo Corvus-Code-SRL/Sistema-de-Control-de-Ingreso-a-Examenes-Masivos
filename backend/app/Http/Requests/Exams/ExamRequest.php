@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Exams;
 
-use App\Models\Exam;
 use App\Services\Security\UserRoleService;
 use App\Support\CurrentUser;
 use App\Support\RecordStatus;
