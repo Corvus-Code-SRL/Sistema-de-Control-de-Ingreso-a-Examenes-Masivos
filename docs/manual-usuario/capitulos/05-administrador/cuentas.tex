@@ -207,3 +207,53 @@ quien deja la universidad por un tiempo. \boton{Deshabilitar} y \boton{Habilitar
 Para devolverle el acceso, presione \boton{Habilitar} en la fila de la cuenta y confirme con \boton{Habilitar
 cuenta}: aparece «Cuenta habilitada» y la persona vuelve a entrar con el rol que tenía. Las dos acciones quedan
 en la bitácora como «Deshabilitar cuenta» y «Habilitar cuenta».
+
+\subsection{Restablecer la contraseña de una cuenta}\label{sec:adm-restablecer}
+
+Cuando una persona olvida su contraseña, el Administrador le genera una contraseña temporal en
+\ruta{Cuentas y roles\menu Restablecer contraseña} (figura~\ref{fig:adm-restablecer}). La lista tiene los mismos
+filtros que \ruta{Modificar rol}: \campo{Buscar por nombre o código}, el rol y el estado de la cuenta.
+
+\pantalla{figuras/administrador/contrasenas-01.png}{Cuentas para restablecer su contraseña.}{adm-restablecer}
+
+\begin{procedimiento}{Restablecer la contraseña de una cuenta}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Cuentas y roles\menu Restablecer contraseña} y busque la cuenta.
+    \item Presione \boton{Restablecer contraseña} en su fila.
+    \item En «¿Restablecer la contraseña de \{nombre\}?», presione \boton{Restablecer contraseña}
+      (figura~\ref{fig:adm-restablecer-confirmar}).
+    \item Copie el \campo{Código} y la \campo{Contraseña temporal} con \boton{Copiar}
+      (figura~\ref{fig:adm-restablecer-clave}).
+    \item Entregue los dos datos a la persona y presione \boton{Listo}.
+  \end{enumerate}
+  \resultado{la contraseña anterior deja de servir y la sesión abierta de la persona se cierra. Al ingresar con
+    la temporal, SCIEM le pide cambiarla (sección~\ref{sec:contrasena-temporal}).}
+\end{procedimiento}
+
+\begin{figure}[!ht]\centering
+  \begin{subfigure}[t]{0.48\linewidth}\centering
+    \imagenescala{figuras/administrador/contrasenas-02.png}
+    \caption{Confirmación.}\label{fig:adm-restablecer-confirmar}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.48\linewidth}\centering
+    \imagenescala{figuras/administrador/contrasenas-03.png}
+    \caption{Contraseña temporal generada.}\label{fig:adm-restablecer-clave}
+  \end{subfigure}
+  \caption{Restablecimiento de la contraseña de una cuenta.}\label{fig:adm-restablecer-dialogos}
+\end{figure}
+
+\begin{aviso}
+  La contraseña temporal se muestra una sola vez: «Entréguela solo a la persona dueña de la cuenta. No se
+  volverá a mostrar: si se pierde, restablézcala de nuevo.». El diálogo solo se cierra con \boton{Listo}.
+\end{aviso}
+
+El botón aparece apagado, y al pasar el cursor explica por qué, en tres casos:
+
+\begin{itemize}
+  \item Su propia cuenta: «La contraseña de su propia cuenta se la restablece otro Administrador.».
+  \item Un Auxiliar temporal: «La contraseña de un auxiliar temporal la regenera el docente desde el examen.».
+  \item Una cuenta deshabilitada: «Habilite la cuenta antes de restablecer su contraseña.»
+    (sección~\ref{sec:adm-deshabilitar}).
+\end{itemize}
+
+La operación queda en la bitácora como «Restablecer contraseña».

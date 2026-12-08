@@ -1,0 +1,43 @@
+% Capítulo 11. Conclusiones: alcance cubierto, límites conocidos y documentos relacionados.
+\chapter{Conclusiones}\label{cap:conclusiones}
+
+\section{Alcance cubierto}
+
+Este manual documenta todas las funciones de SCIEM 1.0 que ve cada rol en el navegador: Administrador
+(capítulo~\ref{cap:administrador}), Docente (capítulo~\ref{cap:docente}), Auxiliar y Auxiliar temporal
+(capítulo~\ref{cap:auxiliar}) y Docente invitado (capítulo~\ref{cap:invitado}), además del registro de identidad
+que hace el estudiante sin cuenta (apéndice~\ref{ap:identidad}). Cada función tiene su propósito, su captura,
+su procedimiento y los mensajes que puede mostrar. Los nombres de botones, campos y mensajes se copiaron de la
+pantalla del sistema, y las capturas se tomaron de SCIEM en funcionamiento con datos de demostración.
+
+\section{Límites conocidos del sistema}
+
+Estos comportamientos del sistema ya se explican en su sección; se reúnen aquí para tenerlos a mano:
+
+\begin{itemize}
+  \item SCIEM no recupera contraseñas por correo: el Administrador las restablece
+    (sección~\ref{sec:adm-restablecer}).
+  \item Las facultades, las carreras y las materias vienen del catálogo institucional; SCIEM no las registra
+    (sección~\ref{sec:adm-catalogo}).
+  \item En la puerta y en el registro con retraso, la búsqueda por código SIS solo acepta códigos de 9 dígitos;
+    los demás estudiantes se buscan por CI o por nombre (sección~\ref{sec:doc-control} y
+    apéndice~\ref{ap:codigos}).
+  \item El horario de un examen se amplía una sola vez (sección~\ref{sec:doc-terminar}).
+  \item La entrada \textbf{Mis grupos} del Auxiliar todavía aparece como «Disponible próximamente»
+    (capítulo~\ref{cap:auxiliar}).
+\end{itemize}
+
+Las capturas usan datos de demostración: los nombres, los códigos y los correos no son de personas reales. Las
+fechas y las horas cambian según el día en que se usa el sistema, y la pantalla puede verse algo distinta según
+el navegador y el tamaño de la ventana.
+
+\section{Documentos relacionados}
+
+\begin{itemize}
+  \item \textbf{Manual de Instalación}: requisitos del servidor, instalación, configuración y respaldos. Este
+    manual no los trata.
+  \item \textbf{Informe de Despliegue}: cómo se puso SCIEM en funcionamiento en los servidores de la
+    universidad.
+\end{itemize}
+
+Para dudas que este manual no resuelva, consulte la sección~\ref{sec:soporte}.

@@ -70,6 +70,12 @@ valores iniciales.
 tipo, incluidos los intentos de ingreso a exámenes ajenos: los estudiantes que intentaron entrar a un examen que
 no les correspondía (figura~\ref{fig:adm-incidencias}).
 
+Las fechas se aplican al presionar \boton{Generar}; los demás filtros, al elegirlos. La \campo{Carrera} se
+habilita después de elegir una \campo{Facultad}. Cada fila indica la \campo{Fecha y hora}, el \campo{Código
+SIS}, el \campo{Estudiante}, la \campo{Carrera}, el \campo{Examen}, el \campo{Tipo} y el \campo{Estado}:
+\estado{Pendiente}, \estado{Aprobada}, \estado{Rechazada} o, en un intento a un examen ajeno que nadie
+reportó, \estado{No reportado}. Si no hay incidencias con esos filtros, aparece «Sin incidencias en este rango».
+
 \pantalla{figuras/administrador/reportes-02.png}{Reporte de incidencias.}{adm-incidencias}
 
 \begin{procedimiento}{Generar el reporte de incidencias}
@@ -85,12 +91,6 @@ no les correspondía (figura~\ref{fig:adm-incidencias}).
     \campo{Aprobadas (Central de Riesgo)}, las \campo{Pendientes de revisión} y los \campo{Intentos ajenos no
     reportados}, con una fila por incidencia.}
 \end{procedimiento}
-
-Las fechas se aplican al presionar \boton{Generar}; los demás filtros, al elegirlos. La \campo{Carrera} se
-habilita después de elegir una \campo{Facultad}. Cada fila indica la \campo{Fecha y hora}, el \campo{Código
-SIS}, el \campo{Estudiante}, la \campo{Carrera}, el \campo{Examen}, el \campo{Tipo} y el \campo{Estado}:
-\estado{Pendiente}, \estado{Aprobada}, \estado{Rechazada} o, en un intento a un examen ajeno que nadie
-reportó, \estado{No reportado}. Si no hay incidencias con esos filtros, aparece «Sin incidencias en este rango».
 
 \begin{nota}
   Un intento a un examen ajeno no es por sí mismo una falta: queda registrado en el control de ingreso. Solo
