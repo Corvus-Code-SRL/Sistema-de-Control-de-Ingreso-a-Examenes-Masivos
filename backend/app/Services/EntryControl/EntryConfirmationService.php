@@ -10,6 +10,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
+/** Confirma el ingreso ordinario en una transacción con bloqueo del examen y del estudiante. */
 class EntryConfirmationService
 {
     private VerificationService $verification;
