@@ -8,6 +8,9 @@ use App\Services\Academic\StudentRosterGroupAccess;
 use App\Services\Security\AuditLogService;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Confirma la nómina del docente y su grupo a partir de una vista previa y revalida las carreras vigentes.
+ */
 class StudentRosterConfirmationService
 {
     private StudentRosterPreviewStore $previewStore;
