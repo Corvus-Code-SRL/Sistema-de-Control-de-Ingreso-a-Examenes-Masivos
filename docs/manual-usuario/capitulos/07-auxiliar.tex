@@ -1,5 +1,5 @@
 % Capítulo 7. Auxiliar y Auxiliar temporal.
-% Las capturas del control, los retrasos, el examen en curso, las situaciones y las incidencias necesitan
+% Las capturas del control, los retrasos, el control del examen, las situaciones y las incidencias necesitan
 % exámenes de hoy (sciem:poblar-demo --solo-hoy o --desde-ahora), con Daniela Huanca Mendoza (202100317).
 \chapter{Auxiliar}\label{cap:auxiliar}
 
@@ -24,8 +24,9 @@ El Auxiliar trabaja sobre todo desde el celular. Todas sus pantallas se adaptan 
       ambiente. & \ref{sec:aux-control} \\
      & \textbf{Registrar estudiante con retraso}: pide al Docente que autorice a quien llegó tarde. &
       \ref{sec:aux-retrasos} \\
-     & \textbf{En curso}: sigue el examen en su ambiente. & \ref{sec:aux-en-curso} \\
      & \textbf{Seguimiento de ingreso}: consulta quién ingresó y quién falta. & \ref{sec:aux-en-curso} \\
+     & \textbf{Control del examen}: datos y totales de su ambiente, y el cronómetro del examen. &
+      \ref{sec:aux-en-curso} \\
      & \textbf{Registrar situación excepcional}: cambios de ambiente y problemas de identificación. &
       \ref{sec:aux-situaciones} \\
      & \textbf{Reportar incidencia}: reporta la falta de un estudiante de su ambiente. &
@@ -49,7 +50,7 @@ controla el ingreso, con su fecha, su hora, su ambiente y su estado, \estado{Pro
 Un examen aparece aquí cuando el Docente lo habilita para ese examen (sección~\ref{sec:doc-auxiliares-examen}).
 Si todavía no le asignó un ambiente, la tarjeta dice «Aún sin ambiente asignado. El docente lo asignará antes de
 abrir el control.». Cuando se abre el control, la tarjeta ofrece \boton{Controlar ingreso}; con el examen en
-curso, también \boton{Ver examen en curso}.
+curso, también \boton{Ver seguimiento de ingreso}.
 
 \section{Control de ingreso en la puerta}\label{sec:aux-control}
 
@@ -109,13 +110,17 @@ lo deja entrar por su cuenta: envía una solicitud al Docente y espera su respue
 \Needspace{8\baselineskip}
 \section{Durante el examen}\label{sec:aux-durante}
 
-\subsection{Examen en curso y seguimiento}\label{sec:aux-en-curso}
+\subsection{Control del examen y seguimiento}\label{sec:aux-en-curso}
 
-\ruta{Control de ingreso y reportes\menu En curso} muestra el examen con el tiempo restante y los estudiantes de
-su ambiente: «Solo su ambiente» (figura~\ref{fig:aux-en-curso}). Los totales y los filtros son los mismos que ve
-el Docente (sección~\ref{sec:doc-en-curso}).
+\ruta{Control de ingreso y reportes\menu Control del examen} muestra el examen en curso con sus datos, los
+totales del ingreso de su ambiente («Su ambiente: \{aula\}») y el cronómetro que inició el Docente
+(figura~\ref{fig:aux-control-examen}). El Auxiliar ve el cronómetro, pero no lo inicia ni lo ajusta, y no
+termina el examen: eso lo hace el Docente (sección~\ref{sec:doc-control-examen}). Si el Docente todavía no lo
+inició, aparece «El cronómetro aún no fue iniciado.».
 
-\movil{figuras/auxiliar/encurso-01.png}{Examen en curso visto por el Auxiliar.}{aux-en-curso}
+\moviles{figuras/auxiliar/examen-control-01.png}{Datos del examen.}%
+  {figuras/auxiliar/examen-control-02.png}{Totales de su ambiente y cronómetro.}%
+  {Control del examen visto por el Auxiliar.}{aux-control-examen}
 
 \ruta{Control de ingreso y reportes\menu Seguimiento de ingreso} muestra quién ingresó y quién falta, como en la
 sección~\ref{sec:doc-seguimiento}.
@@ -145,8 +150,8 @@ contraseña.
 
 \begin{itemize}
   \item Inicia sesión como cualquier usuario (sección~\ref{sec:iniciar-sesion}) y llega a \ruta{Mis exámenes}.
-  \item Controla el ingreso en el ambiente que le asignó el Docente, pide ingresos con retraso, sigue el examen
-    en curso y consulta el seguimiento de ingreso.
+  \item Controla el ingreso en el ambiente que le asignó el Docente, pide ingresos con retraso y consulta el
+    control del examen y el seguimiento de ingreso.
   \item No registra situaciones excepcionales ni reporta incidencias: esas entradas no aparecen en su menú.
     Si ve una falta, avise al Docente o a un Auxiliar.
 \end{itemize}

@@ -28,6 +28,12 @@ y ofrece \boton{Ver estado del control}.
   \resultado{aparece «Ingreso registrado: \{nombre\}.» o «Intento rechazado y registrado.».}
 \end{procedimiento}
 
+\begin{nota}
+  La nómina acepta códigos SIS de 8 a 12 dígitos, pero el control de ingreso solo busca por código SIS con
+  exactamente 9 dígitos (apéndice~\ref{ap:codigos}). A un estudiante con un código de otra longitud, búsquelo
+  por su CI o por su nombre.
+\end{nota}
+
 \moviles{figuras/docente/control-02.png}{Estudiante autorizado.}
   {figuras/docente/control-03.png}{Estudiante no autorizado.}
   {Control de ingreso en el celular.}{doc-control-movil}
@@ -136,12 +142,16 @@ grupo. Si ya figura en la lista, SCIEM avisa «Ya figura en la lista de estudian
 \subsection{Seguimiento de ingreso}\label{sec:doc-seguimiento}
 
 \ruta{Control de ingreso y examen en curso\menu Seguimiento de ingreso} muestra, para un examen con el ingreso
-abierto o en curso, la situación de cada estudiante (figura~\ref{fig:doc-seguimiento}). Elija el examen y
-presione \boton{Consultar seguimiento}.
+abierto, en curso o finalizado, la situación de cada estudiante (figura~\ref{fig:doc-seguimiento}). Elija el
+examen y presione \boton{Consultar seguimiento}. En un examen \estado{Finalizado}, el seguimiento es de solo
+lectura: «El examen finalizó: el seguimiento es de solo lectura.».
 
 \pantalla{figuras/docente/seguimiento-01.png}{Seguimiento del ingreso de un examen.}{doc-seguimiento}
 
 Los totales cuentan el \campo{Total de estudiantes}, los \campo{Habilitados}, los \campo{No habilitados}, los
-que \campo{Ingresaron a tiempo}, los que \campo{Ingresaron con retraso} y los \campo{Pendientes}. Los filtros
-(\campo{Carrera}, \campo{Ambiente}, \campo{Habilitación}, \campo{Estado de ingreso} y \campo{Tipo de
-estudiante}) acotan la lista; \boton{Limpiar filtros} los quita.
+que \campo{Ingresaron a tiempo}, los que \campo{Ingresaron con retraso}, los \campo{Pendientes} y los
+\campo{Expulsados}. En un examen finalizado, quien no ingresó cuenta como \campo{Ausentes} en lugar de
+\campo{Pendientes}. Los filtros (\campo{Carrera}, \campo{Ambiente}, \campo{Habilitación}, \campo{Estado de
+ingreso} y \campo{Tipo de estudiante}) acotan la lista. Los filtros rápidos \boton{No habilitados} y
+\boton{Expulsados}, con su cantidad entre paréntesis, muestran solo esos estudiantes; \boton{Limpiar filtros}
+los quita.

@@ -1,48 +1,62 @@
-% Docente: cronómetro, examen en curso, situaciones, incidencias, ampliar y terminar.
+% Docente: control del examen (datos, totales, cronómetro, ampliar y terminar), situaciones e incidencias.
 % Las capturas de esta sección necesitan exámenes de hoy (sciem:poblar-demo --solo-hoy o --desde-ahora).
 \section{Durante el examen}\label{sec:doc-durante}
 
 A la hora programada, el examen pasa solo a \estado{En curso}: nadie lo inicia a mano. Desde ahí, el Docente
-lleva el tiempo, sigue cada ambiente, registra las situaciones y las faltas, y decide si amplía el horario o
+lleva el tiempo, sigue el ingreso, registra las situaciones y las faltas, y decide si amplía el horario o
 termina el examen.
+
+\subsection{Control del examen}\label{sec:doc-control-examen}
+
+\ruta{Control de ingreso y examen en curso\menu Control del examen} reúne en una sola pantalla lo que hace falta
+mientras el examen está \estado{En curso}: sus datos, los totales del ingreso, el cronómetro y, para el Docente
+que creó el examen, \boton{Terminar examen} (figura~\ref{fig:doc-control-examen}). Si tiene más de un examen en
+curso, elíjalo en \campo{Examen}. \boton{Actualizar} vuelve a consultar los datos.
+
+\pantalla{figuras/docente/examen-control-01.png}{Control de un examen en curso.}{doc-control-examen}
+
+La tarjeta del examen muestra la \campo{Fecha}, el \campo{Grupo asociado}, el \campo{Horario programado
+original} y el \campo{Cierre automático previsto}. Si el horario se amplió, agrega el \campo{Fin oficial vigente
+(ampliado)}. La tarjeta \campo{Ingreso} cuenta a los estudiantes \campo{A tiempo}, \campo{Con retraso} y
+\campo{Pendientes}, y las \campo{Incidencias pendientes} de revisión, en \campo{Todos los ambientes}. La lista
+de estudiantes, con sus filtros, está en el seguimiento de ingreso (sección~\ref{sec:doc-seguimiento}).
+
+\begin{nota}
+  Un Docente colaborador ve los datos y los totales del examen, pero no el cronómetro ni \boton{Terminar
+  examen}: los maneja solo el Docente que creó el examen.
+\end{nota}
 
 \subsection{Controlar el tiempo del examen}\label{sec:doc-cronometro}
 
-\ruta{Control de ingreso y examen en curso\menu Controlar tiempo del examen} muestra el cronómetro del examen
-(figura~\ref{fig:doc-cronometro}).
-
-\pantalla{figuras/docente/tiempo-01.png}{Cronómetro del examen.}{doc-cronometro}
+Debajo de los totales, en \ruta{Control del examen}, está el \campo{Cronómetro}. Antes de iniciarlo, el campo
+\campo{Minutos concedidos} trae el tiempo que queda hasta la hora de fin, sin pasar de la duración del examen.
 
 \begin{procedimiento}{Iniciar el cronómetro}
   \begin{enumerate}
-    \item Ingrese a \ruta{Control de ingreso y examen en curso\menu Controlar tiempo del examen}.
-    \item En \campo{Minutos concedidos}, indique cuánto tiempo tienen los estudiantes.
+    \item Ingrese a \ruta{Control de ingreso y examen en curso\menu Control del examen} y elija el examen.
+    \item En \campo{Minutos concedidos}, revise cuánto tiempo tienen los estudiantes.
     \item Presione \boton{Iniciar cronómetro}.
   \end{enumerate}
-  \resultado{el cronómetro corre. Una tarjeta flotante lo muestra en las demás pantallas.}
+  \resultado{el cronómetro muestra el \campo{Tiempo restante}. En las demás pantallas lo muestra una tarjeta
+    flotante, que se puede ocultar y volver a mostrar.}
 \end{procedimiento}
 
-Para cambiar el tiempo una vez iniciado, presione \boton{Ajustar tiempo}, escriba la \campo{Duración total en
-minutos} y presione \boton{Guardar ajuste}. El cronómetro avisa «Quedan 10 minutos o menos.» y, al final, «Tiempo agotado».
+Para cambiar el tiempo una vez iniciado, presione \boton{Ajustar tiempo}, escriba los \campo{Minutos a sumar o
+restar} y presione \boton{Sumar minutos} o \boton{Restar minutos} (figura~\ref{fig:doc-cronometro}). Los
+minutos se suman o se restan al tiempo que le queda al cronómetro. \boton{Cancelar} cierra el ajuste sin cambiar
+nada.
+
+\pantalla{figuras/docente/examen-control-02.png}{Ajuste del cronómetro.}{doc-cronometro}
+
+El cronómetro no puede pasar de la hora de fin oficial: al llegar a ese límite, \boton{Sumar minutos} queda
+deshabilitado y, para dar más tiempo, hay que ampliar el horario (sección~\ref{sec:doc-terminar}). El
+cronómetro avisa «Quedan 10 minutos o menos.» y, al final, «Tiempo agotado». Si la hora de fin ya pasó, aparece
+«La hora final permitida ya pasó. No se puede iniciar ni ajustar el cronómetro.».
 
 \begin{nota}
-  El cronómetro es una ayuda para la sala: no termina el examen. El examen termina a su hora de fin, al
-  presionar \boton{Terminar examen} o con el cierre automático (sección~\ref{sec:doc-terminar}).
+  El cronómetro es una ayuda para la sala: no termina el examen. El examen termina al presionar \boton{Terminar
+  examen} o con el cierre automático (sección~\ref{sec:doc-terminar}).
 \end{nota}
-
-\subsection{Seguir el examen en curso}\label{sec:doc-en-curso}
-
-\ruta{Control de ingreso y examen en curso\menu En curso} lista los exámenes en curso. \boton{Ver examen} abre
-uno con el \campo{Tiempo restante}, el \campo{Inicio programado} y si el ingreso ordinario sigue abierto
-(figura~\ref{fig:doc-en-curso}). El Docente ve
-\campo{Todos los ambientes}; un auxiliar, solo el suyo.
-
-\pantalla{figuras/docente/encurso-01.png}{Examen en curso.}{doc-en-curso}
-
-Los totales cuentan a los estudiantes \campo{A tiempo}, \campo{Con retraso}, \campo{Ausentes}, \campo{No
-habilitados} y \campo{Expulsados}. Los filtros \campo{Presentes}, \campo{Con retraso}, \campo{Ausentes},
-\campo{No habilitados}, \campo{Expulsados} y \campo{Todos} cambian la lista. Desde cada estudiante presente se
-puede registrar una situación (\boton{Registrar situación}) o reportar una incidencia (\boton{Reportar}).
 
 \subsection{Registrar una situación excepcional}\label{sec:doc-situaciones}
 
@@ -72,8 +86,8 @@ ambiente: «Una observación de identidad no cambia el ambiente.».
 
 Una incidencia es una posible falta de un estudiante: copia, suplantación, material no permitido o conducta
 indebida (tabla~\ref{tab:tipos-falta}). Se reporta mientras el examen está \estado{En curso}, sobre un estudiante
-presente, desde \ruta{Control de ingreso y examen en curso\menu Reportar incidencia} o desde \boton{Reportar} en
-la pantalla del examen en curso. Un intento de ingreso rechazado se reporta desde la pestaña \campo{Rechazos}
+presente, desde \ruta{Control de ingreso y examen en curso\menu Reportar incidencia}. Un intento de ingreso
+rechazado se reporta desde la pestaña \campo{Rechazos}
 del control (figura~\ref{fig:doc-incidencia}).
 
 \pantalla{figuras/docente/incidencia-01.png}{Reporte de una incidencia.}{doc-incidencia}
@@ -97,17 +111,17 @@ El reporte no entra todavía a la Central de riesgo: primero lo revisa el Docent
 
 \subsection{Ampliar el horario o terminar el examen}\label{sec:doc-terminar}
 
-El Docente que creó el examen lo termina desde \ruta{Control de ingreso y examen en curso\menu Terminar examen},
-que muestra el \campo{Horario programado original} y \boton{Terminar examen}. Puede terminarlo en cualquier
-momento mientras está \estado{En curso}. Al llegar la hora de fin, SCIEM avisa «Fin del horario del examen» en
-cualquier pantalla y, desde ese momento hasta el cierre automático, la pantalla ofrece también \boton{Ampliar
-tiempo} y la hora del «Cierre automático previsto» (figura~\ref{fig:doc-terminar}).
+El Docente que creó el examen lo termina desde \ruta{Control de ingreso y examen en curso\menu Control del
+examen}, con \boton{Terminar examen}, a la derecha de los datos del examen. Puede terminarlo en cualquier momento
+mientras está \estado{En curso}. Al llegar la hora de fin, SCIEM avisa «Fin del horario del examen» en cualquier
+pantalla y, desde ese momento hasta el cierre automático, aparece también \boton{Ampliar tiempo}
+(figura~\ref{fig:doc-terminar}).
 
-\pantalla{figuras/docente/terminar-01.png}{Horario del examen, con las opciones para ampliarlo o terminarlo.}{doc-terminar}
+\pantalla{figuras/docente/terminar-01.png}{Examen en su hora de fin, con las opciones para ampliarlo o terminarlo.}{doc-terminar}
 
 \begin{procedimiento}{Ampliar el horario del examen}
   \begin{enumerate}
-    \item En \ruta{Terminar examen}, elija el examen y presione \boton{Ampliar tiempo}.
+    \item En \ruta{Control del examen}, elija el examen y presione \boton{Ampliar tiempo}.
     \item Elija el \campo{Tiempo adicional}: 10, 15, 20 o 30 minutos.
     \item Presione \boton{Confirmar ampliación}.
   \end{enumerate}
@@ -122,7 +136,7 @@ tiempo} y la hora del «Cierre automático previsto» (figura~\ref{fig:doc-termi
 
 \begin{procedimiento}{Terminar el examen}
   \begin{enumerate}
-    \item En \ruta{Terminar examen}, elija el examen y presione \boton{Terminar examen}.
+    \item En \ruta{Control del examen}, elija el examen y presione \boton{Terminar examen}.
     \item En «¿Terminar el examen?», lea el aviso y presione \boton{Terminar examen}. Si todavía no es la hora
       de fin, el diálogo avisa además «El examen aún no llega a su hora de finalización»: si lo termina ahora,
       se cierra antes de lo previsto.

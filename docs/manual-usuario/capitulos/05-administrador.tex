@@ -19,8 +19,8 @@ Al iniciar sesión, el Administrador llega a \textbf{Registrar cuenta nueva} (fi
     \midrule
     Cuentas y roles & \textbf{Registrar cuenta nueva}: crea una cuenta con su contraseña temporal y su rol. &
       \ref{sec:adm-registrar} \\
-     & \textbf{Modificar rol}: asigna o cambia el rol de una cuenta y consulta su historial de roles. &
-      \ref{sec:adm-roles} \\
+     & \textbf{Modificar rol}: asigna o cambia el rol de una cuenta, consulta su historial de roles y
+      deshabilita o habilita la cuenta. & \ref{sec:adm-roles} \\
     Catálogo académico y ambientes & \textbf{Catálogo académico}: consulta las materias del catálogo
       institucional. & \ref{sec:adm-catalogo} \\
      & \textbf{Asignar materia a carrera}: ofrece una materia a una carrera en el período vigente. &
@@ -37,17 +37,15 @@ Al iniciar sesión, el Administrador llega a \textbf{Registrar cuenta nueva} (fi
       \ref{sec:adm-bitacora} \\
      & \textbf{Generar reporte de bitácora}: resume y descarga las operaciones de un rango de fechas. &
       \ref{sec:adm-reporte-bitacora} \\
-     & \textbf{Reporte intentos a exámenes ajenos}: lista a los estudiantes que intentaron entrar a un examen
-      que no les correspondía. & \ref{sec:adm-intentos} \\
+     & \textbf{Reporte de incidencias}: lista las incidencias de los exámenes por tipo, incluidos los intentos
+      de ingreso a exámenes ajenos. & \ref{sec:adm-incidencias} \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
 \begin{nota}
-  En la sección \ruta{Catálogo académico y ambientes}, las entradas \textbf{Registrar facultad},
-  \textbf{Registrar carrera} y \textbf{Registrar materia} aparecen deshabilitadas con el aviso «Disponible
-  próximamente». Por ahora, las facultades, las carreras y las materias vienen cargadas del catálogo
-  institucional.
+  Las facultades, las carreras y las materias vienen cargadas del catálogo institucional: el Administrador no
+  las registra desde SCIEM.
 \end{nota}
 
 \input{capitulos/05-administrador/cuentas}

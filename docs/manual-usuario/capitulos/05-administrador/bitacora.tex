@@ -64,28 +64,33 @@ hora}, \campo{Acción}, \campo{Módulo} y \campo{Registro afectado}.
 Si no hay operaciones en el rango aparece «Sin operaciones en este rango». \boton{Limpiar filtros} vuelve a los
 valores iniciales.
 
-\subsection{Reporte de intentos a exámenes ajenos}\label{sec:adm-intentos}
+\subsection{Reporte de incidencias}\label{sec:adm-incidencias}
 
-\ruta{Historial, auditoría y reportes\menu Reporte intentos a exámenes ajenos} abre \textbf{Intentos de ingreso a
-exámenes ajenos}: los estudiantes que intentaron entrar a un examen que no les correspondía, por ejemplo a un
-examen de otra materia (figura~\ref{fig:adm-intentos}).
+\ruta{Historial, auditoría y reportes\menu Reporte de incidencias} lista las incidencias de los exámenes por
+tipo, incluidos los intentos de ingreso a exámenes ajenos: los estudiantes que intentaron entrar a un examen que
+no les correspondía (figura~\ref{fig:adm-incidencias}).
 
-\pantalla{figuras/administrador/reportes-02.png}{Intentos de ingreso a exámenes ajenos.}{adm-intentos}
+\pantalla{figuras/administrador/reportes-02.png}{Reporte de incidencias.}{adm-incidencias}
 
-\begin{procedimiento}{Consultar los intentos a exámenes ajenos}
+\begin{procedimiento}{Generar el reporte de incidencias}
   \begin{enumerate}
-    \item Ingrese a \ruta{Historial, auditoría y reportes\menu Reporte intentos a exámenes ajenos}.
-    \item Indique las fechas \campo{Desde} y \campo{Hasta} y, si quiere, una \campo{Facultad}.
+    \item Ingrese a \ruta{Historial, auditoría y reportes\menu Reporte de incidencias}.
+    \item Indique las fechas \campo{Desde} y \campo{Hasta}.
+    \item Si quiere, elija una \campo{Facultad} y una \campo{Carrera}, el \campo{Tipo de incidencia} y el
+      \campo{Estado}.
     \item Presione \boton{Generar}.
-    \item Para guardar el reporte, presione \boton{Descargar PDF}.
+    \item Para guardar el reporte, presione \boton{Descargar PDF} o \boton{Descargar Excel}.
   \end{enumerate}
-  \resultado{la pantalla muestra los \campo{Intentos en el rango}, los \campo{Estudiantes} y cuántos están
-    \campo{Ya en la Central de Riesgo}, con una fila por estudiante.}
+  \resultado{la pantalla muestra las \campo{Incidencias en el rango}, los \campo{Estudiantes}, las
+    \campo{Aprobadas (Central de Riesgo)}, las \campo{Pendientes de revisión} y los \campo{Intentos ajenos no
+    reportados}, con una fila por incidencia.}
 \end{procedimiento}
 
-Cada fila indica cuántos intentos hizo el estudiante y en qué exámenes. Si el estudiante tiene registros en la
-Central de riesgo, el enlace \boton{Ver en la Central de Riesgo} abre su registro. Si nadie intentó entrar a un
-examen ajeno, aparece «Sin intentos en este rango».
+Las fechas se aplican al presionar \boton{Generar}; los demás filtros, al elegirlos. La \campo{Carrera} se
+habilita después de elegir una \campo{Facultad}. Cada fila indica la \campo{Fecha y hora}, el \campo{Código
+SIS}, el \campo{Estudiante}, la \campo{Carrera}, el \campo{Examen}, el \campo{Tipo} y el \campo{Estado}:
+\estado{Pendiente}, \estado{Aprobada}, \estado{Rechazada} o, en un intento a un examen ajeno que nadie
+reportó, \estado{No reportado}. Si no hay incidencias con esos filtros, aparece «Sin incidencias en este rango».
 
 \begin{nota}
   Un intento a un examen ajeno no es por sí mismo una falta: queda registrado en el control de ingreso. Solo

@@ -112,8 +112,11 @@ La pantalla \ruta{Cuentas y roles\menu Modificar rol} lista todas las cuentas co
 \begin{itemize}
   \item \campo{Buscar por nombre o código} filtra la lista mientras escribe.
   \item \campo{Rol activo} muestra solo las cuentas de un rol, o las que están \estado{Sin rol}.
+  \item El filtro de estado muestra \campo{Todos los estados}, solo las cuentas \campo{Activas} o solo las
+    \campo{Deshabilitadas}. Una cuenta deshabilitada lleva el distintivo \estado{Deshabilitada}.
   \item Su propia cuenta lleva el distintivo «Su cuenta».
   \item Cada fila tiene la acción \boton{Modificar rol} o, si la cuenta no tiene rol, \boton{Asignar rol}.
+    Al lado, \boton{Deshabilitar} o \boton{Habilitar} (sección~\ref{sec:adm-deshabilitar}).
 \end{itemize}
 
 Al abrir una cuenta se ve la pantalla \textbf{Cambio de rol} (figura~\ref{fig:adm-cuenta-detalle}). Muestra el
@@ -124,6 +127,10 @@ como \estado{Vigente}.
 \pantalla{figuras/administrador/roles-02.png}{Cuenta con su historial de roles: fue Auxiliar y hoy es Docente.}{adm-cuenta-detalle}
 
 \subsection{Asignar o cambiar el rol de una cuenta}
+
+El rol decide qué funciones ve la persona en el menú. No puede cambiar el rol de su propia cuenta: el botón
+aparece apagado con «No puede cambiar el rol de su propia cuenta. Pídalo a otro administrador.». Por eso
+conviene que la institución tenga al menos dos Administradores.
 
 \begin{procedimiento}{Cambiar el rol de una cuenta}
   \begin{enumerate}
@@ -160,12 +167,6 @@ Según la cuenta, la revisión muestra avisos que conviene leer antes de confirm
   \item Si la cuenta está deshabilitada: «La cuenta está deshabilitada». Asignarle un rol no la habilita.
 \end{itemize}
 
-\begin{aviso}
-  No puede cambiar el rol de su propia cuenta: el botón aparece apagado con «No puede cambiar el rol de su
-  propia cuenta. Pídalo a otro administrador.». Por eso conviene que la institución tenga al menos dos
-  Administradores.
-\end{aviso}
-
 Hay dos tipos de cuenta cuyo rol no se cambia:
 
 \begin{itemize}
@@ -183,3 +184,26 @@ todavía no tiene un rol» (sección~\ref{sec:iniciar-sesion}).
 \begin{nota}
   Cada registro de cuenta y cada cambio de rol queda en la bitácora con el Administrador que lo hizo.
 \end{nota}
+
+\subsection{Deshabilitar o habilitar una cuenta}\label{sec:adm-deshabilitar}
+
+Una cuenta deshabilitada no puede iniciar sesión, pero conserva su rol y su historial. Sirve, por ejemplo, para
+quien deja la universidad por un tiempo. \boton{Deshabilitar} y \boton{Habilitar} aparecen en cada fila de
+\ruta{Cuentas y roles\menu Modificar rol}, salvo en su propia cuenta y en las de los Auxiliares temporales
+(figura~\ref{fig:adm-deshabilitar}).
+
+\pantalla[H]{figuras/administrador/roles-06.png}{Confirmación para deshabilitar una cuenta.}{adm-deshabilitar}
+
+\begin{procedimiento}{Deshabilitar una cuenta}
+  \begin{enumerate}
+    \item Ingrese a \ruta{Cuentas y roles\menu Modificar rol} y busque la cuenta.
+    \item Presione \boton{Deshabilitar} en su fila.
+    \item En «¿Deshabilitar la cuenta de \{nombre\}?», presione \boton{Deshabilitar cuenta}.
+  \end{enumerate}
+  \resultado{aparece «Cuenta deshabilitada» y la fila lleva el distintivo \estado{Deshabilitada}. Si la persona
+    tenía una sesión abierta, se cierra.}
+\end{procedimiento}
+
+Para devolverle el acceso, presione \boton{Habilitar} en la fila de la cuenta y confirme con \boton{Habilitar
+cuenta}: aparece «Cuenta habilitada» y la persona vuelve a entrar con el rol que tenía. Las dos acciones quedan
+en la bitácora como «Deshabilitar cuenta» y «Habilitar cuenta».
