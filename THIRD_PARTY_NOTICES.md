@@ -5,8 +5,9 @@ Este inventario acompaña al código fuente entregado al Departamento de Inform�
 necesarias para conservar los avisos si se distribuyen otros artefactos del proyecto.
 
 **Base de verificación:** `release/v1.0.0` en `1a306c92` y la referencia institucional `origin/main` en `9a02b076`.
-La licencia MIT elegida para el código propio está pendiente de aprobación expresa de los siete integrantes. Los
-componentes de terceros conservan sus licencias y avisos de origen.
+El 7 de diciembre de 2026, los siete integrantes de Corvus Code S.R.L. aprobaron por unanimidad la distribución del
+código propio de SCIEM bajo la licencia MIT. La constancia de aprobación se conserva internamente. Los componentes
+de terceros conservan sus licencias y avisos de origen.
 
 ## Alcance de la entrega de código fuente
 
@@ -19,9 +20,9 @@ dependencias instaladas, un frontend compilado o una imagen Docker, el inventari
 efectivo de ese artefacto. Cada copia redistribuida debe ir acompañada de los avisos, textos y demás materiales que
 exija la licencia aplicable.
 
-### Materiales excluidos de la propuesta MIT
+### Materiales excluidos de la licencia MIT
 
-El [texto MIT propuesto](LICENSE) se limita al código propio de SCIEM. Quedan expresamente excluidos de su alcance:
+La [licencia MIT](LICENSE) se aplica al código propio de SCIEM. Quedan expresamente excluidos de su alcance:
 
 - Los logotipos de Corvus Code S.R.L.
 - Los logotipos y la identidad gráfica de SCIEM, incluido Berto.
@@ -208,4 +209,4 @@ acompañe a esos artefactos.
   [mantenedor de `eastasianwidth`](https://github.com/komagata/eastasianwidth/blob/master/LICENSE-NOTES.md)
   documenta el aviso omitido en el paquete 0.2.0.
 - Confirmar los permisos de los recursos gráficos, el contenido de la imagen final y el alcance institucional de
-  Redis. Registrar por separado la aprobación de la licencia del código propio.
+  Redis.

@@ -391,10 +391,10 @@ El PETIS §3.7 y la Parte B §4.3 contemplan los manuales Técnico, de Usuario y
 
 ## Licenciamiento
 
-[LICENSE](LICENSE) contiene la propuesta MIT para el código propio de SCIEM. Su adopción requiere la aprobación expresa
-de los siete integrantes mediante el PR.
+El 7 de diciembre de 2026, los siete integrantes de Corvus Code S.R.L. aprobaron por unanimidad la distribución del
+código propio de SCIEM bajo la [licencia MIT](LICENSE). El equipo conserva internamente la constancia de aprobación.
 
-La propuesta excluye los logotipos de Corvus Code S.R.L., los logotipos y la identidad gráfica de SCIEM (incluido Berto),
+La licencia MIT excluye los logotipos de Corvus Code S.R.L., los logotipos y la identidad gráfica de SCIEM (incluido Berto),
 los nombres, logotipos y símbolos institucionales de la UMSS, las fuentes Inter y Poppins (SIL OFL 1.1) y otros materiales
 con licencias o permisos independientes. Consulte [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) para conocer sus
 condiciones y los permisos pendientes.
