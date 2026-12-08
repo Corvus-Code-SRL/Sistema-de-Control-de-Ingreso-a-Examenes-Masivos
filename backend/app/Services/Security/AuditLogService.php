@@ -42,7 +42,7 @@ class AuditLogService
             'id_usuario'     => $idUsuario,
             'id_sesion'      => $idSesion ?? $this->context->sessionIdFor($idUsuario),
         ]);
-  }
+    }
     private function resolverAccion(string $operacion): int
     {
         $idAccion = Action::where('operacion', $operacion)
@@ -56,7 +56,7 @@ class AuditLogService
 
         return (int) $idAccion;
     }
-   /** Quita contraseñas y datos sensibles antes de persistir. */
+    /** Quita contraseñas y datos sensibles antes de persistir. */
     private function limpiar(?array $datos): ?array
     {
         if ($datos === null) {
