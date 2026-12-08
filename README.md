@@ -391,9 +391,15 @@ El PETIS §3.7 y la Parte B §4.3 contemplan los manuales Técnico, de Usuario y
 
 ## Licenciamiento
 
-Los manifests de [backend](backend/composer.json) y [frontend](frontend/package.json) declaran MIT e ISC, respectivamente. La licencia del producto SCIEM y los avisos de redistribución quedan pendientes de aprobación por sus titulares y las instancias correspondientes. Los lockfiles registran las licencias declaradas de las dependencias. Revise también los avisos de componentes, iconos, tipografías y recursos de marca antes de distribuir.
+[LICENSE](LICENSE) contiene la propuesta MIT para el código propio de SCIEM. Su adopción requiere la aprobación expresa
+de los siete integrantes mediante el PR.
 
-El PETIS §§3.4–3.5 requiere disponer del código fuente para su evolución sin herramientas comerciales obligatorias. El trabajo puede realizarse con Git, PHP, Composer, Node.js y npm. El perfil en contenedores puede usar [Docker Engine](https://docs.docker.com/engine/install/) y [Compose](https://docs.docker.com/compose/install/linux/) en Linux. Los asistentes de código son opcionales. Redis 7.4 se distribuye con las opciones RSALv2 o SSPLv1. La revisión de su distribución y encaje con el PETIS forma parte de la decisión de entrega. [Licencias de Redis](https://redis.io/legal/licenses/).
+La propuesta excluye los logotipos de Corvus Code S.R.L., los logotipos y la identidad gráfica de SCIEM (incluido Berto),
+los nombres, logotipos y símbolos institucionales de la UMSS, las fuentes Inter y Poppins (SIL OFL 1.1) y otros materiales
+con licencias o permisos independientes. Consulte [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) para conocer sus
+condiciones y los permisos pendientes.
+
+El PETIS §§3.4–3.5 requiere disponer del código fuente para su evolución sin herramientas comerciales obligatorias. El trabajo puede realizarse con Git, PHP, Composer, Node.js y npm. El perfil en contenedores puede usar [Docker Engine](https://docs.docker.com/engine/install/) y [Compose](https://docs.docker.com/compose/install/linux/) en Linux. Los asistentes de código son opcionales. Redis 7.4.3 se distribuye con las opciones RSALv2 o SSPLv1. La revisión de su distribución y encaje con el PETIS forma parte de la decisión de entrega. [Licencias de Redis](https://redis.io/legal/licenses/).
 
 ## Empresa
 
