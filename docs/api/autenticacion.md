@@ -98,7 +98,7 @@ Las cuentas de sistema firman la bitácora de las automatizaciones (seeders, sch
 |---|---|---|
 | `sciem.cuentas_sistema` | `SCIEM_CUENTAS_SISTEMA` (códigos separados por comas) | `000000000` |
 
-- Se compara el código normalizado, así que la lista no distingue mayúsculas. Reemplazar la cuenta de sistema es cambiar esta lista, sin tocar el código.
+- Se compara el código normalizado, así que la lista no distingue mayúsculas. `000000000`, la cuenta que siembra `UserSeeder`, está **siempre** en la lista: la variable solo agrega cuentas, nunca la quita.
 - El rechazo es el mismo **401** `credenciales_invalidas` con el mismo mensaje y el mismo cuerpo que una contraseña incorrecta: no se revela que el código existe ni que es de sistema. Tampoco se comprueba el estado ni el rol (no hay 403).
 - Para igualar los tiempos de respuesta se verifica la contraseña contra un hash de relleno.
 - El intento queda en la bitácora (`INICIO_SESION_FALLIDO`) con `motivo = cuenta_de_sistema`, para distinguirlo de una contraseña errónea.
