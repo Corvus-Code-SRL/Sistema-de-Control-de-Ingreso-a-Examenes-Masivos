@@ -24,7 +24,7 @@ SCIEM es un sistema web para el control de ingreso a exámenes universitarios ma
 - **Incidencias y Central de Riesgo Académica.** Registro y revisión de incidencias con evidencia, consulta de antecedentes y rectificación de registros.
 - **Gestión de exámenes.** Programación, cronómetro, ampliación de horario y finalización. La preparación incluye grupos, ambientes, docentes colaboradores, auxiliares ordinarios y temporales, listas de habilitados, distribución por ambientes y estudiantes excepcionales.
 - **Gestión académica.** Catálogo, períodos, asignación de materias a carreras, grupos y carga de nóminas en CSV o XLSX (HU-021).
-- **Cuentas y seguridad.** Autenticación con Sanctum, gestión y estado de cuentas, roles, permisos por capacidad y bitácora de operaciones.
+- **Cuentas y seguridad.** Autenticación con Sanctum, gestión y estado de cuentas, roles, permisos por capacidad y bitácora de operaciones. El restablecimiento administrativo entrega una contraseña temporal de cambio obligatorio y revoca las sesiones y tokens anteriores de la cuenta. Consulte el [contrato de restablecimiento](docs/api/autenticacion.md#restablecer-contraseña).
 - **Historial y reportes.** Historial de exámenes, reporte final, reportes de incidencias y bitácora con exportación a PDF y Excel.
 
 Admisiones y Central de Riesgo de Admisión conservan puntos de extensión. El flujo operativo de esta entrega es el control de ingreso a exámenes académicos.
@@ -91,7 +91,7 @@ Las vistas de control de ingreso, seguimiento y horario oficial consultan perió
 │       └── test/           # Configuración y utilidades de pruebas
 ├── deployment/docker/     # Compose de desarrollo, imágenes y scripts
 ├── docs/                  # Contratos, arquitectura, datos, diseño, operación y estándares
-├── docker-compose.yml      # Manifiesto autónomo en la rama de entrega
+├── docker-compose.yml      # Perfil autónomo en release/v1.0.0, institucional en main
 └── mise.toml               # Versión de Node.js para desarrollo
 ```
 
@@ -124,10 +124,10 @@ Use los lockfiles y las versiones indicadas. El [stack del proyecto](docs/archit
 | Perfil                             | Configuración del repositorio                                                                 | Servidor PostgreSQL y cliente de respaldos                                                                                              |
 | ---------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Desarrollo                         | Instalación local directa o [Compose de desarrollo](deployment/docker/docker-compose.dev.yml) | Base local de desarrollo, base descartable de QA y una segunda base descartable para PHPUnit                                            |
-| Despliegue autónomo                | [Compose de esta rama](docker-compose.yml), con `app-init`, PostgreSQL propio y Redis         | El ejemplo usa servidor 15.0. El [Dockerfile de esta rama](deployment/docker/apache/Dockerfile) incorpora `pg_dump` y `pg_restore` 15.0 |
-| Despliegue institucional en Webtis | Manifiesto de `main`, con `corvus-init` y PostgreSQL externo                                  | El Dockerfile de `main` instala `pg_dump` y `pg_restore` de la familia 18 por RNF-04. Esta fijación corresponde al cliente de la imagen |
+| Despliegue autónomo                | Perfil de referencia de `release/v1.0.0`, con `app-init`, PostgreSQL propio y Redis           | El ejemplo usa servidor 15.0 y cliente `pg_dump` y `pg_restore` 15.0 |
+| Despliegue institucional en Webtis | Manifiesto de `main`, con `corvus-init` y PostgreSQL externo                                  | El Dockerfile de `main` instala el cliente `pg_dump` y `pg_restore` de la familia 18 por RNF-04 |
 
-La versión 18.6 de Webtis es un dato del equipo. El repositorio permite comprobar la familia del cliente en `main`, y el operador debe confirmar la versión del servidor y la imagen efectiva antes de aplicar el procedimiento institucional. La [guía del despliegue autónomo](deployment/docker/PRODUCCION.md) y la [guía de respaldo y restauración](docs/database/respaldo-y-restauracion.md) son referencias para sus perfiles documentados.
+La versión 18.6 de Webtis es un dato del equipo. El operador debe confirmar la versión del servidor y la del cliente en la imagen efectiva antes del despliegue. Al integrar la entrega en `main` debe conservarse su configuración institucional. Consulte la [guía de perfiles de despliegue](deployment/docker/PRODUCCION.md) y la [guía de respaldo y restauración](docs/database/respaldo-y-restauracion.md).
 
 Supabase se contempló en la configuración inicial y dejó valores de ejemplo históricos, como `DB_HOST` en `backend/.env.example`. Durante el desarrollo, cada integrante trabajó con su propia instancia local de PostgreSQL. Use una instancia local para desarrollo y una base aislada para QA. Los cambios de esquema se entregan como migraciones y se ejecutan localmente durante el desarrollo. En producción, se aplican en PostgreSQL institucional de Webtis mediante el procedimiento de despliegue autorizado.
 
@@ -327,7 +327,7 @@ Deje de usar la base aislada y cambie la conexión local a otra base de desarrol
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `UserSeeder`                                           | Crea o actualiza por UUID la cuenta técnica que usa `SystemActor` a partir de `SCIEM_USUARIO_PRUEBA`. Le asigna el código de sistema y un hash de contraseña inutilizable para el ingreso                          |
 | `AdministratorAccountSeeder`                           | Asigna el rol Administrador a esa misma cuenta técnica si existe y carece de un rol abierto. La cuenta administrativa humana se aprovisiona por separado                                                           |
-| `ActionSeeder`                                         | Registra 48 operaciones por código: 46 propias y 2 mediante `ExamSituationActionSeeder`. [`ActionSeederTest`](backend/tests/Feature/Seeders/ActionSeederTest.php) cubre la cantidad y la repetición sin duplicados |
+| `ActionSeeder`                                         | Registra 49 operaciones por código, 47 propias y 2 mediante `ExamSituationActionSeeder`. Incluye `RESTABLECER_CONTRASENIA`. [`ActionSeederTest`](backend/tests/Feature/Seeders/ActionSeederTest.php) cubre la cantidad y la repetición sin duplicados |
 | `IncidentTypeSeeder`                                   | Agrega los 4 tipos base de falta si faltan                                                                                                                                                                         |
 | `RoleSeeder`, `RolePermissionSeeder`, `ExamTypeSeeder` | Mantienen los catálogos de roles, permisos y tipos de examen                                                                                                                                                       |
 | `AcademicCatalogSeeder`, `AcademicPeriodSeeder`        | Cargan el catálogo académico y preparan períodos. El último selecciona el período vigente solo si falta                                                                                                            |

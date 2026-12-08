@@ -11,11 +11,13 @@ dice cómo se respalda, cómo se restaura y cómo comprobar que un respaldo sirv
 
 ## Dónde corre cada cosa
 
-| Entorno | Base | Cómo se respalda |
-|---|---|---|
-| **Producción** | PostgreSQL 15 nativo en un servidor **Windows** | `sciem:respaldar` con el `pg_dump.exe` de esa instalación. Es el destino principal de este documento. |
-| **Desarrollo compartido** | Supabase (PostgreSQL 17.x) | Solo lo respalda y restaura el integrador (ver [Supabase](#supabase-solo-desarrollo)). |
-| **Desarrollo local** | PostgreSQL del `docker-compose.dev.yml` | La imagen de Docker de desarrollo **no incluye** `pg_dump` (ver [Desarrollo local con Docker](#desarrollo-local-con-docker)). |
+| Entorno | Servidor PostgreSQL | Cliente de respaldo y restauración |
+| --- | --- | --- |
+| **Producción institucional en Webtis** | Instancia externa administrada institucionalmente. El equipo informó PostgreSQL 18.6. | El Dockerfile de `main` instala `pg_dump` y `pg_restore` de la familia 18. Infraestructura debe confirmar las versiones efectivas. |
+| **Perfil autónomo de referencia** | PostgreSQL 15.0 del Compose autónomo. | La imagen autónoma documentada incorpora el cliente 15.0. |
+| **Desarrollo local** | Cada integrante usa su instancia. El Compose de desarrollo usa PostgreSQL 15.0. | Use un cliente local compatible o el que trae el contenedor PostgreSQL. La imagen PHP de desarrollo carece de estos binarios. |
+
+Consulte los [perfiles de despliegue](../../deployment/docker/PRODUCCION.md#perfiles-de-despliegue). Supabase quedó como antecedente de la configuración inicial.
 
 ## Qué hace
 
@@ -25,8 +27,7 @@ dice cómo se respalda, cómo se restaura y cómo comprobar que un respaldo sirv
 | `php artisan sciem:restaurar` | Lista los respaldos guardados. Siempre se puede ejecutar. |
 | `php artisan sciem:restaurar <archivo>` | Restaura. **Se niega salvo que `SCIEM_RESTAURAR_PERMITIDO=true`**, respalda primero la base actual y carga el respaldo en una sola transacción: si algo falla, la base queda como estaba. |
 
-- Se respalda solo `public`, que es lo de SCIEM. En Supabase los demás esquemas (`auth`, `storage`…) son de la
-  plataforma.
+- El respaldo de SCIEM abarca el esquema `public`.
 - Al restaurar se borran y recrean las tablas, tipos y funciones del respaldo, pero **no el esquema `public` en
   sí** (borrarlo arrastraría la extensión `pgcrypto`).
 - La contraseña de la base viaja por el entorno del proceso (`PGPASSWORD`), nunca en la línea de comandos ni en
@@ -66,82 +67,24 @@ SCIEM_RESPALDO_DIRECTORIO='D:\respaldos\sciem'
 # SCIEM_RESPALDO_DIRECTORIO=D:/respaldos/sciem
 ```
 
-## Producción en Windows (PostgreSQL 15)
+## Producción institucional en Webtis
 
-### 1. Cliente de PostgreSQL
+El cliente de `pg_dump` debe ser de la misma versión mayor que el servidor o de una mayor. Compruebe
+`pg_dump --version` y `pg_restore --version` en la imagen efectiva y confirme con infraestructura la versión
+del servidor antes del despliegue. Webtis usa los servicios `corvus-init`, `corvus-web` y `corvus-scheduler` de
+`main`. El volumen de respaldos se monta en `/respaldos`. Verifique el directorio efectivo, el espacio disponible
+y los permisos de escritura y lectura de la cuenta de servicio.
 
-El `pg_dump` debe ser de la **misma versión mayor del servidor o de una mayor**; uno más viejo se niega a
-respaldar. El servidor de producción ya trae el cliente en `bin` de su instalación de PostgreSQL 15:
+Cuando la base contiene tablas, `corvus-init` intenta el respaldo previo a las migraciones. Si falla ese respaldo,
+el script institucional registra un aviso y prosigue. Antes de autorizar una actualización con datos existentes,
+el operador debe confirmar que dispone de un respaldo recuperable. Consulte la
+[secuencia institucional](../../deployment/docker/PRODUCCION.md#perfil-institucional-webtis).
 
-```text
-C:\Program Files\PostgreSQL\15\bin\pg_dump.exe
-C:\Program Files\PostgreSQL\15\bin\pg_restore.exe
-```
-
-Compruebe la versión desde una consola: `& 'C:\Program Files\PostgreSQL\15\bin\pg_dump.exe' --version` y
-apunte el `.env` a esas rutas (con comillas simples, ver arriba).
-
-### 2. Directorio de respaldos fuera del despliegue
-
-Ponga los respaldos en una **unidad persistente fuera de la carpeta del despliegue** (un redeploy o una
-reinstalación no debe llevárselos) y fuera de cualquier repositorio de git:
-
-```bash
-SCIEM_RESPALDO_DIRECTORIO='D:\respaldos\sciem'
-```
-
-El comando crea la carpeta si no existe y se niega a usar una que cuelgue de una copia de git.
-
-### 3. Permisos de la carpeta (NTFS)
-
-El `mkdir` con permisos `0700` **no tiene efecto en Windows**: la carpeta hereda los permisos de su padre.
-Restrinja el acceso a la cuenta de servicio que ejecuta el planificador (aquí `SVC_SCIEM`, reemplácela por la
-suya) y a los administradores, y quite la herencia:
-
-```powershell
-icacls "D:\respaldos\sciem" /inheritance:r
-icacls "D:\respaldos\sciem" /grant:r "SVC_SCIEM:(OI)(CI)M" "BUILTIN\Administrators:(OI)(CI)F"
-icacls "D:\respaldos\sciem"   # verificar: no debe aparecer Users, Everyone ni Authenticated Users
-```
-
-Haga lo mismo con la carpeta donde guarde las copias fuera de la máquina.
-
-### 4. Respaldo diario: dos opciones
-
-> `SCIEM_RESPALDO_DIARIO=true` va **solo en el servidor de producción**. En las máquinas de desarrollo
-> se deja en `false`. Y use **una** de las dos opciones, no ambas: con las dos se generaría un respaldo doble.
-
-**Opción (a) — el planificador de Laravel (recomendada).** Una tarea del Programador de tareas de Windows
-ejecuta `php artisan schedule:run` **cada minuto**, como **una sola instancia**, y el respaldo se programa con
-`SCIEM_RESPALDO_DIARIO=true` y `SCIEM_RESPALDO_HORA=03:15` (hora de La Paz, no la del servidor).
-
-Se recomienda porque SCIEM **ya exige** ese planificador en producción: la apertura del control de ingreso y el
-cierre de exámenes vencidos corren cada minuto desde `schedule:run`. Así hay una sola tarea que vigilar y la
-hora del respaldo se define en `.env`, en hora de La Paz.
-
-Tarea del Programador de tareas (ajuste las rutas):
-
-- **General:** ejecutar con la cuenta de servicio, «Ejecutar tanto si el usuario inició sesión como si no».
-- **Desencadenador:** diario, repetir cada **1 minuto** indefinidamente.
-- **Acción:** programa `C:\php\php.exe`, argumentos `artisan schedule:run`, **Iniciar en** `C:\sciem\backend`.
-- **Configuración → «Si la tarea ya se está ejecutando»:** **«No iniciar una nueva instancia»**. Es lo que
-  garantiza una sola instancia.
-
-Comprobar que quedó programado: `php artisan schedule:list` debe mostrar `sciem:respaldar` a las `15 3 * * *`.
-
-**Opción (b) — tarea directa, una vez al día.** Una tarea del Programador de tareas ejecuta
-`php artisan sciem:respaldar` a diario, **sin** pasar por el planificador de Laravel; en `.env` deje
-`SCIEM_RESPALDO_DIARIO=false`.
-
-- **Acción:** programa `C:\php\php.exe`, argumentos `artisan sciem:respaldar`, **Iniciar en** `C:\sciem\backend`.
-- **Desencadenador:** diario a la hora deseada. Aquí la hora es la **del servidor Windows**, no la de La Paz.
-
-Es más simple y no depende de que el planificador esté vivo, pero es una segunda tarea que mantener y
-`SCIEM_RESPALDO_HORA` no se aplica. Elíjala si el planificador de Laravel no puede correr en esa máquina.
-
-**Una copia fuera de la máquina.** Siete respaldos en el mismo servidor no bastan si el servidor se pierde. Una
-vez por semana copie el último `.dump` a un lugar privado fuera de él (un disco externo, un recurso de red
-privado con permisos restringidos). Copie también `storage/app/evidencias`.
+Configure el respaldo diario mediante el planificador de Laravel solo en producción, con `SCIEM_RESPALDO_DIARIO=true`
+y la hora aprobada (`SCIEM_RESPALDO_HORA`, en hora de La Paz). Puede verificar la programación con
+`php artisan schedule:list` en el entorno correspondiente. Mantenga una copia externa y privada del respaldo,
+de las evidencias de la aplicación y de las claves necesarias para una recuperación. Guarde las claves por
+separado del archivo de datos.
 
 ## Desarrollo local con Docker
 
@@ -174,7 +117,7 @@ cargue el respaldo en una base **nueva** como en [Comprobar que un respaldo sirv
 
 ## Antes de una operación riesgosa
 
-Antes de `migrate` en la base compartida, de un seeder sobre datos reales o de cualquier cambio a mano:
+Antes de un cambio autorizado sobre una base con datos que deban conservarse, verifique la conexión efectiva y el respaldo según su perfil:
 
 ```bash
 php artisan sciem:respaldar
@@ -193,8 +136,8 @@ y anotar el nombre del archivo que muestra.
    primero el host exacto y luego el nombre exacto de la base (se distingue mayúsculas de minúsculas), y
    después responder `yes`. En **producción**, `--force` salta esa confirmación; en cualquier otro entorno
    `--force` no salta nada.
-4. **Supabase.** Si el host termina en `supabase.com` o `supabase.co`, además exige `--supabase` y muestra un
-   aviso de que reemplaza la base de desarrollo compartida.
+4. **Guarda de la implementación.** Para un host terminado en `supabase.com` o `supabase.co`, el comando conserva la
+   exigencia de `--supabase`. Esa guarda no describe un entorno vigente de SCIEM.
 5. **Respaldo previo.** Antes de restaurar guarda un respaldo de cómo está la base (salvo `--sin-respaldo-previo`,
    solo si la base está tan rota que `pg_dump` no puede leerla).
 
@@ -223,23 +166,11 @@ y anotar el nombre del archivo que muestra.
 > deshabilitar) ejecute `php artisan config:cache` de nuevo, o `php artisan config:clear` si no usa la caché.
 > Una variable de entorno puesta solo en la sesión de la consola tampoco se aplica con la configuración cacheada.
 
-## Supabase (solo desarrollo)
-
-Supabase es únicamente la base de **desarrollo compartida**. Para respaldarla:
-
-- `pg_dump` de versión **igual o mayor** que la del servidor de Supabase (hoy PostgreSQL 17.x; compruébelo con
-  `show server_version;` en su consola SQL). Un `pg_dump` 15 se niega a respaldar un servidor 17.
-- Conectar por el **Session Pooler, puerto 5432** (el Transaction Pooler, 6543, no sirve para `pg_dump`), con
-  `DB_SSLMODE=require` y el usuario `postgres.<id-proyecto>`.
-- Es una máquina de desarrollo: **no** active `SCIEM_RESPALDO_DIARIO` en ella.
-
-**Restaurar sobre Supabase lo hace solo el integrador.** Exige `SCIEM_RESTAURAR_PERMITIDO=true`, la opción
-`--supabase` y la confirmación escrita del host y la base, porque reemplaza los datos de todo el equipo.
-
 ## Comprobar que un respaldo sirve (una vez al mes)
 
 Un respaldo que nunca se restauró no está probado. Se prueba en una base **nueva y descartable**, nunca en la
-de producción ni en la compartida. En el servidor de pruebas (con `psql` del cliente de PostgreSQL en el `PATH`):
+de producción, en una institucional compartida ni en una base de desarrollo con datos que deban conservarse.
+En la instancia de pruebas (con `psql` del cliente de PostgreSQL en el `PATH`):
 
 ```bash
 createdb -U postgres sciem_restore_prueba
@@ -258,33 +189,11 @@ respaldo sirve. Borre la base de prueba al terminar: tiene datos reales.
   solo se respalda la ruta guardada. Copie esa carpeta junto con el `.dump` semanal.
 - El archivo `.env`: guárdelo aparte, en un lugar privado.
 
-## Lista de pruebas manuales en el servidor Windows
+## Comprobaciones antes de habilitar el respaldo institucional
 
-La suite automática simula `pg_dump` y `pg_restore`, y el respaldo y la restauración reales se verificaron contra
-PostgreSQL 15 en Linux. **Nada de lo siguiente se ha probado en Windows**; hágalo una vez en el servidor (o en una
-copia) antes de confiar en el respaldo:
-
-1. [ ] `& 'C:\Program Files\PostgreSQL\15\bin\pg_dump.exe' --version` y `pg_restore.exe --version` muestran 15.x.
-2. [ ] El `.env` usa comillas simples (o `/`) y `php artisan sciem:restaurar` (sin archivo, solo lista) arranca sin
-       el error «unexpected escape sequence».
-3. [ ] `php artisan sciem:respaldar` guarda `sciem_AAAAMMDD_HHMMSS.dump` en `SCIEM_RESPALDO_DIRECTORIO`, con un
-       tamaño razonable, sin archivos `.parcial` sobrantes, y la hora del nombre es la de La Paz.
-4. [ ] Con `SCIEM_PG_DUMP` apuntando a una ruta que no existe, el comando falla con «Revise SCIEM_PG_DUMP…» y
-       código 1, y el error queda en `storage/logs/laravel.log`.
-5. [ ] Con `SCIEM_RESPALDO_DIRECTORIO` dentro del repositorio (o de una carpeta con `.git`), el comando se niega.
-6. [ ] `icacls` de la carpeta de respaldos no muestra `Users`, `Everyone` ni `Authenticated Users`; una cuenta
-       sin permiso no puede abrirla.
-7. [ ] **Restauración en una copia primero:** con `DB_DATABASE` apuntando a una base de pruebas, con
-       `SCIEM_RESTAURAR_PERMITIDO=false` el comando se niega; con `true` pide el host, la base y `yes`; una
-       entrada equivocada cancela sin cambiar nada; la fila insertada después del respaldo desaparece, existe el
-       respaldo previo y `pgcrypto` sigue en `public`.
-8. [ ] En producción (`APP_ENV=production`) sin `--force` se niega; con `--force` restaura sin preguntar. Pruébelo
-       solo contra la base de pruebas.
-9. [ ] Con `config:cache`, cambiar `SCIEM_RESTAURAR_PERMITIDO` en el `.env` no surte efecto hasta
-       `php artisan config:cache`.
-10. [ ] La opción (a) o (b) del Programador de tareas se ejecutó a la hora prevista, el respaldo apareció, y no
-       hay dos tareas haciendo lo mismo. Con la (a): `schedule:list` muestra `sciem:respaldar` y la tarea tiene
-       «No iniciar una nueva instancia».
-11. [ ] Con una base de tamaño real, el respaldo termina dentro de `SCIEM_RESPALDO_TIMEOUT` (1800 s por defecto) y
-       el antivirus no bloquea el renombrado final (el comando reintenta 3 veces).
-12. [ ] Una vez al mes, la prueba de la sección «Comprobar que un respaldo sirve».
+- Confirme la versión del cliente y el acceso a la instancia autorizada con el operador de Webtis.
+- Verifique que el destino persistente tenga espacio, permisos restringidos y que quede fuera de un checkout.
+- Confirme que la ejecución programada produzca un archivo completo y revise el registro de errores del planificador.
+- Pruebe la recuperación en una instancia aislada y descartable, con la versión y claves correspondientes. Verifique
+  la presencia del esquema, el historial de migraciones y las evidencias externas necesarias.
+- Registre la verificación y el resultado de la recuperación antes de dar el respaldo por válido.
