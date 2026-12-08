@@ -344,7 +344,7 @@ class UnassignSubjectCareerTest extends TestCase
         $this->postJson($this->unassignUrl(), $this->unassignPayload($this->materiaInactivaId))
             ->assertOk()
             ->assertJsonPath('estado', RecordStatus::INACTIVE);
-    }   
+    }
 
     // ---------- Reactivar ----------
     private function inactivateOffer(int $carreraId, int $materiaId, ?int $periodoId = null): void
@@ -535,5 +535,5 @@ class UnassignSubjectCareerTest extends TestCase
             AuditLog::query()->where('tabla_afectada', 'oferta_academica')->orderBy('id_log')->get()
                 ->map(fn ($log) => $log->accion->operacion)->all()
         );
-    }   
+    }
 }
