@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-// El login es la única ruta pública de la API. Tiene su propio limiter (por código SIS + IP y por IP),
-// así que no pasa por `throttle:api`: su cuota por IP la compartiría todo el NAT del campus.
+// El login usa un limitador por código SIS e IP y otro por IP.
+// La ruta usa `throttle:login`. La cuota por IP de `throttle:api` la compartiría todo el NAT del campus.
 Route::post('auth/login', [AuthController::class, 'login'])
     ->withoutMiddleware('throttle:api')
     ->middleware('throttle:login')

@@ -4,7 +4,7 @@ Esta página fija dos decisiones de la autenticación real (RNF-02).
 
 ## 1. Quién ejecuta la operación
 
-Hay **un solo punto** que responde «¿quién ejecuta la operación?» en la API: `App\Support\CurrentUser`, que devuelve **la cuenta autenticada por el token de Sanctum**. No hay respaldo: sin sesión devuelve `null` (`id()`) o `''` (`teacherId()`), y como toda ruta salvo el login exige `auth:sanctum`, un Controller nunca lo ve vacío.
+Hay **un solo punto** que responde «¿quién ejecuta la operación?» en la API: `App\Support\CurrentUser`, que devuelve **la cuenta autenticada por el token de Sanctum**. Sin sesión, `id()` devuelve `null` y `teacherId()` devuelve `''`. Los controladores de las rutas protegidas reciben la cuenta autenticada. El login y las dos operaciones públicas de registro de identidad (HU-069) se declaran fuera del grupo `auth:sanctum`.
 
 | Método | Devuelve | Lo usan |
 |---|---|---|
