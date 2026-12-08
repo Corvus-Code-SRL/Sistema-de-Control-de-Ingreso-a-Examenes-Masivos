@@ -83,7 +83,7 @@ class Exam extends Model
         'estado'
     ];
 
-    
+
     public function examType(): BelongsTo
     {
         return $this->belongsTo(ExamType::class, 'id_tipo_examen', 'id_tipo_examen');
@@ -127,17 +127,17 @@ class Exam extends Model
         return $this->hasOne(AdmissionExam::class, 'id_examen', 'id_examen');
     }
 
-	public function examInvitations(): HasMany
-	{
-		return $this->hasMany(ExamInvitation::class, 'id_examen', 'id_examen');
-	}
+    public function examInvitations(): HasMany
+    {
+        return $this->hasMany(ExamInvitation::class, 'id_examen', 'id_examen');
+    }
 
-	public function studentsReports(): HasMany
-	{
-		return $this->hasMany(StudentReport::class, 'id_examen', 'id_examen');
-	}
+    public function studentsReports(): HasMany
+    {
+        return $this->hasMany(StudentReport::class, 'id_examen', 'id_examen');
+    }
 
-	/* =========================================================================
+    /* =========================================================================
      * ASISTENCIA / HABILITACIÓN DE EVALUADOS (N:M)
      * ========================================================================= */
 
