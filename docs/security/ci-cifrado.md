@@ -104,12 +104,13 @@ php artisan sciem:verificar-claves-ci  # comprueba que las claves del entorno so
 - Las pruebas usan claves fijas declaradas en `phpunit.xml`, solo de pruebas.
 - Respaldar las claves junto con el respaldo de la base, pero **por separado** del `.dump`.
 
-### Base de desarrollo compartida
+### Instancias locales de desarrollo
 
-El equipo desarrolla contra una misma base compartida. Como la huella depende de la clave, **todos los
-desarrolladores deben usar las mismas claves de desarrollo**, distribuidas en privado por el líder y nunca
-commiteadas. Con claves distintas, las huellas de una persona no coinciden con las de otra y todo CI parece
-"No coincide". Las claves de desarrollo no se reutilizan en producción.
+Cada integrante usa su propia instancia local de PostgreSQL y genera las claves de su entorno. Mantenga las claves
+asociadas a la base que contiene las huellas y los CI cifrados. Con una clave HMAC distinta dejan de coincidir las
+huellas existentes, y con una clave de cifrado distinta dejan de poder leerse los CI ya cifrados. Preserve las
+claves de esa instancia si debe recuperar un respaldo, guardándolas por separado. Producción usa sus propias
+claves y PostgreSQL institucional de Webtis.
 
 ### Rotación de claves
 
