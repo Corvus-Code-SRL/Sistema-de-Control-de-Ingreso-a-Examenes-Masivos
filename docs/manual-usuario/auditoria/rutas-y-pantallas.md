@@ -24,6 +24,7 @@ Fuentes: `frontend/src/app/router/AppRouter.tsx` y `frontend/src/components/layo
 |---|---|---|---|---|---|
 | Cuentas y roles | Registrar cuenta nueva | `/cuentas/nueva` | administracion.gestionar | RegistrarCuentaPage | 5 |
 | Cuentas y roles | Modificar rol | `/cuentas/roles`, `/cuentas/:idUsuario` | administracion.gestionar | ModificarRolPage, CuentaDetallePage | 5 |
+| Cuentas y roles | Restablecer contraseña | `/cuentas/contrasenas` | administracion.gestionar | RestablecerContrasenaPage | 5 |
 | Catálogo académico y ambientes | Catálogo académico | `/materias/catalogo` | administracion.gestionar | AdminSubjectCatalogPage | 5 |
 | Catálogo académico y ambientes | Asignar materia a carrera | `/materias/asignaciones` | administracion.gestionar | AdminSubjectAssignmentsPage | 5 |
 | Catálogo académico y ambientes | Desvincular materia de carrera | `/catalogo/desvincular-materia` | administracion.gestionar | UnassignSubjectCareerPage | 5 |

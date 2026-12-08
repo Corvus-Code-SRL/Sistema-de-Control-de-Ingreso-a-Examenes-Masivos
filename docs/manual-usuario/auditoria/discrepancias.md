@@ -103,13 +103,13 @@ coinciden, **manda el código**. Estados:
 - El Administrador puede deshabilitar y habilitar cuentas desde «Modificar rol».
 - Límite conocido: «Registrar estudiante con retraso» y la búsqueda por código en la puerta solo aceptan
   códigos SIS de 9 dígitos, aunque la nómina acepta de 8 a 12. El manual lo explica; sin cambio de código.
+- PR #143 (en develop y main): «Restablecer contraseña» (`/cuentas/contrasenas`). Ya no figura entre las
+  funciones que no existen; el manual la documenta (5.2.6).
 
 ## Funciones que el manual no puede documentar porque no existen
 
 **Decisión**: el manual las omite por completo, sin notas ni avisos. Quedan registradas solo aquí.
 
-- **Restablecer la contraseña de otra persona**: el inicio de sesión dice «pida al Administrador de su
-  facultad que la restablezca», pero el Administrador no tiene esa función.
 - **Cambiar el período vigente desde la interfaz**: lo hacen el despliegue y la tarea automática.
 - **Editar o desactivar un ambiente.**
 - **Admisiones (postulantes)**: el backend existe, pero no hay pantallas.
