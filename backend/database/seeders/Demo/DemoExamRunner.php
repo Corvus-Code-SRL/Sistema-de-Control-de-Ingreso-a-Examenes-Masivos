@@ -85,7 +85,7 @@ final class DemoExamRunner
             $this->context->clock->run($start->copy()->addMinutes(3), function () use ($exam, $teacher) {
                 // El cronómetro arranca 3 minutos tarde y no puede pasar del fin del examen.
                 $minutes = (int) $exam->duracion - 3;
-                app(ExamTimerService::class)->save($exam->fresh(), $teacher->id_usuario, $minutes, false);
+                app(ExamTimerService::class)->start($exam->fresh(), $teacher->id_usuario, $minutes);
             });
         }
 
