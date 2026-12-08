@@ -4,8 +4,9 @@ Entorno **opcional** para ejecutar el backend de SCIEM sin instalar PHP en el si
 Reproduce las versiones fijadas en el README principal. El frontend se sigue ejecutando
 fuera de Docker (Node 22.23.2 y npm 10.9.8).
 
-Este entorno es solo para **desarrollo local**. El despliegue completo con Apache,
-PostgreSQL, Redis y scheduler está en [PRODUCCION.md](PRODUCCION.md). También está disponible la [guía PDF](../../output/pdf/guia-produccion-sciem.pdf).
+Este entorno es solo para **desarrollo local**. La [guía de despliegue con Docker Compose](PRODUCCION.md)
+separa el perfil autónomo de la release del [perfil institucional Webtis](PRODUCCION.md#perfil-institucional-webtis).
+El [README principal](../../README.md#entornos-y-despliegue) resume las diferencias entre entornos.
 
 ## Servicios
 

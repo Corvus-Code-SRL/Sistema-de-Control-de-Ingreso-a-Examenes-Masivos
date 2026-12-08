@@ -1,6 +1,29 @@
 # SCIEM: despliegue automatizado con Docker Compose
 
-Esta configuración produce una imagen con React compilado, Laravel/PHP 8.0.30 y Apache. Compose ejecuta PostgreSQL 15.0, Redis 7.4.3, `web`, `scheduler` y dos servicios temporales de instalación. No usa `php artisan serve` en producción ni cambia `composer.lock` o `package-lock.json`.
+Ambos perfiles usan una imagen con React compilado, Laravel/PHP 8.0.30 y Apache. La configuración autónoma está en `release/v1.0.0` y la institucional de Webtis en `origin/main`.
+
+## Perfiles de despliegue
+
+| Perfil | Servidor PostgreSQL | Cliente de respaldo y restauración | Inicialización |
+| --- | --- | --- | --- |
+| Autónomo (`release/v1.0.0`) | Servicio `postgres` del Compose. La plantilla fija PostgreSQL 15.0. | El Dockerfile incorpora `pg_dump` y `pg_restore` 15.0. | Tras los healthchecks de PostgreSQL y Redis, se ejecutan `app-init` y `db-finalize`. Si ambos terminan correctamente, Compose puede iniciar `web` y `scheduler`. |
+| Institucional Webtis (`origin/main`) | Servidor PostgreSQL externo. El equipo informó la versión 18.6. | El Dockerfile instala el cliente de la familia 18 desde PGDG mediante `PG_CLIENT_MAJOR=18`. | Tras el healthcheck de `corvus-redis`, se ejecuta `corvus-init`. `corvus-web` y `corvus-scheduler` dependen de que termine correctamente. |
+
+Para Webtis, la versión 18.6 es un dato comunicado por el equipo. El Dockerfile de esa rama permite comprobar la familia del cliente incluido en la imagen. Infraestructura debe confirmar la versión del servidor y la de los binarios efectivos antes del despliegue.
+
+## Perfil institucional Webtis
+
+La conexión PostgreSQL se toma de la configuración privada del entorno institucional. Compose administra Redis y los servicios de la aplicación. La preparación de la base y de sus permisos corresponde a infraestructura.
+
+1. `corvus-init` verifica las claves del CI y consulta el estado de la base. Si está vacía, omite el respaldo. Si contiene tablas, intenta ejecutar `sciem:respaldar`.
+2. Aplica `migrate --force` y después `db:seed --force`. A continuación ejecuta el alta del administrador inicial, intenta limpiar los snapshots de ingreso en Redis y muestra el estado de las migraciones.
+3. Compose habilita el arranque de `corvus-web` y `corvus-scheduler` cuando `corvus-init` termina correctamente.
+
+Si falla `sciem:respaldar`, el script de `origin/main` emite un aviso y continúa con las migraciones. Un error al consultar el estado de la base detiene la inicialización. El éxito de `corvus-init` por sí solo no acredita un respaldo recuperable. Antes de autorizar una actualización con datos existentes, confirme con infraestructura que dispone de un respaldo verificado.
+
+## Perfil autónomo
+
+Las instrucciones y los comandos siguientes corresponden al Compose de `release/v1.0.0`. En este perfil, Docker ejecuta PostgreSQL y Redis junto con la aplicación y el planificador.
 
 ## Archivos y responsabilidad
 
@@ -41,7 +64,7 @@ docker compose --env-file .env \
   -f docker-compose.yml -p sciem-prod up --build -d
 ```
 
-`postgres` y `redis` deben pasar sus healthchecks. PostgreSQL ejecuta `01-sciem.sh` solo cuando `pg_data` está vacío. `app-init` espera a ambos y ejecuta los pasos de «Qué hace cada despliegue»: verifica las claves del CI, respalda (se omite en la primera instalación), aplica las migraciones y seeders normales, crea el administrador inicial si aún no existe y limpia el control de ingreso en Redis. `db-finalize` espera a `app-init`, revoca el permiso temporal y termina. Solo después arrancan `web` y `scheduler`. Si falla un paso, `web` no debe publicarse.
+`postgres` y `redis` deben pasar sus healthchecks. PostgreSQL ejecuta `01-sciem.sh` solo cuando `pg_data` está vacío. `app-init` espera a ambos y ejecuta los pasos de «Qué hace cada despliegue»: verifica las claves del CI, respalda (se omite en la primera instalación), aplica las migraciones y seeders normales, crea el administrador inicial si aún no existe y limpia el control de ingreso en Redis. `db-finalize` espera a `app-init`, revoca el permiso temporal y termina. Solo después arrancan `web` y `scheduler`. Si falla un paso obligatorio o `db-finalize` termina con error, Compose no inicia `web` ni `scheduler`.
 
 Verificar:
 
@@ -143,14 +166,14 @@ Nunca dejar `false` en el servidor real. Tras cambiarla, recrear los contenedore
 | Paso | Comando | Si falla |
 | --- | --- | --- |
 | 1 | `php artisan sciem:verificar-claves-ci` | **Aborta.** Faltan o son inválidas las claves del CI (`SCIEM_CI_HMAC_CLAVE`, `SCIEM_CI_CIFRADO_CLAVE`). |
-| 2 | `php artisan sciem:respaldar` | **Aborta.** No se migra sin un respaldo previo (queda en el volumen `backups`). |
+| 2 | `php artisan sciem:respaldar` | **Aborta si falla el respaldo.** Se omite cuando la base está vacía. |
 | 3 | `php artisan migrate --force` | **Aborta.** |
 | 4 | `php artisan db:seed --force` | **Aborta.** Carga catálogos y la cuenta de sistema, y deja un período académico vigente si no hay ninguno (`AcademicPeriodSeeder`, ver «Período académico vigente»). |
 | 5 | `bootstrap-admin.php --from-env` | **Aborta.** Crea el primer administrador humano; si ya existe uno, no hace nada. |
 | 6 | `php artisan sciem:limpiar-control-ingreso` | **Solo avisa** y el despliegue continúa. |
 | 7 | `php artisan migrate:status` | **Aborta.** |
 
-- **Cuando un paso obligatorio falla**, `app-init` termina con error, `db-finalize` no corre y `web` y `scheduler` no arrancan (dependen de que `app-init` termine bien): el sitio no se publica con una base a medias. Revisar el motivo con `logs app-init`, corregirlo y repetir `up --build -d`.
+- **Cuando un paso obligatorio falla**, `app-init` termina con error, `db-finalize` no corre y `web` y `scheduler` no arrancan (dependen de que `db-finalize` termine correctamente). Revisar el motivo con `logs app-init`, corregirlo y repetir `up --build -d`.
 - **Respaldo (paso 2).** En la primera instalación (la base no tiene ninguna tabla) se omite, con la línea «Primera instalación (la base no tiene tablas): se omite el respaldo» en el log. Se omite **solo** si `db-state.php` confirma que la base está vacía; si no puede consultarla (por ejemplo, sin conexión), el paso falla en vez de saltarse el respaldo. Si la base tiene tablas pero no la tabla de migraciones, se respalda igual.
 - **Limpieza de Redis (paso 6).** Redis conserva sus datos entre despliegues; este paso borra únicamente las claves `entry-control:*` (snapshots del control de ingreso de la versión anterior) con `SCAN`, respetando el prefijo de la aplicación. No usa `KEYS` ni `FLUSHALL`: las sesiones, los límites de peticiones y los locks no se tocan. Es **no fatal** a propósito: si Redis falla en ese momento, las migraciones ya terminaron bien y un problema de Redis no debe dejar el sitio caído. El log muestra `AVISO: no se pudo limpiar Redis; el despliegue continúa`; cuando Redis responda, ejecutar `docker compose ... exec -u www-data web php artisan sciem:limpiar-control-ingreso`.
 - **No se ejecuta `queue:restart`** porque `QUEUE_CONNECTION=sync`: no hay un worker que reiniciar. Si algún día se activa una cola real, hay que agregar ese paso.
@@ -188,7 +211,7 @@ Mientras no exista la pantalla de administración de períodos, un cambio fuera 
 
 ## Actualizaciones y datos existentes
 
-`up --build -d` puede repetirse: `migrate` aplica solo migraciones pendientes, los seeders normales son reutilizables, el bootstrap no duplica administradores y `REVOKE` admite repetición. En una actualización real, `app-init` ya respalda la base antes de migrar (paso 2 de «Qué hace cada despliegue»); además hay que copiar fuera del servidor las evidencias y `APP_KEY`, revisar las nuevas migraciones y cerrar o poner en mantenimiento el tráfico antes de aplicar cambios de esquema. Una migración futura que cree esquemas o extensiones puede requerir permisos adicionales; comprobarlo antes de actualizar.
+`up --build -d` puede repetirse: `migrate` aplica solo migraciones pendientes, los seeders normales son reutilizables, el bootstrap no duplica administradores y `REVOKE` admite repetición. En una actualización autónoma, `app-init` intenta respaldar la base antes de migrar y aborta si falla ese paso. Antes de aplicar cambios de esquema, compruebe que el respaldo se puede recuperar, copie fuera del servidor las evidencias y `APP_KEY`, revise las migraciones y cierre o ponga en mantenimiento el tráfico. Una migración futura que cree esquemas o extensiones puede requerir permisos adicionales; comprobarlo antes de actualizar.
 
 Los volúmenes `pg_data`, `redis_data`, `app_storage` y `backups` conservan datos. **No ejecutar `docker compose down -v`** con datos importantes. El script de `/docker-entrypoint-initdb.d` no se vuelve a ejecutar sobre un volumen existente: una base anterior necesita un procedimiento de migración y permisos propio, no esta instalación inicial. `TestDataSeeder` no se carga en esta instalación; la base empieza vacía y la migración del esquema único (`backend/database/schema/`) la crea al migrar. Si la base ya tiene objetos pero no registra todas las migraciones anteriores, esa migración **aborta sin cambiar nada** (ver `docs/database/migracion-base.md`).
 
