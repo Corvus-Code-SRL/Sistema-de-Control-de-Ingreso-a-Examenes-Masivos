@@ -748,9 +748,15 @@ describe('AppSidebar — entradas y estado activo', () => {
     expect(screen.getByRole('link', { name: 'Registrar cuenta nueva' })).toHaveAttribute('aria-current', 'page')
     nueva.unmount()
 
-    renderSidebar('Administrador', '/cuentas/roles')
+    const roles = renderSidebar('Administrador', '/cuentas/roles')
 
     expect(screen.getByRole('link', { name: 'Modificar rol' })).toHaveAttribute('aria-current', 'page')
+    roles.unmount()
+
+    renderSidebar('Administrador', '/cuentas/contrasenas')
+
+    expect(screen.getByRole('link', { name: 'Restablecer contraseña' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: 'Modificar rol' })).not.toHaveAttribute('aria-current')
   })
 
   it('invitado: no ve «Mis auxiliares» ni la entrada de la Central de riesgo', async () => {

@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Support\SisCode;
+use App\Support\SystemAccounts;
 use App\Support\SystemActor;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -40,7 +41,7 @@ class UserSeeder extends Seeder
                 'apellido_materno' => '',
                 'correo'           => 'system@sciem.prod',
                 'contrasenia'      => self::UNUSABLE_PASSWORD_HASH,
-                'cod_sis'          => SisCode::normalize('000000000'),
+                'cod_sis'          => SisCode::normalize(SystemAccounts::SEEDED_CODE),
                 'estado'           => 'ACTIVO',
             ]
         );

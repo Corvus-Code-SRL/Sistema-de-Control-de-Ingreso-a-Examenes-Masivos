@@ -78,6 +78,7 @@ describe('findActiveItem', () => {
     ['/cuentas/nueva', 'admin-register-account'],
     ['/cuentas/roles', 'admin-change-role'],
     ['/cuentas/00000000-0000-4000-8000-000000000011', 'admin-change-role'],
+    ['/cuentas/contrasenas', 'admin-reset-password'],
     ['/materias/catalogo', 'admin-academic-catalog'],
     ['/materias/asignaciones', 'admin-assign-subject'],
     ['/ambientes', 'admin-register-classroom'],
