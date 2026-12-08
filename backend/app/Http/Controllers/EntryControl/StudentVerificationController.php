@@ -12,7 +12,9 @@ use App\Services\EntryControl\VerificationService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 
-/** Expone la búsqueda y verificación de estudiantes durante el control de ingreso. */
+/**
+ * Expone la búsqueda y verificación de estudiantes durante el control de ingreso.
+ */
 class StudentVerificationController extends Controller
 {
     public function search(
