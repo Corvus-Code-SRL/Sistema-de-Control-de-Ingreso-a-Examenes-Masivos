@@ -4,6 +4,7 @@ use App\Http\Controllers\Security\AuditLogController;
 use App\Http\Controllers\Security\AuthController;
 use App\Http\Controllers\Security\RoleController;
 use App\Http\Controllers\Security\UserController;
+use App\Http\Controllers\Security\UserPasswordController;
 use App\Http\Controllers\Security\UserQueryController;
 use App\Http\Controllers\Security\UserRoleController;
 use App\Http\Controllers\Security\UserStatusController;
@@ -50,6 +51,11 @@ Route::post('/usuarios/{user}/deshabilitar', [UserStatusController::class, 'disa
 Route::post('/usuarios/{user}/habilitar', [UserStatusController::class, 'enable'])
      ->whereUuid('user')
      ->name('usuarios.habilitar');
+
+// Restablecer contraseña: el Administrador entrega una contraseña temporal que se cambia al ingresar.
+Route::post('/usuarios/{user}/restablecer-contrasenia', [UserPasswordController::class, 'reset'])
+     ->whereUuid('user')
+     ->name('usuarios.restablecer-contrasenia');
 
 Route::get('/usuarios/{user}/asignaciones', [UserRoleController::class, 'assignments'])
      ->whereUuid('user')

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Role;
+use App\Support\SystemAccounts;
 
 return [
 
@@ -395,12 +396,17 @@ return [
     | AuthService las rechaza con el mismo mensaje genérico que una contraseña incorrecta,
     | aunque la contraseña sea la correcta y sea cual sea su rol. Ver App\Support\SystemAccounts.
     |
+    | La cuenta que siembra UserSeeder está siempre: SCIEM_CUENTAS_SISTEMA solo agrega códigos.
+    |
     */
 
-    'cuentas_sistema' => array_values(array_filter(array_map(
+    'cuentas_sistema' => array_values(array_unique(array_filter(array_map(
         'trim',
-        explode(',', (string) env('SCIEM_CUENTAS_SISTEMA', '000000000'))
-    ))),
+        array_merge(
+            [SystemAccounts::SEEDED_CODE],
+            explode(',', (string) env('SCIEM_CUENTAS_SISTEMA', ''))
+        )
+    )))),
 
     /*
     |--------------------------------------------------------------------------
@@ -539,6 +545,7 @@ return [
             'HABILITAR' => 'Habilitar',
             'DESHABILITAR_CUENTA' => 'Deshabilitar cuenta',
             'HABILITAR_CUENTA' => 'Habilitar cuenta',
+            'RESTABLECER_CONTRASENIA' => 'Restablecer contraseña',
             'ASIGNAR_ROL' => 'Asignar rol',
             'CANCELAR' => 'Cancelar',
             'INICIAR' => 'Iniciar',
@@ -644,7 +651,7 @@ return [
             'exactos' => [
                 'evidencia_url', 'evidencia_public_id', 'ci_cifrado', 'ci_hmac', 'foto_ruta', 'foto_miniatura_ruta',
             ],
-            'excepciones' => ['debe_cambiar_contrasenia', 'contrasenia_cambiada'],
+            'excepciones' => ['debe_cambiar_contrasenia', 'contrasenia_cambiada', 'contrasenia_restablecida'],
         ],
     ],
 

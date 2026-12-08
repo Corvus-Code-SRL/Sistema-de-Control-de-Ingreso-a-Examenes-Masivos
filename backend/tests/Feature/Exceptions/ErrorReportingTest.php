@@ -7,6 +7,7 @@ use App\Exceptions\Handler;
 use App\Exceptions\Maintenance\DatabaseBackupException;
 use App\Exceptions\Security\AccountStatusException;
 use App\Exceptions\Security\DuplicateAccountException;
+use App\Exceptions\Security\PasswordResetException;
 use App\Exceptions\Security\SisNoDisponibleException;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Database\QueryException;
@@ -162,9 +163,13 @@ class ErrorReportingTest extends TestCase
     /** Crea la excepción con los argumentos que pida su constructor. */
     private function makeException(string $class): \Throwable
     {
-        // Su constructor es privado: solo se crea con sus métodos de fábrica.
+        // Sus constructores son privados: solo se crean con sus métodos de fábrica.
         if ($class === AccountStatusException::class) {
             return AccountStatusException::alreadyDisabled();
+        }
+
+        if ($class === PasswordResetException::class) {
+            return PasswordResetException::disabledAccount();
         }
 
         $constructor = (new ReflectionClass($class))->getConstructor();

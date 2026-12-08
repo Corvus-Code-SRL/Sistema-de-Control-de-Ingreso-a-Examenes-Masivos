@@ -8,10 +8,14 @@ namespace App\Support;
  *
  * Se identifican por el código listado en config('sciem.cuentas_sistema'), no por su id: en los
  * datos de prueba el Administrador ADM0001 comparte id con la cuenta de sistema y sí debe poder
- * ingresar. Reemplazar la cuenta (p. ej. por ADM0000X) es cambiar esa lista.
+ * ingresar. La cuenta que siembra UserSeeder (SEEDED_CODE) está siempre en la lista;
+ * SCIEM_CUENTAS_SISTEMA solo agrega otras (p. ej. ADM0000X).
  */
 final class SystemAccounts
 {
+    /** Código de la cuenta de sistema que siembra UserSeeder. */
+    public const SEEDED_CODE = '000000000';
+
     public static function isSystemCode(string $code): bool
     {
         return in_array(SisCode::normalize($code), self::codes(), true);

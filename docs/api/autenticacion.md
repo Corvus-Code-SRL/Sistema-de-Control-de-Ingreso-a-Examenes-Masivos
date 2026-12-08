@@ -98,7 +98,7 @@ Las cuentas de sistema firman la bitácora de las automatizaciones (seeders, sch
 |---|---|---|
 | `sciem.cuentas_sistema` | `SCIEM_CUENTAS_SISTEMA` (códigos separados por comas) | `000000000` |
 
-- Se compara el código normalizado, así que la lista no distingue mayúsculas. Reemplazar la cuenta de sistema es cambiar esta lista, sin tocar el código.
+- Se compara el código normalizado, así que la lista no distingue mayúsculas. `000000000`, la cuenta que siembra `UserSeeder`, está **siempre** en la lista: la variable solo agrega cuentas, nunca la quita.
 - El rechazo es el mismo **401** `credenciales_invalidas` con el mismo mensaje y el mismo cuerpo que una contraseña incorrecta: no se revela que el código existe ni que es de sistema. Tampoco se comprueba el estado ni el rol (no hay 403).
 - Para igualar los tiempos de respuesta se verifica la contraseña contra un hash de relleno.
 - El intento queda en la bitácora (`INICIO_SESION_FALLIDO`) con `motivo = cuenta_de_sistema`, para distinguirlo de una contraseña errónea.
@@ -223,6 +223,36 @@ Mientras ese indicador sea `true`, **toda ruta protegida responde 403** con `mot
 - El login funciona igual y su respuesta (y la de `/auth/yo`) incluye `usuario.debe_cambiar_contrasenia`.
 - Una cuenta sin rol vigente sigue sin poder iniciar sesión (`sin_rol_vigente`) hasta que se le asigne uno. Las cuentas anteriores a HU-001 tienen el indicador en `false` y no se ven afectadas.
 
+## Restablecer contraseña
+
+`POST /api/usuarios/{user}/restablecer-contrasenia` — solo el Administrador activo; sin cuerpo. Es la salida para quien olvidó su contraseña: la pantalla de acceso ya indica «Contacte al Administrador de su facultad».
+
+En el frontend tiene pantalla propia: **Cuentas y roles → Restablecer contraseña** (`/cuentas/contrasenas`), con la misma búsqueda y los mismos filtros que «Modificar rol». El botón aparece deshabilitado, con su motivo, en la cuenta propia, en las de auxiliar temporal y en las deshabilitadas.
+
+**200** — la contraseña temporal viaja **solo en esta respuesta**: se guarda su hash, no se puede volver a consultar y nunca llega a la bitácora.
+
+```json
+{
+  "data": {
+    "id_usuario": "00000000-0000-4000-8000-000000000011",
+    "nombre_completo": "Marcelo Quiroga Andrade",
+    "cod_sis": "10452",
+    "contrasenia": "K7mPq2XtRa"
+  },
+  "mensaje": "Contraseña restablecida. Entréguela a la persona: deberá cambiarla al ingresar."
+}
+```
+
+- La contraseña se genera con `GeneratedPassword` (la misma longitud y los mismos símbolos que la del auxiliar temporal: `sciem.auxiliar_temporal.longitud_contrasenia` y `alfabeto_contrasenia`).
+- La anterior deja de servir, la cuenta queda con `debe_cambiar_contrasenia = true` (ver «Contraseña temporal de cuentas registradas») y se **cierran todas sus sesiones** (motivo `REVOCADA`) y se borran sus tokens.
+- Se registra `RESTABLECER_CONTRASENIA` sobre `usuario` con `id_usuario`, `debe_cambiar_contrasenia` y `contrasenia_restablecida: true`.
+
+| Respuesta | Cuándo |
+|---|---|
+| **403** | Quien llama no es Administrador; es su propia cuenta (la restablece otro Administrador); es la cuenta de sistema |
+| **404** | `{user}` no es un uuid o la cuenta no existe |
+| **409** | La cuenta es de auxiliar temporal (su contraseña la regenera el docente desde el examen) o está deshabilitada (se habilita primero) |
+
 ## Cuentas de usuario (HU-001, HU-004)
 
 Alta, consulta y verificación de cuentas. **Todas las rutas son exclusivas del Administrador activo**: cualquier otro rol, o una cuenta sin rol, recibe 403 con un `message` propio de la operación.
@@ -234,6 +264,7 @@ Alta, consulta y verificación de cuentas. **Todas las rutas son exclusivas del 
 | GET | `/api/sis/verificar/{cod_sis}` | Paso previo al registro |
 | POST | `/api/usuarios` | Registrar una cuenta |
 | POST | `/api/usuarios/{user}/rol` | Asignar o cambiar el rol (`{user}` es un uuid; otro valor responde 404) |
+| POST | `/api/usuarios/{user}/restablecer-contrasenia` | Entregar una contraseña temporal a quien olvidó la suya (ver «Restablecer contraseña») |
 
 ### Docente invitado
 

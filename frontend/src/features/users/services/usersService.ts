@@ -3,6 +3,7 @@ import type {
   AccountFilters,
   ActiveAssignments,
   NewUserAccount,
+  ResetPasswordResult,
   Role,
   SisPerson,
   UserAccount,
@@ -108,6 +109,13 @@ export async function changeAccountStatus(
   action: 'habilitar' | 'deshabilitar'
 ): Promise<UserAccount> {
   const response = await apiPost<{ data: UserAccount }>(`/usuarios/${userId}/${action}`, {})
+
+  return response.data
+}
+
+/** Entrega una contraseña temporal a la cuenta; la persona deberá cambiarla al ingresar. */
+export async function resetAccountPassword(userId: string): Promise<ResetPasswordResult> {
+  const response = await apiPost<{ data: ResetPasswordResult }>(`/usuarios/${userId}/restablecer-contrasenia`, {})
 
   return response.data
 }

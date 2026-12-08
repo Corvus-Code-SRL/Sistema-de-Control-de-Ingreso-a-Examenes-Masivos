@@ -20,6 +20,7 @@ dispositivo (User-Agent). La fila se cierra cuando la sesión termina y **nunca 
 | `REVOCADA` | La persona cambia su contraseña (se cierran sus **otras** sesiones). | La persona. |
 | `REVOCADA` | La cuenta fue deshabilitada y vuelve a hacer una petición. | El sistema. |
 | `REVOCADA` | Una cuenta de auxiliar temporal (HU-067) vence, se desactiva o el docente regenera su contraseña. Se cierran **todas** sus sesiones con la hora real, antes de borrar sus tokens. | La persona dueña de la sesión. |
+| `REVOCADA` | El Administrador restablece la contraseña de la cuenta. Se cierran **todas** sus sesiones antes de borrar sus tokens. | La persona dueña de la sesión. |
 | `EXPIRADA` | Venció el token (12 horas). Lo cierra la tarea horaria `close-expired-sessions`. | El sistema. |
 
 Todo código que borre tokens de una cuenta debe cerrar antes sus sesiones con `SessionRegistry`
