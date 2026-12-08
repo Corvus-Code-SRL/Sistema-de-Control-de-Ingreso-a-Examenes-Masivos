@@ -90,7 +90,7 @@ Las vistas de control de ingreso, seguimiento y horario oficial consultan perió
 │       ├── lib/            # Cliente HTTP y otras utilidades
 │       └── test/           # Configuración y utilidades de pruebas
 ├── deployment/docker/     # Compose de desarrollo, imágenes y scripts
-├── docs/                  # Contratos, arquitectura, datos, diseño y operación
+├── docs/                  # Contratos, arquitectura, datos, diseño, operación y estándares
 ├── docker-compose.yml      # Manifiesto autónomo en la rama de entrega
 └── mise.toml               # Versión de Node.js para desarrollo
 ```
@@ -129,7 +129,7 @@ Use los lockfiles y las versiones indicadas. El [stack del proyecto](docs/archit
 
 La versión 18.6 de Webtis es un dato del equipo. El repositorio permite comprobar la familia del cliente en `main`, y el operador debe confirmar la versión del servidor y la imagen efectiva antes de aplicar el procedimiento institucional. La [guía del despliegue autónomo](deployment/docker/PRODUCCION.md) y la [guía de respaldo y restauración](docs/database/respaldo-y-restauracion.md) son referencias para sus perfiles documentados.
 
-Durante el desarrollo se utilizó una base compartida en Supabase. Ese antecedente explica valores de ejemplo históricos, como `DB_HOST` en `backend/.env.example`. Para desarrollo y QA, configure una conexión local propia. Las bases institucionales se gestionan mediante el procedimiento aprobado por su operador. Los cambios de esquema se entregan como migraciones.
+Supabase se contempló en la configuración inicial y dejó valores de ejemplo históricos, como `DB_HOST` en `backend/.env.example`. Durante el desarrollo, cada integrante trabajó con su propia instancia local de PostgreSQL. Use una instancia local para desarrollo y una base aislada para QA. Los cambios de esquema se entregan como migraciones y se ejecutan localmente durante el desarrollo. En producción, se aplican en PostgreSQL institucional de Webtis mediante el procedimiento de despliegue autorizado.
 
 ## Instalación y ejecución local
 
@@ -138,7 +138,7 @@ Se necesita Git, las herramientas del [stack](#stack-tecnológico) e instancias 
 ### Backend
 
 1. Desde la raíz del repositorio, entre en `backend/` y ejecute `composer install` con el lockfile existente. Si aún no tiene `.env`, créelo a partir de `.env.example`.
-2. Configure PostgreSQL y Redis locales en `backend/.env`. Sustituya cualquier valor histórico de Supabase, configure `APP_URL` y `SCIEM_FRONTEND_URL` para sus direcciones locales y use `MAIL_MAILER=log` para evitar envíos reales. Genere `APP_KEY` con `php artisan key:generate`. Genere las claves locales de [protección del CI](docs/security/ci-cifrado.md) con `php artisan sciem:claves-ci`, guárdelas en `.env` y use `php artisan sciem:verificar-claves-ci` para comprobarlas.
+2. Configure PostgreSQL y Redis locales en `backend/.env`. Sustituya los valores de ejemplo por los de su instancia local, configure `APP_URL` y `SCIEM_FRONTEND_URL` para sus direcciones locales y use `MAIL_MAILER=log` para evitar envíos reales. Genere `APP_KEY` con `php artisan key:generate`. Genere las claves locales de [protección del CI](docs/security/ci-cifrado.md) con `php artisan sciem:claves-ci`, guárdelas en `.env` y use `php artisan sciem:verificar-claves-ci` para comprobarlas.
 3. En el mismo entorno desde el que ejecutará Artisan, ejecute `php artisan config:clear` si hay configuración en caché. Consulte `current_database()`, `inet_server_addr()` e `inet_server_port()` mediante la conexión efectiva de Laravel y contraste la base y la instancia con la instalación local que preparó. Compruebe también la instancia Redis cuando el perfil la use. Prepare el [entorno descartable de QA](#datos-ficticios-de-qa) por separado.
 4. Para una base de desarrollo nueva y verificada, ejecute desde `backend/`:
 
@@ -364,14 +364,15 @@ npm run build
 
 ## Convenciones y flujo de trabajo
 
-- **Backend.** Form Requests para validar, Services para lógica y transacciones, Resources para respuestas. Pase al Service el actor obtenido en el controlador. Mantenga separados los contextos de riesgo académico y de admisión. Consulte el [estándar de código PHP](.claude/rules/code-style-backend.md).
-- **Frontend.** Componentes en PascalCase, hooks `useNombre.ts`, servicios `nombreService.ts` y tipos `nombre.types.ts`. Use `index.ts` como entrada pública de cada funcionalidad, [el cliente HTTP común](frontend/src/lib/api-client.ts) y las primitivas de `components/ui/`. Consulte las [reglas de componentes](docs/design/componentes.md) y los [tokens de color](docs/design/sistema-de-color.md).
-- **Dependencias y entorno.** Use `composer install` y `npm ci` con los lockfiles versionados. Mantenga `.env`, `.env.testing` y las credenciales reales fuera de Git.
-- **Ramas.** `develop` integra el trabajo ordinario y `main` conserva la línea estable. Use el flujo de integración y los nombres del [estándar de ramas](.claude/skills/git-branches/SKILL.md). Preserve las ramas RNF y las referencias históricas por instrucción del líder.
-- **Commits.** Use Conventional Commits con una descripción breve en imperativo español. Añada referencias HU o RNF verificadas cuando expliquen el cambio. El [estándar de commits](.claude/rules/git-commits.md) detalla la convención.
+Consulte los [estándares de desarrollo](docs/standards/README.md) para incorporar desarrolladores y mantener SCIEM.
+
+- **Código.** Siga las convenciones de [backend](docs/standards/code-style-backend.md) y [frontend](docs/standards/code-style-frontend.md), incluidos los límites entre capas, los módulos y las reglas de diseño.
+- **Desarrollo.** Prepare las dependencias, el entorno aislado y la revisión del PR según la [guía de desarrollo y mantenimiento](docs/standards/development-guidelines.md).
+- **Ramas y commits.** Use la [convención de ramas](docs/standards/git-branches.md) y la [convención de commits](docs/standards/git-commits.md). Durante la entrega final, conserve todas las ramas locales y remotas, incluidas las ya integradas y las ramas RNF. La eliminación posterior requiere autorización del equipo y es opcional.
 
 ## Documentación y transferencia
 
+- **Estándares de desarrollo.** [Índice de estándares](docs/standards/README.md) para incorporación de desarrolladores y mantenimiento evolutivo.
 - **Arquitectura y decisiones.** [Arquitectura](docs/architecture/overview.md), [versiones](docs/architecture/stack.md), [usuario actual](docs/architecture/usuario-actual.md) y [ADR de sondeo](docs/architecture/decisions/0001-actualizacion-en-tiempo-real-por-consulta-periodica.md).
 - **Desarrollo y operaciones.** [Desarrollo con Docker](deployment/docker/README.md), [despliegue autónomo](deployment/docker/PRODUCCION.md), [respaldo y restauración](docs/database/respaldo-y-restauracion.md).
 - **Persistencia.** [Esquema y migraciones](docs/database/migracion-base.md), [período vigente](docs/database/periodo-vigente.md), [sesiones](docs/database/sesiones.md), [vigencia de roles](docs/database/vigencia-roles-permisos.md).

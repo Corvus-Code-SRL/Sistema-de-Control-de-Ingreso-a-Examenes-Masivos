@@ -1,22 +1,22 @@
 ## Título
 
-Debe seguir Conventional Commits, por ejemplo: `feat(subjects): asigna materias por período (HU-006)`.
+Use Conventional Commits con un máximo de 50 caracteres. Ejemplo: `feat(subjects): asigna materias (HU-006)`.
 
 > Quien hace el merge debe conservar ese formato en el título del squash.
 
 ## HU y resumen
 
-- **HU / RNF:** HU-XXX
+- **HU / RNF acreditado, cuando corresponda:**
 - **Qué cambia y por qué:**
 
 ## Checklist
 
-- [ ] Commits en Conventional Commits, en español imperativo, minúsculas, ≤50 caracteres y cuerpo `Refs: HU-XXX`.
-- [ ] Rama actualizada sobre `develop`.
-- [ ] Suite completa del backend (`sciem_test`) y vitest + `npm run build` pasando. Conteos: backend ___ tests, vitest ___ tests.
+- [ ] Commits en Conventional Commits, en imperativo español, en minúsculas salvo siglas y nombres propios, con títulos de hasta 50 caracteres y sin punto final. Cuando corresponda, el cuerpo indica `Refs: HU-XXX` o `Refs: RNF-XX` con el identificador acreditado.
+- [ ] Rama actualizada sobre su base según la [convención de ramas](../docs/standards/git-branches.md).
+- [ ] Suite completa del backend en la base aislada `sciem_test`, Vitest y `npm run build` pasando. Conteos: backend ___ pruebas, Vitest ___ pruebas.
 - [ ] Criterios de aceptación de la HU cubiertos (criterio → test):
   - criterio 1 → `test_...`
-- [ ] ¿Migraciones nuevas? Listarlas aquí (después del merge, una sola persona las aplica también en Supabase):
+- [ ] ¿Migraciones nuevas? Enumérelas e indique la validación en PostgreSQL local. En producción se aplican conforme al [procedimiento autorizado de despliegue institucional en Webtis](../deployment/docker/PRODUCCION.md#perfil-institucional-webtis).
   - ninguna
 - [ ] ¿Dependencias nuevas? Indicar si hace falta `npm ci` o `composer install`:
   - ninguna
