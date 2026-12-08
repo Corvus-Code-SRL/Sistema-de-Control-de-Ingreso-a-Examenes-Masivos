@@ -59,7 +59,7 @@ export async function login(page, code, password = PASSWORD) {
 // cronómetro se oculta salvo que la captura sea sobre ella: tapa el contenido de las demás pantallas.
 const CALM = '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}'
   + 'main{flex:none!important}';
-const NO_TIMER = 'aside[aria-label="Cronómetro del examen"]{display:none!important}';
+const NO_TIMER = 'aside[aria-label="Cronómetro del examen"],button[aria-label="Mostrar cronómetro"]{display:none!important}';
 export let showTimer = false;
 export function timer(visible) { showTimer = visible; }
 // Los avisos de horario («Fin del horario del examen») abren un diálogo sobre cualquier pantalla del Docente:

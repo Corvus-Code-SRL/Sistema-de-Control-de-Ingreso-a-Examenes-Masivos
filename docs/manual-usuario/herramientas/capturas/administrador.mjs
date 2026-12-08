@@ -76,6 +76,14 @@ await run([
     await go(page, '/cuentas/roles');
     await shot(page, 'administrador/roles-01');
   }],
+  ['deshabilitar cuenta', async () => {
+    // Solo abre la confirmación y la cancela: la cuenta sigue activa.
+    await go(page, '/cuentas/roles');
+    await page.locator('main tr').filter({ hasText: 'Joel Apaza' }).getByRole('button', { name: 'Deshabilitar' }).click();
+    await page.waitForTimeout(600);
+    await shot(page, 'administrador/roles-06', { area: 'dialog' });
+    await page.keyboard.press('Escape');
+  }],
   ['detalle con historial', async () => {
     await openAccount('Gonzalo Siles');
     await shot(page, 'administrador/roles-02');
@@ -168,10 +176,11 @@ await run([
     await settle(page);
     await shot(page, 'administrador/reportes-01');
   }],
-  ['intentos ajenos', async () => {
-    await go(page, '/reportes/intentos');
+  ['reporte de incidencias', async () => {
+    await go(page, '/reportes/incidencias');
     await page.waitForTimeout(1500);
-    await shot(page, 'administrador/reportes-02');
+    await settle(page);
+    await shot(page, 'administrador/reportes-02', { max: 700 });
   }],
 ]);
 await browser.close();

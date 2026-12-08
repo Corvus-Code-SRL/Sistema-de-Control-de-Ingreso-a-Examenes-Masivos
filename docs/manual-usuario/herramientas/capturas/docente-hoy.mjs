@@ -3,14 +3,17 @@
 // Exámenes de hoy: A Segundo Parcial (en curso, ingreso abierto), B Práctica Evaluada (en curso, ingreso ordinario
 // cerrado, con solicitudes de retraso), C Recuperatorio (en curso, el más corto), D Examen de Mesa (control abierto).
 // Uso: node docente-hoy.mjs            todo menos «Terminar examen»
-//      node docente-hoy.mjs terminar   solo «Terminar examen»: entre la hora de fin de C y su cierre automático
-//                                      (fin + 10 min), el único momento en que aparece «Ampliar tiempo».
+//      node docente-hoy.mjs credenciales   crea un Auxiliar temporal en el examen A (se borra con el próximo poblado
+//                                      de hoy) y captura el diálogo con sus credenciales y «Entregar las credenciales».
+//      node docente-hoy.mjs terminar   solo la tarjeta de «Terminar examen» de C: entre su hora de fin y su cierre
+//                                      automático (fin + 10 min), el único momento en que aparece «Ampliar tiempo».
 import { open, login, go as goNow, shot, run, settle, MOBILE } from './comun.mjs';
 import { todayExams } from './hoy.mjs';
 
 const DOCENTE = '10458';
 const ONLY_FINISH = process.argv[2] === 'terminar';
-process.argv[2] = ONLY_FINISH ? '' : process.argv[2];
+const ONLY_CREDENTIALS = process.argv[2] === 'credenciales';
+
 const { A, B, C, D, sis } = todayExams();
 const go = async (p, path) => { await p.waitForTimeout(2500); await goNow(p, path); };
 // trigger: texto del selector cerrado, o un locator (los selectores de un diálogo, por su posición).
@@ -25,10 +28,28 @@ const pick = async (p, trigger, option) => {
 const { browser, page } = await open();
 const steps = [['login', () => login(page, DOCENTE)]];
 
-if (ONLY_FINISH) {
+if (ONLY_CREDENTIALS) {
+  steps.push(['credenciales', async () => {
+    await go(page, `/examenes/${A}/auxiliares`);
+    await page.getByRole('button', { name: 'Crear auxiliar temporal' }).first().click();
+    await page.waitForTimeout(600);
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('#tmp-nombre').fill('Rosa Elena');
+    await dialog.locator('#tmp-apellidos').fill('Vargas Salinas');
+    // CI distinto en cada corrida: dos temporales vigentes del mismo examen no pueden compartirlo.
+    await dialog.locator('#tmp-ci').fill(String(7700000 + Math.floor(Math.random() * 99999)));
+    await dialog.getByRole('combobox').first().click();
+    await page.getByRole('option').first().click();
+    await dialog.getByRole('button', { name: 'Crear auxiliar temporal' }).click();
+    await page.getByText('Entregar las credenciales').first().waitFor({ timeout: 15000 });
+    await settle(page);
+    await shot(page, 'docente/credenciales-01', { area: 'dialog' });
+  }]);
+} else if (ONLY_FINISH) {
   steps.push(['terminar', async () => {
-    await go(page, `/examenes/terminar?exam=${C}`);
-    await shot(page, 'docente/terminar-01', { max: 620 });
+    await go(page, `/examenes/control?examen=${C}`);
+    // Desde «Examen»: el selector, los datos y la tarjeta de la derecha con «Terminar examen» y «Ampliar tiempo».
+    await shot(page, 'docente/terminar-01', { max: 470 });
     await page.getByRole('button', { name: 'Ampliar tiempo' }).first().click();
     await page.waitForTimeout(600);
     await page.getByRole('dialog').getByRole('combobox').first().click();
@@ -43,17 +64,19 @@ if (ONLY_FINISH) {
       await go(page, '/control-ingreso');
       await shot(page, 'docente/control-01', { max: 552 });
     }],
-    ['tiempo', async () => {
-      await go(page, `/examenes/controlar-tiempo?exam=${A}`);
-      await shot(page, 'docente/tiempo-01');
-    }],
-    ['en curso', async () => {
-      await go(page, `/examenes/${A}/en-curso`);
-      await shot(page, 'docente/encurso-01');
+    ['control del examen', async () => {
+      await go(page, `/examenes/control?examen=${A}`);
+      await shot(page, 'docente/examen-control-01', { max: 700 });
+      // El cronómetro, con «Ajustar tiempo» abierto: sumar o restar minutos.
+      await page.getByRole('button', { name: 'Ajustar tiempo' }).click();
+      await page.waitForTimeout(500);
+      await page.getByLabel('Minutos a sumar o restar').fill('5');
+      await settle(page);
+      await shot(page, 'docente/examen-control-02', { area: 'section[aria-labelledby="exam-timer-title"]' });
     }],
     ['seguimiento', async () => {
       await go(page, `/examenes/${A}/seguimiento-ingreso`);
-      await shot(page, 'docente/seguimiento-01', { max: 530 });
+      await shot(page, 'docente/seguimiento-01', { max: 518 });
     }],
     ['situacion', async () => {
       await go(page, '/situacion-excepcional');
@@ -106,7 +129,7 @@ if (ONLY_FINISH) {
 await run(steps);
 await browser.close();
 
-if (!ONLY_FINISH) {
+if (!ONLY_FINISH && !ONLY_CREDENTIALS) {
   // La ficha en la puerta, en el celular, en el examen D (control abierto antes del inicio).
   const mobile = await open(MOBILE);
   const verify = async (code) => {

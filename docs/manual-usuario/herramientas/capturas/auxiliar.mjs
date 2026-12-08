@@ -50,12 +50,19 @@ await run([
     await shot(page, 'auxiliar/control-02', { area: null });
     await page.keyboard.press('Escape');
   }],
-  ['en curso', async () => {
-    await go(page, `/examenes/${A}/en-curso`);
-    // Desde los totales: la lista de abajo dice «Solo su ambiente».
-    await page.getByText('Con retraso', { exact: true }).first().scrollIntoViewIfNeeded();
-    await page.evaluate(() => window.scrollBy(0, 330));
-    await shot(page, 'auxiliar/encurso-01', { area: null });
+  ['control del examen', async () => {
+    if (FILTER && !FILTER.includes('control')) return;
+    await go(page, `/examenes/control?examen=${A}`);
+    await shot(page, 'auxiliar/examen-control-01', { area: null });
+    // Desde la tarjeta «Ingreso» hasta el cronómetro. La página es corta: se le agrega espacio al pie (queda en
+    // blanco bajo el cronómetro) para que la tarjeta pueda subir hasta la barra superior.
+    await page.addStyleTag({ content: 'main{padding-bottom:420px!important}' });
+    await page.evaluate(() => {
+      const card = document.getElementById('exam-totals-title').closest('section').parentElement;
+      window.scrollBy(0, card.getBoundingClientRect().top - 52);
+    });
+    await settle(page);
+    await shot(page, 'auxiliar/examen-control-02', { area: null });
   }],
   ['situacion', async () => {
     await go(page, '/situacion-excepcional');
