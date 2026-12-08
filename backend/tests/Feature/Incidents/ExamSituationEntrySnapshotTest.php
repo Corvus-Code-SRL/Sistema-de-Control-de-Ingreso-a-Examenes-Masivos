@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Incidents;
 
-use App\Models\Exam;
 use App\Models\User;
 use App\Services\EntryControl\EntryControlSnapshotService;
 use App\Services\EntryControl\RoomAssignmentService;

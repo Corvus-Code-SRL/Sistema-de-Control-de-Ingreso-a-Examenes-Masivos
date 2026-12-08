@@ -4,7 +4,6 @@ namespace Tests\Feature\Exams;
 
 use App\Models\Exam;
 use App\Services\EntryControl\CloseOrdinaryEntryService;
-use App\Services\EntryControl\EntryConfirmationService;
 use App\Services\EntryControl\VerificationService;
 use App\Services\Exams\ExamHistoryService;
 use App\Services\Exams\ExamInProgressQueryService;
