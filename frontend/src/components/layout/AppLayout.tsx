@@ -12,7 +12,7 @@ import { ShellSlotContext } from './shellContext'
  * Sin sesión (anónima o expirada) no pinta el marco: `ProtectedRoute` redirige al login y el menú
  * no debe verse ni un instante.
  */
-export function AppLayout({ outsideOutlet }: { outsideOutlet?: ReactNode } = {}) {
+export function AppLayout({ dock }: { dock?: ReactNode } = {}) {
   const { estado } = useAuth()
   const { pathname } = useLocation()
   const [slot, setSlot] = useState<HTMLElement | null>(null)
@@ -49,10 +49,10 @@ export function AppLayout({ outsideOutlet }: { outsideOutlet?: ReactNode } = {})
         mode="layout"
         header={<div ref={setSlot} className="contents" />}
         mainRef={mainRef}
+        dock={dock}
       >
         <Outlet />
       </AppFrame>
-      {outsideOutlet}
     </ShellSlotContext.Provider>
   )
 }

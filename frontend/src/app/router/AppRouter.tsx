@@ -29,16 +29,18 @@ import {
   ExamAttendanceCatalogPage,
   ExamAttendancePage,
   ExamDetailPage,
-  ExamInProgressPage,
-  FinishExamsPage,
-  ExamTimerPage,
+  AssistantTimersProvider,
+  ExamControlPage,
+  ExamTimerAlerts,
   ExamTimerCard,
   ExamTimersProvider,
+  EXAM_CONTROL_PATH,
+  examControlPath,
+  examAttendancePath,
   ExamScheduleNotices,
   ExamSchedulesProvider,
   ExamsPage,
   FinalReportPage,
-  InProgressExamsPage,
   EXAM_ATTENDANCE_CATALOG_PATH,
   EXAM_ATTENDANCE_DETAIL_PATH,
   ExamHistoryPage,
@@ -80,8 +82,11 @@ import {
   IncidentsPage,
   ReportIncidentPage,
 } from '@/features/incidents'
-import { examInProgressExtensions } from './examInProgressExtensions'
-import { AlienAttemptsReportPage } from '@/features/reports/academic'
+import {
+  INCIDENTS_REPORT_PATH,
+  IncidentsReportPage,
+  LEGACY_ALIEN_ATTEMPTS_PATH,
+} from '@/features/reports/academic'
 import { AuditLogReportPage } from '@/features/reports/security'
 import { AuditLogPage } from '@/features/audit-log'
 import { IDENTITY_LINK_REQUESTS_PATH, IdentityLinkRequestsPage } from '@/features/identity-link-requests'
@@ -93,7 +98,7 @@ import {
 import { INVITATIONS_PATH, InvitationsPage } from '@/features/invitations'
 
 /** Envuelve una pantalla con la capacidad que exige. Sin sesión redirige al login (ver ProtectedRoute). */
-function guarded(capability: Capability, element: ReactElement) {
+function guarded(capability: Capability | readonly Capability[], element: ReactElement) {
   return <ProtectedRoute capability={capability}>{element}</ProtectedRoute>
 }
 
@@ -110,17 +115,73 @@ const examAttendanceRoutes = (
   </>
 )
 
+const EXAM_CONTROL_CAPABILITIES = ['examenes.controlar-tiempo', 'examenes.gestionar', 'ingreso.operar'] as const
+
+/** «Control del examen» y las rutas de las pantallas que reunió, iguales para docentes y auxiliares. */
+const examControlRoutes = (
+  <>
+    <Route path={EXAM_CONTROL_PATH} element={guarded(EXAM_CONTROL_CAPABILITIES, <ExamControlPage />)} />
+    <Route path="/examenes/controlar-tiempo" element={<ExamControlRedirect />} />
+    <Route path="/examenes/terminar" element={<ExamControlRedirect />} />
+    <Route path="/examenes/en-curso" element={<AttendanceRedirect />} />
+    <Route path="/examenes/:examId/en-curso" element={<AttendanceRedirect />} />
+  </>
+)
+
+/** El reporte de intentos a exámenes ajenos se volvió el de incidencias: la ruta antigua sigue llevando a él. */
+const legacyReportRoutes = (
+  <Route path={LEGACY_ALIEN_ATTEMPTS_PATH} element={<Navigate to={INCIDENTS_REPORT_PATH} replace />} />
+)
+
+function ExamControlRedirect() {
+  const [search] = useSearchParams()
+
+  return <Navigate to={examControlPath(search.get('examen') ?? search.get('exam'))} replace />
+}
+
+function AttendanceRedirect() {
+  const { examId } = useParams()
+  const [search] = useSearchParams()
+  const id = examId ?? search.get('examen') ?? search.get('exam')
+
+  return <Navigate to={id ? examAttendancePath(id) : EXAM_ATTENDANCE_CATALOG_PATH} replace />
+}
+
+/** El cronómetro no se repite sobre «Control del examen», que ya lo muestra; su reloj y su aviso siguen activos. */
+function TimerLayout({ sessionScope }: { sessionScope: string }) {
+  const { pathname } = useLocation()
+
+  return (
+    <>
+      <AppLayout dock={pathname === EXAM_CONTROL_PATH ? null : <ExamTimerCard />} />
+      <ExamTimerAlerts sessionScope={sessionScope} />
+    </>
+  )
+}
+
 function TeacherLayout() {
   const { estado, usuario } = useAuth()
   const { capabilities } = useCurrentUser()
-  const { pathname } = useLocation()
 
   if (estado !== 'autenticado' || !usuario || !capabilities.includes('examenes.controlar-tiempo')) return <AppLayout />
 
   return (
     <ExamTimersProvider key={usuario.id_usuario}>
-      <AppLayout outsideOutlet={pathname === '/examenes/controlar-tiempo' ? null : <ExamTimerCard />} />
+      <TimerLayout sessionScope={usuario.id_usuario} />
     </ExamTimersProvider>
+  )
+}
+
+function AssistantLayout() {
+  const { estado, usuario } = useAuth()
+  const { capabilities } = useCurrentUser()
+
+  if (estado !== 'autenticado' || !usuario || !capabilities.includes('asignaciones.horario')) return <AppLayout />
+
+  return (
+    <AssistantTimersProvider key={usuario.id_usuario}>
+      <TimerLayout sessionScope={usuario.id_usuario} />
+    </AssistantTimersProvider>
   )
 }
 
@@ -252,24 +313,7 @@ function DocenteRoutes() {
           element={guarded('ingreso.operar', <EntryControlPage />)}
         />
 
-        <Route
-          path="/examenes/controlar-tiempo"
-          element={guarded('examenes.controlar-tiempo', <ExamTimerPage />)}
-        />
-
-        <Route
-          path="/examenes/en-curso"
-          element={guarded('ingreso.operar', <InProgressExamsPage />)}
-        />
-
-        <Route
-          path="/examenes/:examId/en-curso"
-          element={guarded('ingreso.operar', <ExamInProgressPage extensions={examInProgressExtensions} />)}
-        />
-        <Route
-          path="/examenes/terminar"
-          element={guarded('examenes.gestionar', <FinishExamsPage />)}
-        />
+        {examControlRoutes}
         <Route path={LATE_ENTRY_EXAMS_PATH} element={guarded('ingreso.operar', <LateEntryExamsPage />)} />
         <Route path={LATE_ENTRY_PATH} element={guarded('ingreso.operar', <LateEntryPage />)} />
 
@@ -292,9 +336,10 @@ function DocenteRoutes() {
         />
 
         <Route
-          path="/reportes/intentos"
-          element={guarded('administracion.gestionar', <AlienAttemptsReportPage />)}
+          path={INCIDENTS_REPORT_PATH}
+          element={guarded('administracion.gestionar', <IncidentsReportPage />)}
         />
+        {legacyReportRoutes}
         <Route
           path="/reportes/bitacora"
           element={guarded('bitacora.consultar', <AuditLogReportPage />)}
@@ -314,7 +359,7 @@ function DocenteRoutes() {
 function AuxiliarRoutes() {
   return (
     <Routes>
-      <Route element={<AppLayout />}>
+      <Route element={<AssistantLayout />}>
         <Route path="/" element={<Navigate to="/mis-examenes" replace />} />
         <Route path="/mis-examenes" element={guarded('ingreso.operar', <MyAssignmentsPage />)} />
         <Route path="/situacion-excepcional" element={guarded('situaciones.registrar', <ExamSituationsPage />)} />
@@ -325,20 +370,14 @@ function AuxiliarRoutes() {
           path="/examenes/:examId/control-ingreso"
           element={guarded('ingreso.operar', <EntryControlPage />)}
         />
-        <Route
-          path="/examenes/en-curso"
-          element={guarded('ingreso.operar', <InProgressExamsPage />)}
-        />
-        <Route
-          path="/examenes/:examId/en-curso"
-          element={guarded('ingreso.operar', <ExamInProgressPage extensions={examInProgressExtensions} />)}
-        />
+        {examControlRoutes}
         <Route path={LATE_ENTRY_EXAMS_PATH} element={guarded('ingreso.operar', <LateEntryExamsPage />)} />
         <Route path={LATE_ENTRY_PATH} element={guarded('ingreso.operar', <LateEntryPage />)} />
         <Route
-          path="/reportes/intentos"
-          element={guarded('administracion.gestionar', <AlienAttemptsReportPage />)}
+          path={INCIDENTS_REPORT_PATH}
+          element={guarded('administracion.gestionar', <IncidentsReportPage />)}
         />
+        {legacyReportRoutes}
         <Route
           path="/reportes/bitacora"
           element={guarded('bitacora.consultar', <AuditLogReportPage />)}
@@ -433,9 +472,10 @@ function AdministradorRoutes() {
           element={guarded('riesgo.rectificar', <RectifyRiskRecordPage />)}
         />
         <Route
-          path="/reportes/intentos"
-          element={guarded('administracion.gestionar', <AlienAttemptsReportPage />)}
+          path={INCIDENTS_REPORT_PATH}
+          element={guarded('administracion.gestionar', <IncidentsReportPage />)}
         />
+        {legacyReportRoutes}
         <Route
           path="/reportes/bitacora"
           element={guarded('bitacora.consultar', <AuditLogReportPage />)}

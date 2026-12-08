@@ -233,9 +233,9 @@ export function ExamDetailPage() {
               )}
               <Button
                 type="button"
-                onClick={() => navigate(`/examenes/${id}/en-curso`)}
+                onClick={() => navigate(`/examenes/${id}/seguimiento-ingreso`)}
               >
-                Ver examen en curso
+                Ver seguimiento de ingreso
               </Button>
             </div>
           ) : exam?.estado === 'FINALIZADO' ? (

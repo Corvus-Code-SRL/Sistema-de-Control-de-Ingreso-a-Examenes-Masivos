@@ -190,7 +190,7 @@ class AssignRoleTest extends TestCase
 
     public function test_el_administrador_no_puede_modificar_su_propio_rol(): void
     {
-        $administrator = User::findOrFail($this->administratorId);
+        $administrator = $this->useRealAdministrator();
 
         $this->postJson($this->roleUrl($administrator), ['id_rol' => $this->roleId(Role::DOCENTE)])
             ->assertForbidden()
@@ -299,5 +299,31 @@ class AssignRoleTest extends TestCase
             ->assertJsonPath('data.materias', 0)
             ->assertJsonPath('data.examenes', 0)
             ->assertJsonPath('data.tiene_activas', false);
+    }
+
+    public function test_de_noche_en_la_paz_el_examen_de_hoy_sigue_contando_como_asignacion(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-07 20:30', 'America/La_Paz')->utc());
+        $this->seedAcademicCatalog();
+        $this->actAsUserId($this->administratorId);
+
+        $examTypeId = DB::table('tipo_examen')->insertGetId([
+            'nombre'    => 'Parcial',
+            'categoria' => 'REGULAR',
+        ], 'id_tipo_examen');
+        $examId = DB::table('examen')->insertGetId([
+            'nombre_examen'      => 'Examen de hoy',
+            'fecha'              => '2026-12-07',
+            'hora_inicio'        => '21:00',
+            'id_tipo_examen'     => $examTypeId,
+            'id_carrera'         => $this->sistemasId,
+            'id_materia'         => $this->calculoId,
+            'id_usuario_docente' => $this->docenteId,
+        ], 'id_examen');
+        DB::table('grupo_examen')->insert(['id_grupo' => $this->grupoPropioId, 'id_examen' => $examId]);
+
+        $this->getJson("/api/usuarios/{$this->docenteId}/asignaciones")
+            ->assertOk()
+            ->assertJsonPath('data.examenes', 1);
     }
 }

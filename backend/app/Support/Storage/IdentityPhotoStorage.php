@@ -2,6 +2,7 @@
 
 namespace App\Support\Storage;
 
+use App\Support\CampusClock;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -22,7 +23,7 @@ class IdentityPhotoStorage
      */
     public function store(array $photo): array
     {
-        $name = self::DIRECTORY . '/' . now()->format('Y') . '/' . bin2hex(random_bytes(20));
+        $name = self::DIRECTORY . '/' . CampusClock::now()->format('Y') . '/' . bin2hex(random_bytes(20));
         $paths = ['foto_ruta' => $name . '.jpg', 'foto_miniatura_ruta' => $name . '_min.jpg'];
 
         Storage::disk(self::DISK)->put($paths['foto_ruta'], $photo['foto']);

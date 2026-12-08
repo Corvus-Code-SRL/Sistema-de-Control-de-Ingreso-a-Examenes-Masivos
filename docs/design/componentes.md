@@ -26,6 +26,7 @@ y los principales llegan a 48 px; en escritorio se compactan.
 | `icon` | 48 px | 40 px | Botón solo con icono al lado de un campo. |
 | `icon-sm` | 40 px | 32 px | Botón solo con icono en filas, encabezados, barra superior (`h-topbar` mide 40 px) y diálogos. |
 | `icon-xs` | 32 px | 24 px | Cerrar un chip o un aviso. |
+| `icon-float` | 44 px | 44 px | Botón redondo que flota solo sobre la página (el cronómetro plegado). |
 
 Los campos siguen la misma escala que el botón `default`: `Input`, `InputGroup`, `SelectTrigger`, `FormSelect`,
 `SearchableSelect`, `DatePicker` y `NumberInput` miden 48 px en el celular y 40 px en escritorio. `SelectTrigger` acepta
@@ -403,7 +404,7 @@ RNF-19 si conviene subirles el tiempo o aligerarlas):
   «envía el reporte, muestra el aviso y cuenta «2 incidencias» sin tocar rutas de HU-057».
 - `src/features/exams/components/ExamForm.test.tsx` › «ExamForm - hora» › «permite elegir hora y minutos en formato
   AM/PM».
-- `src/features/exams/pages/FinishExamsPage.test.tsx` › «HU-047 · Terminar examen» › «permite cancelar una
+- `src/features/exams/pages/ExamControlPage.finish.test.tsx` › «HU-047 · Terminar examen» › «permite cancelar una
   ampliación y muestra el 422 de ambiente al volver a intentar».
 - `src/features/reports/security/pages/AuditLogReportPage.exports.test.tsx` › «AuditLogReportPage — pruebas
   complementarias» › «exporta excel sin limitar los registros a la pagina actual».
@@ -425,7 +426,7 @@ RNF-19 si conviene subirles el tiempo o aligerarlas):
 - `OpenEntryControlsPage` arma a mano su carga (`<p>`) y su estado vacío (icono de 36 px) en vez de `LoadingState`
   y `EmptyState`.
 - Control de ingreso: el enlace «← Control de ingreso» queda cortado bajo la barra superior.
-- Terminar examen: el horario se muestra como «23:24–2/12/26, 00:54»; es uno de los formatos de fecha sin unificar.
+- Control del examen: el horario original se muestra como «23:24–2/12/26, 00:54»; es uno de los formatos de fecha sin unificar.
 - Insignias con borde de color (`variant="outline"` más `border-*`) en `RectifyRecordList`,
   `RectificationRequestItem`, `ExceptionalMark` y `EligibleListUploadFlow`: no hay una variante con borde.
 

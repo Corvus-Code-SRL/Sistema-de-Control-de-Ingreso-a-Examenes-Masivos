@@ -1,6 +1,10 @@
 import { EXAM_STATUS, type OfficialExamSchedule } from '../types/exams.types'
 
-export const FINISH_EXAMS_PATH = '/examenes/terminar'
+export const EXAM_CONTROL_PATH = '/examenes/control'
+
+export function examControlPath(examId?: string | number | null): string {
+  return examId ? `${EXAM_CONTROL_PATH}?examen=${encodeURIComponent(examId)}` : EXAM_CONTROL_PATH
+}
 const CAMPUS_TIME_ZONE = 'America/La_Paz'
 const minutesToMs = 60_000
 const campusTime = new Intl.DateTimeFormat('es-BO', {

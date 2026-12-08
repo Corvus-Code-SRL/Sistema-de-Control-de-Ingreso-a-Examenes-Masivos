@@ -3,6 +3,7 @@
 namespace App\Services\Academic\Importers;
 
 use App\Models\Student;
+use App\Support\CampusClock;
 use App\Support\RecordStatus;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -38,7 +39,7 @@ class StudentRosterConfirmer
         int $groupId,
         StudentRosterAnalysisResult $analysis
     ): StudentRosterConfirmationResult {
-        $enrollmentDate = now()->toDateString();
+        $enrollmentDate = CampusClock::today();
 
         return DB::transaction(function () use (
             $groupId,

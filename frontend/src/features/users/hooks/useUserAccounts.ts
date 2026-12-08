@@ -15,13 +15,13 @@ interface Result {
  * anterior al cambiar los filtros. Mientras llega la nueva se conserva la página anterior en
  * pantalla; `isStale` avisa que esos datos ya no son los de los filtros actuales.
  */
-export function useUserAccounts({ q, rol, page }: AccountFilters) {
-  const key = `${q}|${rol ?? ''}|${page}`
+export function useUserAccounts({ q, rol, estado, page }: AccountFilters) {
+  const key = `${q}|${rol ?? ''}|${estado ?? ''}|${page}`
 
   const resource = useAsyncResource<Result>(
     useCallback(
-      async (signal) => ({ key, accounts: await getUserAccounts({ q, rol, page }, signal) }),
-      // La clave resume los tres filtros.
+      async (signal) => ({ key, accounts: await getUserAccounts({ q, rol, estado, page }, signal) }),
+      // La clave resume los filtros.
       // eslint-disable-next-line react-hooks/exhaustive-deps
       [key]
     ),

@@ -91,9 +91,13 @@ describe('ModificarRolPage — tabla', () => {
     expect(screen.queryByText(/Ver Detalles/i)).not.toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(table().getAllByRole('row')).toHaveLength(4)
-    // Una sola acción por fila: «Modificar rol», «Asignar rol» o el botón bloqueado del invitado.
+    // Una sola acción de rol por fila («Modificar rol», «Asignar rol» o el botón bloqueado del invitado), más
+    // «Deshabilitar» de la cuenta.
     for (const row of table().getAllByRole('row').slice(1)) {
-      expect(within(row).getAllByRole(within(row).queryByRole('link') ? 'link' : 'button')).toHaveLength(1)
+      const roleAction = within(row).queryByRole('link') ?? within(row).getByRole('button', { name: /rol de/ })
+
+      expect(roleAction).toBeInTheDocument()
+      expect(within(row).getAllByRole('button', { name: /^Deshabilitar cuenta de/ })).toHaveLength(1)
     }
   })
 

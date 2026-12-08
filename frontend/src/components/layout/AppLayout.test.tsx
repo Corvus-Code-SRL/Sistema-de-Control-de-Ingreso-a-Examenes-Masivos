@@ -128,13 +128,20 @@ describe('AppLayout — marco persistente', () => {
 
   it('el aviso de falta de permiso se dibuja dentro del mismo marco', async () => {
     stubBackend('auxiliar')
-    renderApp('/reportes/intentos')
+    renderApp('/reportes/incidencias')
 
     // Aparece en la cabecera móvil y en el aviso: ambos viven en el mismo marco.
     expect((await screen.findAllByText('Sin permiso')).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('navigation', { name: MAIN_NAV })).toHaveLength(1)
     expect(document.querySelectorAll('[data-shell="layout"]')).toHaveLength(1)
     expect(document.querySelectorAll('[data-shell="standalone"]')).toHaveLength(0)
+  })
+
+  it('la ruta antigua del reporte de intentos redirige al reporte de incidencias', async () => {
+    stubBackend('administrador')
+    const app = renderApp('/reportes/intentos')
+
+    await waitFor(() => expect(app.pathname).toBe('/reportes/incidencias'))
   })
 
   it('sin sesión no pinta el marco: redirige al login sin mostrar el menú', async () => {

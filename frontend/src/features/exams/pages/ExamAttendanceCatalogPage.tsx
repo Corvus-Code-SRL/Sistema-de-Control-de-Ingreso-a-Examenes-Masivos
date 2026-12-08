@@ -1,5 +1,5 @@
 import { ClipboardList } from 'lucide-react'
-import { generatePath, Link } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { EmptyState } from '@/components/common/EmptyState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { LoadingState } from '@/components/common/LoadingState'
@@ -7,15 +7,24 @@ import { PageHeader } from '@/components/common/PageHeader'
 import { AppShell } from '@/components/layout/AppShell'
 import { Button } from '@/components/ui/button'
 import { ExamStatusBadge } from '@/components/common/ExamStatusBadge'
-import { EXAM_ATTENDANCE_DETAIL_PATH } from '../examAttendancePaths'
+import { examAttendancePath } from '../examAttendancePaths'
 import { isAttendanceUnavailable, useExamAttendancePolling } from '../hooks/useExamAttendancePolling'
 import { examAttendanceService } from '../services/examAttendanceService'
+import { boundedAttendanceId } from '../utils/attendanceFilters'
 import { formatDate, formatTime } from '../utils/eligibleListUtils'
 import { Alert } from '@/components/ui/alert'
 
 const TITLE = 'Seguimiento de ingreso'
 
+/** Un enlace con ?examen=ID abre directamente ese examen. */
 export function ExamAttendanceCatalogPage() {
+  const [params] = useSearchParams()
+  const examId = boundedAttendanceId(params.get('examen'))
+
+  return examId === undefined ? <ExamAttendanceCatalog /> : <Navigate to={examAttendancePath(examId)} replace />
+}
+
+function ExamAttendanceCatalog() {
   const { data, error, notice, reload } = useExamAttendancePolling(examAttendanceService.listAttendanceExams, 'catalog')
 
   return (
@@ -32,7 +41,7 @@ export function ExamAttendanceCatalogPage() {
       {data && (data.length === 0 ? (
         <EmptyState
           icon={ClipboardList}
-          title="No tiene exámenes con ingreso abierto ni en curso"
+          title="No tiene exámenes para consultar"
           description="Cuando haya un examen disponible para usted, aparecerá aquí."
         />
       ) : (
@@ -60,7 +69,7 @@ export function ExamAttendanceCatalogPage() {
                   </div>
                   <Button asChild size="sm">
                     <Link
-                      to={generatePath(EXAM_ATTENDANCE_DETAIL_PATH, { examId: String(exam.id_examen) })}
+                      to={examAttendancePath(exam.id_examen)}
                       aria-label={`Consultar seguimiento de ${exam.nombre_examen}`}
                     >
                       Consultar seguimiento

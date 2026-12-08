@@ -70,7 +70,7 @@ describe('regla de tokens en el código fuente', () => {
 
   it('no referencia propiedades personalizadas que no existen', () => {
     // Se fijan en tiempo de ejecución (estilo en línea) o las publica una librería, no index.css.
-    const runtime = (name: string) => name === '--sidebar-width' || /^--(?:radix|tw|card-spacing)-?/.test(name)
+    const runtime = (name: string) => name === '--sidebar-width' || name === '--bottom-bar-offset' || /^--(?:radix|tw|card-spacing)-?/.test(name)
 
     expect(findAll(/var\((--[a-z0-9-]+)|-\((--[a-z0-9-]+)\)/g, ([, viaVar, viaShorthand]) => {
       const name = viaVar ?? viaShorthand

@@ -11,6 +11,7 @@ export const ENTRY_STATUS: Record<AttendanceStatus, { label: string; tone: strin
   PENDIENTE: { label: 'Pendiente', tone: 'bg-neutral-soft text-neutral-fg' },
   A_TIEMPO: { label: 'A tiempo', tone: 'border-ok-border bg-ok-soft text-ok-fg' },
   CON_RETRASO: { label: 'Con retraso', tone: 'border-warn-border bg-warn-soft text-warn-fg' },
+  AUSENTE: { label: 'Ausente', tone: 'border-danger-border bg-danger-soft text-danger-fg' },
   NO_APLICA: { label: 'No aplica', tone: 'bg-muted text-muted-foreground' },
 }
 

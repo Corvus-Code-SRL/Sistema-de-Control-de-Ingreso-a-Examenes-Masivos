@@ -42,9 +42,14 @@ cierra las cuentas con motivo `EXAMEN_CANCELADO`; desactivar, con `DESACTIVADO`.
 
 ## Acceso del rol «Auxiliar temporal»
 
-Solo ve su examen y los estudiantes de su ambiente en Control de ingreso (verificar, confirmar, rechazar, reportar un
-rechazo, tipos de falta), En curso y Registrar con retraso. No tiene acceso a incidencias, situaciones ni a ninguna
-otra sección. La fuente única es `config/sciem.php` (`access`, `capacidades`), espejada en
+Solo ve su examen: Control de ingreso (verificar, confirmar, rechazar, reportar un rechazo, tipos de falta), Control
+del examen (totales de su ambiente y el cronómetro de solo lectura), Seguimiento de ingreso (los estudiantes de su
+ambiente, los que no tienen ambiente previsto y los que ingresaron por el suyo) y Registrar con retraso. Cuando el
+examen pasa a FINALIZADO pierde el acceso, también al seguimiento, aunque la cuenta siga vigente hasta su hora de
+vencimiento. No tiene acceso a incidencias, situaciones ni a ninguna otra sección.
+
+Una cuenta habilitada con el control de ingreso ya abierto se agrega al estado operativo de Redis y opera sin
+reabrir el control; al desactivarla o vencer, sale de ese estado. La fuente única es `config/sciem.php` (`access`, `capacidades`), espejada en
 `frontend/src/features/auth/capabilities.ts`.
 
 ## Bitácora

@@ -71,6 +71,9 @@ export interface OfficialExamSchedule {
   tipo_cierre?: 'MANUAL' | 'AUTOMATICO' | null;
   fin_automatico?: boolean;
   es_creador?: boolean;
+  /** Solo en el horario del auxiliar y mientras el examen está en curso (HU-038). */
+  cronometro_iniciado_en?: string | null;
+  cronometro_vence_en?: string | null;
   materia?: { id_materia: number; nombre: string; codigo: string };
   carrera?: { id_carrera: number; nombre: string };
   grupos?: Group[];

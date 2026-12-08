@@ -182,7 +182,7 @@ function EntryControlContent({ examId }: { examId: number }) {
         <Button
           type="button"
           onClick={() =>
-            navigate(ordinaryClosed ? lateEntryPath(examId) : `/examenes/${examId}/en-curso`)
+            navigate(ordinaryClosed ? lateEntryPath(examId) : `/examenes/seguimiento-ingreso?examen=${examId}`)
           }
         >
           {ordinaryClosed ? 'Ir a ingreso con retraso' : 'Ver examen'}

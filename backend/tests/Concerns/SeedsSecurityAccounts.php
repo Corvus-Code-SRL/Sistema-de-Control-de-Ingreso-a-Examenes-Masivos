@@ -61,6 +61,19 @@ trait SeedsSecurityAccounts
         return $user;
     }
 
+    /**
+     * Cambia al Administrador de la prueba por una cuenta de persona (no la de sistema, que no figura en las
+     * listas ni admite cambios) y actúa como ella. `$administratorId` pasa a ser su id.
+     */
+    protected function useRealAdministrator(): User
+    {
+        $administrator = $this->createAccount(Role::ADMINISTRADOR);
+        $this->administratorId = $administrator->id_usuario;
+        $this->actAs($administrator);
+
+        return $administrator;
+    }
+
     /** Hace que la operación la ejecute otra cuenta distinta del Administrador. */
     protected function actAs(User $user): void
     {

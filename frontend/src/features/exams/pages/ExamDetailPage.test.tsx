@@ -182,19 +182,19 @@ describe('ExamDetailPage: texto de solo lectura (HU-024)', () => {
     expect(screen.queryByRole('button', { name: /controlar ingreso/i })).not.toBeInTheDocument()
   })
 
-  it('un examen EN_CURSO con el ingreso ordinario abierto ofrece Controlar ingreso y Ver examen en curso', async () => {
+  it('un examen EN_CURSO con el ingreso ordinario abierto ofrece Controlar ingreso y Ver seguimiento de ingreso', async () => {
     mockExam('EN_CURSO', [], { ingreso_abierto_en: '2026-10-20T07:50:00Z', control_ingreso_abierto: true })
     await renderDetail()
 
     expect(await screen.findByRole('button', { name: /controlar ingreso/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /ver examen en curso/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /ver seguimiento de ingreso/i })).toBeInTheDocument()
   })
 
-  it('un examen EN_CURSO con el ingreso ordinario cerrado solo ofrece Ver examen en curso', async () => {
+  it('un examen EN_CURSO con el ingreso ordinario cerrado solo ofrece Ver seguimiento de ingreso', async () => {
     mockExam('EN_CURSO', [], { ingreso_abierto_en: '2026-10-20T07:50:00Z', ingreso_ordinario_cerrado_en: '2026-10-20T08:20:00Z', control_ingreso_abierto: false })
     await renderDetail()
 
-    expect(await screen.findByRole('button', { name: /ver examen en curso/i })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /ver seguimiento de ingreso/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /controlar ingreso/i })).not.toBeInTheDocument()
   })
 

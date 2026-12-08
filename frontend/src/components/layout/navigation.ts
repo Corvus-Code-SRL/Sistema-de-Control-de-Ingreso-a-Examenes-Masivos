@@ -1,12 +1,9 @@
 import {
   AlertTriangle,
   BookOpen,
-  BookPlus,
-  Building2,
   CalendarCheck,
   CalendarClock,
   CalendarPlus,
-  CircleStop,
   ClipboardList,
   ClockAlert,
   DoorOpen,
@@ -25,7 +22,6 @@ import {
   MailCheck,
   MailOpen,
   NotebookPen,
-  PlaySquare,
   ScanFace,
   ScanSearch,
   ScrollText,
@@ -81,6 +77,14 @@ export interface NavSection {
   items: NavItem[]
 }
 
+// La usan los cuatro roles que operan exámenes; cada sección de la vista exige además su propio permiso.
+const examControlItem = {
+  label: 'Control del examen',
+  icon: Timer,
+  capability: 'ingreso.operar',
+  to: '/examenes/control'
+} satisfies Omit<NavItem, 'id'>
+
 const examAttendanceItem = {
   label: 'Seguimiento de ingreso',
   icon: ClipboardList,
@@ -133,24 +137,6 @@ export const NAVIGATION: readonly NavSection[] = [
         icon: Library,
         capability: 'administracion.gestionar',
         to: '/materias/catalogo'
-      },
-      {
-        id: 'admin-register-faculty',
-        label: 'Registrar facultad',
-        icon: Building2,
-        capability: 'administracion.gestionar'
-      },
-      {
-        id: 'admin-register-career',
-        label: 'Registrar carrera',
-        icon: GraduationCap,
-        capability: 'administracion.gestionar'
-      },
-      {
-        id: 'admin-register-subject',
-        label: 'Registrar materia',
-        icon: BookPlus,
-        capability: 'administracion.gestionar'
       },
       {
         id: 'admin-assign-subject',
@@ -219,11 +205,12 @@ export const NAVIGATION: readonly NavSection[] = [
         to: '/reportes/bitacora'
       },
       {
-        id: 'admin-alien-attempts-report',
-        label: 'Reporte intentos a exámenes ajenos',
+        // HU-063: incidencias por tipo, incluidos los intentos de ingreso a exámenes ajenos.
+        id: 'admin-incidents-report',
+        label: 'Reporte de incidencias',
         icon: FileSearch,
         capability: 'administracion.gestionar',
-        to: '/reportes/intentos'
+        to: '/reportes/incidencias'
       }
     ]
   },
@@ -358,28 +345,7 @@ export const NAVIGATION: readonly NavSection[] = [
         matches: ['/examenes/:examId/control-ingreso']
       },
       { id: 'teacher-exam-attendance', ...examAttendanceItem },
-      {
-        id: 'teacher-exam-timer',
-        label: 'Controlar tiempo del examen',
-        icon: Timer,
-        capability: 'examenes.controlar-tiempo',
-        to: '/examenes/controlar-tiempo'
-      },
-      {
-        id: 'teacher-exam-in-progress',
-        label: 'En curso',
-        icon: PlaySquare,
-        to: '/examenes/en-curso',
-        capability: 'ingreso.operar',
-        matches: ['/examenes/:examId/en-curso']
-      },
-      {
-        id: 'teacher-finish-exam',
-        label: 'Terminar examen',
-        icon: CircleStop,
-        capability: 'examenes.gestionar',
-        to: '/examenes/terminar'
-      },
+      { id: 'teacher-exam-control', ...examControlItem },
       {
         id: 'teacher-late-student',
         label: 'Registrar estudiante con retraso',
@@ -503,6 +469,7 @@ export const NAVIGATION: readonly NavSection[] = [
         matches: ['/examenes/:examId/control-ingreso']
       },
       { id: 'assistant-exam-attendance', ...examAttendanceItem },
+      { id: 'assistant-exam-control', ...examControlItem },
       {
         id: 'assistant-exam-situations',
         label: 'Registrar situación excepcional',
@@ -516,14 +483,6 @@ export const NAVIGATION: readonly NavSection[] = [
         icon: FileWarning,
         capability: 'incidencias.registrar',
         to: '/reportar-incidencia'
-      },
-      {
-        id: 'assistant-exam-in-progress',
-        label: 'En curso',
-        icon: PlaySquare,
-        to: '/examenes/en-curso',
-        capability: 'ingreso.operar',
-        matches: ['/examenes/:examId/en-curso']
       },
       {
         id: 'assistant-late-student',

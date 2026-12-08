@@ -61,7 +61,7 @@ final class SisCodeFormat
 
         $year = (int) $matches[1];
 
-        return $year >= self::FIRST_YEAR && $year <= (int) now()->year;
+        return $year >= self::FIRST_YEAR && $year <= CampusClock::now()->year;
     }
 
     private static function isAdministratorCode(string $code): bool

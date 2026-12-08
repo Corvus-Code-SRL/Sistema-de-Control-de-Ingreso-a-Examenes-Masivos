@@ -5,17 +5,17 @@ import {
   parseAccountFilters,
   withAccountFilters,
 } from '../lib/accountFilters'
-import type { AccountFilters } from '../types/users.types'
+import type { AccountFilters, AccountStatus } from '../types/users.types'
 
 export const SEARCH_DEBOUNCE_MS = 300
 
 /**
- * Filtros del listado de cuentas, guardados en la URL (`?q=`, `?rol=`, `?page=`) para que sobrevivan
+ * Filtros del listado de cuentas, guardados en la URL (`?q=`, `?rol=`, `?estado=`, `?page=`) para que sobrevivan
  * a la recarga y al volver desde el detalle.
  *
  * La búsqueda se escribe en un campo local y pasa a la URL tras una pausa; un valor inválido en la
  * URL se reemplaza (sin sumar una entrada al historial) por el valor por defecto. Cambiar la
- * búsqueda o el rol vuelve a la primera página.
+ * búsqueda, el rol o el estado vuelve a la primera página.
  */
 export function useAccountFilters() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -65,6 +65,11 @@ export function useAccountFilters() {
     [update]
   )
 
+  const setStatus = useCallback(
+    (estado: AccountStatus | null) => update((current) => ({ ...current, estado, page: 1 }), false),
+    [update]
+  )
+
   const setPage = useCallback(
     (page: number, replace = false) => update((current) => ({ ...current, page }), replace),
     [update]
@@ -73,7 +78,7 @@ export function useAccountFilters() {
   const clear = useCallback(() => {
     lastWritten.current = ''
     setSearchInput('')
-    update(() => ({ q: '', rol: null, page: 1 }), false)
+    update(() => ({ q: '', rol: null, estado: null, page: 1 }), false)
   }, [update])
 
   return {
@@ -81,8 +86,9 @@ export function useAccountFilters() {
     searchInput,
     setSearchInput,
     setRole,
+    setStatus,
     setPage,
     clear,
-    hasActiveFilters: filters.q !== '' || filters.rol !== null,
+    hasActiveFilters: filters.q !== '' || filters.rol !== null || filters.estado !== null,
   }
 }

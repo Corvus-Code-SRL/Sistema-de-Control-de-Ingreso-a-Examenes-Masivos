@@ -3,7 +3,7 @@ import { capabilitiesOf } from '@/features/auth'
 import { NAVIGATION } from './navigation'
 import { visibleSections } from './navigationSelectors'
 
-type RoleName = 'Administrador' | 'Docente' | 'Auxiliar' | 'Invitado'
+type RoleName = 'Administrador' | 'Docente' | 'Auxiliar' | 'Invitado' | 'Auxiliar temporal'
 
 /** El menú de un rol como lo vería su usuario: secciones y, dentro, [etiqueta, destino]. */
 function menuOf(role: RoleName) {
@@ -74,9 +74,6 @@ describe('menú por capacidades', () => {
         label: 'Catálogo académico y ambientes',
         items: [
           ['Catálogo académico', '/materias/catalogo'],
-          ['Registrar facultad', undefined],
-          ['Registrar carrera', undefined],
-          ['Registrar materia', undefined],
           ['Asignar materia a carrera', '/materias/asignaciones'],
           ['Desvincular materia de carrera', '/catalogo/desvincular-materia'],
           ['Registrar ambiente', '/ambientes']
@@ -94,7 +91,7 @@ describe('menú por capacidades', () => {
         items: [
           ['Bitácora', '/bitacora'],
           ['Generar reporte de bitácora', '/reportes/bitacora'],
-          ['Reporte intentos a exámenes ajenos', '/reportes/intentos']
+          ['Reporte de incidencias', '/reportes/incidencias']
         ]
       }
     ])
@@ -130,9 +127,7 @@ describe('menú por capacidades', () => {
         items: [
           ['Control de ingreso', '/control-ingreso'],
           ['Seguimiento de ingreso', '/examenes/seguimiento-ingreso'],
-          ['Controlar tiempo del examen', '/examenes/controlar-tiempo'],
-          ['En curso', '/examenes/en-curso'],
-          ['Terminar examen', '/examenes/terminar'],
+          ['Control del examen', '/examenes/control'],
           ['Registrar estudiante con retraso', '/retrasos'],
           ['Registrar situación excepcional', '/situacion-excepcional'],
           ['Registrar estudiante excepcional', '/estudiante-excepcional'],
@@ -171,9 +166,9 @@ describe('menú por capacidades', () => {
         items: [
           ['Control de ingreso', '/control-ingreso'],
           ['Seguimiento de ingreso', '/examenes/seguimiento-ingreso'],
+          ['Control del examen', '/examenes/control'],
           ['Registrar situación excepcional', '/situacion-excepcional'],
           ['Reportar incidencia', '/reportar-incidencia'],
-          ['En curso', '/examenes/en-curso'],
           ['Registrar estudiante con retraso', '/retrasos']
         ]
       }
@@ -200,9 +195,7 @@ describe('menú por capacidades', () => {
         'Habilitar auxiliar para el examen',
         'Control de ingreso',
         'Seguimiento de ingreso',
-        'Controlar tiempo del examen',
-        'En curso',
-        'Terminar examen',
+        'Control del examen',
         'Registrar situación excepcional',
         'Reportar incidencia',
         'Registrar estudiante con retraso',
@@ -417,14 +410,15 @@ describe('menú por capacidades', () => {
     const items = visibleSections(capabilities).flatMap((section) => section.items)
 
     expect(items.some((item) => item.to === '/reportes/bitacora')).toBe(false)
-    expect(items.some((item) => item.to === '/reportes/intentos')).toBe(true)
+    expect(items.some((item) => item.to === '/reportes/incidencias')).toBe(true)
   })
 
-  it('docente y auxiliar pueden abrir En curso', () => {
-    for (const role of ['Docente', 'Auxiliar'] as const) {
+  it.each(['Docente', 'Invitado', 'Auxiliar', 'Auxiliar temporal'] as const)(
+    '%s tiene una sola entrada «Control del examen» y ninguna de las que reunió', (role) => {
       const items = menuOf(role).flatMap((section) => section.items)
 
-      expect(items).toContainEqual(['En curso', '/examenes/en-curso'])
-    }
-  })
+      expect(items.filter(([label]) => label === 'Control del examen')).toEqual([['Control del examen', '/examenes/control']])
+      expect(items.map(([label]) => label)).not.toEqual(expect.arrayContaining(['En curso']))
+      expect(items.map(([, to]) => to).join()).not.toMatch(/en-curso|terminar|controlar-tiempo/)
+    })
 })

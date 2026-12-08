@@ -108,11 +108,7 @@ class EntryControlSnapshotService
             $roomId = $this->controlRoomOf($auxiliary->id_ambiente, $rooms);
             $assistantRecords[sha1((string) $auxiliary->cod_sis)] = [
                 'cod_sis' => $auxiliary->cod_sis,
-                'nombre_completo' => trim(implode(' ', array_filter([
-                    $auxiliary->nombre,
-                    $auxiliary->apellido_paterno,
-                    $auxiliary->apellido_materno,
-                ]))),
+                'nombre_completo' => $this->assistantName($auxiliary),
                 'ambiente_asignado' => collect($rooms)->firstWhere('id_ambiente', $roomId),
             ];
 
@@ -252,6 +248,74 @@ class EntryControlSnapshotService
         }
 
         return $requestedRoomId;
+    }
+
+    /**
+     * Suma a un auxiliar habilitado con el control ya abierto (HU-067): la foto se preparó antes de que existiera.
+     * Sin foto activa no hace nada: la siguiente se construye desde PostgreSQL.
+     */
+    public function addAssistant(int $examId, User $assistant, int $roomId): void
+    {
+        $this->updateMeta($examId, function (array $meta, string $token) use ($examId, $assistant, $roomId): array {
+            $meta['controladores'][(string) $assistant->id_usuario] = ['rol' => 'AUXILIAR', 'ambientes' => [$roomId]];
+            $record = [
+                'cod_sis' => $assistant->cod_sis,
+                'nombre_completo' => $this->assistantName($assistant),
+                'ambiente_asignado' => collect($meta['ambientes'])->firstWhere('id_ambiente', $roomId),
+            ];
+            $key = $this->key($examId, $token, 'assistant', sha1((string) $assistant->cod_sis));
+
+            if (! $this->cache()->put($key, $record, Carbon::parse($meta['expira_en']))) {
+                throw new \RuntimeException('No se pudo registrar al auxiliar en el estado del ingreso en Redis.');
+            }
+
+            return $meta;
+        });
+    }
+
+    /** Retira de la foto activa a un auxiliar cuya cuenta se cerró. */
+    public function removeAssistant(int $examId, User $assistant): void
+    {
+        $this->updateMeta($examId, function (array $meta, string $token) use ($examId, $assistant): array {
+            unset($meta['controladores'][(string) $assistant->id_usuario]);
+            $this->cache()->forget($this->key($examId, $token, 'assistant', sha1((string) $assistant->cod_sis)));
+
+            return $meta;
+        });
+    }
+
+    /** @param callable(array, string): array $change */
+    private function updateMeta(int $examId, callable $change): void
+    {
+        $token = $this->activeToken($examId);
+        if ($token === null) {
+            return;
+        }
+
+        $this->cache()->lock($this->key($examId, $token, 'update-lock'), 5)->block(3, function () use (
+            $examId, $token, $change
+        ): void {
+            $key = $this->key($examId, $token, 'meta');
+            $meta = $this->cache()->get($key);
+            if (! is_array($meta)) {
+                return;
+            }
+
+            $meta = $change($meta, $token);
+
+            if (! $this->cache()->put($key, $meta, Carbon::parse($meta['expira_en']))) {
+                throw new \RuntimeException('No se pudo actualizar el estado del ingreso en Redis.');
+            }
+        });
+    }
+
+    private function assistantName(object $assistant): string
+    {
+        return trim(implode(' ', array_filter([
+            $assistant->nombre,
+            $assistant->apellido_paterno,
+            $assistant->apellido_materno,
+        ])));
     }
 
     public function assertCanControl(int $examId, User $actor): void

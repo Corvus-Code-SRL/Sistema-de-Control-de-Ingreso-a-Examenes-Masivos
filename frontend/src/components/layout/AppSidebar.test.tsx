@@ -76,7 +76,32 @@ vi.mock('@/features/invitations', () => ({
   }
 }))
 
-type RoleName = 'Administrador' | 'Docente' | 'Auxiliar' | 'Invitado'
+// Hoy ninguna entrada real está deshabilitada: el comportamiento se prueba con una entrada sin destino añadida
+// a la primera sección que ve el usuario.
+const fixture = vi.hoisted(() => ({ withPendingItem: false }))
+
+vi.mock('./navigationSelectors', async (importOriginal) => {
+  const original = await importOriginal<typeof import('./navigationSelectors')>()
+
+  return {
+    ...original,
+    visibleSections: (...args: Parameters<typeof original.visibleSections>) => {
+      const sections = original.visibleSections(...args)
+
+      if (!fixture.withPendingItem || sections.length === 0) return sections
+
+      const [first, ...rest] = sections
+      const model = first.items[0]
+
+      const { icon, capability } = model
+      const pending = { id: 'fixture-pending', label: 'Entrada pendiente', icon, capability }
+
+      return [{ ...first, items: [...first.items, pending] }, ...rest]
+    }
+  }
+})
+
+type RoleName = 'Administrador' | 'Docente' | 'Auxiliar' | 'Invitado' | 'Auxiliar temporal'
 
 function renderSidebar(
   role: RoleName,
@@ -112,6 +137,7 @@ beforeEach(() => {
   session.pending = 0
   session.invitations = 0
   session.rectifications = 0
+  fixture.withPendingItem = false
   session.logout.mockReset()
   pendingIncidentsSpy.mockClear()
   pendingInvitationsSpy.mockClear()
@@ -571,9 +597,7 @@ describe('AppSidebar — entradas y estado activo', () => {
       ['Distribuir habilitados', '/examenes/distribucion'],
       ['Control de ingreso', '/control-ingreso'],
       ['Seguimiento de ingreso', '/examenes/seguimiento-ingreso'],
-      ['Controlar tiempo del examen', '/examenes/controlar-tiempo'],
-      ['En curso', '/examenes/en-curso'],
-      ['Terminar examen', '/examenes/terminar'],
+      ['Control del examen', '/examenes/control'],
       ['Registrar estudiante con retraso', '/retrasos'],
       ['Registrar situación excepcional', '/situacion-excepcional'],
       ['Registrar estudiante excepcional', '/estudiante-excepcional'],
@@ -633,19 +657,11 @@ describe('AppSidebar — entradas y estado activo', () => {
     expect(screen.getAllByRole('link').filter((link) => link.getAttribute('aria-current'))).toHaveLength(1)
   })
 
-  it.each(['Docente', 'Invitado'] as const)('%s ve Terminar examen como la entrada activa', (role) => {
-    renderSidebar(role, '/examenes/terminar')
-
-    expect(screen.getByRole('link', { name: 'Terminar examen', current: 'page' }))
-      .toHaveAttribute('href', '/examenes/terminar')
-    expect(screen.getByRole('link', { name: 'En curso' })).not.toHaveAttribute('aria-current')
-  })
-
-  it.each(['Auxiliar', 'Administrador'] as const)('%s no ve Terminar examen', async (role) => {
-    renderSidebar(role, '/examenes/terminar')
+  it('el Administrador no ve «Control del examen»', async () => {
+    renderSidebar('Administrador', '/examenes/control')
     await openAllSections(userEvent.setup())
 
-    expect(screen.queryByRole('link', { name: 'Terminar examen' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Control del examen' })).not.toBeInTheDocument()
   })
 
   it('/examenes/:id/control-ingreso resalta Control de ingreso y no Programados', async () => {
@@ -666,15 +682,14 @@ describe('AppSidebar — entradas y estado activo', () => {
     expect(screen.getByRole('link', { name: 'Programados' })).not.toHaveAttribute('aria-current')
   })
 
-  it.each(['Docente', 'Invitado'] as const)('resalta Controlar tiempo del examen para %s', async (role) => {
+  it.each(['Docente', 'Invitado', 'Auxiliar', 'Auxiliar temporal'] as const)('resalta Control del examen para %s', async (role) => {
     const user = userEvent.setup()
-    renderSidebar(role, '/examenes/controlar-tiempo')
+    renderSidebar(role, '/examenes/control')
     await openAllSections(user)
 
-    const timer = screen.getByRole('link', { name: 'Controlar tiempo del examen' })
-    expect(timer).toHaveAttribute('href', '/examenes/controlar-tiempo')
-    expect(timer).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Programados' })).not.toHaveAttribute('aria-current')
+    const control = screen.getByRole('link', { name: 'Control del examen' })
+    expect(control).toHaveAttribute('href', '/examenes/control')
+    expect(control).toHaveAttribute('aria-current', 'page')
   })
 
     it('/examenes/:id/reporte-final resalta Generar reporte de examen y no Programados', async () => {
@@ -765,13 +780,14 @@ describe('AppSidebar — entradas y estado activo', () => {
   })
 
   it('una entrada sin destino no es un enlace: es un botón deshabilitado con aviso', async () => {
+    fixture.withPendingItem = true
     const user = userEvent.setup()
     renderSidebar('Administrador', '/cuentas')
     await openAllSections(user)
 
-    expect(screen.queryByRole('link', { name: 'Registrar facultad' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Entrada pendiente' })).not.toBeInTheDocument()
 
-    const pending = screen.getByRole('button', { name: 'Registrar facultad' })
+    const pending = screen.getByRole('button', { name: 'Entrada pendiente' })
 
     expect(pending).toHaveAttribute('aria-disabled', 'true')
     expect(pending).not.toHaveAttribute('href')
@@ -781,11 +797,12 @@ describe('AppSidebar — entradas y estado activo', () => {
   })
 
   it('el aviso también llega por teclado', async () => {
+    fixture.withPendingItem = true
     const user = userEvent.setup()
     renderSidebar('Administrador', '/cuentas')
     await openAllSections(user)
 
-    screen.getByRole('button', { name: 'Registrar facultad' }).focus()
+    screen.getByRole('button', { name: 'Entrada pendiente' }).focus()
 
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Disponible próximamente')
     await user.keyboard('{Escape}')
@@ -802,12 +819,13 @@ describe('AppSidebar — entradas y estado activo', () => {
   })
 
   it('una entrada deshabilitada no cierra el panel ni navega', async () => {
+    fixture.withPendingItem = true
     const user = userEvent.setup()
     const onNavigate = vi.fn()
     renderSidebar('Administrador', '/cuentas', { onNavigate })
     await openAllSections(user)
 
-    await user.click(screen.getByRole('button', { name: 'Registrar facultad' }))
+    await user.click(screen.getByRole('button', { name: 'Entrada pendiente' }))
 
     expect(onNavigate).not.toHaveBeenCalled()
   })

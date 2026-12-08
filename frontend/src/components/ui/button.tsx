@@ -43,6 +43,8 @@ const buttonVariants = cva(
         "icon-sm":
           "size-10 md:size-8 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-12",
+        // Acción flotante sola sobre la página (el cronómetro plegado): 44 px en todos los tamaños.
+        "icon-float": "size-11 rounded-full [&_svg:not([class*='size-'])]:size-5",
       },
     },
     defaultVariants: {

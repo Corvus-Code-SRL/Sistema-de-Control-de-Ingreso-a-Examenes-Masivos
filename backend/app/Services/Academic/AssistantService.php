@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\Exams\ExamParticipantService;
 use App\Services\Exams\AssistantAvailabilityService;
 use App\Services\Security\AuditLogService;
+use App\Support\CampusClock;
 use App\Support\Database\AccentInsensitiveSearch;
 use App\Support\RecordStatus;
 use App\Support\SisCode;
@@ -397,7 +398,7 @@ class AssistantService
                 DB::table('grupo_auxiliar')->insert([
                     'id_grupo' => $groupId,
                     'id_usuario' => $assistantId,
-                    'fecha_incorporacion' => now()->toDateString(),
+                    'fecha_incorporacion' => CampusClock::today(),
                     'estado' => RecordStatus::ACTIVE,
                 ]);
             }
@@ -470,7 +471,7 @@ class AssistantService
                     $toInsert[] = [
                         'id_grupo' => $groupId,
                         'id_usuario' => $assistantId,
-                        'fecha_incorporacion' => now()->toDateString(),
+                        'fecha_incorporacion' => CampusClock::today(),
                         'estado' => RecordStatus::ACTIVE,
                     ];
                 } elseif ($existing[$groupId]->estado === RecordStatus::INACTIVE) {
