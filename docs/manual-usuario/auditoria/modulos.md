@@ -82,8 +82,7 @@ Capítulos del manual que usa cada sección: **Adm.** = cap. 5 Administrador, **
 
 - **Catálogo académico** (`/materias/catalogo`): «Materias del catálogo institucional, de solo lectura.».
   Búsqueda «Buscar por código o nombre». Vacíos: «Aún no hay materias registradas», «Ninguna materia coincide».
-- «Registrar facultad», «Registrar carrera» y «Registrar materia» aparecen deshabilitadas («Disponible
-  próximamente»). El manual las menciona en una nota.
+- Facultades, carreras y materias vienen del catálogo institucional: no hay entradas para registrarlas.
 - **Asignar materia a carrera** (`/materias/asignaciones`): «Ofrece materias del catálogo institucional a las
   carreras en un período académico.».
   - «Período académico» y «Filtrar por carrera» («Todas las carreras»). Tarjeta «Asignar materia a una carrera»,
@@ -305,16 +304,15 @@ Capítulos del manual que usa cada sección: **Adm.** = cap. 5 Administrador, **
 
 ### 4.7 Durante el examen
 
-- **Controlar tiempo del examen** (`/examenes/controlar-tiempo`): «Minutos concedidos» y, al ajustar, «Duración
-  total en minutos»; botones «Iniciar cronómetro» y «Guardar ajuste». Avisos «Quedan 10 minutos o menos.» y
-  «Tiempo agotado». Una tarjeta flotante muestra el cronómetro en las demás pantallas.
-- **En curso** (`/examenes/en-curso`): «Tiempo restante», «Inicio programado», «Ingreso ordinario abierto». Totales
-  «A tiempo», «Con retraso», Ausentes, «No habilitados», Expulsados; filtros Presentes, «Con retraso», Ausentes,
-  «No habilitados», Expulsados, Todos. El Auxiliar ve «Solo su ambiente»; el Docente, «Todos los ambientes».
-- **Terminar examen** (`/examenes/terminar`): «Seleccione un examen en curso para consultar su horario y
-  finalizarlo.». «Horario programado original», botones «Ampliar tiempo» y «Terminar examen». Confirmación: «Al
-  finalizar el examen, no podrá registrar nuevos ingresos, reportar nuevas incidencias ni utilizar el cronómetro.
-  Esta acción es irreversible.». Antes de hora: «El examen aún no llega a su hora de finalización».
+- **Control del examen** (`/examenes/control?examen=ID`): reemplaza a «Controlar tiempo del examen», «En curso» y
+  «Terminar examen». Datos: Fecha, Grupo asociado, «Horario programado original», «Fin oficial vigente»,
+  «Cierre automático previsto». Tarjeta «Ingreso» (A tiempo, Con retraso, Pendientes, Incidencias pendientes;
+  «Todos los ambientes» o «Su ambiente: X»). Panel «Cronómetro»: «Minutos concedidos», «Iniciar cronómetro»,
+  «Ajustar tiempo» → «Minutos a sumar o restar», «Sumar minutos» / «Restar minutos»; tope «Llegó al límite:
+  para dar más tiempo, use «Ampliar horario».». El Auxiliar lo ve de solo lectura («El cronómetro aún no fue
+  iniciado.»). Tarjeta lateral «Terminar examen» / «Ampliar tiempo», solo para el responsable. Confirmación:
+  «Al finalizar el examen, no podrá registrar nuevos ingresos, reportar nuevas incidencias ni utilizar el
+  cronómetro. Esta acción es irreversible.».
 - **Ampliar tiempo**: «El horario del examen solo puede ampliarse una vez. Los minutos se sumarán a la hora de
   finalización programada.». «Tiempo adicional», botón «Confirmar ampliación», luego «Horario ampliado
   correctamente».
@@ -507,9 +505,10 @@ Capítulos del manual que usa cada sección: **Adm.** = cap. 5 Administrador, **
     Acción, Módulo, «Registro afectado». «Descargar PDF» y «Descargar Excel».
   - Mensajes: «La fecha de inicio es obligatoria.», «La fecha de fin es obligatoria.», «Ingrese fechas validas.»,
     «Sin operaciones en este rango», «Error de descarga».
-- **Reporte intentos a exámenes ajenos** (`/reportes/intentos`): título «Intentos de ingreso a exámenes ajenos»,
-  «Estudiantes que intentaron ingresar a un examen que no les corresponde.». Filtros Desde, Hasta, Facultad
-  («Todas»); «Descargar PDF»; enlace «Ver en la Central de Riesgo»; vacío «Sin intentos en este rango».
+- **Reporte de incidencias** (`/reportes/incidencias`): filtros Desde, Hasta, Facultad, Carrera, «Tipo de
+  incidencia», Estado; botón «Generar»; «Descargar PDF» y «Descargar Excel». Totales: «Incidencias en el
+  rango», Estudiantes, «Aprobadas (Central de Riesgo)», «Pendientes de revisión», «Intentos ajenos no
+  reportados». Estados: Pendiente, Aprobada, Rechazada, «No reportado». Vacío «Sin incidencias en este rango».
 
 ## 9. Registro de identidad del estudiante (Ap. A)
 

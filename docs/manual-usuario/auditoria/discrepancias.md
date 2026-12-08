@@ -92,22 +92,27 @@ coinciden, **manda el código**. Estados:
     reportes»).
 - **Nuevas entradas** del Auxiliar: «Seguimiento de ingreso», «Registrar situación excepcional»,
   «Reportar incidencia» y «En curso».
-- **Deshabilitadas** («Disponible próximamente»): Registrar facultad, Registrar carrera, Registrar
-  materia y «Mis grupos» del Auxiliar.
+- **Deshabilitada** («Disponible próximamente»): «Mis grupos» del Auxiliar.
+
+## Cambios de develop del 07/12/2026 (manual actualizado)
+
+- «Controlar tiempo del examen», «En curso» y «Terminar examen» se unieron en «Control del examen»
+  (`/examenes/control`). El Auxiliar también la tiene; el colaborador no ve el cronómetro ni «Terminar».
+- «Reporte intentos a exámenes ajenos» pasó a «Reporte de incidencias» (`/reportes/incidencias`).
+- Se quitaron del menú Registrar facultad, Registrar carrera y Registrar materia.
+- El Administrador puede deshabilitar y habilitar cuentas desde «Modificar rol».
+- Límite conocido: «Registrar estudiante con retraso» y la búsqueda por código en la puerta solo aceptan
+  códigos SIS de 9 dígitos, aunque la nómina acepta de 8 a 12. El manual lo explica; sin cambio de código.
 
 ## Funciones que el manual no puede documentar porque no existen
 
 **Decisión**: el manual las omite por completo, sin notas ni avisos. Quedan registradas solo aquí.
 
-- **Habilitar o deshabilitar una cuenta**: la pantalla muestra «Deshabilitada», pero no hay ninguna
-  acción para hacerlo.
 - **Restablecer la contraseña de otra persona**: el inicio de sesión dice «pida al Administrador de su
   facultad que la restablezca», pero el Administrador no tiene esa función.
 - **Cambiar el período vigente desde la interfaz**: lo hacen el despliegue y la tarea automática.
 - **Editar o desactivar un ambiente.**
 - **Admisiones (postulantes)**: el backend existe, pero no hay pantallas.
-- **Registrar facultad, carrera y materia**: excepción a la regla anterior. Se ven en el menú como
-  «Disponible próximamente», así que el manual las menciona en una nota para que nadie las busque.
 
 ## Observaciones de la interfaz para el equipo (no cambian el manual)
 

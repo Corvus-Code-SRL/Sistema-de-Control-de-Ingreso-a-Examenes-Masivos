@@ -25,9 +25,6 @@ Fuentes: `frontend/src/app/router/AppRouter.tsx` y `frontend/src/components/layo
 | Cuentas y roles | Registrar cuenta nueva | `/cuentas/nueva` | administracion.gestionar | RegistrarCuentaPage | 5 |
 | Cuentas y roles | Modificar rol | `/cuentas/roles`, `/cuentas/:idUsuario` | administracion.gestionar | ModificarRolPage, CuentaDetallePage | 5 |
 | Catálogo académico y ambientes | Catálogo académico | `/materias/catalogo` | administracion.gestionar | AdminSubjectCatalogPage | 5 |
-| Catálogo académico y ambientes | Registrar facultad | — (deshabilitada) | administracion.gestionar | — | 5 (se menciona) |
-| Catálogo académico y ambientes | Registrar carrera | — (deshabilitada) | administracion.gestionar | — | 5 (se menciona) |
-| Catálogo académico y ambientes | Registrar materia | — (deshabilitada) | administracion.gestionar | — | 5 (se menciona) |
 | Catálogo académico y ambientes | Asignar materia a carrera | `/materias/asignaciones` | administracion.gestionar | AdminSubjectAssignmentsPage | 5 |
 | Catálogo académico y ambientes | Desvincular materia de carrera | `/catalogo/desvincular-materia` | administracion.gestionar | UnassignSubjectCareerPage | 5 |
 | Catálogo académico y ambientes | Registrar ambiente | `/ambientes` | administracion.gestionar | ClassroomsPage | 5 |
@@ -35,7 +32,7 @@ Fuentes: `frontend/src/app/router/AppRouter.tsx` y `frontend/src/components/layo
 | Central de riesgo | Rectificar registro de la central | `/rectificar-registro/:id?` | riesgo.rectificar | RectifyRiskRecordPage | 5 / 9 |
 | Historial, auditoría y reportes | Bitácora | `/bitacora` | bitacora.consultar | AuditLogPage | 5 |
 | Historial, auditoría y reportes | Generar reporte de bitácora | `/reportes/bitacora` | bitacora.consultar | AuditLogReportPage | 5 |
-| Historial, auditoría y reportes | Reporte intentos a exámenes ajenos | `/reportes/intentos` | administracion.gestionar | AlienAttemptsReportPage | 5 |
+| Historial, auditoría y reportes | Reporte de incidencias | `/reportes/incidencias` | administracion.gestionar | IncidentsReportPage | 5 |
 
 Redirecciones: `/` y `/cuentas` llevan a `/cuentas/nueva`; `/materias` y `/materias/asignar` llevan a
 `/materias/asignaciones`; cualquier otra ruta vuelve a `/cuentas/nueva`.
@@ -64,9 +61,7 @@ En el Docente invitado, el menú oculta las entradas cuyas capacidades no tiene 
 | Preparación de exámenes | Distribuir habilitados | `/examenes/distribucion` | examenes.distribuir-habilitados | RoomDistributionPage | |
 | Control de ingreso y examen en curso | Control de ingreso | `/control-ingreso`, `/examenes/:examId/control-ingreso` | ingreso.operar | OpenEntryControlsPage, EntryControlPage | |
 | Control de ingreso y examen en curso | Seguimiento de ingreso | `/examenes/seguimiento-ingreso`, `/examenes/:examId/seguimiento-ingreso` | examenes.consultar-seguimiento-ingreso | ExamAttendanceCatalogPage, ExamAttendancePage | |
-| Control de ingreso y examen en curso | Controlar tiempo del examen | `/examenes/controlar-tiempo` | examenes.controlar-tiempo | ExamTimerPage | |
-| Control de ingreso y examen en curso | En curso | `/examenes/en-curso`, `/examenes/:examId/en-curso` | ingreso.operar | InProgressExamsPage, ExamInProgressPage | |
-| Control de ingreso y examen en curso | Terminar examen | `/examenes/terminar` | examenes.gestionar | FinishExamsPage | |
+| Control de ingreso y examen en curso | Control del examen | `/examenes/control?examen=ID` | ingreso.operar (cada sección pide además su permiso) | ExamControlPage | |
 | Control de ingreso y examen en curso | Registrar estudiante con retraso | `/retrasos`, `/examenes/:examId/retrasos` | ingreso.operar | LateEntryExamsPage, LateEntryPage | |
 | Control de ingreso y examen en curso | Registrar situación excepcional | `/situacion-excepcional` | situaciones.registrar | ExamSituationsPage | |
 | Control de ingreso y examen en curso | Registrar estudiante excepcional | `/estudiante-excepcional` | casos-especiales.gestionar | ExceptionalStudentPage | |
@@ -79,7 +74,7 @@ En el Docente invitado, el menú oculta las entradas cuyas capacidades no tiene 
 
 Elementos que aparecen fuera del menú:
 - `ExamTimerCard`: tarjeta flotante con el cronómetro, en todas las pantallas salvo
-  `/examenes/controlar-tiempo`, para quien tiene `examenes.controlar-tiempo`.
+  `/examenes/control`, para quien tiene `examenes.controlar-tiempo`.
 - `ExamScheduleNotices`: avisos del horario de los exámenes en cualquier pantalla, para quien tiene
   `examenes.consultar-horario`.
 
@@ -101,10 +96,13 @@ El Auxiliar temporal solo tiene `ingreso.operar` e `ingreso.puerta`. No ve las e
 | Control de ingreso y reportes | Seguimiento de ingreso | `/examenes/seguimiento-ingreso`, `/examenes/:examId/seguimiento-ingreso` | examenes.consultar-seguimiento-ingreso | ExamAttendanceCatalogPage, ExamAttendancePage |
 | Control de ingreso y reportes | Registrar situación excepcional | `/situacion-excepcional` | situaciones.registrar | ExamSituationsPage |
 | Control de ingreso y reportes | Reportar incidencia | `/reportar-incidencia` | incidencias.registrar | ReportIncidentPage |
-| Control de ingreso y reportes | En curso | `/examenes/en-curso`, `/examenes/:examId/en-curso` | ingreso.operar | InProgressExamsPage, ExamInProgressPage |
+| Control de ingreso y reportes | Control del examen | `/examenes/control?examen=ID` | ingreso.operar | ExamControlPage |
 | Control de ingreso y reportes | Registrar estudiante con retraso | `/retrasos`, `/examenes/:examId/retrasos` | ingreso.operar | LateEntryExamsPage, LateEntryPage |
 
-`AuxiliarRoutes` también define `/reportes/intentos`, `/reportes/bitacora` y `/bitacora`, pero piden
+Las rutas viejas (`/examenes/controlar-tiempo`, `/examenes/en-curso`, `/examenes/terminar`) redirigen a
+`/examenes/control`.
+
+`AuxiliarRoutes` también define `/reportes/incidencias`, `/reportes/bitacora` y `/bitacora`, pero piden
 capacidades que ningún Auxiliar tiene, así que nunca se abren. No se documentan.
 
 Redirecciones: `/` lleva a `/mis-examenes`; cualquier otra ruta vuelve a `/mis-examenes`.
