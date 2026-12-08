@@ -67,7 +67,8 @@ describe('menú por capacidades', () => {
         label: 'Cuentas y roles',
         items: [
           ['Registrar cuenta nueva', '/cuentas/nueva'],
-          ['Modificar rol', '/cuentas/roles']
+          ['Modificar rol', '/cuentas/roles'],
+          ['Restablecer contraseña', '/cuentas/contrasenas']
         ]
       },
       {

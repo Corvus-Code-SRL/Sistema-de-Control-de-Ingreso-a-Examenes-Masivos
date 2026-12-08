@@ -12,7 +12,7 @@ class ActionSeederTest extends TestCase
     use DatabaseTransactions;
 
     /** Tamaño del catálogo: se actualiza al agregar una acción en ActionSeeder. */
-    public const ACTION_COUNT = 48;
+    public const ACTION_COUNT = 49;
 
     /** @return array<int, array<string, mixed>> */
     private function catalog(): array
@@ -138,13 +138,14 @@ class ActionSeederTest extends TestCase
     {
         $this->seed(ActionSeeder::class);
 
-        // Las acciones de HU-039, HU-031, HU-008 y del registro de sesiones las siembra solo ActionSeeder:
+        // Las acciones de HU-039, HU-031, HU-008, del registro de sesiones y de restablecer contraseña las siembra
+        // solo ActionSeeder:
         // quedan al final del catálogo.
         // Las de HU-067 también las agrega su migración, por eso se apartan: según el orden de ejecución
         // quedan antes o después.
-        $lastEleven = DB::table('accion')
+        $lastTwelve = DB::table('accion')
             ->where('operacion', 'not like', '%AUXILIAR_TEMPORAL')
-            ->orderByDesc('id_accion')->limit(11)->pluck('operacion')
+            ->orderByDesc('id_accion')->limit(12)->pluck('operacion')
             ->reverse()->values()->all();
 
         $this->assertSame(
@@ -152,9 +153,9 @@ class ActionSeederTest extends TestCase
                 'REGISTRAR_ESTUDIANTE_EXCEPCIONAL', 'INICIAR_CRONOMETRO', 'AJUSTAR_CRONOMETRO',
                 'GUARDAR_DISTRIBUCION', 'DEJAR_USAR_DISTRIBUCION', 'INGRESO_CON_AVISO_AMBIENTE',
                 'DESVINCULAR_MATERIA_CARRERA', 'REACTIVAR_MATERIA_CARRERA', 'AMPLIAR_HORARIO_EXAMEN',
-                'INICIO_SESION', 'CIERRE_SESION',
+                'INICIO_SESION', 'CIERRE_SESION', 'RESTABLECER_CONTRASENIA',
             ],
-            $lastEleven
+            $lastTwelve
         );
     }
 

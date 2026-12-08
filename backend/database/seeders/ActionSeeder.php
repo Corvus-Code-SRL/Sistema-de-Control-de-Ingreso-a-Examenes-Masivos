@@ -266,5 +266,15 @@ class ActionSeeder extends Seeder
         foreach ($sessions as $action) {
             DB::table('accion')->updateOrInsert(['operacion' => $action['operacion']], $action);
         }
+
+        // Restablecer la contraseña de una cuenta; al final para no mover los ids existentes.
+        DB::table('accion')->updateOrInsert(
+            ['operacion' => 'RESTABLECER_CONTRASENIA'],
+            [
+                'operacion' => 'RESTABLECER_CONTRASENIA',
+                'tipo_operacion' => 'UPDATE',
+                'descripcion' => 'Restablecimiento de la contraseña de una cuenta por un Administrador',
+            ]
+        );
     }
 }

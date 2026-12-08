@@ -68,4 +68,74 @@ class SystemAccountProtectionTest extends TestCase
         $this->assertSame($before, DB::table('usuario_rol')->where('id_usuario', $this->system->id_usuario)->count());
         $this->assertSame(Role::ADMINISTRADOR, $this->system->rolActivo()->nombre_rol);
     }
+
+    /** @return array<string, array{0: ?string}> */
+    public function systemAccountsVariable(): array
+    {
+        return [
+            'sin definir' => [null],
+            'vacía' => [''],
+            'con otro código' => ['ADM0000X'],
+        ];
+    }
+
+    /** @dataProvider systemAccountsVariable */
+    public function test_la_variable_de_entorno_no_quita_la_proteccion_de_la_cuenta_de_sistema(?string $value): void
+    {
+        $this->loadSystemAccountsWith($value);
+
+        $url = '/api/usuarios/' . $this->system->id_usuario;
+        $row = fn () => (array) DB::table('usuario')->where('id_usuario', $this->system->id_usuario)->first();
+        $roles = fn () => DB::table('usuario_rol')->where('id_usuario', $this->system->id_usuario)->count();
+        $before = [$row(), $roles()];
+
+        $this->postJson($url . '/restablecer-contrasenia')
+            ->assertForbidden()
+            ->assertJsonPath('message', 'La cuenta de sistema no admite cambios de contraseña.');
+        $this->postJson($url . '/rol', ['id_rol' => $this->roleId(Role::DOCENTE)])
+            ->assertForbidden()
+            ->assertJsonPath('message', 'La cuenta de sistema no admite cambios de rol.');
+
+        foreach (['/deshabilitar', '/habilitar'] as $action) {
+            $this->postJson($url . $action)
+                ->assertForbidden()
+                ->assertJsonPath('message', 'La cuenta de sistema no puede habilitarse ni deshabilitarse.');
+        }
+
+        $this->assertSame($before, [$row(), $roles()]);
+
+        if ($value !== null && $value !== '') {
+            $this->assertContains($value, config('sciem.cuentas_sistema'));
+        }
+    }
+
+    /** Vuelve a leer config/sciem.php con SCIEM_CUENTAS_SISTEMA en el valor dado (null: sin definir). */
+    private function loadSystemAccountsWith(?string $value): void
+    {
+        $name = 'SCIEM_CUENTAS_SISTEMA';
+        $original = [$_SERVER[$name] ?? null, $_ENV[$name] ?? null, getenv($name)];
+
+        unset($_SERVER[$name], $_ENV[$name]);
+        putenv($name);
+
+        if ($value !== null) {
+            $_SERVER[$name] = $value;
+        }
+
+        config(['sciem.cuentas_sistema' => (require config_path('sciem.php'))['cuentas_sistema']]);
+
+        unset($_SERVER[$name]);
+
+        if ($original[0] !== null) {
+            $_SERVER[$name] = $original[0];
+        }
+
+        if ($original[1] !== null) {
+            $_ENV[$name] = $original[1];
+        }
+
+        if ($original[2] !== false) {
+            putenv($name . '=' . $original[2]);
+        }
+    }
 }

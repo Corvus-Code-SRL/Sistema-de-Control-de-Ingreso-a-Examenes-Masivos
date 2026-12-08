@@ -28,6 +28,7 @@ use App\Exceptions\Security\AccountStatusException;
 use App\Exceptions\Security\DuplicateAccountException;
 use App\Exceptions\Security\InactiveAccountException;
 use App\Exceptions\Security\InvalidCredentialsException;
+use App\Exceptions\Security\PasswordResetException;
 use App\Exceptions\Security\NoCurrentRoleException;
 use App\Exceptions\Security\PasswordChangeRequiredException;
 use App\Exceptions\Security\SelfRoleAssignmentException;
@@ -94,6 +95,7 @@ class Handler extends ExceptionHandler
         DuplicateAccountException::class,
         InactiveAccountException::class,
         InvalidCredentialsException::class,
+        PasswordResetException::class,
         NoCurrentRoleException::class,
         PasswordChangeRequiredException::class,
         SelfRoleAssignmentException::class,
