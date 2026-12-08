@@ -29,9 +29,9 @@ y ofrece \boton{Ver estado del control}.
 \end{procedimiento}
 
 \begin{nota}
-  La nómina acepta códigos SIS de 8 a 12 dígitos, pero el control de ingreso solo busca por código SIS con
-  exactamente 9 dígitos (apéndice~\ref{ap:codigos}). A un estudiante con un código de otra longitud, búsquelo
-  por su CI o por su nombre.
+  La nómina acepta códigos SIS de 8 a 12 dígitos, pero el \campo{Código SIS} del control de ingreso admite
+  hasta 9 y la verificación por código exige exactamente 9 (apéndice~\ref{ap:codigos}). A un estudiante con un
+  código de otra longitud, verifíquelo solo con su CI y deje vacío el \campo{Código SIS}.
 \end{nota}
 
 \moviles{figuras/docente/control-02.png}{Estudiante autorizado.}
@@ -103,6 +103,9 @@ abierto. Registre el ingreso desde Control de ingreso.».
   presionar \boton{Registrar de todos modos}.
 \end{aviso}
 
+El registro con retraso exige el código SIS de 9 dígitos: el CI no lo reemplaza. Un estudiante con un código
+de otra longitud no se puede registrar con retraso.
+
 Cuando el tiempo del examen se cumple, ya no se registran retrasos: «El tiempo del examen terminó; ya no se
 pueden registrar ingresos con retraso.».
 
@@ -128,7 +131,7 @@ convalidación. Solo el Docente lo registra, y solo mientras el examen está \es
   \begin{enumerate}
     \item Ingrese a \ruta{Control de ingreso y examen en curso\menu Registrar estudiante excepcional}.
     \item Elija el \campo{Examen}.
-    \item Escriba el \campo{Código SIS} y presione \boton{Buscar}.
+    \item Escriba el \campo{Código SIS}, de 8 o 9 dígitos (apéndice~\ref{ap:codigos}), y presione \boton{Buscar}.
     \item Elija el \campo{Grupo en el que se contará en el examen}, la \campo{Carrera} y el \campo{Ambiente}.
     \item Escriba el \campo{Motivo del registro excepcional}, de 5 caracteres o más.
     \item Presione \boton{Registrar estudiante}.

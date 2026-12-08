@@ -3,7 +3,7 @@
 
 \section{Alcance cubierto}
 
-Este manual documenta todas las funciones de SCIEM 1.0 que ve cada rol en el navegador: Administrador
+Este manual documenta todas las funciones de SCIEM 1.0 (la versión del sistema, no la de este manual) que ve cada rol en el navegador: Administrador
 (capítulo~\ref{cap:administrador}), Docente (capítulo~\ref{cap:docente}), Auxiliar y Auxiliar temporal
 (capítulo~\ref{cap:auxiliar}) y Docente invitado (capítulo~\ref{cap:invitado}), además del registro de identidad
 que hace el estudiante sin cuenta (apéndice~\ref{ap:identidad}). Cada función tiene su propósito, su captura,
@@ -19,12 +19,13 @@ Estos comportamientos del sistema ya se explican en su sección; se reúnen aqu�
     (sección~\ref{sec:adm-restablecer}).
   \item Las facultades, las carreras y las materias vienen del catálogo institucional; SCIEM no las registra
     (sección~\ref{sec:adm-catalogo}).
-  \item En la puerta y en el registro con retraso, la búsqueda por código SIS solo acepta códigos de 9 dígitos;
-    los demás estudiantes se buscan por CI o por nombre (sección~\ref{sec:doc-control} y
-    apéndice~\ref{ap:codigos}).
+  \item En la puerta, la verificación por código SIS exige exactamente 9 dígitos: un estudiante con un código de
+    otra longitud se verifica con su CI (sección~\ref{sec:doc-control}). El registro con retraso exige siempre
+    el código de 9 dígitos, así que ese estudiante no se puede registrar con retraso
+    (sección~\ref{sec:doc-retrasos} y apéndice~\ref{ap:codigos}).
   \item El horario de un examen se amplía una sola vez (sección~\ref{sec:doc-terminar}).
-  \item La entrada \textbf{Mis grupos} del Auxiliar todavía aparece como «Disponible próximamente»
-    (capítulo~\ref{cap:auxiliar}).
+  \item La entrada \textbf{Mis grupos} del Auxiliar todavía no abre ninguna pantalla: aparece apagada, con el
+    aviso «Disponible próximamente» (sección~\ref{sec:aux-funciones}).
 \end{itemize}
 
 Las capturas usan datos de demostración: los nombres, los códigos y los correos no son de personas reales. Las
