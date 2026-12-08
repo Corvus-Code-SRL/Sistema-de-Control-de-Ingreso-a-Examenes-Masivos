@@ -22,12 +22,17 @@ interface TemporaryPasswordDialogProps {
 /**
  * Código y contraseña temporal de una cuenta recién restablecida.
  *
- * Es la única vez que se ve la contraseña: el servidor no la guarda en claro ni la vuelve a entregar.
+ * Es la única vez que se ve la contraseña: el servidor no la guarda en claro ni la vuelve a entregar. Por eso
+ * solo se cierra con «Listo»: ni con Esc ni con un clic fuera.
  */
 export function TemporaryPasswordDialog({ result, onClose }: TemporaryPasswordDialogProps) {
   return (
-    <Dialog open={result !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+    <Dialog open={result !== null}>
+      <DialogContent
+        showCloseButton={false}
+        onEscapeKeyDown={(event) => event.preventDefault()}
+        onInteractOutside={(event) => event.preventDefault()}
+      >
         {result && (
           <>
             <DialogHeader>

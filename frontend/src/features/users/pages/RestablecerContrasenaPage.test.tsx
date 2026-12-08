@@ -129,6 +129,32 @@ describe('RestablecerContrasenaPage', () => {
     await waitFor(() => expect(screen.queryByText(TEMPORARY_PASSWORD)).not.toBeInTheDocument())
   })
 
+  it('la contraseña temporal solo se cierra con «Listo»: ni con Esc ni con un clic fuera', async () => {
+    stubBackend(() => accountsResponse([teacher]))
+    const user = userEvent.setup()
+
+    await renderPage()
+    await user.click(table().getByRole('button', { name: RESET_BUTTON }))
+    const confirmation = await screen.findByRole('alertdialog')
+    await user.click(within(confirmation).getByRole('button', { name: 'Restablecer contraseña' }))
+    const result = await screen.findByRole('dialog')
+
+    await user.keyboard('{Escape}')
+
+    expect(screen.getByText(TEMPORARY_PASSWORD)).toBeInTheDocument()
+
+    const overlay = document.querySelector('[data-slot="dialog-overlay"]')
+    expect(overlay).not.toBeNull()
+    await user.click(overlay as Element)
+
+    expect(screen.getByText(TEMPORARY_PASSWORD)).toBeInTheDocument()
+    expect(within(result).queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+
+    await user.click(within(result).getByRole('button', { name: 'Listo' }))
+
+    await waitFor(() => expect(screen.queryByText(TEMPORARY_PASSWORD)).not.toBeInTheDocument())
+  })
+
   it('cancelar la confirmación no envía nada', async () => {
     const backend = stubBackend(() => accountsResponse([teacher]))
     const user = userEvent.setup()
