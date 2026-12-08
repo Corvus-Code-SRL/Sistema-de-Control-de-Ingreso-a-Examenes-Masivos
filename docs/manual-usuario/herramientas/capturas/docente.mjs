@@ -38,7 +38,7 @@ await run([
     await go(page, `/grupos/${FREE_GROUP}/editar`);
     await shot(page, 'docente/grupos-03');
     await go(page, `/grupos/${GROUP}/examenes`);
-    await shot(page, 'docente/grupos-04');
+    await shot(page, 'docente/grupos-04', { max: 612 });
   }],
   ['nomina', async () => {
     await go(page, `/cargar-nomina?grupo=${FREE_GROUP}`);

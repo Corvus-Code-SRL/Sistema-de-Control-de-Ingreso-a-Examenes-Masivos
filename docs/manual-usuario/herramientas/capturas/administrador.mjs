@@ -84,6 +84,20 @@ await run([
     await shot(page, 'administrador/roles-06', { area: 'dialog' });
     await page.keyboard.press('Escape');
   }],
+  ['restablecer contraseña', async () => {
+    // Confirma de verdad sobre Lucía Céspedes (sin rol, ningún guion inicia sesión con ella) para mostrar la clave.
+    await go(page, '/cuentas/contrasenas');
+    await shot(page, 'administrador/contrasenas-01');
+    await page.locator('main tr').filter({ hasText: 'Lucía Céspedes' }).getByRole('button', { name: /Restablecer contraseña/ }).click();
+    await page.waitForTimeout(600);
+    await shot(page, 'administrador/contrasenas-02', { area: 'dialog' });
+    if (!process.argv[2]?.includes('contrasenas')) { await page.keyboard.press('Escape'); return; }
+    await dialog().getByRole('button', { name: 'Restablecer contraseña' }).click();
+    await page.getByRole('dialog').getByText('Contraseña restablecida').waitFor();
+    await page.waitForTimeout(400);
+    await shot(page, 'administrador/contrasenas-03', { area: 'dialog' });
+    await page.getByRole('button', { name: 'Listo' }).click();
+  }],
   ['detalle con historial', async () => {
     await openAccount('Gonzalo Siles');
     await shot(page, 'administrador/roles-02');

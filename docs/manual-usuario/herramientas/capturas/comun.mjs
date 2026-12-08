@@ -41,7 +41,12 @@ export const MOBILE = { viewport: { width: 390, height: 844 }, deviceScaleFactor
 
 export async function open(device = DESKTOP, colorScheme = 'light') {
   const browser = await chromium.launch();
-  const context = await browser.newContext({ ...device, colorScheme, locale: 'es-BO', timezoneId: 'America/La_Paz' });
+  // La bitácora guarda el navegador de cada inicio de sesión: sin esto, las capturas mostrarían «HeadlessChrome».
+  const major = browser.version().split('.')[0];
+  const userAgent = device.isMobile
+    ? `Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Mobile Safari/537.36`
+    : `Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${major}.0.0.0 Safari/537.36`;
+  const context = await browser.newContext({ ...device, userAgent, colorScheme, locale: 'es-BO', timezoneId: 'America/La_Paz' });
   const page = await context.newPage();
   return { browser, context, page };
 }
