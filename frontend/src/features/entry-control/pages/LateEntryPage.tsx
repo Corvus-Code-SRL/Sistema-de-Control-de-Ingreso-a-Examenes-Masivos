@@ -43,6 +43,10 @@ const SIS_INPUT_ID = 'entry-sis'
 const ROOM_SELECT_ID = 'late-entry-room'
 const CONTROL_ROOM_SELECT_ID = 'late-entry-control-room'
 
+/**
+ * Coordina las solicitudes del auxiliar y la resolución o el registro directo del docente
+ * durante el ingreso con retraso.
+ */
 export function LateEntryPage() {
   const { examId } = useParams<{ examId: string }>()
   const id = Number(examId)
