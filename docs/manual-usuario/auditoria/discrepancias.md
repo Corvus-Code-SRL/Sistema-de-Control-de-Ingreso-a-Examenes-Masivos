@@ -101,8 +101,11 @@ coinciden, **manda el código**. Estados:
 - «Reporte intentos a exámenes ajenos» pasó a «Reporte de incidencias» (`/reportes/incidencias`).
 - Se quitaron del menú Registrar facultad, Registrar carrera y Registrar materia.
 - El Administrador puede deshabilitar y habilitar cuentas desde «Modificar rol».
-- Límite conocido: «Registrar estudiante con retraso» y la búsqueda por código en la puerta solo aceptan
-  códigos SIS de 9 dígitos, aunque la nómina acepta de 8 a 12. El manual lo explica; sin cambio de código.
+- Límite conocido (revisado el 07/12/2026 contra el código): en la puerta, `SearchStudentRequest` busca por SIS
+  de 3 a 9 dígitos y `VerifyStudentRequest` verifica con SIS de exactamente 9 o con CI; el campo del frontend
+  corta a 9 dígitos (`SIS_LENGTH`). En el retraso, `VerifyLateEntryRequest` exige siempre SIS de 9 dígitos: un
+  estudiante con código de 8 o de 10 a 12 dígitos (válido en la nómina) no puede registrarse con retraso. El
+  manual lo explica (6.6.1, 6.6.2, 11.2); queda como pregunta para el equipo.
 - PR #143 (en develop y main): «Restablecer contraseña» (`/cuentas/contrasenas`). Ya no figura entre las
   funciones que no existen; el manual la documenta (5.2.6).
 
