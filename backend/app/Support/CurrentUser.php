@@ -3,10 +3,10 @@
 namespace App\Support;
 
 /**
- * Único punto que responde "quién ejecuta la operación": la cuenta autenticada por el token
- * de Sanctum. No hay respaldo ni usuario por defecto: sin sesión devuelve null (o ''), y como
- * todas las rutas de la API pasan por `auth:sanctum`, un Controller solo lo ve vacío si alguien
- * sacó la ruta del grupo autenticado (lo vigila RoutesRequireAuthenticationTest).
+ * Resuelve la cuenta autenticada por Sanctum en las rutas protegidas.
+ * Sin sesión, `id()` devuelve `null` y `teacherId()` devuelve `''`.
+ * El login y las dos rutas de registro de identidad se declaran fuera de `auth:sanctum`.
+ * RoutesRequireAuthenticationTest comprueba esas tres excepciones.
  *
  * REGLA: los Services NO leen este resolver ni auth(). El Controller lo consulta y entrega el
  * usuario al Service como argumento explícito (`$service->create($data, $currentUser->teacherId())`).

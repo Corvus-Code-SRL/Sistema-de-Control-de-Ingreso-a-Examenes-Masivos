@@ -5,16 +5,7 @@ use App\Http\Controllers\Security\AuthController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| API Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register API routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| is assigned the "api" middleware group. Enjoy building your API!
-|
-*/
+// RouteServiceProvider carga estas rutas con el prefijo y el grupo de middleware `api`.
 
 // El login usa un limitador por código SIS e IP y otro por IP.
 // La ruta usa `throttle:login`. La cuota por IP de `throttle:api` la compartiría todo el NAT del campus.
@@ -34,9 +25,9 @@ Route::middleware(['identity.headers', 'throttle:identity'])
         Route::post('/', [IdentityRegistrationController::class, 'store'])->name('identity-registration.store');
     });
 
-// Todo lo demás exige el token de Sanctum, una cuenta ACTIVA y la contraseña temporal ya cambiada.
-// Un módulo nuevo queda protegido sin tocar nada aquí; RoutesRequireAuthenticationTest falla si
-// alguna ruta queda fuera de este grupo. session.track une la bitácora con la sesión del token.
+// Las demás rutas pertenecen al grupo `auth:sanctum`. Cada ruta declara sus excepciones
+// a los controles de cuenta activa y cambio de contraseña, que verifica RoutesRequireAuthenticationTest.
+// `session.track` vincula la bitácora con la sesión del token.
 Route::middleware(['auth:sanctum', 'session.track', 'account.active', 'password.changed'])->group(function () {
     Route::get('/user', function (Request $request) {
         return $request->user();
