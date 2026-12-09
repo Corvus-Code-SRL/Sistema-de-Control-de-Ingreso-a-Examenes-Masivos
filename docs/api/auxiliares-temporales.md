@@ -44,9 +44,11 @@ cierra las cuentas con motivo `EXAMEN_CANCELADO`; desactivar, con `DESACTIVADO`.
 
 Solo ve su examen: Control de ingreso (verificar, confirmar, rechazar, reportar un rechazo, tipos de falta), Control
 del examen (totales de su ambiente y el cronómetro de solo lectura), Seguimiento de ingreso (los estudiantes de su
-ambiente, los que no tienen ambiente previsto y los que ingresaron por el suyo) y Registrar con retraso. Cuando el
-examen pasa a FINALIZADO pierde el acceso, también al seguimiento, aunque la cuenta siga vigente hasta su hora de
-vencimiento. No tiene acceso a incidencias, situaciones ni a ninguna otra sección.
+ambiente, los que no tienen ambiente previsto y los que ingresaron por el suyo), Registrar con retraso y, con el examen
+En curso, Reportar incidencia y Registrar estudiante con beneficio, como un Auxiliar y solo para su ambiente (las
+incidencias las revisa el docente; el reportante figura con su nombre y su rol). Cuando el examen pasa a FINALIZADO
+pierde el acceso, también al seguimiento, aunque la cuenta siga vigente hasta su hora de vencimiento. No revisa
+incidencias ni tiene acceso a ninguna otra sección.
 
 Una cuenta habilitada con el control de ingreso ya abierto se agrega al estado operativo de Redis y opera sin
 reabrir el control; al desactivarla o vencer, sale de ese estado. La fuente única es `config/sciem.php` (`access`, `capacidades`), espejada en
