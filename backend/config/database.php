@@ -77,6 +77,11 @@ return [
             // En Laravel 8 la clave `schema` es la que se aplica como search_path de la conexión.
             'schema' => env('DB_SCHEMA', 'public'),
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Zona de la sesión de PostgreSQL. Laravel envía las fechas como 'Y-m-d H:i:s' en UTC (app.timezone), sin
+            // desplazamiento: si la sesión usara otra zona (p. ej. America/La_Paz del servidor), PostgreSQL leería
+            // esa hora local y guardaría el instante corrido. Debe coincidir con app.timezone; la prueba
+            // DatabaseSessionTimezoneTest lo comprueba. Laravel la aplica con `SET TIME ZONE` al conectar.
+            'timezone' => 'UTC',
             // Nunca conexiones persistentes: junto con un pooler producen errores muy difíciles de rastrear.
             'options' => [
                 PDO::ATTR_PERSISTENT => false,
