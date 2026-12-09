@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/api-client'
 import { renderWithRouter } from '@/test/render'
@@ -29,6 +29,7 @@ const summary: HistorySummary = {
   linea_tiempo: [{ tipo: 'retraso', fecha_hora: '2026-10-28 08:20:00',
     descripcion: 'Ingreso con retraso: Luis Pérez', detalle: 'Autorizó: Ana Rojas' }],
   ambientes: [{ id_ambiente: 1, nro_aula: '691A', presentes: 54, auxiliares: ['Ana Rojas'] }],
+  beneficios: [],
 }
 
 beforeEach(() => vi.resetAllMocks())
@@ -87,6 +88,24 @@ describe('HU-052: historial de exámenes', () => {
     expect(screen.getByText('Autorizó: Ana Rojas')).toBeInTheDocument()
     expect(screen.getByText('691A')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /editar|modificar|eliminar|registrar ingreso/i })).not.toBeInTheDocument()
+  })
+
+  it('muestra la sección de estudiantes con beneficio, vacía o con quién lo registró', async () => {
+    vi.mocked(examHistoryService.show).mockResolvedValue(summary)
+    const first = renderWithRouter(<ExamHistorySummaryPage />, { route: '/historial/7', path: '/historial/:id' })
+    expect(await screen.findByText('Estudiantes con beneficio')).toBeInTheDocument()
+    expect(screen.getByText('No se registraron estudiantes con beneficio en este examen.')).toBeInTheDocument()
+    first.unmount()
+
+    vi.mocked(examHistoryService.show).mockResolvedValue({
+      ...summary,
+      beneficios: [{ hora: '08:20', cod_sis: '202600001', estudiante: 'Luis Pérez', registrado_por: 'Ana Rojas' }],
+    })
+    renderWithRouter(<ExamHistorySummaryPage />, { route: '/historial/7', path: '/historial/:id' })
+    expect(await screen.findByText('202600001')).toBeInTheDocument()
+    const row = screen.getByText('Luis Pérez').closest('tr')!
+    expect(within(row).getByText('08:20')).toBeInTheDocument()
+    expect(within(row).getByText('Ana Rojas')).toBeInTheDocument()
   })
 
   it('muestra «Sin clasificar» solo cuando hay estudiantes sin clasificar', async () => {

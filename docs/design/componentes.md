@@ -401,7 +401,7 @@ Pruebas que superan el límite de 5 s cuando corre la suite completa (pasan al c
 RNF-19 si conviene subirles el tiempo o aligerarlas):
 
 - `src/features/incidents/pages/ReportIncidentPage.test.tsx` › «Reportar incidencia desde el menú (HU-042)» ›
-  «envía el reporte, muestra el aviso y cuenta «2 incidencias» sin tocar rutas de HU-057».
+  «envía el reporte, muestra el aviso y cuenta «2 incidencias» sin tocar las rutas de beneficios».
 - `src/features/exams/components/ExamForm.test.tsx` › «ExamForm - hora» › «permite elegir hora y minutos en formato
   AM/PM».
 - `src/features/exams/pages/ExamControlPage.finish.test.tsx` › «HU-047 · Terminar examen» › «permite cancelar una

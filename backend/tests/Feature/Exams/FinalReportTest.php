@@ -454,7 +454,7 @@ class FinalReportTest extends TestCase
 
         $spreadsheet = $this->loadSpreadsheet($response->getContent());
 
-        $this->assertSame(['Resumen', 'Estudiantes', 'Incidencias'], $spreadsheet->getSheetNames());
+        $this->assertSame(['Resumen', 'Estudiantes', 'Incidencias', 'Beneficios'], $spreadsheet->getSheetNames());
 
         $rows = $spreadsheet->getSheetByName('Resumen')->toArray();
         $total = collect($rows)->first(fn ($row) => $row[0] === 'Total');
@@ -465,6 +465,62 @@ class FinalReportTest extends TestCase
             'No se registraron incidencias en este examen',
             $spreadsheet->getSheetByName('Incidencias')->getCell('A2')->getValue()
         );
+        $this->assertSame(
+            'No se registraron estudiantes con beneficio en este examen',
+            $spreadsheet->getSheetByName('Beneficios')->getCell('A2')->getValue()
+        );
+    }
+
+    private function grantBenefit(Exam $exam): array
+    {
+        $studentId = $this->groupStudentIds()[0];
+        DB::table('estudiante_beneficio')->insert([
+            'id_examen' => $exam->id_examen,
+            'id_estudiante' => $studentId,
+            'id_usuario_otorgante' => $this->docenteId,
+            'registrado_en' => '2026-10-28 12:20:00+00',
+        ]);
+
+        return [
+            'student' => DB::table('estudiante')->where('id_estudiante', $studentId)->first(),
+            'teacher' => DB::table('usuario')->where('id_usuario', $this->docenteId)->first(),
+        ];
+    }
+
+    public function test_sin_beneficios_la_lista_viene_vacia_y_el_pdf_lo_avisa(): void
+    {
+        $exam = $this->finishedExam();
+
+        $this->assertSame([], $this->getJson($this->url($exam))->assertOk()->json('data.beneficios'));
+        $this->assertStringContainsString(
+            'No se registraron estudiantes con beneficio en este examen',
+            $this->pdfHtml($exam)
+        );
+    }
+
+    public function test_los_beneficios_muestran_hora_local_estudiante_y_quien_los_registro(): void
+    {
+        $exam = $this->finishedExam();
+        $granted = $this->grantBenefit($exam);
+
+        $this->getJson($this->url($exam))
+            ->assertOk()
+            ->assertJsonCount(1, 'data.beneficios')
+            ->assertJsonPath('data.beneficios.0.hora', '08:20')
+            ->assertJsonPath('data.beneficios.0.cod_sis', (string) $granted['student']->cod_sis)
+            ->assertJsonPath('data.beneficios.0.registrado_por', trim(
+                $granted['teacher']->nombre . ' ' . $granted['teacher']->apellido_paterno
+                . ' ' . $granted['teacher']->apellido_materno
+            ));
+
+        $html = $this->pdfHtml($exam);
+        $this->assertStringContainsString('4. Estudiantes con beneficio', $html);
+        $this->assertStringContainsString('Total de estudiantes con beneficio:', $html);
+
+        $sheet = $this->loadSpreadsheet($this->get($this->url($exam) . '/excel')->assertOk()->getContent())
+            ->getSheetByName('Beneficios');
+        $this->assertSame('08:20', $sheet->getCell('A2')->getValue());
+        $this->assertSame((string) $granted['student']->cod_sis, (string) $sheet->getCell('B2')->getValue());
     }
 
     public function test_con_un_no_habilitado_el_reporte_y_el_excel_muestran_su_total_aparte(): void

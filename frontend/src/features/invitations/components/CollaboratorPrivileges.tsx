@@ -3,11 +3,11 @@ import { Check, Lock } from 'lucide-react'
 /**
  * Lo que podrá hacer como colaborador y lo que queda para el docente responsable (CA-6). Solo lectura.
  * Refleja lo que el backend permite al colaborador (ExamCollaboratorService): control de ingreso, retrasos,
- * situaciones, examen en curso, reporte final e historial del examen.
+ * beneficios, examen en curso, reporte final e historial del examen.
  */
 const CAN = [
   'Controlar el ingreso en la puerta, en cualquier ambiente',
-  'Registrar retrasos, situaciones e incidencias del examen',
+  'Registrar retrasos, incidencias y beneficios del examen',
   'Ver el examen en curso',
   'Ver el reporte final y el historial del examen',
 ]

@@ -5,6 +5,7 @@ namespace App\Services\Exams;
 use App\Models\Exam;
 use App\Models\LateEntryRequest;
 use App\Models\StudentExam;
+use App\Services\Incidents\StudentBenefitQueryService;
 use App\Support\ReportStatus;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -18,9 +19,12 @@ class ExamHistoryService
 {
     private ExamCollaboratorService $collaborators;
 
-    public function __construct(ExamCollaboratorService $collaborators)
+    private StudentBenefitQueryService $benefits;
+
+    public function __construct(ExamCollaboratorService $collaborators, StudentBenefitQueryService $benefits)
     {
         $this->collaborators = $collaborators;
+        $this->benefits = $benefits;
     }
 
     public function index(string $teacherId, array $filters): array
@@ -267,6 +271,7 @@ class ExamHistoryService
                 'incidencias' => $counts['incidencias'],
             ],
             'linea_tiempo' => $timeline,
+            'beneficios' => $this->benefits->forExam((int) $exam->id_examen),
             'ambientes' => $rooms->map(fn ($room) => [
                 'id_ambiente' => $room->id_ambiente,
                 'nro_aula' => $room->nro_aula,

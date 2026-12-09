@@ -44,6 +44,14 @@ export interface FinalReportIncident {
   observacion: string | null
 }
 
+/** Estudiante al que se le registró un beneficio durante el examen (HU-057). */
+export interface FinalReportBenefit {
+  hora: string
+  cod_sis: string
+  estudiante: string
+  registrado_por: string | null
+}
+
 export interface FinalReport {
   cabecera: FinalReportHeader
   asistencia: {
@@ -52,4 +60,5 @@ export interface FinalReport {
   }
   estudiantes: FinalReportStudent[]
   incidencias: FinalReportIncident[]
+  beneficios: FinalReportBenefit[]
 }

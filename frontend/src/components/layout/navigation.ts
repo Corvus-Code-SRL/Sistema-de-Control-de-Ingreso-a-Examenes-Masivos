@@ -1,5 +1,5 @@
 import {
-  AlertTriangle,
+  Award,
   BookOpen,
   CalendarCheck,
   CalendarClock,
@@ -362,11 +362,11 @@ export const NAVIGATION: readonly NavSection[] = [
         matches: ['/examenes/:examId/retrasos']
       },
       {
-        id: 'teacher-exam-situations',
-        label: 'Registrar situación excepcional',
-        icon: AlertTriangle,
-        capability: 'situaciones.registrar',
-        to: '/situacion-excepcional'
+        id: 'teacher-student-benefit',
+        label: 'Registrar estudiante con beneficio',
+        icon: Award,
+        capability: 'beneficios.registrar',
+        to: '/estudiante-beneficio'
       },
       {
         id: 'teacher-exceptional-student',
@@ -478,11 +478,11 @@ export const NAVIGATION: readonly NavSection[] = [
       { id: 'assistant-exam-attendance', ...examAttendanceItem },
       { id: 'assistant-exam-control', ...examControlItem },
       {
-        id: 'assistant-exam-situations',
-        label: 'Registrar situación excepcional',
-        icon: AlertTriangle,
-        capability: 'situaciones.registrar',
-        to: '/situacion-excepcional'
+        id: 'assistant-student-benefit',
+        label: 'Registrar estudiante con beneficio',
+        icon: Award,
+        capability: 'beneficios.registrar',
+        to: '/estudiante-beneficio'
       },
       {
         id: 'assistant-report-incident',

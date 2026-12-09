@@ -12,7 +12,7 @@ class ActionSeederTest extends TestCase
     use DatabaseTransactions;
 
     /** Tamaño del catálogo: se actualiza al agregar una acción en ActionSeeder. */
-    public const ACTION_COUNT = 49;
+    public const ACTION_COUNT = 48;
 
     /** @return array<int, array<string, mixed>> */
     private function catalog(): array
@@ -114,22 +114,22 @@ class ActionSeederTest extends TestCase
         $this->assertSame(self::ACTION_COUNT, DB::table('accion')->count());
     }
 
-    public function test_conserva_inicio_y_las_dos_acciones_de_situaciones(): void
+    public function test_registra_la_accion_de_beneficio_y_ya_no_las_de_situaciones(): void
     {
         $this->seed(ActionSeeder::class);
         $this->seed(ActionSeeder::class);
 
         $this->assertSame(
-            [
-                'CAMBIAR_AMBIENTE' => 'UPDATE',
-                'INICIAR' => 'UPDATE',
-                'OBSERVAR_IDENTIDAD' => 'INSERT',
-            ],
+            ['INICIAR' => 'UPDATE', 'REGISTRAR_ESTUDIANTE_BENEFICIO' => 'INSERT'],
             DB::table('accion')
-                ->whereIn('operacion', ['INICIAR', 'CAMBIAR_AMBIENTE', 'OBSERVAR_IDENTIDAD'])
+                ->whereIn('operacion', ['INICIAR', 'REGISTRAR_ESTUDIANTE_BENEFICIO'])
                 ->orderBy('operacion')
                 ->pluck('tipo_operacion', 'operacion')
                 ->all()
+        );
+        $this->assertSame(
+            0,
+            DB::table('accion')->whereIn('operacion', ['CAMBIAR_AMBIENTE', 'OBSERVAR_IDENTIDAD'])->count()
         );
         $this->assertSame(self::ACTION_COUNT, DB::table('accion')->count());
     }

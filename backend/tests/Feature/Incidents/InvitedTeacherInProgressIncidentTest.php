@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\AssignsIncidentRole;
-use Tests\Concerns\SeedsExamSituations;
+use Tests\Concerns\SeedsInProgressExam;
 use Tests\TestCase;
 
 /**
@@ -18,13 +18,13 @@ use Tests\TestCase;
 class InvitedTeacherInProgressIncidentTest extends TestCase
 {
     use DatabaseTransactions;
-    use SeedsExamSituations;
+    use SeedsInProgressExam;
     use AssignsIncidentRole;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seedExamSituations();
+        $this->seedInProgressExam();
         $this->seed(IncidentTypeSeeder::class);
         Storage::fake('local');
 
@@ -37,7 +37,7 @@ class InvitedTeacherInProgressIncidentTest extends TestCase
 
     private function url(): string
     {
-        return str_replace('/situaciones', '/incidencias', $this->situationUrl());
+        return $this->incidentUrl();
     }
 
     private function payload(array $overrides = []): array
@@ -70,14 +70,14 @@ class InvitedTeacherInProgressIncidentTest extends TestCase
             ->assertJsonPath('data.retiro_examen', true);
 
         $this->assertNotNull(DB::table('examen_estudiante')
-            ->where('id_examen', $this->situationExam->id_examen)
-            ->where('id_estudiante', $this->situationStudent->id_estudiante)
+            ->where('id_examen', $this->progressExam->id_examen)
+            ->where('id_estudiante', $this->progressStudent->id_estudiante)
             ->value('expulsado_en'));
     }
 
     public function testInvitedTeacherCannotReportInAnotherTeachersExam(): void
     {
-        $this->situationExam->forceFill(['id_usuario_docente' => $this->otroDocenteId])->save();
+        $this->progressExam->forceFill(['id_usuario_docente' => $this->otroDocenteId])->save();
 
         $this->postJson($this->url(), $this->payload())->assertForbidden();
         $this->assertSame(0, DB::table('reporte_estudiante')->where('origen', 'EN_CURSO')->count());

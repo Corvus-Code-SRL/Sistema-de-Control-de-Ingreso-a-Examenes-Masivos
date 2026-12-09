@@ -8,7 +8,7 @@ use App\Http\Requests\Incidents\InProgressIncidentContextRequest;
 use App\Http\Requests\Incidents\StoreInProgressIncidentRequest;
 use App\Http\Resources\Incidents\IncidentReportResource;
 use App\Http\Resources\Incidents\InProgressIncidentContextResource;
-use App\Http\Resources\Incidents\SituationExamResource;
+use App\Http\Resources\Incidents\WorkspaceExamResource;
 use App\Services\Incidents\InProgressIncidentService;
 use App\Services\Incidents\InProgressIncidentWorkspaceService;
 use App\Support\ApiResponse;
@@ -37,7 +37,7 @@ class InProgressIncidentController extends Controller
         $page = $workspace->exams($request->validated(), $request->user());
 
         return response()->json([
-            'data' => SituationExamResource::collection($page->getCollection())->resolve($request),
+            'data' => WorkspaceExamResource::collection($page->getCollection())->resolve($request),
             'meta' => [
                 'current_page' => $page->currentPage(),
                 'last_page' => $page->lastPage(),

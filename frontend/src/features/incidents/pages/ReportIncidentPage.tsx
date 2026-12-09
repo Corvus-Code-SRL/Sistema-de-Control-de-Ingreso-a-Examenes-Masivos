@@ -13,9 +13,9 @@ import { ExamStudentFilters } from '../components/ExamStudentFilters'
 import { loadIncidentReportContext } from '../components/incidentReportContext'
 import { REPORT_INCIDENT_MESSAGES, REPORT_INCIDENT_STATE_LABELS } from '../components/reportIncidentMessages'
 import { ReportIncidentDialog } from '../components/ReportIncidentDialog'
-import { useExamSituationWorkspace } from '../hooks/useExamSituationWorkspace'
+import { useExamWorkspace } from '../hooks/useExamWorkspace'
 import { incidentService } from '../services/incidentService'
-import { formatSituationTime } from '../types/exam-situation.types'
+import { formatWorkspaceTime } from '../types/exam-workspace.types'
 import type { ExamIncidentContext } from '../types/incident.types'
 
 const fetchIncidentExams = (page: number, signal?: AbortSignal) => incidentService.exams(page, signal)
@@ -60,7 +60,7 @@ interface WorkspaceProps {
 }
 
 function IncidentWorkspace({ examId, roomId, search, page, onRoom, onSearch, onPage }: WorkspaceProps) {
-  const resource = useExamSituationWorkspace(examId, roomId, search, page, incidentService.workspace)
+  const resource = useExamWorkspace(examId, roomId, search, page, incidentService.workspace)
   const [draft, setDraft] = useState(search)
   const [context, setContext] = useState<ExamIncidentContext | null>(null)
   const [message, setMessage] = useState('')
@@ -110,7 +110,7 @@ function IncidentWorkspace({ examId, roomId, search, page, onRoom, onSearch, onP
         <Button type="button" variant="outline" size="sm" onClick={resource.reload}>Actualizar</Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        {resource.error ? 'Datos sin actualizar desde' : 'Última actualización:'} {formatSituationTime(data.hora_servidor)}
+        {resource.error ? 'Datos sin actualizar desde' : 'Última actualización:'} {formatWorkspaceTime(data.hora_servidor)}
       </p>
       {!data.estudiantes.length && <p>{REPORT_INCIDENT_MESSAGES.noStudents}</p>}
       <ul className="space-y-3" aria-label="Estudiantes presentes">

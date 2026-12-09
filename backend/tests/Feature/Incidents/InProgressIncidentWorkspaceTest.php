@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\AssignsIncidentRole;
-use Tests\Concerns\SeedsExamSituations;
+use Tests\Concerns\SeedsInProgressExam;
 use Tests\TestCase;
 
 /**
@@ -22,13 +22,13 @@ use Tests\TestCase;
 class InProgressIncidentWorkspaceTest extends TestCase
 {
     use DatabaseTransactions;
-    use SeedsExamSituations;
+    use SeedsInProgressExam;
     use AssignsIncidentRole;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seedExamSituations();
+        $this->seedInProgressExam();
         $this->seed(IncidentTypeSeeder::class);
         Storage::fake('local');
     }
@@ -40,12 +40,12 @@ class InProgressIncidentWorkspaceTest extends TestCase
 
     private function contextUrl(?Exam $exam = null): string
     {
-        return '/api/incidencias/examenes/' . ($exam ?? $this->situationExam)->id_examen . '/contexto';
+        return '/api/incidencias/examenes/' . ($exam ?? $this->progressExam)->id_examen . '/contexto';
     }
 
     private function reportUrl(): string
     {
-        return str_replace('/situaciones', '/incidencias', $this->situationUrl());
+        return $this->incidentUrl();
     }
 
     private function payload(): array
@@ -73,14 +73,14 @@ class InProgressIncidentWorkspaceTest extends TestCase
 
         $ids = collect($this->getJson($this->examsUrl())->assertOk()->json('data'))->pluck('id_examen')->all();
 
-        $this->assertSame([$this->situationExam->id_examen], $ids);
+        $this->assertSame([$this->progressExam->id_examen], $ids);
         $this->assertNotContains($scheduled->id_examen, $ids);
         $this->assertNotContains($finished->id_examen, $ids);
     }
 
     public function testAFinishedExamNoLongerAppearsInTheList(): void
     {
-        $this->situationExam->update(['estado' => Exam::FINALIZADO]);
+        $this->progressExam->update(['estado' => Exam::FINALIZADO]);
 
         $this->getJson($this->examsUrl())->assertOk()->assertJsonCount(0, 'data');
         $this->getJson($this->contextUrl())->assertStatus(409)
@@ -98,7 +98,7 @@ class InProgressIncidentWorkspaceTest extends TestCase
     public function testContextSearchesBySisNameOrCiAndCountsIncidents(): void
     {
         $this->postJson($this->reportUrl(), $this->payload())->assertCreated();
-        $student = $this->situationStudent->fresh();
+        $student = $this->progressStudent->fresh();
 
         foreach ([$student->cod_sis, $student->nombre, $student->cod_sis] as $term) {
             $this->getJson($this->contextUrl() . '?q=' . urlencode($term))->assertOk()
@@ -120,7 +120,7 @@ class InProgressIncidentWorkspaceTest extends TestCase
 
     public function testAssistantOnlySeesTheirRoomAndExams(): void
     {
-        $this->actAsSituationAssistant($this->otraAulaId);
+        $this->actAsInProgressAssistant($this->otraAulaId);
 
         $this->getJson($this->examsUrl())->assertOk()->assertJsonCount(1, 'data');
         $this->getJson($this->contextUrl())->assertOk()
@@ -160,17 +160,14 @@ class InProgressIncidentWorkspaceTest extends TestCase
         $this->postJson($this->reportUrl(), $this->payload())->assertCreated();
     }
 
-    /** HU-042 depende de su propia función de acceso (`incidents`), no de la de HU-057 (`teaching`). */
-    public function testFlowWorksWithoutTheSituationsFunction(): void
+    /** HU-042 depende solo de su función de acceso (`incidents`), no de la de la docencia (`teaching`). */
+    public function testFlowWorksWithoutTheTeachingFunction(): void
     {
         config(['sciem.access.teaching' => []]);
 
         $this->getJson($this->examsUrl())->assertOk()->assertJsonCount(1, 'data');
         $this->getJson($this->contextUrl())->assertOk()->assertJsonCount(1, 'data.estudiantes');
         $this->postJson($this->reportUrl(), $this->payload())->assertCreated();
-
-        $this->getJson('/api/situaciones/examenes')->assertForbidden();
-        $this->postJson($this->situationUrl(), $this->situationPayload())->assertForbidden();
     }
 
     public function testFlowIsClosedWhenTheIncidentsFunctionIsRemoved(): void

@@ -22,7 +22,7 @@ const MODULES = new Set([
   'auxiliares',
   'ingreso',
   'incidencias',
-  'situaciones',
+  'beneficios',
   'central_riesgo',
   'otros'
 ])
