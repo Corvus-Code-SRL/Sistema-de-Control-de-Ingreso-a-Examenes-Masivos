@@ -5,8 +5,10 @@ namespace App\Http\Requests\Incidents;
 use App\Models\Role;
 use App\Services\Security\UserRoleService;
 use App\Support\CurrentUser;
+use App\Support\FaultTypeContext;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class IndexFaultTypeRequest extends FormRequest
 {
@@ -25,6 +27,15 @@ class IndexFaultTypeRequest extends FormRequest
 
     public function rules(): array
     {
-        return [];
+        return [
+            'contexto' => ['sometimes', 'string', Rule::in(FaultTypeContext::REPORTABLE)],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'contexto.in' => 'El contexto debe ser INGRESO o EN_CURSO.',
+        ];
     }
 }

@@ -30,7 +30,7 @@ function routes(verdict: Verification = allowed, examContext = context): Paramet
     { matches: (url: string) => url.includes('/estado'), body: { data: examContext.estado === 'PROGRAMADO' ? { estado: 'PROGRAMADO', motivo_apertura: null } : status } },
     { matches: (url: string) => url.endsWith('/verificar'), body: { data: verdict } },
     { matches: (url: string) => url.endsWith('/confirmar-ingreso'), status: 201, body: { data: { creado: true } } },
-    { matches: (url: string) => url.endsWith('/tipos-falta'), body: { data: [{ id_falta: 4, nombre: 'Suplantación', descripcion: null }] } },
+    { matches: (url: string) => url.includes('/tipos-falta'), body: { data: [{ id_falta: 4, nombre: 'Suplantación', descripcion: null }] } },
     { matches: (url: string) => url.includes('/intentos?'), body: { data: [] } },
   ]
 }

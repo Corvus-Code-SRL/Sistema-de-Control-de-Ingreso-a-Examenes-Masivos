@@ -19,6 +19,8 @@ class FaultTypeController extends Controller
 
     public function index(IndexFaultTypeRequest $request): AnonymousResourceCollection
     {
-        return FaultTypeResource::collection($this->faultTypeService->listAll());
+        return FaultTypeResource::collection(
+            $this->faultTypeService->list($request->validated()['contexto'] ?? null)
+        );
     }
 }

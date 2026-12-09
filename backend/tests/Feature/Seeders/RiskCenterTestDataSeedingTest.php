@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Seeders;
 
+use App\Support\FaultTypeCatalog;
 use App\Support\ReportStatus;
 use Database\Seeders\ActionSeeder;
 use Database\Seeders\DatabaseSeeder;
@@ -217,7 +218,7 @@ class RiskCenterTestDataSeedingTest extends TestCase
 
         $this->assertSame([
             'Bruno Balderrama' => ['Copia en examen'],
-            'Camila Camacho' => ['Conducta indebida', 'Suplantación de identidad'],
+            'Camila Camacho' => ['Desacato a indicaciones', 'Suplantación de identidad'],
             'José Pérez' => ['Copia en examen', 'Material no permitido'],
         ], $byStudent);
         $this->assertCount(4, $rows->pluck('falta')->unique());
@@ -284,7 +285,8 @@ class RiskCenterTestDataSeedingTest extends TestCase
         $this->seedRiskCenter();
 
         $this->assertSame(1, DB::table('tipo_falta')->where('nombre', 'Copia en examen')->count());
-        $this->assertSame(5, DB::table('tipo_falta')->count());
+        // El catálogo oficial más la fila de relleno.
+        $this->assertSame(count(FaultTypeCatalog::TYPES) + 1, DB::table('tipo_falta')->count());
         $this->assertSame(
             DB::table('tipo_falta')->where('nombre', 'Copia en examen')->value('id_falta'),
             $this->reports()[9921]->id_tipo_falta

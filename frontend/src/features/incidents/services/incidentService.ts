@@ -1,8 +1,9 @@
 import type { ExamInProgress } from '@/features/exams'
 import { apiClient, apiPost } from '@/lib/api-client'
-import type { SituationExamsPage, SituationWorkspace, SituationWorkspaceFilters } from '../types/exam-situation.types'
+import type { ExamWorkspace, WorkspaceExamsPage, WorkspaceFilters } from '../types/exam-workspace.types'
 import {
-  REPORT_INCIDENT_FLOW, type IncidentReport, type IncidentReportInput, type IncidentType, type ReportIncidentFlow,
+  REPORT_INCIDENT_FLOW, type FaultContext, type IncidentReport, type IncidentReportInput, type IncidentType,
+  type ReportIncidentFlow,
 } from '../types/incident.types'
 
 interface DataResponse<T> { data: T }
@@ -26,13 +27,13 @@ function reportBody(input: IncidentReportInput): FormData {
 
 export const incidentService = {
   /** Exámenes En curso donde puede reportar; endpoint propio de HU-042. */
-  exams(page: number, signal?: AbortSignal): Promise<SituationExamsPage> {
+  exams(page: number, signal?: AbortSignal): Promise<WorkspaceExamsPage> {
     return apiClient('/incidencias/examenes', { query: { page }, signal })
   },
 
   /** Estudiantes presentes del examen, con búsqueda por SIS, nombre o CI. */
-  workspace(examId: number, filters: SituationWorkspaceFilters, signal?: AbortSignal) {
-    return apiClient<DataResponse<SituationWorkspace>>(`/incidencias/examenes/${examId}/contexto`, {
+  workspace(examId: number, filters: WorkspaceFilters, signal?: AbortSignal) {
+    return apiClient<DataResponse<ExamWorkspace>>(`/incidencias/examenes/${examId}/contexto`, {
       query: { ...filters }, signal,
     })
   },
@@ -54,8 +55,11 @@ export const incidentService = {
     return response.data
   },
 
-  async types(signal?: AbortSignal): Promise<IncidentType[]> {
-    const response = await apiClient<DataResponse<IncidentType[]>>('/tipos-falta', { signal })
+  /** Tipos que se pueden elegir en ese momento, en el orden en que deben mostrarse. */
+  async types(context: FaultContext, signal?: AbortSignal): Promise<IncidentType[]> {
+    const response = await apiClient<DataResponse<IncidentType[]>>('/tipos-falta', {
+      query: { contexto: context }, signal,
+    })
     return response.data
   },
 

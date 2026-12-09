@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Seeders;
 
+use App\Support\FaultTypeCatalog;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -9,7 +10,7 @@ use Tests\TestCase;
 
 /**
  * Una base recién migrada (el esquema que TestCase arma con DROP SCHEMA + migrate) queda con los
- * catálogos del sistema al correr `db:seed`, sin pasos manuales: 4 tipos de falta y todas las acciones.
+ * catálogos del sistema al correr `db:seed`, sin pasos manuales: 13 tipos de falta y todas las acciones.
  */
 class DatabaseSeederTest extends TestCase
 {
@@ -25,7 +26,7 @@ class DatabaseSeederTest extends TestCase
         ];
     }
 
-    public function test_el_seeder_general_carga_los_cuatro_tipos_de_falta_y_todas_las_acciones(): void
+    public function test_el_seeder_general_carga_el_catalogo_de_faltas_y_todas_las_acciones(): void
     {
         $this->assertSame(0, DB::table('tipo_falta')->count());
         $this->assertSame(ActionSeederTest::ACTION_COUNT, DB::table('accion')->count());
@@ -33,11 +34,11 @@ class DatabaseSeederTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $counts = $this->counts();
-        $this->assertSame(4, $counts['tipo_falta']);
+        $this->assertSame(count(FaultTypeCatalog::TYPES), $counts['tipo_falta']);
         $this->assertSame(ActionSeederTest::ACTION_COUNT, $counts['accion']);
-        $this->assertSame(
-            ['Conducta indebida', 'Copia en examen', 'Material no permitido', 'Suplantación de identidad'],
-            DB::table('tipo_falta')->orderBy('nombre')->pluck('nombre')->all()
+        $this->assertEqualsCanonicalizing(
+            array_column(FaultTypeCatalog::TYPES, 'nombre'),
+            DB::table('tipo_falta')->where('activo', true)->pluck('nombre')->all()
         );
     }
 
