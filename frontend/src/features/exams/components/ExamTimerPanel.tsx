@@ -12,6 +12,7 @@ import { useExamTimers } from '../hooks/useExamTimers'
 import { examTimerService, type ExamTimer } from '../services/examTimerService'
 import { EXAM_STATUS } from '../types/exams.types'
 import { formatScheduleTime } from '../utils/officialExamSchedule'
+import { ExamAlarmSoundStatus } from './ExamAlarmSoundStatus'
 
 const MINUTE_MS = 60_000
 const MAX_MINUTES = 1439
@@ -195,6 +196,7 @@ export function ExamTimerPanel({ examId, readOnly }: { examId: number; readOnly:
         {exam ? <TimerBody key={exam.id_examen} exam={exam} readOnly={readOnly} />
           : ready ? <p className="text-sm text-muted-foreground">El cronómetro aún no está disponible.</p>
             : !error && <LoadingState rows={1} label="Recuperando cronómetros" />}
+        {exam && <ExamAlarmSoundStatus />}
       </section>
     </Card>
   )

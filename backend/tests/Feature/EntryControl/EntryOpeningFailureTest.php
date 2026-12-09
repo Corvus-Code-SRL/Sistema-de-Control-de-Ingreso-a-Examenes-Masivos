@@ -6,7 +6,6 @@ use App\Jobs\OpenEntryControlJob;
 use App\Models\Exam;
 use App\Models\User;
 use App\Services\EntryControl\RoomAssignmentService;
-use App\Services\Exams\ExamLifecycleService;
 use App\Services\Exams\PresenciaControlService;
 use App\Support\Cache\EntryOpeningFailureStore;
 use Carbon\Carbon;

@@ -50,7 +50,7 @@ el hook se ocupa de la mecánica común:
 
 Lo usan: `useEntryStatus`, `useLateEntryRequests` y `OpenEntryControlsPage` (control de ingreso),
 `ExamInProgressPage`, `useExamTimers`, `useExamAttendancePolling` y `useExamSchedules` (exámenes; el horario
-oficial de HU-047, con intervalo activo e inactivo según `VITE_EXAM_SCHEDULE_POLL_*`), `useExamSituationWorkspace`
+oficial de HU-047, con intervalo activo e inactivo según `VITE_EXAM_SCHEDULE_POLL_*`), `useExamWorkspace`
 (incidencias) e `IdentityLinkRequestsPage`. Los relojes locales (cuentas regresivas, la hora en pantalla) no
 consultan la API y no pasan por el hook.
 

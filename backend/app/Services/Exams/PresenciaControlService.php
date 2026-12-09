@@ -35,7 +35,7 @@ class PresenciaControlService
     {
         $cacheKey = "exam_{$examId}_connected_users";
         $connected = $this->cache()->get($cacheKey, []);
-        
+
         $activeUsers = [];
         $now = now()->timestamp;
 

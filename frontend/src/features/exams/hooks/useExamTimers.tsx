@@ -27,7 +27,7 @@ const EMPTY_SNAPSHOT: TimerSnapshot = { exams: [], closed: [], clock: null }
 const ExamTimersContext = createContext<ExamTimersValue | null>(null)
 
 function sampleClock(serverTime: string): ExamClockSync {
-  return { serverNowMs: Date.parse(serverTime), sampledMonoMs: performance.now() }
+  return { serverNowMs: Date.parse(serverTime), sampledMonoMs: performance.now(), sampledWallMs: Date.now() }
 }
 
 function pollingDeadline(exams: ExamTimer[], clock: ExamClockSync): number {

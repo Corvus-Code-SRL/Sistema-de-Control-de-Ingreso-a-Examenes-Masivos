@@ -11,12 +11,15 @@ const state = vi.hoisted(() => ({
   timers: [] as unknown[],
   schedules: [] as unknown[],
   play: vi.fn(),
+  audioReady: true,
   clock: { serverNowMs: 0, sampledMonoMs: 0 },
 }))
 
 vi.mock('../hooks/useExamTimers', () => ({ useExamTimers: () => ({ timers: state.timers, clock: state.clock }) }))
 vi.mock('../hooks/useExamSchedules', () => ({ useOfficialExamSchedules: () => state.schedules }))
-vi.mock('../hooks/useExamScheduleAudio', () => ({ useExamScheduleAudio: () => ({ play: state.play }) }))
+vi.mock('../hooks/useExamScheduleAudio', () => ({
+  useExamScheduleAudio: () => ({ play: state.play, stop: vi.fn(), playing: false, ready: state.audioReady }),
+}))
 
 const now = '2026-11-17T18:20:00Z'
 const timer: ExamTimer = {
@@ -49,7 +52,8 @@ describe('HU-038: tarjeta y aviso del cronómetro', () => {
     state.clock = { serverNowMs: Date.parse(now), sampledMonoMs: performance.now() }
     state.timers = [timer]
     state.schedules = []
-    state.play.mockClear()
+    state.play.mockReset().mockResolvedValue(true)
+    state.audioReady = true
   })
 
   afterEach(() => {

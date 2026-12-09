@@ -599,7 +599,7 @@ describe('AppSidebar — entradas y estado activo', () => {
       ['Seguimiento de ingreso', '/examenes/seguimiento-ingreso'],
       ['Control del examen', '/examenes/control'],
       ['Registrar estudiante con retraso', '/retrasos'],
-      ['Registrar situación excepcional', '/situacion-excepcional'],
+      ['Registrar estudiante con beneficio', '/estudiante-beneficio'],
       ['Registrar estudiante excepcional', '/estudiante-excepcional'],
       ['Reportar incidencia', '/reportar-incidencia'],
       ['Revisar reportes de incidencias', '/incidencias'],
@@ -611,14 +611,14 @@ describe('AppSidebar — entradas y estado activo', () => {
   })
 
   it.each(['Docente', 'Invitado', 'Auxiliar'] as const)(
-    '%s ve siempre «Registrar situación excepcional», sin depender de un examen activo',
+    '%s ve siempre «Registrar estudiante con beneficio», sin depender de un examen activo',
     async (role) => {
       const user = userEvent.setup()
       renderSidebar(role, '/materias')
       await openAllSections(user)
 
-      expect(screen.getByRole('link', { name: 'Registrar situación excepcional' }))
-        .toHaveAttribute('href', '/situacion-excepcional')
+      expect(screen.getByRole('link', { name: 'Registrar estudiante con beneficio' }))
+        .toHaveAttribute('href', '/estudiante-beneficio')
 
       if (role === 'Docente') {
         expect(screen.getByRole('link', { name: 'Registrar estudiante excepcional' }))
@@ -640,12 +640,12 @@ describe('AppSidebar — entradas y estado activo', () => {
     expect(link).toHaveAttribute('aria-current', 'page')
   })
 
-  it('el Administrador no ve «Registrar situación excepcional»', async () => {
+  it('el Administrador no ve «Registrar estudiante con beneficio»', async () => {
     const user = userEvent.setup()
     renderSidebar('Administrador', '/cuentas/roles')
     await openAllSections(user)
 
-    expect(screen.queryByText('Registrar situación excepcional')).not.toBeInTheDocument()
+    expect(screen.queryByText('Registrar estudiante con beneficio')).not.toBeInTheDocument()
     expect(screen.queryByText('Registrar estudiante excepcional')).not.toBeInTheDocument()
   })
 

@@ -212,8 +212,8 @@ class IdentityRegistrationService
     }
 
     /**
-     * Un fallo de Redis no deshace un registro ya confirmado: se avisa en el log (sin datos personales) y el
-     * snapshot siguiente se arma desde PostgreSQL con el CI registrado.
+     * Si falla la actualización de los snapshots, el registro de identidad sigue confirmado.
+     * El aviso registra `id_estudiante` y el mensaje completo de la excepción, que puede contener datos sensibles.
      */
     private function refreshOpenSnapshots(int $studentId): void
     {

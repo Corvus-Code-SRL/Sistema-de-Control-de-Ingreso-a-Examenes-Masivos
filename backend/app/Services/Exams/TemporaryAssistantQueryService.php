@@ -11,9 +11,9 @@ use Carbon\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Lectura de los auxiliares temporales de un examen (HU-067), para el docente dueño.
+ * Gestiona la consulta de auxiliares temporales de un examen por su docente propietario.
  *
- * Un examen terminado también se consulta: la sección queda de solo lectura.
+ * Los exámenes finalizados se consultan en modo de solo lectura.
  */
 class TemporaryAssistantQueryService
 {
@@ -25,7 +25,13 @@ class TemporaryAssistantQueryService
     }
 
     /**
-     * @return array{estado: string, editable: bool, ambientes: Collection, auxiliares: Collection}
+     * @return array{
+     *     estado: string,
+     *     nombre_examen: string,
+     *     editable: bool,
+     *     ambientes: Collection,
+     *     auxiliares: Collection
+     * }
      */
     public function listForExam(Exam $exam, string $teacherId, ?Carbon $now = null): array
     {

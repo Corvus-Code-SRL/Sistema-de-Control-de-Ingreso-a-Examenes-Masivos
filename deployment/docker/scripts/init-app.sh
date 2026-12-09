@@ -1,7 +1,7 @@
 #!/bin/sh
 # Inicialización y actualización de la base en cada despliegue (servicio app-init de docker-compose.yml).
 # Si un paso obligatorio falla, el script termina con error y web/scheduler no arrancan (dependen de que
-# app-init termine bien). Solo la limpieza de Redis es un aviso: ver el paso 6.
+# app-init termine bien). Solo el respaldo previo (paso 2) y la limpieza de Redis (paso 6) son avisos.
 set -eu
 cd /var/www/sciem/backend
 
@@ -13,7 +13,11 @@ estado_base=$(php /usr/local/lib/sciem/db-state.php)
 if [ "$estado_base" = 'vacia' ]; then
   echo 'Primera instalación (la base no tiene tablas): se omite el respaldo, no hay nada que respaldar.'
 else
-  php artisan sciem:respaldar
+  # Un respaldo fallido (p. ej. pg_dump incompatible con el servidor) no debe dejar el sitio caído: se avisa
+  # y se sigue con las migraciones. El motivo lo imprime el propio comando justo arriba (sin credenciales).
+  if ! php artisan sciem:respaldar; then
+    echo 'AVISO: no se pudo hacer el respaldo previo a las migraciones (motivo arriba); el despliegue continúa SIN respaldo. Corrija la causa y ejecute `php artisan sciem:respaldar` en el contenedor web.' >&2
+  fi
 fi
 
 echo '[3/7] Aplicando migraciones...'

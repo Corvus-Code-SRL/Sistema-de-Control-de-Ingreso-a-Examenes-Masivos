@@ -16,18 +16,21 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
-use Tests\Concerns\SeedsExamSituations;
+use Tests\Concerns\SeedsInProgressExam;
 use Tests\TestCase;
 
 class InProgressIncidentTest extends TestCase
 {
     use DatabaseTransactions;
-    use SeedsExamSituations;
+    use SeedsInProgressExam;
+
+    private const UNAVAILABLE_TYPE =
+        'El tipo de falta seleccionado no está disponible para este reporte.';
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seedExamSituations();
+        $this->seedInProgressExam();
         $this->seed(IncidentTypeSeeder::class);
         Storage::fake('local');
     }
@@ -40,7 +43,7 @@ class InProgressIncidentTest extends TestCase
 
     private function url(): string
     {
-        return str_replace('/situaciones', '/incidencias', $this->situationUrl());
+        return $this->incidentUrl();
     }
 
     private function payload(array $overrides = []): array
@@ -55,8 +58,8 @@ class InProgressIncidentTest extends TestCase
 
     private function attendance(): object
     {
-        return DB::table('examen_estudiante')->where('id_examen', $this->situationExam->id_examen)
-            ->where('id_estudiante', $this->situationStudent->id_estudiante)->first();
+        return DB::table('examen_estudiante')->where('id_examen', $this->progressExam->id_examen)
+            ->where('id_estudiante', $this->progressStudent->id_estudiante)->first();
     }
 
     public function testPresentReportIsPendingWithoutAttemptAndDoesNotChangeAttendance(): void
@@ -75,7 +78,6 @@ class InProgressIncidentTest extends TestCase
             'evidencia_url' => null, 'evidencia_public_id' => null,
         ]);
         $this->assertSame(0, DB::table('central_riesgo')->count());
-        $this->assertSame(0, DB::table('situacion_examen')->count());
         $this->assertSame(0, DB::table('intento_ingreso')->count());
     }
 
@@ -85,11 +87,11 @@ class InProgressIncidentTest extends TestCase
         $second = $this->postJson($this->url(), $this->payload(['descripcion' => 'Después copió de otra hoja.']))
             ->assertCreated();
         $this->assertNotSame($first->json('data.id_reporte_est'), $second->json('data.id_reporte_est'));
-        $response = $this->getJson("/api/examenes/{$this->situationExam->id_examen}/en-curso")
+        $response = $this->getJson("/api/examenes/{$this->progressExam->id_examen}/en-curso")
             ->assertOk()->assertJsonPath('data.totales.incidencias_pendientes', 2);
         $student = collect($response->json('data.estudiantes'))->firstWhere(
             'id_estudiante',
-            $this->situationStudent->id_estudiante
+            $this->progressStudent->id_estudiante
         );
         $this->assertSame(2, $student['total_incidencias']);
     }
@@ -132,6 +134,40 @@ class InProgressIncidentTest extends TestCase
         $this->assertSame(0, DB::table('reporte_estudiante')->count());
     }
 
+    /** @dataProvider faultTypesByContext */
+    public function testAcceptsOnlyFaultTypesOfAnExamInProgress(string $type, bool $accepted): void
+    {
+        $typeId = DB::table('tipo_falta')->where('nombre', $type)->value('id_falta');
+
+        $response = $this->postJson($this->url(), $this->payload(['id_tipo_falta' => $typeId]));
+
+        if ($accepted) {
+            $response->assertCreated();
+
+            return;
+        }
+
+        $response->assertStatus(422)->assertJsonPath('errors.id_tipo_falta.0', self::UNAVAILABLE_TYPE);
+        $this->assertSame(0, DB::table('reporte_estudiante')->count());
+    }
+
+    public static function faultTypesByContext(): array
+    {
+        return [
+            'propio del examen en curso' => ['Copia en examen', true],
+            'compartido' => ['Otra falta', true],
+            'solo del control de ingreso' => ['Sin documento de identidad', false],
+        ];
+    }
+
+    public function testAnInactiveFaultTypeIsRejected(): void
+    {
+        DB::table('tipo_falta')->where('nombre', 'Material no permitido')->update(['activo' => false]);
+
+        $this->postJson($this->url(), $this->payload())
+            ->assertStatus(422)->assertJsonPath('errors.id_tipo_falta.0', self::UNAVAILABLE_TYPE);
+    }
+
     public static function invalidInputs(): array
     {
         return [
@@ -145,14 +181,14 @@ class InProgressIncidentTest extends TestCase
     {
         $this->actingAs(User::query()->findOrFail($this->otroDocenteId));
         $this->postJson($this->url(), $this->payload())->assertForbidden();
-        $this->actAsSituationAssistant($this->aulaId);
+        $this->actAsInProgressAssistant($this->aulaId);
         $this->postJson($this->url(), $this->payload())->assertCreated();
         $this->assertDatabaseHas('reporte_estudiante', ['id_usuario_reportante' => $this->otroDocenteId]);
     }
 
     public function testAssistantCannotReportFromAnotherRoom(): void
     {
-        $this->actAsSituationAssistant($this->otraAulaId);
+        $this->actAsInProgressAssistant($this->otraAulaId);
         $this->postJson($this->url(), $this->payload())->assertForbidden();
     }
 
@@ -164,19 +200,20 @@ class InProgressIncidentTest extends TestCase
 
     public function testChangedRoomRequiresFreshContext(): void
     {
-        $this->postJson($this->situationUrl(), $this->situationPayload())->assertCreated();
+        DB::table('examen_estudiante')->where('id_examen', $this->progressExam->id_examen)
+            ->update(['id_ambiente' => $this->otraAulaId]);
         $this->postJson($this->url(), $this->payload())->assertStatus(409);
         $this->postJson($this->url(), $this->payload(['id_ambiente' => $this->otraAulaId]))->assertCreated();
     }
 
     public function testAbsentOrMissingAttendanceDoesNotGetInvented(): void
     {
-        DB::table('examen_estudiante')->where('id_examen', $this->situationExam->id_examen)->update([
+        DB::table('examen_estudiante')->where('id_examen', $this->progressExam->id_examen)->update([
             'estado_ingreso' => 'NO_INGRESO', 'hora_ingreso' => null,
             'id_usuario_controlador' => null, 'registrado_en' => null,
         ]);
         $this->postJson($this->url(), $this->payload())->assertStatus(409);
-        DB::table('examen_estudiante')->where('id_examen', $this->situationExam->id_examen)->delete();
+        DB::table('examen_estudiante')->where('id_examen', $this->progressExam->id_examen)->delete();
         $this->postJson($this->url(), $this->payload())->assertStatus(409);
         $this->assertSame(0, DB::table('reporte_estudiante')->count());
     }
@@ -184,7 +221,7 @@ class InProgressIncidentTest extends TestCase
     /** @dataProvider closedStates */
     public function testOtherExamStatesRejectWrites(string $state): void
     {
-        $this->situationExam->update(['estado' => $state]);
+        $this->progressExam->update(['estado' => $state]);
         $this->postJson($this->url(), $this->payload())->assertStatus(409);
     }
 
@@ -195,18 +232,15 @@ class InProgressIncidentTest extends TestCase
 
     public function testExpulsionPreservesIngressAndRemovesStudentFromPresentTotals(): void
     {
-        $this->createSituationFixture();
         $before = (array) $this->attendance();
         $this->postJson($this->url(), $this->payload(['retirar' => true]))->assertCreated()
             ->assertJsonPath('data.retiro_examen', true);
         $after = (array) $this->attendance();
         $this->assertNotNull($after['expulsado_en']);
         $this->assertSame(array_replace($before, ['expulsado_en' => $after['expulsado_en']]), $after);
-        $this->getJson("/api/examenes/{$this->situationExam->id_examen}/en-curso")->assertOk()
+        $this->getJson("/api/examenes/{$this->progressExam->id_examen}/en-curso")->assertOk()
             ->assertJsonPath('data.totales.presentes', 0)->assertJsonPath('data.totales.expulsados', 1)
             ->assertJsonPath('data.totales.ausentes', 1)->assertJsonPath('data.totales.total', 2);
-        $this->assertSame(1, DB::table('situacion_examen')->count());
-        $this->postJson($this->situationUrl(), $this->situationPayload())->assertStatus(409);
         $this->postJson($this->url(), $this->payload())->assertStatus(409);
         $this->assertDatabaseHas('log', [
             'tabla_afectada' => 'examen_estudiante', 'id_usuario' => $this->docenteId,
@@ -216,11 +250,11 @@ class InProgressIncidentTest extends TestCase
 
     public function testLateIngressIsPreservedWhenExpelled(): void
     {
-        DB::table('examen_estudiante')->where('id_examen', $this->situationExam->id_examen)
+        DB::table('examen_estudiante')->where('id_examen', $this->progressExam->id_examen)
             ->update(['estado_ingreso' => 'CON_RETRASO']);
         $this->postJson($this->url(), $this->payload(['retirar' => true]))->assertCreated();
         $this->assertSame('CON_RETRASO', $this->attendance()->estado_ingreso);
-        $this->getJson("/api/examenes/{$this->situationExam->id_examen}/en-curso")->assertOk()
+        $this->getJson("/api/examenes/{$this->progressExam->id_examen}/en-curso")->assertOk()
             ->assertJsonPath('data.totales.con_retraso', 0)->assertJsonPath('data.totales.expulsados', 1);
     }
 
@@ -231,15 +265,14 @@ class InProgressIncidentTest extends TestCase
         $this->expectException(ExamStateException::class);
         $this->expectExceptionMessage('El estudiante fue expulsado de este examen a las 10:40');
         app(ExamExpulsionService::class)->assertCanEnter(
-            $this->situationExam->id_examen,
-            $this->situationStudent->id_estudiante
+            $this->progressExam->id_examen,
+            $this->progressStudent->id_estudiante
         );
     }
 
     public function testReviewUsesOriginalRoomAndApprovalAloneCreatesRiskEntry(): void
     {
         $id = $this->postJson($this->url(), $this->payload())->assertCreated()->json('data.id_reporte_est');
-        $this->postJson($this->situationUrl(), $this->situationPayload())->assertCreated();
         $review = app(IncidentReviewService::class);
         $detail = $review->find($this->docenteId, "estudiante-{$id}");
         $this->assertSame('EN_CURSO', $detail['origen']);

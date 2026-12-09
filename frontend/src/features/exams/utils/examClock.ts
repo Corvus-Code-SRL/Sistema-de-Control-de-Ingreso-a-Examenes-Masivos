@@ -1,6 +1,23 @@
 export interface ExamClockSync {
   serverNowMs: number;
   sampledMonoMs: number;
+  /** Reloj del dispositivo al tomar la muestra; solo sirve para medir cuánto estuvo dormido. */
+  sampledWallMs?: number;
+}
+
+/** Diferencias menores son redondeo entre los dos relojes, no una suspensión. */
+const MIN_SLEEP_MS = 2_000;
+
+/**
+ * Tiempo que el reloj monótono no contó porque el dispositivo estaba suspendido (pasa en algunos celulares al
+ * bloquear la pantalla). Va en segundos enteros para que el vencimiento no cambie en cada lectura.
+ */
+export function sleptMs(sync: ExamClockSync): number {
+  if (sync.sampledWallMs === undefined) return 0;
+
+  const gap = (Date.now() - sync.sampledWallMs) - (performance.now() - sync.sampledMonoMs);
+
+  return gap >= MIN_SLEEP_MS ? Math.floor(gap / 1000) * 1000 : 0;
 }
 
 /**

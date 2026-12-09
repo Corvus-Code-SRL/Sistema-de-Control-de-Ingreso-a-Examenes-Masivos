@@ -58,6 +58,7 @@ function makeReport(overrides: Partial<FinalReport> = {}): FinalReport {
       }
     ],
     incidencias: [],
+    beneficios: [],
     ...overrides
   }
 }
@@ -173,6 +174,31 @@ describe('FinalReportPage (HU-051)', () => {
     expect(screen.getByText('08:40')).toBeInTheDocument()
     expect(screen.getByText('Copia')).toBeInTheDocument()
     expect(screen.getByText('Aprobada: Se anula la prueba.')).toBeInTheDocument()
+  })
+
+  it('sin estudiantes con beneficio muestra el mensaje exacto', async () => {
+    mockReport()
+    await renderReport()
+
+    expect(screen.getByRole('heading', { name: 'Estudiantes con beneficio' })).toBeInTheDocument()
+    expect(screen.getByText('No se registraron estudiantes con beneficio en este examen')).toBeInTheDocument()
+  })
+
+  it('con beneficios muestra la hora, el estudiante y quién lo registró', async () => {
+    mockReport(
+      makeReport({
+        beneficios: [
+          { hora: '08:20', cod_sis: '202600001', estudiante: 'Luis Alanes Pinto', registrado_por: 'Ana Rojas' }
+        ]
+      })
+    )
+    await renderReport()
+
+    const section = screen.getByRole('heading', { name: 'Estudiantes con beneficio' }).closest('section')!
+    expect(screen.queryByText(/no se registraron estudiantes con beneficio/i)).not.toBeInTheDocument()
+    expect(within(section).getByText('08:20')).toBeInTheDocument()
+    expect(within(section).getByText('Luis Alanes Pinto')).toBeInTheDocument()
+    expect(within(section).getByText('Ana Rojas')).toBeInTheDocument()
   })
 
   it('la columna Sin clasificar solo aparece cuando hay casos', async () => {

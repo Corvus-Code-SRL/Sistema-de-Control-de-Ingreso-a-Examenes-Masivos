@@ -5,7 +5,6 @@ namespace Tests\Feature\Exams;
 use App\Models\Classroom;
 use App\Models\Exam;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\RecordStatus;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;

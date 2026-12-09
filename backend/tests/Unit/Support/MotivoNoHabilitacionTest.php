@@ -52,7 +52,7 @@ class MotivoNoHabilitacionTest extends TestCase
         $this->assertNull(MotivoNoHabilitacion::fromObservation(null));
     }
 
-    
+
     public function test_label_devuelve_la_etiqueta_legible(): void
     {
         $this->assertSame('Asistencia insuficiente', MotivoNoHabilitacion::label(MotivoNoHabilitacion::ASISTENCIA_INSUFICIENTE));

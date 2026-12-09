@@ -60,13 +60,16 @@ class ActionSeeder extends Seeder
                 'tipo_operacion' => 'INSERT',
                 'descripcion' => 'Invitación de un docente colaborador a un examen',
             ],
+            [
+                'operacion' => 'REGISTRAR_ESTUDIANTE_BENEFICIO',
+                'tipo_operacion' => 'INSERT',
+                'descripcion' => 'Registro de un estudiante con beneficio en un examen',
+            ],
         ];
 
         foreach ($acciones as $accion) {
             DB::table('accion')->updateOrInsert(['operacion' => $accion['operacion']], $accion);
         }
-
-        $this->call(ExamSituationActionSeeder::class);
 
         DB::table('accion')->updateOrInsert(
             ['operacion' => 'GUARDAR_HABILITADOS'],

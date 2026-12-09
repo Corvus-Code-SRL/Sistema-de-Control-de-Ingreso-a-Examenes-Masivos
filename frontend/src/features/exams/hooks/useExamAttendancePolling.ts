@@ -28,6 +28,10 @@ function isFinished(data: unknown): boolean {
   return (state?.response?.data?.estado ?? state?.estado) === 'FINALIZADO'
 }
 
+/**
+ * Actualiza el seguimiento de ingreso por actor y filtros, con pausas por límite de solicitudes
+ * y detención al finalizar el examen o perder acceso.
+ */
 export function useExamAttendancePolling<T>(
   fetcher: (signal: AbortSignal) => Promise<T>,
   scope: PollScope,

@@ -13,6 +13,9 @@ use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Delimita los exámenes y ambientes en los que cada actor puede operar el control de ingreso.
+ */
 class EntryAccessService
 {
     private ExamTimingService $timing;

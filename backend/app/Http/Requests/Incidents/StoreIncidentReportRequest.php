@@ -2,8 +2,11 @@
 
 namespace App\Http\Requests\Incidents;
 
+use App\Models\IncidentType;
 use App\Models\Role;
 use App\Services\Security\UserRoleService;
+use App\Support\FaultTypeContext;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreIncidentReportRequest extends FormRequest
@@ -27,12 +30,25 @@ class StoreIncidentReportRequest extends FormRequest
         ]);
     }
 
+    /** Momento del reporte: decide qué tipos de falta se aceptan. */
+    protected function faultContext(): string
+    {
+        return FaultTypeContext::ENTRY;
+    }
+
     public function rules(): array
     {
         return [
             'examen' => ['required', 'integer', 'min:1', 'max:2147483647'],
             'intento' => ['required', 'integer', 'min:1', 'max:2147483647'],
-            'id_tipo_falta' => ['bail', 'required', 'integer', 'min:1', 'max:2147483647', 'exists:tipo_falta,id_falta'],
+            'id_tipo_falta' => [
+                'bail', 'required', 'integer', 'min:1', 'max:2147483647', 'exists:tipo_falta,id_falta',
+                function (string $attribute, $value, Closure $fail): void {
+                    if (! IncidentType::query()->availableIn($this->faultContext())->whereKey($value)->exists()) {
+                        $fail('El tipo de falta seleccionado no está disponible para este reporte.');
+                    }
+                },
+            ],
             'descripcion' => ['required', 'string', 'min:10', 'max:500'],
             'evidencia' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'id_estudiante' => ['prohibited'],

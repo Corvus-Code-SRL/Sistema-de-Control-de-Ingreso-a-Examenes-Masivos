@@ -53,7 +53,7 @@ class XlsxStudentRosterReaderTest extends TestCase
         $rows = $this->readRows($path);
 
         $this->assertCount(1, $rows);
-        $this->assertSame(2, $rows[0]->rowNumber());
+        $this->assertSame(1, $rows[0]->rowNumber());
         $this->assertSame('20230001', $rows[0]->sisCode());
         $this->assertSame('ROJAS FLORES', $rows[0]->lastNames());
         $this->assertSame('CARLOS ALBERTO', $rows[0]->firstNames());
@@ -89,7 +89,7 @@ class XlsxStudentRosterReaderTest extends TestCase
         $this->assertSame('MARIA', $rows[0]->firstNames());
     }
 
-    public function test_ignora_filas_vacias_y_conserva_numero_real_de_fila(): void
+    public function test_ignora_filas_vacias_y_numera_las_filas_desde_uno_sin_contar_las_vacias(): void
     {
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
@@ -122,8 +122,8 @@ class XlsxStudentRosterReaderTest extends TestCase
         $rows = $this->readRows($path);
 
         $this->assertCount(2, $rows);
-        $this->assertSame(2, $rows[0]->rowNumber());
-        $this->assertSame(4, $rows[1]->rowNumber());
+        $this->assertSame(1, $rows[0]->rowNumber());
+        $this->assertSame(2, $rows[1]->rowNumber());
     }
 
     public function test_convierte_celdas_vacias_en_null(): void

@@ -258,7 +258,7 @@ return [
             'examenes.gestionar',
             'ingreso.operar',
             'incidencias.registrar',
-            'situaciones.registrar',
+            'beneficios.registrar',
         ],
         'exam_assistants' => ['auxiliares.examen'],
         'incidents' => ['incidencias.revisar'],
@@ -286,14 +286,14 @@ return [
             'capacidades' => [
                 'ingreso.operar',
                 'incidencias.registrar',
-                'situaciones.registrar',
+                'beneficios.registrar',
                 'asignaciones.consultar',
                 'ingreso.puerta',
             ],
         ],
         'own_auxiliar_temporal' => [
             'rol' => Role::AUXILIAR_TEMPORAL,
-            'capacidades' => ['ingreso.operar', 'ingreso.puerta'],
+            'capacidades' => ['ingreso.operar', 'incidencias.registrar', 'beneficios.registrar', 'ingreso.puerta'],
         ],
         'own_administrador' => [
             'rol' => Role::ADMINISTRADOR,
@@ -465,7 +465,7 @@ return [
             'auxiliares' => 'Auxiliares',
             'ingreso' => 'Control de ingreso',
             'incidencias' => 'Incidencias',
-            'situaciones' => 'Situaciones',
+            'beneficios' => 'Beneficios',
             'central_riesgo' => 'Central de riesgo',
         ],
 
@@ -516,8 +516,8 @@ return [
             'reporte_estudiante' => [
                 'modulo' => 'incidencias', 'etiqueta' => 'Reporte de falta', 'claves' => ['id_reporte_est'],
             ],
-            'situacion_examen' => [
-                'modulo' => 'situaciones', 'etiqueta' => 'Situación de examen', 'claves' => ['id_situacion'],
+            'estudiante_beneficio' => [
+                'modulo' => 'beneficios', 'etiqueta' => 'Estudiante con beneficio', 'claves' => ['id_beneficio'],
             ],
             'central_riesgo' => [
                 'modulo' => 'central_riesgo', 'etiqueta' => 'Registro de la Central de Riesgo',
@@ -563,8 +563,7 @@ return [
             'REGISTRAR_INGRESO_RETRASO' => 'Registrar ingreso con retraso',
             'EXPULSAR_ESTUDIANTE' => 'Retirar estudiante',
             'REGISTRAR_ESTUDIANTE_EXCEPCIONAL' => 'Registrar estudiante excepcional',
-            'CAMBIAR_AMBIENTE' => 'Cambiar ambiente',
-            'OBSERVAR_IDENTIDAD' => 'Observar identidad',
+            'REGISTRAR_ESTUDIANTE_BENEFICIO' => 'Registrar estudiante con beneficio',
             'RECTIFICAR_REGISTRO' => 'Rectificar registro',
             'SOLICITAR_RECTIFICACION' => 'Solicitar rectificación',
             'ACEPTAR_RECTIFICACION' => 'Aceptar rectificación',

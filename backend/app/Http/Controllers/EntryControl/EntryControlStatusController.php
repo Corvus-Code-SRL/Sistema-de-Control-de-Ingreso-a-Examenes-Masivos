@@ -13,6 +13,9 @@ use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+/**
+ * Expone los exámenes disponibles, el contexto y el estado del ingreso, y delega el cierre ordinario.
+ */
 class EntryControlStatusController extends Controller
 {
     private RedControlService $redControlService;

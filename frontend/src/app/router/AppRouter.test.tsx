@@ -442,7 +442,7 @@ describe('AppRouter — Central de Riesgo por área', () => {
         }
       }
 
-      if (url.endsWith('/tipos-falta')) {
+      if (url.includes('/tipos-falta')) {
         return { body: { data: faultTypes } }
       }
 

@@ -13,6 +13,7 @@ import { IncidentStateBadge } from './IncidentStateBadge'
 import { approveIncident, getIncident, rejectIncident } from '../services/incidentsService'
 import { useIncidentEvidenceDownload } from '../hooks/useIncidentEvidenceDownload'
 import type { IncidentPerson, IncidentReview } from '../types/incident.types'
+import { formatCampusDateTime } from '@/lib/campusTime'
 
 interface IncidentDetailPanelProps {
   incidentId: string
@@ -117,8 +118,8 @@ export function IncidentDetailPanel({ incidentId, onReviewed, onBack }: Incident
                 <dt className="text-muted-foreground">Ambiente y hora</dt>
                 <dd className="font-medium">
                   Aula {incident.ambiente.nro_aula}
-                  {incident.origen === 'EN_CURSO' && ` · ${formatDateTime(incident.fecha_reporte, true)}`}
-                  {incident.intento?.fecha_intento && ` · ${formatDateTime(incident.intento.fecha_intento)}`}
+                  {incident.origen === 'EN_CURSO' && ` · ${formatCampusDateTime(incident.fecha_reporte)}`}
+                  {incident.intento?.fecha_intento && ` · ${formatCampusDateTime(incident.intento.fecha_intento)}`}
                 </dd>
               </>
             )}
@@ -166,7 +167,7 @@ export function IncidentDetailPanel({ incidentId, onReviewed, onBack }: Incident
                 <dt className="text-muted-foreground">Revisor</dt>
                 <dd className="font-medium">{incident.revisor.nombre_completo}</dd>
                 <dt className="text-muted-foreground">Fecha</dt>
-                <dd className="font-medium">{formatDateTime(incident.revisor.fecha_revision)}</dd>
+                <dd className="font-medium">{formatCampusDateTime(incident.revisor.fecha_revision)}</dd>
                 {incident.revisor.observacion_revision && (
                   <>
                     <dt className="text-muted-foreground">Observación</dt>
@@ -275,20 +276,6 @@ function getInitials(name: string): string {
   if (parts.length === 0) return '?'
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
   return (parts[0][0] + parts[1][0]).toUpperCase()
-}
-
-function formatDateTime(iso: string, campusTime = false): string {
-  if (campusTime) return new Intl.DateTimeFormat('es-BO', {
-    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
-    hourCycle: 'h23', timeZone: 'America/La_Paz',
-  }).format(new Date(iso))
-  const d = new Date(iso)
-  const day = String(d.getDate()).padStart(2, '0')
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const year = d.getFullYear()
-  const hours = String(d.getHours()).padStart(2, '0')
-  const minutes = String(d.getMinutes()).padStart(2, '0')
-  return `${day}/${month}/${year} ${hours}:${minutes}`
 }
 
 function AvatarPersona({ persona }: { persona: IncidentPerson }) {

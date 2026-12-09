@@ -32,6 +32,9 @@ function openingMessage(exam: OpenEntryExam, now: number): string {
   return `Se abrirá automáticamente a las ${time} · ${remaining.startsWith('1 ') ? 'falta' : 'faltan'} ${remaining}.`
 }
 
+/**
+ * Lista los controles de ingreso accesibles y conserva la última lista si falla su actualización.
+ */
 export function OpenEntryControlsPage() {
   const [exams, setExams] = useState<OpenEntryExam[]>([])
   const [loading, setLoading] = useState(true)

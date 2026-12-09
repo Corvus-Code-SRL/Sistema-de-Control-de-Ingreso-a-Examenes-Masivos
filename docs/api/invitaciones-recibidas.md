@@ -129,7 +129,7 @@ El creador **administra** el examen y el colaborador lo **controla**. Un colabor
 | 032 | Ve el examen en el control de ingreso con `rol_controlador: DOCENTE` y controla todos los ambientes; confirma y rechaza ingresos |
 | 037 | Solicitudes y registro de ingreso con retraso, como docente |
 | 038 / 066 | «Control del examen» (solo los totales: sin cronómetro, finalizar ni ampliar) y «Seguimiento de ingreso» con todos los grupos y ambientes |
-| 042 / 057 | Incidencias y situaciones del examen |
+| 042 / 057 | Incidencias y estudiantes con beneficio del examen |
 | 051 | Reporte final del examen finalizado |
 | 052 | Historial: el examen aparece entre los suyos |
 

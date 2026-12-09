@@ -222,13 +222,13 @@ class TemporaryAssistantEntryAccessTest extends TestCase
     public function test_no_accede_a_ninguna_otra_funcion_del_sistema(): void
     {
         $exam = $this->examWithRooms([$this->aulaId]);
+        $other = $this->examWithRooms([$this->aulaId], 'Ajeno');
         $this->temporaryIn($exam, $this->aulaId);
 
         foreach ([
-            '/api/situaciones/examenes',
-            "/api/examenes/{$exam->id_examen}/situaciones",
-            '/api/incidencias/examenes',
-            "/api/incidencias/examenes/{$exam->id_examen}/contexto",
+            // Incidencias y beneficios solo se abren para su propio examen.
+            "/api/incidencias/examenes/{$other->id_examen}/contexto",
+            "/api/beneficios/examenes/{$other->id_examen}/contexto",
             '/api/docente/incidencias',
             '/api/docente/grupos',
             '/api/central-riesgo',

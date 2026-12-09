@@ -7,7 +7,7 @@ use App\Models\ExamInvitation;
 use App\Models\User;
 use App\Services\EntryControl\LateEntryAccessService;
 use App\Services\Exams\ExamCollaboratorService;
-use App\Services\Incidents\ExamSituationAccessService;
+use App\Services\Incidents\ExamControlAccessService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\Concerns\AssignsIncidentRole;
@@ -17,7 +17,7 @@ use Tests\TestCase;
 
 /**
  * HU-027: el colaborador que aceptó la invitación es docente del examen en el control de ingreso (032), los
- * retrasos (037), las situaciones (042/057), el examen en curso (038), el reporte final (051) y el historial
+ * retrasos (037), las incidencias y beneficios (042/057), el examen en curso (038), el reporte final (051) y el historial
  * (052). Una invitación pendiente, rechazada o sin efecto no da nada.
  */
 class CollaboratorMembershipTest extends TestCase
@@ -79,7 +79,7 @@ class CollaboratorMembershipTest extends TestCase
             ->assertJsonPath('data.0.id_ambiente_asignado', null);
     }
 
-    public function test_el_colaborador_resuelve_retrasos_y_situaciones_como_docente(): void
+    public function test_el_colaborador_resuelve_retrasos_e_incidencias_como_docente(): void
     {
         $this->exam->update(['estado' => Exam::EN_CURSO]);
 
@@ -96,10 +96,10 @@ class CollaboratorMembershipTest extends TestCase
             ['rol' => LateEntryAccessService::TEACHER, 'id_ambiente' => null],
             app(LateEntryAccessService::class)->resolve($this->exam, $this->collaborator())
         );
-        $this->assertNull(app(ExamSituationAccessService::class)->roomScope($this->exam, $this->collaborator()));
+        $this->assertNull(app(ExamControlAccessService::class)->roomScope($this->exam, $this->collaborator()));
         $this->assertContains(
             $this->exam->id_examen,
-            app(ExamSituationAccessService::class)->visibleExams($this->collaborator())->pluck('id_examen')->all()
+            app(ExamControlAccessService::class)->visibleExams($this->collaborator())->pluck('id_examen')->all()
         );
     }
 

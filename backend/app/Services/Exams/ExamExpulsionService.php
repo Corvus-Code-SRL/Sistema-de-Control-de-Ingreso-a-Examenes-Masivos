@@ -6,7 +6,7 @@ use App\Exceptions\Exams\ExamStateException;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
-/** Regla compartida para impedir nuevos ingresos o situaciones de un estudiante retirado. */
+/** Regla compartida para impedir nuevos ingresos, incidencias o beneficios de un estudiante retirado. */
 class ExamExpulsionService
 {
     /** Llamar dentro de la transacción que bloquea el examen, antes de escribir el ingreso (incluida HU-037). */

@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { entries, manyEntries, stubAuditLogApi } from '@/test/auditLogFixtures'
+import { manyEntries, stubAuditLogApi } from '@/test/auditLogFixtures'
 import { renderWithRouter } from '@/test/render'
 import { AuditLogPage } from './AuditLogPage'
 

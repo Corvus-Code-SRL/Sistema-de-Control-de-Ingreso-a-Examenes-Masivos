@@ -5,6 +5,7 @@ namespace App\Services\Exams;
 use App\Exceptions\Exams\FinalReportUnavailableException;
 use App\Models\Exam;
 use App\Models\StudentReport;
+use App\Services\Incidents\StudentBenefitQueryService;
 use App\Support\ReportStatus;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -34,9 +35,12 @@ class FinalReportService
 
     private ExamCollaboratorService $collaborators;
 
-    public function __construct(ExamCollaboratorService $collaborators)
+    private StudentBenefitQueryService $benefits;
+
+    public function __construct(ExamCollaboratorService $collaborators, StudentBenefitQueryService $benefits)
     {
         $this->collaborators = $collaborators;
+        $this->benefits = $benefits;
     }
 
     public function build(Exam $exam, string $teacherId): array
@@ -52,6 +56,7 @@ class FinalReportService
             'asistencia' => $this->attendanceByGroup($rows),
             'estudiantes' => $this->studentList($rows),
             'incidencias' => $this->incidents((int) $exam->id_examen),
+            'beneficios' => $this->benefits->forExam((int) $exam->id_examen),
         ];
     }
 

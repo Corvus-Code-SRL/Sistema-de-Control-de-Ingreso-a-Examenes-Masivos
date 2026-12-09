@@ -129,8 +129,6 @@ describe('alcance por clics desde el menú lateral', () => {
     await openAllSections(user, sidebar)
 
     expect(within(sidebar).queryByText('Mis grupos')).not.toBeInTheDocument()
-    expect(within(sidebar).queryByText('Reportar incidencia')).not.toBeInTheDocument()
-    expect(within(sidebar).queryByText('Registrar situación excepcional')).not.toBeInTheDocument()
     expect(within(sidebar).getByRole('link', { name: 'Mis exámenes' })).toBeInTheDocument()
   })
 

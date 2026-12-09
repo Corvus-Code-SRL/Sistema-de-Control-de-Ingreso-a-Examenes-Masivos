@@ -4,8 +4,9 @@ Entorno **opcional** para ejecutar el backend de SCIEM sin instalar PHP en el si
 Reproduce las versiones fijadas en el README principal. El frontend se sigue ejecutando
 fuera de Docker (Node 22.23.2 y npm 10.9.8).
 
-Este entorno es solo para **desarrollo local**. El despliegue completo con Apache,
-PostgreSQL, Redis y scheduler está en [PRODUCCION.md](PRODUCCION.md). También está disponible la [guía PDF](../../output/pdf/guia-produccion-sciem.pdf).
+Este entorno es solo para **desarrollo local**. La [guía de despliegue con Docker Compose](PRODUCCION.md)
+separa el perfil autónomo de la release del [perfil institucional Webtis](PRODUCCION.md#perfil-institucional-webtis).
+El [README principal](../../README.md#entornos-y-despliegue) resume las diferencias entre entornos.
 
 ## Servicios
 
@@ -153,24 +154,20 @@ tienen nómina o capacidad, no se abre y el motivo queda en el log de Laravel. M
 actualiza Redis después del commit. Si se pierden las claves de un examen abierto, el siguiente ciclo
 reconstruye el snapshot. En `hora_inicio` el planificador pasa el examen a `EN_CURSO` sin cerrar el ingreso.
 
-### ⚠ Nunca con la base compartida
+### Aislamiento de la demostración
 
-El planificador **escribe**: cambia el estado de exámenes y llena Redis. Con el `.env` de Supabase movería
-exámenes reales del equipo. Por eso el servicio `scheduler` está en el perfil opcional `scheduler`
-(`docker compose up -d` jamás lo inicia) y, además, fija `DB_*` a la PostgreSQL local de este compose, que
-pisa lo que diga `backend/.env`. El servicio `app` **no** hace eso: usa `backend/.env` tal cual, así que para
-una demostración completa ese archivo debe apuntar también a la base local.
+El planificador cambia el estado de los exámenes y escribe en Redis. Ejecute la demostración con PostgreSQL y
+Redis locales, aislados y descartables. Cada integrante usa su propia instancia local durante el desarrollo.
+`scheduler` requiere activar su perfil y fija `DB_*` a PostgreSQL del Compose. `app` lee la conexión de
+`backend/.env`. Compruebe el destino efectivo de ambos servicios, incluida cualquier URL de conexión o caché de
+configuración. No ejecute el planificador de demostración ni los seeders de QA sobre bases institucionales,
+compartidas, de producción o de desarrollo con datos que deban conservarse.
 
 ### Pasos para una demostración local
 
-```bash
-DC="docker compose -f deployment/docker/docker-compose.dev.yml"
-
-# 1. Respaldar el .env compartido y apuntar el .env a la base local (restáuralo al terminar)
-cp backend/.env backend/.env.compartido
-```
-
-En `backend/.env` deja estos valores (el resto sigue igual):
+Trabaje en una copia local con las dependencias instaladas, su propio `backend/.env` y un proyecto Compose dedicado.
+El manifiesto publica puertos fijos. Use un entorno con puertos libres y contraste la identidad del servidor con la del proyecto.
+Configure `backend/.env` con estos destinos y la contraseña del PostgreSQL local de ese proyecto:
 
 ```dotenv
 APP_ENV=local
@@ -178,26 +175,26 @@ DB_HOST=postgres
 DB_PORT=5432
 DB_DATABASE=sciem_db
 DB_USERNAME=postgres
-DB_PASSWORD=sciem_dev
 DB_SSLMODE=prefer
 REDIS_HOST=redis
 ```
 
 ```bash
-# 2. Levantar solo PostgreSQL y Redis y recrear sciem_db con las migraciones
+DC="docker compose -p sciem-demo -f deployment/docker/docker-compose.dev.yml"
+# 1. Iniciar los servicios de datos del proyecto de demostración con un volumen nuevo
 $DC up -d postgres redis
-$DC exec postgres psql -U postgres -c "DROP DATABASE IF EXISTS sciem_db" -c "CREATE DATABASE sciem_db"
 
-# 3. Migrar y cargar los datos de prueba. `run` con el perfil usa las DB_* fijas del scheduler,
-#    así que estos comandos no pueden tocar la base compartida
+# 2. Limpiar la caché de configuración si existe y comprobar el destino efectivo antes de escribir
 R="$DC --profile scheduler run --rm scheduler"
-$R php artisan migrate --force
+$R php artisan config:clear
+$R php artisan tinker --execute="echo json_encode(DB::selectOne('select current_database() as base, inet_server_addr() as servidor, inet_server_port() as puerto'));"
+$DC run --rm app php artisan tinker --execute="echo json_encode(DB::selectOne('select current_database() as base, inet_server_addr() as servidor, inet_server_port() as puerto'));"
+
+# 3. Solo después de verificar la instancia descartable, migrar y cargar los datos ficticios
+$R php artisan migrate
 $R php artisan db:seed --class="Database\Seeders\TestData\TestDataSeeder"
 
-# 4. Comprobar el destino ANTES de levantar nada más (debe decir: postgres / sciem_db)
-$R php artisan tinker --execute="echo config('database.connections.pgsql.host').' / '.DB::connection()->getDatabaseName();"
-
-# 5. Levantar el backend y, a propósito, el planificador
+# 4. Iniciar el backend y activar el perfil del planificador
 $DC up -d app
 $DC --profile scheduler up -d scheduler
 $DC logs -f scheduler
@@ -205,10 +202,9 @@ $DC logs -f scheduler
 
 Para ver el control de ingreso:
 
-1. Entra a la interfaz con el docente de prueba: código SIS **`10452`** y contraseña **`password`** (Marcelo
-   Quiroga; dueño de los exámenes que crea con su sesión). Los
-   auxiliares sembrados son `201800451` (Daniela Ferrufino) y `201900782` (Iván Choque), con la misma
-   contraseña. Las rutas de control de ingreso exigen sesión; no hay usuario de desarrollo implícito.
+1. Entra a la interfaz con el docente ficticio sembrado en esa instancia y usa los auxiliares ficticios del mismo
+   conjunto si el escenario lo requiere. Las rutas de control de ingreso exigen una sesión. Consulta los
+   [datos de QA](../../README.md#datos-ficticios-de-qa) para preparar las cuentas del entorno local.
 2. Crea un examen con grupos que tengan nómina y ambientes con capacidad, y una hora de inicio dentro de
    los próximos `minutos_apertura` minutos (por ejemplo, 5 minutos desde ahora).
 3. Si quieres que un auxiliar controle, habilítalo (HU-08) y, si el examen tiene más de un ambiente,
@@ -219,8 +215,7 @@ Para ver el control de ingreso:
 Al terminar:
 
 ```bash
-$DC --profile scheduler stop scheduler    # o: $DC --profile scheduler down
-cp backend/.env.compartido backend/.env   # vuelve a la base compartida
+$DC --profile scheduler stop scheduler
 ```
 
 En una instalación sin Docker, ejecuta `php artisan schedule:work` en otro proceso (o `schedule:run` por cron

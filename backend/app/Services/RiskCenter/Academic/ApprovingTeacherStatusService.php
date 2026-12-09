@@ -3,7 +3,6 @@
 namespace App\Services\RiskCenter\Academic;
 
 use App\Models\InactiveTeacherDetection;
-use App\Models\User;
 use App\Services\Security\UserRoleService;
 use App\Support\RecordStatus;
 use Carbon\Carbon;

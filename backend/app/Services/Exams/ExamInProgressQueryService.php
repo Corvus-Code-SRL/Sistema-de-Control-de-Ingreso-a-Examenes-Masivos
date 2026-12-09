@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Services\EntryControl\EntryControlSnapshotService;
 use App\Services\Exams\Distribution\RoomDistributionReader;
 use App\Services\Security\UserRoleService;
-use App\Services\Incidents\ExamInProgressSituationService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
@@ -19,7 +18,6 @@ class ExamInProgressQueryService
         private ExamParticipantService $participants,
         private ExamTimingService $timing,
         private UserRoleService $roles,
-        private ExamInProgressSituationService $situations,
         private ExamCollaboratorService $collaborators,
         private RoomDistributionReader $distribution
     ) {}
@@ -199,14 +197,9 @@ class ExamInProgressQueryService
         $incidentCounts = DB::table('reporte_estudiante')->where('id_examen', $examId)
             ->where('origen', 'EN_CURSO')->whereIn('id_estudiante', $studentIds)
             ->selectRaw('id_estudiante, count(*) as total')->groupBy('id_estudiante')->pluck('total', 'id_estudiante');
-        $situationData = $this->situations->forExam($exam, $studentIds, $actor);
 
         foreach ($students as &$student) {
             $student['total_incidencias'] = (int) ($incidentCounts[$student['id_estudiante']] ?? 0);
-            $student['situaciones'] = $situationData['students'][$student['id_estudiante']] ?? [
-                'identidad_observada' => false,
-                'ultimo_cambio_ambiente' => null,
-            ];
         }
         unset($student);
 
@@ -251,10 +244,7 @@ class ExamInProgressQueryService
             // HU-027: el docente que invitó pidió ver la lista separada por grupo (con su docente).
             'lista_por_grupo' => $this->collaborators->listsByGroup($examId),
             'grupos' => $this->collaborators->examGroups($examId),
-            'incidencias_habilitadas' => $exam->id_carrera !== null
-                && !$this->roles->hasAnyActiveRole($actor->id_usuario, [Role::AUXILIAR_TEMPORAL]),
-            'situaciones_habilitadas' => $situationData['enabled'],
-            'total_situaciones' => $situationData['revision'],
+            'incidencias_habilitadas' => $exam->id_carrera !== null,
         ];
     }
 }

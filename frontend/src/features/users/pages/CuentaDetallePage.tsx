@@ -37,6 +37,7 @@ import {
   type Role,
   type RoleHistoryEntry,
 } from '../types/users.types'
+import { formatCampusDate } from '@/lib/campusTime'
 
 const SELF_EDIT_MESSAGE = 'No puede cambiar el rol de su propia cuenta. Pídalo a otro administrador.'
 
@@ -294,9 +295,5 @@ function RoleHistory({ history }: { history: RoleHistoryEntry[] }) {
 }
 
 function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString('es-BO', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  })
+  return formatCampusDate(value)
 }
