@@ -27,16 +27,6 @@ export interface InProgressStudent {
     total_incidencias?: number;
     id_ambiente: number | null;
     ambiente: string | null;
-    /** Resumen completo, independiente de la paginación del historial. */
-    situaciones?: {
-        identidad_observada: boolean;
-        ultimo_cambio_ambiente: null | {
-            id_situacion: number;
-            registrado_en: string;
-            ambiente_origen: { id_ambiente: number; nro_aula: string };
-            ambiente_destino: { id_ambiente: number; nro_aula: string };
-        };
-    };
 }
 
 /** Grupo del examen con su docente (HU-027). */
@@ -80,7 +70,5 @@ export interface ExamInProgress {
     /** HU-027: quien invitó pidió la lista separada por grupo; la tabla se divide con `grupos`. */
     lista_por_grupo?: boolean;
     grupos?: InProgressGroup[];
-    situaciones_habilitadas?: boolean;
     incidencias_habilitadas?: boolean;
-    total_situaciones?: number;
 }

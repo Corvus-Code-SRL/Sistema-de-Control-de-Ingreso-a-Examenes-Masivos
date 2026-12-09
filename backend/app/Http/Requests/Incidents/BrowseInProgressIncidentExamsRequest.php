@@ -13,7 +13,7 @@ class BrowseInProgressIncidentExamsRequest extends FormRequest
     {
         return $roles->hasAnyActiveRole(
             $this->user()?->id_usuario,
-            array_merge($roles->rolesFor('incidents'), [Role::AUXILIAR])
+            array_merge($roles->rolesFor('incidents'), Role::ENTRY_ASSISTANTS)
         );
     }
 

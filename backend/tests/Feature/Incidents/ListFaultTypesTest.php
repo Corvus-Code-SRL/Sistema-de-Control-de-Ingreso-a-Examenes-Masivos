@@ -97,41 +97,96 @@ class ListFaultTypesTest extends TestCase
     {
         $this->actAs($this->createAccount($role));
 
-        $this->getJson('/api/tipos-falta')->assertOk()->assertJsonCount(4, 'data');
+        $this->getJson('/api/tipos-falta')->assertOk()->assertJsonCount(13, 'data');
     }
 
-    public function test_devuelve_los_cuatro_tipos_ordenados_por_nombre_con_su_forma(): void
+    /** @return array<int, string> */
+    private function names(string $query = ''): array
+    {
+        return collect($this->getJson('/api/tipos-falta' . $query)->assertOk()->json('data'))
+            ->pluck('nombre')->all();
+    }
+
+    public function test_en_el_control_de_ingreso_ofrece_los_suyos_y_los_compartidos_con_otra_al_final(): void
+    {
+        $this->actAs($this->createAccount(Role::AUXILIAR));
+
+        $this->assertSame([
+            'Desacato a indicaciones',
+            'Documento de identidad falso',
+            'Ingreso al aula sin permiso',
+            'Intento de ingreso indebido',
+            'Material no permitido',
+            'Sin documento de identidad',
+            'Suplantación de identidad',
+            'Otra falta',
+        ], $this->names('?contexto=INGRESO'));
+    }
+
+    public function test_durante_el_examen_ofrece_los_suyos_y_los_compartidos_con_otra_al_final(): void
     {
         $this->actAs($this->createAccount(Role::DOCENTE));
 
-        $response = $this->getJson('/api/tipos-falta')->assertOk();
-
-        $this->assertSame(
-            ['Conducta indebida', 'Copia en examen', 'Material no permitido', 'Suplantación de identidad'],
-            collect($response->json('data'))->pluck('nombre')->all()
-        );
-
-        $response->assertJsonStructure(['data' => [['id_falta', 'nombre', 'descripcion']]]);
-        $this->assertSame(
-            ['id_falta', 'nombre', 'descripcion'],
-            array_keys($response->json('data.0'))
-        );
-        $this->assertIsInt($response->json('data.0.id_falta'));
-        $this->assertSame(
-            'Comportamiento que altera el orden o desacata las indicaciones del examen.',
-            $response->json('data.0.descripcion')
-        );
+        $this->assertSame([
+            'Abandono del ambiente',
+            'Agresión o amenaza',
+            'Comunicación no autorizada',
+            'Copia en examen',
+            'Desacato a indicaciones',
+            'Material no permitido',
+            'Suplantación de identidad',
+            'Uso de celular o dispositivo',
+            'Otra falta',
+        ], $this->names('?contexto=EN_CURSO'));
     }
 
-    public function test_incluye_cualquier_tipo_del_catalogo_sin_filtrar(): void
+    public function test_un_tipo_inactivo_no_se_ofrece_pero_sigue_en_el_catalogo_completo(): void
     {
-        IncidentType::create(['nombre' => 'Aaa nuevo tipo']);
-        $this->actAs($this->createAccount(Role::AUXILIAR));
+        IncidentType::create(['nombre' => 'Conducta indebida', 'activo' => false]);
+        $this->actAs($this->createAccount(Role::DOCENTE));
 
-        $names = collect($this->getJson('/api/tipos-falta')->assertOk()->json('data'))->pluck('nombre');
+        $this->assertNotContains('Conducta indebida', $this->names('?contexto=INGRESO'));
+        $this->assertNotContains('Conducta indebida', $this->names('?contexto=EN_CURSO'));
 
-        $this->assertCount(5, $names);
-        $this->assertSame('Aaa nuevo tipo', $names->first());
+        $all = $this->names();
+        $this->assertContains('Conducta indebida', $all);
+        $this->assertCount(14, $all);
+        $this->assertSame('Otra falta', end($all));
+    }
+
+    public function test_otra_va_al_final_por_su_marca_y_no_por_su_nombre(): void
+    {
+        DB::table('tipo_falta')->where('nombre', 'Otra falta')->update(['nombre' => 'Aaa sin clasificar']);
+        $this->actAs($this->createAccount(Role::DOCENTE));
+
+        $names = $this->names('?contexto=INGRESO');
+
+        $this->assertSame('Aaa sin clasificar', end($names));
+    }
+
+    public function test_cada_tipo_trae_su_forma(): void
+    {
+        $this->actAs($this->createAccount(Role::DOCENTE));
+
+        $first = $this->getJson('/api/tipos-falta?contexto=EN_CURSO')->assertOk()->json('data.0');
+
+        $this->assertSame(
+            ['id_falta', 'nombre', 'descripcion', 'contexto', 'activo', 'es_otra'],
+            array_keys($first)
+        );
+        $this->assertIsInt($first['id_falta']);
+        $this->assertSame('EN_CURSO', $first['contexto']);
+        $this->assertTrue($first['activo']);
+        $this->assertFalse($first['es_otra']);
+    }
+
+    public function test_un_contexto_desconocido_responde_422(): void
+    {
+        $this->actAs($this->createAccount(Role::DOCENTE));
+
+        $this->getJson('/api/tipos-falta?contexto=AMBOS')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['contexto' => 'El contexto debe ser INGRESO o EN_CURSO.']);
     }
 
     public function test_con_el_catalogo_vacio_responde_una_lista_vacia(): void

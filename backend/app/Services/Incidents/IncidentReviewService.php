@@ -10,6 +10,7 @@ use App\Models\RiskCenter;
 use App\Models\StudentReport;
 use App\Services\EntryControl\EntryControlSnapshotService;
 use App\Services\Security\AuditLogService;
+use App\Support\ClockTime;
 use App\Support\ReportStatus;
 use App\Support\Storage\EvidenceStorage;
 use Carbon\Carbon;
@@ -356,7 +357,7 @@ class IncidentReviewService
             ],
 
             'fecha_reporte' => $r->fecha_reporte?->utc()->toIso8601String(),
-            'hora_reporte'  => $r->fecha_reporte?->utc()->format('H:i'),
+            'hora_reporte'  => $r->fecha_reporte ? ClockTime::local($r->fecha_reporte) : null,
 
             'ambiente' => $room
                 ? [
@@ -372,7 +373,9 @@ class IncidentReviewService
                     'motivo_legible' => $this->motivoLegible($r->entryAttempt->motivo),
                     'observacion'    => $r->entryAttempt->observacion,
                     'fecha_intento'  => $r->entryAttempt->registrado_en?->utc()->toIso8601String(),
-                    'hora_intento'   => $r->entryAttempt->registrado_en?->utc()->format('H:i'),
+                    'hora_intento'   => $r->entryAttempt->registrado_en
+                        ? ClockTime::local($r->entryAttempt->registrado_en)
+                        : null,
                     'ambiente'       => $r->entryAttempt->classroom
                         ? [
                             'id_ambiente' => $r->entryAttempt->classroom->id_ambiente,

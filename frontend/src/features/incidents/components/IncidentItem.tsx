@@ -2,6 +2,7 @@ import { cn } from '@/lib/utils'
 import { IncidentStateBadge } from './IncidentStateBadge'
 import type { IncidentReview } from '../types/incident.types'
 import { Badge } from '@/components/ui/badge'
+import { formatCampusShortDateTime } from '@/lib/campusTime'
 
 interface IncidentItemProps {
   incident: IncidentReview
@@ -12,7 +13,7 @@ interface IncidentItemProps {
 
 export function IncidentItem({ incident, isSelected, onSelect, showDecision }: IncidentItemProps) {
   const initials = getInitials(incident.persona.nombre_completo)
-  const time = formatShortDate(incident.fecha_reporte)
+  const time = formatCampusShortDateTime(incident.fecha_reporte)
 
   return (
     <button
@@ -65,13 +66,4 @@ function getInitials(name: string): string {
   if (parts.length === 0) return '?'
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase()
   return (parts[0][0] + parts[1][0]).toUpperCase()
-}
-
-function formatShortDate(iso: string): string {
-  const d = new Date(iso)
-  const day = String(d.getDate()).padStart(2, '0')
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const hours = String(d.getHours()).padStart(2, '0')
-  const minutes = String(d.getMinutes()).padStart(2, '0')
-  return `${day}/${month} ${hours}:${minutes}`
 }

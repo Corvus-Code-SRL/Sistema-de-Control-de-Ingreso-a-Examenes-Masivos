@@ -86,6 +86,11 @@ export function ExamHistorySummaryPage() {
               <TableBody>{data.ambientes.map((room) => <TableRow key={room.id_ambiente}><TableCell>{room.nro_aula}</TableCell><TableCell>{room.presentes}</TableCell><TableCell>{room.auxiliares.join(', ') || '—'}</TableCell></TableRow>)}</TableBody></Table>}
         </CardContent></Card>
       </div>
+      <Card><CardHeader><CardTitle>Estudiantes con beneficio</CardTitle></CardHeader><CardContent>
+        {data.beneficios.length === 0 ? <p className="text-sm text-muted-foreground">No se registraron estudiantes con beneficio en este examen.</p> :
+          <Table><TableHeader><TableRow><TableHead>Hora</TableHead><TableHead>Código SIS</TableHead><TableHead>Estudiante</TableHead><TableHead>Registrado por</TableHead></TableRow></TableHeader>
+            <TableBody>{data.beneficios.map((benefit) => <TableRow key={benefit.cod_sis}><TableCell>{benefit.hora}</TableCell><TableCell>{benefit.cod_sis}</TableCell><TableCell>{benefit.estudiante}</TableCell><TableCell>{benefit.registrado_por ?? '—'}</TableCell></TableRow>)}</TableBody></Table>}
+      </CardContent></Card>
     </>}
   </AppShell>
 }

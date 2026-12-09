@@ -6,12 +6,12 @@ import { Toast, type ToastProps } from '@/components/ui/toast'
 import { useExamScheduleAudio } from '../hooks/useExamScheduleAudio'
 import { useExamSchedules } from '../hooks/useExamSchedules'
 import type { OfficialExamSchedule } from '../types/exams.types'
+import { LATE_SOUND_MS } from '../utils/alarmWindows'
 import { canManageExamSchedule, examSchedulePhase, formatScheduleTime } from '../utils/officialExamSchedule'
 import { ExtendExamScheduleAction } from './ExtendExamScheduleAction'
 import { FinishExamAction } from './FinishExamAction'
 
 const RECENT_EVENT_MS = 120_000
-const FRESH_SOUND_MS = 8_000
 type NoticePhase = Exclude<ReturnType<typeof examSchedulePhase>, 'running' | 'inactive'>
 type Notice = { exam: OfficialExamSchedule; phase: NoticePhase; key: string; at: number; owner: boolean }
 
@@ -73,7 +73,7 @@ export function ExamScheduleNotices() {
   const [seen, setSeen] = useState(() => readSeen(storageKey))
   const [blocked, setBlocked] = useState(false)
   const [toast, setToast] = useState<Omit<ToastProps, 'onClose'> | null>(null)
-  const { playing, play, stop } = useExamScheduleAudio()
+  const { playing, ready: audioReady, play, stop } = useExamScheduleAudio()
   const previousFocus = useRef<HTMLElement | null>(null)
   const closeToast = useCallback(() => setToast(null), [])
   const examToManage = exams.find((exam) => exam.id_examen === action?.examId)
@@ -111,8 +111,9 @@ export function ExamScheduleNotices() {
   const notice = !action && !blocked ? next : undefined
   const soundKey = notice && (notice.phase === 'scheduled-end' || notice.phase === 'extended-end'
     || (notice.phase === 'closed' && notice.exam.tipo_cierre === 'AUTOMATICO')) ? notice.key : undefined
-  const canPlay = Boolean(soundKey && notice && now - notice.at <= FRESH_SOUND_MS)
+  const canPlay = Boolean(soundKey && notice && now - notice.at <= LATE_SOUND_MS)
   const sounded = useRef<Set<string> | null>(null)
+  const attempting = useRef(new Set<string>())
 
   useEffect(() => {
     return stop
@@ -126,21 +127,26 @@ export function ExamScheduleNotices() {
 
     sounded.current = played
 
-    if (played.has(soundKey)) return
+    if (played.has(soundKey) || attempting.current.has(soundKey)) return
 
-    played.add(soundKey)
+    attempting.current.add(soundKey)
+    // Solo se marca si de verdad sonó: si el audio estaba bloqueado, se reintenta cuando quede activo.
+    void Promise.resolve(play()).then((started) => {
+      attempting.current.delete(soundKey)
+      if (!started) return
 
-    try {
-      sessionStorage.setItem(
-        key,
-        JSON.stringify([...played].slice(-128))
-      )
-    } catch {
-      /* Almacenamiento no disponible. */
-    }
+      played.add(soundKey)
 
-    play()
-  }, [soundKey, canPlay, play, storageKey])
+      try {
+        sessionStorage.setItem(
+          key,
+          JSON.stringify([...played].slice(-128))
+        )
+      } catch {
+        /* Almacenamiento no disponible. */
+      }
+    })
+  }, [soundKey, canPlay, play, storageKey, audioReady])
 
   function finishAction(updated: OfficialExamSchedule, kind: 'finish' | 'extend') {
     const localEvent = buildNotice(updated, Date.parse(updated.hora_servidor_en ?? ''), false)

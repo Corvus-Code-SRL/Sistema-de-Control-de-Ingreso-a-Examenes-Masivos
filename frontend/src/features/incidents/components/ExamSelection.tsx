@@ -7,16 +7,16 @@ import { FormSelect } from '@/components/common/FormSelect'
 import { LoadingState } from '@/components/common/LoadingState'
 import { Card } from '@/components/ui/card'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
-import type { SituationExam, SituationExamsPage } from '../types/exam-situation.types'
+import type { WorkspaceExam, WorkspaceExamsPage } from '../types/exam-workspace.types'
 import { ExamPagination } from './ExamPagination'
 
 interface Props {
-  fetchExams: (page: number, signal?: AbortSignal) => Promise<SituationExamsPage>
+  fetchExams: (page: number, signal?: AbortSignal) => Promise<WorkspaceExamsPage>
   selectId: string
   icon: LucideIcon
   emptyTitle: string
   emptyDescription: string
-  stateLabels: Record<SituationExam['estado'], string>
+  stateLabels: Record<WorkspaceExam['estado'], string>
   /** Con un único examen elegible lo selecciona sin pedir el paso. */
   autoSelectSingle?: boolean
   children: (examId: number) => ReactNode

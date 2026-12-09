@@ -22,6 +22,7 @@ import type { FinalReport } from '../types/finalReport.types'
 import { formatDateShort } from '@/lib/format'
 
 const NO_INCIDENTS_MESSAGE = 'No se registraron incidencias en este examen'
+const NO_BENEFITS_MESSAGE = 'No se registraron estudiantes con beneficio en este examen'
 
 function formatGeneratedAt(value: string): string {
   const date = new Date(value)
@@ -196,6 +197,37 @@ function IncidentsSection({ report }: { report: FinalReport }) {
   )
 }
 
+function BenefitsSection({ report }: { report: FinalReport }) {
+  if (report.beneficios.length === 0) {
+    return <p className="text-sm text-muted-foreground">{NO_BENEFITS_MESSAGE}</p>
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Hora</TableHead>
+            <TableHead>Código SIS</TableHead>
+            <TableHead>Estudiante</TableHead>
+            <TableHead>Registrado por</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {report.beneficios.map((benefit) => (
+            <TableRow key={benefit.cod_sis}>
+              <TableCell>{benefit.hora}</TableCell>
+              <TableCell>{benefit.cod_sis}</TableCell>
+              <TableCell>{benefit.estudiante}</TableCell>
+              <TableCell>{orDash(benefit.registrado_por)}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  )
+}
+
 export function FinalReportPage() {
   const { examId } = useParams<{ examId: string }>()
   const { report, loading, notFound, loadError, reload } = useFinalReport(examId)
@@ -285,6 +317,10 @@ export function FinalReportPage() {
 
           <Section title="Incidencias">
             <IncidentsSection report={report} />
+          </Section>
+
+          <Section title="Estudiantes con beneficio">
+            <BenefitsSection report={report} />
           </Section>
         </div>
       )}

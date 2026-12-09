@@ -130,7 +130,7 @@ describe('menú por capacidades', () => {
           ['Seguimiento de ingreso', '/examenes/seguimiento-ingreso'],
           ['Control del examen', '/examenes/control'],
           ['Registrar estudiante con retraso', '/retrasos'],
-          ['Registrar situación excepcional', '/situacion-excepcional'],
+          ['Registrar estudiante con beneficio', '/estudiante-beneficio'],
           ['Registrar estudiante excepcional', '/estudiante-excepcional'],
           ['Reportar incidencia', '/reportar-incidencia']
         ]
@@ -168,7 +168,7 @@ describe('menú por capacidades', () => {
           ['Control de ingreso', '/control-ingreso'],
           ['Seguimiento de ingreso', '/examenes/seguimiento-ingreso'],
           ['Control del examen', '/examenes/control'],
-          ['Registrar situación excepcional', '/situacion-excepcional'],
+          ['Registrar estudiante con beneficio', '/estudiante-beneficio'],
           ['Reportar incidencia', '/reportar-incidencia'],
           ['Registrar estudiante con retraso', '/retrasos']
         ]
@@ -197,7 +197,7 @@ describe('menú por capacidades', () => {
         'Control de ingreso',
         'Seguimiento de ingreso',
         'Control del examen',
-        'Registrar situación excepcional',
+        'Registrar estudiante con beneficio',
         'Reportar incidencia',
         'Registrar estudiante con retraso',
         'Revisar reportes de incidencias'
@@ -270,18 +270,25 @@ describe('menú por capacidades', () => {
     ])
   })
 
-  it('«Registrar situación excepcional» es visible para Docente, Invitado y Auxiliar, no para el Administrador', () => {
-    for (const role of ['Docente', 'Invitado', 'Auxiliar'] as const) {
+  it('«Registrar estudiante con beneficio» lo ven Docente, Invitado, Auxiliar y Auxiliar temporal, no el Administrador', () => {
+    for (const role of ['Docente', 'Invitado', 'Auxiliar', 'Auxiliar temporal'] as const) {
       const items = menuOf(role).flatMap((section) => section.items)
 
-      expect(items).toContainEqual(['Registrar situación excepcional', '/situacion-excepcional'])
+      expect(items).toContainEqual(['Registrar estudiante con beneficio', '/estudiante-beneficio'])
     }
 
     const adminEntries = menuOf('Administrador').flatMap((section) =>
       section.items.map(([label]) => label)
     )
 
-    expect(adminEntries).not.toContain('Registrar situación excepcional')
+    expect(adminEntries).not.toContain('Registrar estudiante con beneficio')
+  })
+
+  it('«Registrar situación excepcional» ya no existe en ningún menú ni ruta', () => {
+    const entries = NAVIGATION.flatMap((section) => section.items)
+
+    expect(entries.some((item) => item.label === 'Registrar situación excepcional')).toBe(false)
+    expect(entries.some((item) => item.to === '/situacion-excepcional')).toBe(false)
   })
 
   it('«Registrar estudiante excepcional» es solo del Docente, con la capacidad de casos especiales', () => {
@@ -301,21 +308,21 @@ describe('menú por capacidades', () => {
       '/estudiante-excepcional'
     ])
 
-    for (const role of ['Invitado', 'Auxiliar', 'Administrador'] as const) {
+    for (const role of ['Invitado', 'Auxiliar', 'Auxiliar temporal', 'Administrador'] as const) {
       const labels = menuOf(role).flatMap((section) => section.items.map(([label]) => label))
 
       expect(labels).not.toContain('Registrar estudiante excepcional')
     }
   })
 
-  it('la entrada de situaciones no depende de un examen: solo de la capacidad', () => {
+  it('la entrada de beneficios no depende de un examen: solo de la capacidad', () => {
     const items = NAVIGATION.flatMap((section) => section.items).filter(
-      (item) => item.to === '/situacion-excepcional'
+      (item) => item.to === '/estudiante-beneficio'
     )
 
     expect(items.map((item) => item.capability)).toEqual([
-      'situaciones.registrar',
-      'situaciones.registrar'
+      'beneficios.registrar',
+      'beneficios.registrar'
     ])
   })
 
@@ -345,10 +352,10 @@ describe('menú por capacidades', () => {
   })
 
   it.each(['Docente', 'Invitado', 'Auxiliar'] as const)(
-    '%s con incidencias.registrar pero sin situaciones.registrar sigue viendo «Reportar incidencia»',
+    '%s con incidencias.registrar pero sin beneficios.registrar sigue viendo «Reportar incidencia»',
     (role) => {
       const capabilities = capabilitiesOf(role).filter(
-        (capability) => capability !== 'situaciones.registrar'
+        (capability) => capability !== 'beneficios.registrar'
       )
       const items = visibleSections(capabilities).flatMap((section) =>
         section.items.map((item) => item.label)
@@ -356,7 +363,7 @@ describe('menú por capacidades', () => {
 
       expect(capabilities).toContain('incidencias.registrar')
       expect(items).toContain('Reportar incidencia')
-      expect(items).not.toContain('Registrar situación excepcional')
+      expect(items).not.toContain('Registrar estudiante con beneficio')
     }
   )
 

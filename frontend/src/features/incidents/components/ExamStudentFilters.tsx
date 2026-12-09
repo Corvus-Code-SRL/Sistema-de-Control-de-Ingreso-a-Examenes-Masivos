@@ -3,12 +3,12 @@ import { FormSelect } from '@/components/common/FormSelect'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import type { SituationRoom } from '../types/exam-situation.types'
+import type { WorkspaceRoom } from '../types/exam-workspace.types'
 
 interface Props {
-  /** Prefijo de los ids (`situation`, `incident`) para no repetirlos entre accesos. */
+  /** Prefijo de los ids (`benefit`, `incident`) para no repetirlos entre accesos. */
   idPrefix: string
-  rooms: SituationRoom[]
+  rooms: WorkspaceRoom[]
   controlRoom: number | null
   effectiveRoom: number | undefined
   draft: string

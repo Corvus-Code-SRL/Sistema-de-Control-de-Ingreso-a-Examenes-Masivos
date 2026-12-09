@@ -96,6 +96,14 @@ export interface IncidentListResponse {
 export interface IncidentDetailResponse {
   data: IncidentReview
 }
+/** Momento del reporte: la API solo ofrece (y acepta) los tipos de falta de ese contexto. */
+export const FAULT_CONTEXT = {
+  ENTRY: 'INGRESO',
+  IN_PROGRESS: 'EN_CURSO',
+} as const
+
+export type FaultContext = typeof FAULT_CONTEXT[keyof typeof FAULT_CONTEXT]
+
 export interface IncidentType {
   id_falta: number
   nombre: string

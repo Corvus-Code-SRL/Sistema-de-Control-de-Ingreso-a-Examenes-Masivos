@@ -130,3 +130,21 @@ SELECT application_name, count(*) FROM pg_stat_activity
  WHERE application_name LIKE 'sciem%' GROUP BY 1;
 SQL
 ```
+
+## 6. Zona horaria y reloj del servidor
+
+- **La sesión de PostgreSQL va en UTC** (`backend/config/database.php`, clave `timezone`). Laravel envía las fechas
+  en UTC sin desplazamiento; si la sesión heredara la zona del servidor (`America/La_Paz`), cada instante se
+  guardaría cuatro horas corrido. No hay que configurar nada en el servidor.
+- **La hora de la sede la pone la aplicación**: la API la convierte con `ClockTime::local` o `sciem.zona_horaria`,
+  y la interfaz con `frontend/src/lib/campusTime.ts`. No depende de la zona del dispositivo.
+- **El reloj del servidor debe estar sincronizado por NTP.** Un reloj atrasado desplaza todos los registros y los
+  horarios de apertura, y la aplicación no puede corregirlo. Comprobar con `timedatectl` en el servidor
+  (`System clock synchronized: yes`).
+- Los registros guardados antes de este ajuste conservan la hora con la que se escribieron: no se corrigen.
+
+Comprobar la zona de una sesión de la aplicación:
+
+```bash
+$DC exec -u www-data web php artisan tinker --execute="echo DB::selectOne('show timezone')->TimeZone;"   # UTC
+```

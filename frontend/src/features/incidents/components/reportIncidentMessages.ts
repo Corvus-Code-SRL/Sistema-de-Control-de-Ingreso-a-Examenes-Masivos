@@ -1,4 +1,4 @@
-import type { SituationExam } from '../types/exam-situation.types'
+import type { WorkspaceExam } from '../types/exam-workspace.types'
 import { REPORT_INCIDENT_FLOW, type ReportIncidentFlow } from '../types/incident.types'
 
 /** Textos del acceso «Reportar incidencia» del menú (HU-042). */
@@ -23,7 +23,6 @@ export const ATTEMPT_REPORT_ERRORS: Record<ReportIncidentFlow, { unconfirmed: st
   },
 }
 
-export const REPORT_INCIDENT_STATE_LABELS: Record<SituationExam['estado'], string> = {
-  PROGRAMADO: 'Ingreso abierto',
+export const REPORT_INCIDENT_STATE_LABELS: Record<WorkspaceExam['estado'], string> = {
   EN_CURSO: 'En curso',
 }

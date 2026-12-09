@@ -74,6 +74,28 @@ class ExamHistoryTest extends TestCase
         $this->getJson('/api/historial/examenes/' . $scheduled->id_examen)->assertNotFound();
     }
 
+    public function test_el_resumen_lista_los_estudiantes_con_beneficio(): void
+    {
+        $exam = $this->createExam(['estado' => Exam::FINALIZADO], [$this->aulaId]);
+        DB::table('grupo_examen')->insert(['id_examen' => $exam->id_examen, 'id_grupo' => $this->grupoPropioId]);
+        $studentId = DB::table('grupo_estudiante')->where('id_grupo', $this->grupoPropioId)
+            ->orderBy('id_estudiante')->value('id_estudiante');
+        DB::table('examen_estudiante')->insert([
+            'id_examen' => $exam->id_examen, 'id_estudiante' => $studentId, 'id_grupo' => $this->grupoPropioId,
+            'estado_habilitacion' => 'HABILITADO', 'estado_ingreso' => 'INGRESO', 'hora_ingreso' => '08:05:00',
+            'registrado_en' => now(), 'id_ambiente' => $this->aulaId,
+        ]);
+        DB::table('estudiante_beneficio')->insert([
+            'id_examen' => $exam->id_examen, 'id_estudiante' => $studentId,
+            'id_usuario_otorgante' => $this->docenteId, 'registrado_en' => '2026-10-28 12:20:00+00',
+        ]);
+
+        $response = $this->getJson('/api/historial/examenes/' . $exam->id_examen)->assertOk()
+            ->assertJsonCount(1, 'data.beneficios')
+            ->assertJsonPath('data.beneficios.0.hora', '08:20');
+        $this->assertNotEmpty($response->json('data.beneficios.0.registrado_por'));
+    }
+
     public function test_el_inicio_automatico_no_registra_inicio_real_y_se_muestra_el_horario_programado(): void
     {
         $exam = $this->createExam(['estado' => Exam::PROGRAMADO], [$this->aulaId]);

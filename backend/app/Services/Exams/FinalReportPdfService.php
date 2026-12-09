@@ -10,7 +10,7 @@ use Illuminate\Support\Str;
 /**
  * Convierte en PDF, con el formato estándar de reportes, los datos que arma FinalReportService (HU-051).
  *
- * Secciones: asistencia por grupo, estudiantes agrupados por grupo e incidencias del examen.
+ * Secciones: asistencia por grupo, estudiantes agrupados por grupo, incidencias y estudiantes con beneficio.
  */
 class FinalReportPdfService
 {
@@ -45,6 +45,14 @@ class FinalReportPdfService
         ['titulo' => 'Estudiante', 'ancho' => 58],
         ['titulo' => 'Tipo de incidencia', 'ancho' => 42],
         ['titulo' => 'Decisión del docente', 'ancho' => 58.9],
+    ];
+
+    private const BENEFIT_COLUMNS = [
+        ['titulo' => 'Nº', 'ancho' => 8, 'alinear' => 'cen'],
+        ['titulo' => 'Hora', 'ancho' => 14],
+        ['titulo' => 'Cód. SIS', 'ancho' => 24],
+        ['titulo' => 'Estudiante', 'ancho' => 76],
+        ['titulo' => 'Registrado por', 'ancho' => 58.9],
     ];
 
     private ReportPdf $pdf;
@@ -102,6 +110,7 @@ class FinalReportPdfService
         $this->attendance($body, $report['asistencia']);
         $this->students($body, $report['estudiantes'], $report['asistencia']['grupos']);
         $this->incidents($body, $report['incidencias']);
+        $this->benefits($body, $report['beneficios']);
 
         return $body->end();
     }
@@ -223,6 +232,31 @@ class FinalReportPdfService
         }
 
         $body->subtotal('Total de incidencias:', count($incidents));
+    }
+
+    private function benefits(ReportBuilder $body, array $benefits): void
+    {
+        $body->section('4. Estudiantes con beneficio');
+
+        if ($benefits === []) {
+            $body->emptyNotice('No se registraron estudiantes con beneficio en este examen');
+
+            return;
+        }
+
+        $body->table(self::BENEFIT_COLUMNS);
+
+        foreach ($benefits as $index => $benefit) {
+            $body->row([
+                (string) ($index + 1),
+                $benefit['hora'],
+                $benefit['cod_sis'],
+                mb_strtoupper($benefit['estudiante']),
+                $benefit['registrado_por'] ?? '—',
+            ], $index === count($benefits) - 1 ? 'grupo' : null);
+        }
+
+        $body->subtotal('Total de estudiantes con beneficio:', count($benefits));
     }
 
     /** «Expulsado · 15:10» trae la hora en el mismo texto: la etiqueta va en rojo y la hora como detalle. */

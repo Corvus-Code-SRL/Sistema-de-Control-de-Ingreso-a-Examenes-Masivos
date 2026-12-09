@@ -9,7 +9,7 @@ use Database\Seeders\IncidentTypeSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Tests\Concerns\SeedsExamSituations;
+use Tests\Concerns\SeedsInProgressExam;
 use Tests\TestCase;
 
 /**
@@ -20,17 +20,17 @@ use Tests\TestCase;
 class InProgressIncidentLifecycleTest extends TestCase
 {
     use DatabaseTransactions;
-    use SeedsExamSituations;
+    use SeedsInProgressExam;
 
     private const FINISHED_MESSAGE = 'El examen ya finalizó; no se pueden reportar incidencias.';
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seedExamSituations();
+        $this->seedInProgressExam();
         $this->seed(IncidentTypeSeeder::class);
         Storage::fake('local');
-        $this->situationExam->update([
+        $this->progressExam->update([
             'fecha' => '2026-10-01', 'hora_inicio' => '10:04', 'hora_fin' => '11:34', 'duracion' => 90,
         ]);
         Carbon::setTestNow($this->deadline()->subMinutes(15));
@@ -44,7 +44,7 @@ class InProgressIncidentLifecycleTest extends TestCase
 
     private function url(): string
     {
-        return str_replace('/situaciones', '/incidencias', $this->situationUrl());
+        return $this->incidentUrl();
     }
 
     private function payload(array $overrides = []): array
@@ -72,13 +72,13 @@ class InProgressIncidentLifecycleTest extends TestCase
 
     private function attendanceExpulsion(): ?string
     {
-        return DB::table('examen_estudiante')->where('id_examen', $this->situationExam->id_examen)
-            ->where('id_estudiante', $this->situationStudent->id_estudiante)->value('expulsado_en');
+        return DB::table('examen_estudiante')->where('id_examen', $this->progressExam->id_examen)
+            ->where('id_estudiante', $this->progressStudent->id_estudiante)->value('expulsado_en');
     }
 
     public function testReportAfterManualFinishIsRejectedWithoutPartialWrites(): void
     {
-        app(ExamLifecycleService::class)->finishManually($this->situationExam, $this->docenteId);
+        app(ExamLifecycleService::class)->finishManually($this->progressExam, $this->docenteId);
         $logs = DB::table('log')->count();
 
         $this->postJson($this->url(), $this->payload([
@@ -92,7 +92,7 @@ class InProgressIncidentLifecycleTest extends TestCase
     public function testReportAfterAutomaticFinishIsRejectedWithoutPartialWrites(): void
     {
         $this->assertSame(1, app(ExamLifecycleService::class)->finishExpired($this->deadline()));
-        $this->assertTrue($this->situationExam->fresh()->fin_automatico);
+        $this->assertTrue($this->progressExam->fresh()->fin_automatico);
         $logs = DB::table('log')->count();
 
         $this->postJson($this->url(), $this->payload(['retirar' => true]))
@@ -118,7 +118,7 @@ class InProgressIncidentLifecycleTest extends TestCase
         app(ExamLifecycleService::class)->finishExpired(Carbon::now());
 
         $this->postJson($this->url(), $this->payload())->assertStatus(409);
-        $this->assertSame(Exam::FINALIZADO, $this->situationExam->fresh()->estado);
+        $this->assertSame(Exam::FINALIZADO, $this->progressExam->fresh()->estado);
     }
 
     public function testPendingReportsFeedTheFinishModalTotalAndTheHistory(): void
@@ -130,20 +130,20 @@ class InProgressIncidentLifecycleTest extends TestCase
         ]))->assertCreated();
 
         // HU-038-B: el modal de terminar muestra este total.
-        $this->getJson("/api/examenes/{$this->situationExam->id_examen}/en-curso")->assertOk()
+        $this->getJson("/api/examenes/{$this->progressExam->id_examen}/en-curso")->assertOk()
             ->assertJsonPath('data.totales.incidencias_pendientes', 2)
             ->assertJsonPath('data.totales.expulsados', 1);
 
-        app(ExamLifecycleService::class)->finishManually($this->situationExam, $this->docenteId);
+        app(ExamLifecycleService::class)->finishManually($this->progressExam, $this->docenteId);
 
         // HU-052: total y línea de tiempo del historial.
-        $detail = $this->getJson("/api/historial/examenes/{$this->situationExam->id_examen}")->assertOk();
+        $detail = $this->getJson("/api/historial/examenes/{$this->progressExam->id_examen}")->assertOk();
         $this->assertSame(2, $detail->json('data.totales.incidencias'));
         $events = collect($detail->json('data.linea_tiempo'))->where('tipo', 'incidencia');
         $this->assertCount(2, $events);
 
         $list = collect($this->getJson('/api/historial/examenes')->assertOk()->json('data.examenes'))
-            ->firstWhere('id_examen', $this->situationExam->id_examen);
+            ->firstWhere('id_examen', $this->progressExam->id_examen);
         $this->assertSame(2, $list['incidencias']);
     }
 
@@ -152,10 +152,10 @@ class InProgressIncidentLifecycleTest extends TestCase
         $this->postJson($this->url(), $this->payload(['retirar' => true]))->assertCreated();
         $expelledAt = Carbon::parse($this->attendanceExpulsion())
             ->setTimezone(config('sciem.zona_horaria'))->format('H:i');
-        app(ExamLifecycleService::class)->finishManually($this->situationExam, $this->docenteId);
+        app(ExamLifecycleService::class)->finishManually($this->progressExam, $this->docenteId);
 
         $states = array_column(
-            $this->getJson("/api/examenes/{$this->situationExam->id_examen}/reporte-final")
+            $this->getJson("/api/examenes/{$this->progressExam->id_examen}/reporte-final")
                 ->assertOk()->json('data.estudiantes'),
             'estado'
         );

@@ -1,3 +1,5 @@
+import { formatCampusTime } from '@/lib/campusTime'
+
 const rejectionLabels: Record<string, string> = {
   NO_ENCONTRADO: 'Estudiante no encontrado',
   NO_PERTENECE: 'No pertenece al examen',
@@ -15,7 +17,5 @@ export function rejectionLabel(reason: string): string {
 }
 
 export function attemptTime(value?: string | null): string {
-  if (!value) return '—'
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleTimeString('es-BO', { hour: '2-digit', minute: '2-digit' })
+  return formatCampusTime(value)
 }

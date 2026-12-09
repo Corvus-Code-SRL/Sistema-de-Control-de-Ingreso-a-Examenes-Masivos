@@ -10,10 +10,15 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class FaultTypeService
 {
-    /** Todos los tipos, ordenados por nombre: el catálogo no distingue activos de inactivos. */
-    public function listAll(): Collection
+    /**
+     * Con contexto, solo los que se pueden elegir al reportar. Sin él, todos (incluidos los inactivos), para que los
+     * filtros de reportes y de la Central de Riesgo encuentren los registros antiguos. «Otra falta» va al final.
+     */
+    public function list(?string $context = null): Collection
     {
         return IncidentType::query()
+            ->when($context !== null, fn ($query) => $query->availableIn($context))
+            ->orderBy('es_otra')
             ->orderBy('nombre')
             ->get();
     }

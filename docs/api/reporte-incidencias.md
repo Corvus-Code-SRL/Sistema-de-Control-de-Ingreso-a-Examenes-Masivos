@@ -61,3 +61,32 @@ Mismos filtros, sin `page`. Archivo `reporte-incidencias-AAAAMMDD-AAAAMMDD.pdf` 
   autofiltro.
 
 401 sin sesión · 403 si no es Administrador · 422 con fechas, tipo o estado no válidos.
+
+## Catálogo de tipos de falta
+
+La lista oficial está en `backend/app/Support/FaultTypeCatalog.php` y es la **única fuente de verdad**: la migración
+y `db:seed` la aplican en cada despliegue, así que un cambio hecho a mano en `tipo_falta` se revierte. Un tipo que no
+esté en la lista se **desactiva**, nunca se borra: los reportes antiguos conservan su tipo y su nombre. Una fila con
+el mismo nombre salvo mayúsculas, tildes o espacios en los extremos se reconoce como la misma y toma el nombre oficial.
+
+| Contexto (`contexto`) | Tipos |
+|---|---|
+| `INGRESO` | Sin documento de identidad · Intento de ingreso indebido · Ingreso al aula sin permiso · Documento de identidad falso |
+| `EN_CURSO` | Copia en examen · Uso de celular o dispositivo · Comunicación no autorizada · Abandono del ambiente · Agresión o amenaza |
+| `AMBOS` | Suplantación de identidad · Material no permitido · Desacato a indicaciones · Otra falta |
+
+Para cambiar el catálogo se edita esa clase (nombres de hasta 30 caracteres) y se despliega.
+
+### `GET /api/tipos-falta`
+
+| Parámetro | Respuesta |
+|---|---|
+| `contexto=INGRESO` | Activos del control de ingreso y compartidos. Lo usan el control de ingreso y el ingreso con retraso |
+| `contexto=EN_CURSO` | Activos del examen en curso y compartidos |
+| *(sin parámetro)* | Todos, incluidos los inactivos: filtros de reportes y de la Central de Riesgo |
+
+Cada elemento trae `id_falta`, `nombre`, `descripcion`, `contexto`, `activo` y `es_otra`. El orden es por nombre, con
+el marcado `es_otra` («Otra falta») al final.
+
+Al crear un reporte, un tipo inactivo o de otro contexto responde **422** con «El tipo de falta seleccionado no está
+disponible para este reporte.». La revisión del docente (HU-045) aprueba o rechaza: no cambia el tipo.

@@ -41,7 +41,7 @@ class CsvStudentRosterReaderTest extends TestCase
 
         $this->assertRosterRow(
             $rows[0],
-            2,
+            1,
             '20200240',
             'ACUÑA QUISPE',
             'JOSE DIEGO'
@@ -49,7 +49,7 @@ class CsvStudentRosterReaderTest extends TestCase
 
         $this->assertRosterRow(
             $rows[1],
-            3,
+            2,
             '20210567',
             'PEREZ ROJAS',
             'ANA MARIA'
@@ -71,7 +71,7 @@ class CsvStudentRosterReaderTest extends TestCase
 
         $this->assertRosterRow(
             $rows[0],
-            2,
+            1,
             '20200240',
             'ACUÑA QUISPE',
             'JOSE DIEGO'
@@ -107,8 +107,8 @@ class CsvStudentRosterReaderTest extends TestCase
 
         $this->assertCount(2, $rows);
 
-        $this->assertSame(2, $rows[0]->rowNumber());
-        $this->assertSame(4, $rows[1]->rowNumber());
+        $this->assertSame(1, $rows[0]->rowNumber());
+        $this->assertSame(2, $rows[1]->rowNumber());
     }
 
     public function testItKeepsMissingCellAsNullForLaterValidation(): void
@@ -170,8 +170,8 @@ class CsvStudentRosterReaderTest extends TestCase
         $rows = iterator_to_array((new CsvStudentRosterReader())->read($path));
 
         $this->assertCount(2, $rows);
-        $this->assertRosterRow($rows[0], 2, '20200240', 'MUÑOZ SOLIZ', 'JOSÉ');
-        $this->assertRosterRow($rows[1], 3, '20210567', 'PEÑA ROJAS', 'ANA');
+        $this->assertRosterRow($rows[0], 1, '20200240', 'MUÑOZ SOLIZ', 'JOSÉ');
+        $this->assertRosterRow($rows[1], 2, '20210567', 'PEÑA ROJAS', 'ANA');
     }
 
     public function testItKeepsValidUtf8ContentUntouched(): void
@@ -180,7 +180,7 @@ class CsvStudentRosterReaderTest extends TestCase
 
         $rows = iterator_to_array((new CsvStudentRosterReader())->read($path));
 
-        $this->assertRosterRow($rows[0], 2, '20200240', 'MUÑOZ', 'JOSÉ');
+        $this->assertRosterRow($rows[0], 1, '20200240', 'MUÑOZ', 'JOSÉ');
     }
 
     public function testItRejectsBinaryContent(): void

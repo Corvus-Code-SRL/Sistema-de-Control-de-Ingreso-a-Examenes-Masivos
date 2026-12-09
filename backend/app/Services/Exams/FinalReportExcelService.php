@@ -20,6 +20,8 @@ class FinalReportExcelService
 {
     private const NO_INCIDENTS_MESSAGE = 'No se registraron incidencias en este examen';
 
+    private const NO_BENEFITS_MESSAGE = 'No se registraron estudiantes con beneficio en este examen';
+
     /**
      * @return array{nombre_archivo: string, contenido: string}
      */
@@ -30,6 +32,7 @@ class FinalReportExcelService
         $this->summarySheet($spreadsheet->getActiveSheet(), $report);
         $this->studentsSheet($spreadsheet->createSheet(), $report['estudiantes']);
         $this->incidentsSheet($spreadsheet->createSheet(), $report['incidencias']);
+        $this->benefitsSheet($spreadsheet->createSheet(), $report['beneficios']);
         $spreadsheet->setActiveSheetIndex(0);
 
         $header = $report['cabecera'];
@@ -173,6 +176,30 @@ class FinalReportExcelService
         }
 
         $this->widths($sheet, [10, 36, 28, 60]);
+    }
+
+    private function benefitsSheet(Worksheet $sheet, array $benefits): void
+    {
+        $sheet->setTitle('Beneficios');
+
+        $this->headerRow($sheet, 1, ['Hora', 'Cód. SIS', 'Estudiante', 'Registrado por']);
+
+        if ($benefits === []) {
+            $this->cell($sheet, 1, 2, self::NO_BENEFITS_MESSAGE);
+        }
+
+        $row = 2;
+
+        foreach ($benefits as $benefit) {
+            $this->valuesRow($sheet, $row++, [
+                $benefit['hora'],
+                $benefit['cod_sis'],
+                $benefit['estudiante'],
+                $benefit['registrado_por'] ?? '—',
+            ]);
+        }
+
+        $this->widths($sheet, [10, 16, 40, 36]);
     }
 
     private function headerRow(Worksheet $sheet, int $row, array $labels): void

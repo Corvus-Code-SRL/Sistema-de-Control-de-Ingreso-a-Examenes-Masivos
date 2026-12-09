@@ -14,7 +14,7 @@ const context = {
 
 function setup(postStatus = 201, postBody: unknown = { data: { id_reporte_est: 100, id_intento: 30, estado: 'PENDIENTE' } }) {
   const { calls } = mockApiWith((request) => {
-    if (request.url.endsWith('/tipos-falta')) return { body: { data: [{ id_falta: 4, nombre: 'Suplantación', descripcion: null }] } }
+    if (request.url.includes('/tipos-falta')) return { body: { data: [{ id_falta: 4, nombre: 'Suplantación', descripcion: null }] } }
     if (request.url.endsWith('/intentos/30/reporte')) return { status: postStatus, body: postBody }
   })
   const onClose = vi.fn()
@@ -40,7 +40,7 @@ describe('HU-042 ReportIncidentDialog', () => {
     expect(screen.getByText('Primer parcial')).toBeInTheDocument()
     expect(screen.getByText('Identidad dudosa')).toBeInTheDocument()
     await waitFor(() => expect(screen.getByRole('combobox')).toBeEnabled())
-    expect(calls[0].url).toMatch(/\/tipos-falta$/)
+    expect(calls[0].url).toMatch(/\/tipos-falta\?contexto=INGRESO$/)
   })
 
   it('bloquea el envío sin tipo ni descripción válida', async () => {
@@ -162,7 +162,7 @@ describe('HU-037 ReportIncidentDialog desde el ingreso con retraso', () => {
 
   function setupLate(postStatus = 201, postBody: unknown = { data: { id_reporte_est: 101, id_intento: 30, estado: 'PENDIENTE' } }) {
     const { calls } = mockApiWith((request) => {
-      if (request.url.endsWith('/tipos-falta')) return { body: { data: [{ id_falta: 4, nombre: 'Suplantación', descripcion: null }] } }
+      if (request.url.includes('/tipos-falta')) return { body: { data: [{ id_falta: 4, nombre: 'Suplantación', descripcion: null }] } }
       if (request.url.endsWith('/retrasos/intentos/30/reporte')) return { status: postStatus, body: postBody }
     })
     const onReported = vi.fn()

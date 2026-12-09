@@ -2,9 +2,16 @@
 
 namespace App\Http\Requests\Incidents;
 
+use App\Support\FaultTypeContext;
+
 /** Reutiliza las reglas de falta, descripción y evidencia; el estudiante procede de la ruta. */
 class StoreInProgressIncidentRequest extends StoreIncidentReportRequest
 {
+    protected function faultContext(): string
+    {
+        return FaultTypeContext::IN_PROGRESS;
+    }
+
     protected function prepareForValidation(): void
     {
         $this->merge([

@@ -12,6 +12,9 @@ class FaultTypeResource extends JsonResource
             'id_falta' => (int) $this->id_falta,
             'nombre' => $this->nombre,
             'descripcion' => $this->descripcion,
+            'contexto' => $this->contexto,
+            'activo' => (bool) $this->activo,
+            'es_otra' => (bool) $this->es_otra,
         ];
     }
 }

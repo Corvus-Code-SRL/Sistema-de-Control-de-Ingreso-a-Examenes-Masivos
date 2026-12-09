@@ -61,7 +61,11 @@ export function ExamSchedulesProvider({ audience, sessionScope = audience, child
     const previous = current.current
     const estimated = serverNow(previous.clock, mono)
     const clock = Number.isFinite(sample)
-      ? { serverNowMs: Math.max(sample, Number.isFinite(estimated) ? estimated : sample), sampledMonoMs: mono }
+      ? {
+        serverNowMs: Math.max(sample, Number.isFinite(estimated) ? estimated : sample),
+        sampledMonoMs: mono,
+        sampledWallMs: Date.now(),
+      }
       : previous.clock
     current.current = { exams, clock }
     setSnapshot(current.current)

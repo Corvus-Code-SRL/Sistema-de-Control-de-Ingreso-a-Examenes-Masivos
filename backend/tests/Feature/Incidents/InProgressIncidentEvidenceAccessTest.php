@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Tests\Concerns\SeedsExamSituations;
+use Tests\Concerns\SeedsInProgressExam;
 use Tests\TestCase;
 
 /**
@@ -18,12 +18,12 @@ use Tests\TestCase;
 class InProgressIncidentEvidenceAccessTest extends TestCase
 {
     use DatabaseTransactions;
-    use SeedsExamSituations;
+    use SeedsInProgressExam;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seedExamSituations();
+        $this->seedInProgressExam();
         $this->seed(IncidentTypeSeeder::class);
         Storage::fake('local');
         Storage::fake('public');
@@ -32,7 +32,7 @@ class InProgressIncidentEvidenceAccessTest extends TestCase
     private function reportWithEvidence(): int
     {
         $response = $this->postJson(
-            str_replace('/situaciones', '/incidencias', $this->situationUrl()),
+            $this->incidentUrl(),
             [
                 'id_tipo_falta' => DB::table('tipo_falta')->where('nombre', 'Material no permitido')->value('id_falta'),
                 'descripcion' => 'Usó un celular durante el examen sin autorización.',

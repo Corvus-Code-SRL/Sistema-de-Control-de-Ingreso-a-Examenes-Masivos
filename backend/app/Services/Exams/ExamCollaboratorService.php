@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Docentes de un examen (HU-027): el docente que lo creó y los colaboradores que aceptaron su invitación.
  *
- * El colaborador controla el ingreso y registra retrasos, situaciones e incidencias como el creador, y ve el
+ * El colaborador controla el ingreso y registra retrasos, incidencias y beneficios como el creador, y ve el
  * historial y el reporte final del examen. Lo que solo puede hacer el creador (editar, cancelar, invitar,
  * asignar grupos, iniciar y terminar) sigue comprobando `examen.id_usuario_docente` en su propio servicio.
  *

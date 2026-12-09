@@ -6,7 +6,7 @@ import { vi } from 'vitest'
 import type { ExamInProgress } from '@/features/exams'
 import { renderWithRouter } from '@/test/render'
 import { mockApiWith } from '@/test/http'
-import type { SituationExam, SituationWorkspace } from '../types/exam-situation.types'
+import type { ExamWorkspace, WorkspaceExam } from '../types/exam-workspace.types'
 import { ReportIncidentPage } from './ReportIncidentPage'
 
 vi.mock('@/components/layout/AppShell', () => ({
@@ -14,10 +14,10 @@ vi.mock('@/components/layout/AppShell', () => ({
 }))
 
 const FINISHED_MESSAGE = 'Solo se pueden reportar incidencias con el examen en curso.'
-const exam7: SituationExam = { id_examen: 7, nombre_examen: 'Parcial', fecha: '2026-10-30', estado: 'EN_CURSO' }
-const exam8: SituationExam = { id_examen: 8, nombre_examen: 'Final', fecha: '2026-10-31', estado: 'EN_CURSO' }
+const exam7: WorkspaceExam = { id_examen: 7, nombre_examen: 'Parcial', fecha: '2026-10-30', estado: 'EN_CURSO' }
+const exam8: WorkspaceExam = { id_examen: 8, nombre_examen: 'Final', fecha: '2026-10-31', estado: 'EN_CURSO' }
 
-const workspace: SituationWorkspace = {
+const workspace: ExamWorkspace = {
   examen: exam7,
   ambiente_control: null,
   ambientes: [{ id_ambiente: 5, nro_aula: '691A' }],
@@ -25,7 +25,6 @@ const workspace: SituationWorkspace = {
   estudiantes: [{
     id_estudiante: 19, cod_sis: '202309201', nombre_completo: 'Carlos Rocha', estado_ingreso: 'INGRESO',
     ambiente: { id_ambiente: 5, nro_aula: '691A' },
-    situaciones: { identidad_observada: false, ultimo_cambio_ambiente: null },
     total_incidencias: 0,
   }],
   paginacion: { current_page: 1, last_page: 1, total: 1 },
@@ -46,8 +45,8 @@ const inProgress: ExamInProgress = {
   }],
 }
 
-let exams: SituationExam[]
-let context: SituationWorkspace
+let exams: WorkspaceExam[]
+let context: ExamWorkspace
 let contextStatus: number
 
 beforeEach(() => {
@@ -112,6 +111,16 @@ describe('Reportar incidencia desde el menú (HU-042)', () => {
     expect(within(dialog).getByText(/08:31/)).toBeInTheDocument()
   })
 
+  it('durante el examen pide solo los tipos de falta de un examen en curso', async () => {
+    const { user, calls } = setup()
+    const dialog = await openForm(user)
+    await waitFor(() => expect(within(dialog).getByRole('combobox')).toBeEnabled())
+
+    const requests = calls.filter((call) => call.url.includes('/tipos-falta'))
+    expect(requests.length).toBeGreaterThan(0)
+    expect(requests.every((call) => call.url.endsWith('/tipos-falta?contexto=EN_CURSO'))).toBe(true)
+  })
+
   it('con varios exámenes pide elegir antes de listar estudiantes', async () => {
     exams = [exam7, exam8]
     const { user } = setup()
@@ -139,7 +148,7 @@ describe('Reportar incidencia desde el menú (HU-042)', () => {
     }
     expect(await screen.findByText('2 incidencias')).toBeInTheDocument()
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(2)
-    expect(calls.some((call) => call.url.includes('/situaciones'))).toBe(false)
+    expect(calls.some((call) => call.url.includes('/beneficios'))).toBe(false)
   })
 
   it('cancelar no crea nada', async () => {
