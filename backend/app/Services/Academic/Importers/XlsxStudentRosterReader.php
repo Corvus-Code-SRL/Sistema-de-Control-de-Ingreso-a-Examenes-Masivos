@@ -84,25 +84,28 @@ class XlsxStudentRosterReader implements StudentRosterReader
             $this->validateRequiredHeaders($headers);
 
             $rows = [];
+            // Número de fila que ve el docente: correlativo desde 1, sin contar el encabezado ni las filas vacías.
+            $dataRowNumber = 0;
 
-            for ($rowNumber = 2; $rowNumber <= $highestRow; $rowNumber++) {
+            for ($sheetRow = 2; $sheetRow <= $highestRow; $sheetRow++) {
                 $row = $sheet->rangeToArray(
-                    'A' . $rowNumber
+                    'A' . $sheetRow
                         . ':'
                         . $highestColumn
-                        . $rowNumber,
+                        . $sheetRow,
                     null,
                     true,
                     true,
                     true
-                )[$rowNumber];
+                )[$sheetRow];
 
                 if ($this->isEmptyRow($row)) {
                     continue;
                 }
 
+                $dataRowNumber++;
                 $rows[] = new StudentRosterRow(
-                    $rowNumber,
+                    $dataRowNumber,
                     $this->cellValue(
                         $row[$headers['estudiante']] ?? null
                     ),

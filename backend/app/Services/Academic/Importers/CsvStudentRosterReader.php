@@ -43,16 +43,16 @@ class CsvStudentRosterReader implements StudentRosterReader
 
             $headerIndexes = $this->resolveHeaderIndexes($header);
 
-            $rowNumber = 1;
+            // Número de fila que ve el docente: correlativo desde 1, sin contar el encabezado ni las filas vacías.
+            $rowNumber = 0;
             $dataRows = 0;
 
             while (($data = fgetcsv($handle, 0, $delimiter)) !== false) {
-                $rowNumber++;
-
                 if ($this->isEmptyRow($data)) {
                     continue;
                 }
 
+                $rowNumber++;
                 $dataRows++;
 
                 if ($dataRows > $this->maxRows) {

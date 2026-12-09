@@ -229,12 +229,12 @@ class StudentRosterAnalyzerTest extends TestCase
         $this->assertSame(1, $result->inconsistentRows());
 
         $this->assertSame(
-            2,
+            1,
             $result->rows()[0]->row()->rowNumber()
         );
 
         $this->assertSame(
-            4,
+            3,
             $result->rows()[2]->row()->rowNumber()
         );
     }
