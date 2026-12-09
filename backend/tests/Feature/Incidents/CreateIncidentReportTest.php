@@ -26,6 +26,9 @@ class CreateIncidentReportTest extends TestCase
     use SeedsExamCatalog;
     use SeedsRiskCenterRecords;
 
+    private const UNAVAILABLE_TYPE =
+        'El tipo de falta seleccionado no está disponible para este reporte.';
+
     private Exam $exam;
     private array $context;
     private int $attemptId;
@@ -86,6 +89,40 @@ class CreateIncidentReportTest extends TestCase
             'id_accion' => DB::table('accion')->where('operacion', 'CREAR')->value('id_accion'),
         ]);
         $this->assertSame(0, DB::table('central_riesgo')->count());
+    }
+
+    /** @dataProvider faultTypesByContext */
+    public function testAcceptsOnlyFaultTypesOfTheEntryControl(string $type, bool $accepted): void
+    {
+        $typeId = DB::table('tipo_falta')->where('nombre', $type)->value('id_falta');
+
+        $response = $this->postJson($this->url(), $this->payload(['id_tipo_falta' => $typeId]));
+
+        if ($accepted) {
+            $response->assertCreated();
+
+            return;
+        }
+
+        $response->assertStatus(422)->assertJsonPath('errors.id_tipo_falta.0', self::UNAVAILABLE_TYPE);
+        $this->assertSame(0, DB::table('reporte_estudiante')->count());
+    }
+
+    public static function faultTypesByContext(): array
+    {
+        return [
+            'propio del control de ingreso' => ['Documento de identidad falso', true],
+            'compartido' => ['Suplantación de identidad', true],
+            'solo del examen en curso' => ['Copia en examen', false],
+        ];
+    }
+
+    public function testAnInactiveFaultTypeIsRejected(): void
+    {
+        DB::table('tipo_falta')->where('id_falta', $this->context['id_tipo_falta'])->update(['activo' => false]);
+
+        $this->postJson($this->url(), $this->payload())
+            ->assertStatus(422)->assertJsonPath('errors.id_tipo_falta.0', self::UNAVAILABLE_TYPE);
     }
 
     public function testReportsDuringOpenControlWithExamInProgress(): void

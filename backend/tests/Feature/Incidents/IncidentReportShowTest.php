@@ -54,7 +54,7 @@ class IncidentReportShowTest extends TestCase
             ->assertJsonPath('data.descripcion', 'Descripción del reporte de prueba.')
             ->assertJsonPath('data.intento.motivo', 'DOCUMENTO_NO_VALIDO')
             ->assertJsonPath('data.intento.motivo_legible', 'Documento no válido')
-            ->assertJsonPath('data.intento.hora_intento', '09:15')
+            ->assertJsonPath('data.intento.hora_intento', '05:15')
             ->assertJsonPath('data.evidencia.nombre', 'test.png')
             ->assertJsonPath('data.evidencia.tipo', 'imagen')
             ->assertJsonPath('data.evidencia.tamano_bytes', 1024)

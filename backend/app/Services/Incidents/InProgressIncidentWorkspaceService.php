@@ -7,29 +7,26 @@ use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Consultas del acceso «Reportar incidencia» (HU-042). Reutiliza la consulta de HU-057 con sus
- * propios estados (solo En curso), su propia función de acceso y sin estudiantes retirados.
- */
+/** Consultas del acceso «Reportar incidencia» (HU-042): exámenes en curso y sus estudiantes presentes. */
 class InProgressIncidentWorkspaceService
 {
     public const MESSAGE_NOT_IN_PROGRESS = 'Solo se pueden reportar incidencias con el examen en curso.';
 
-    private ExamSituationWorkspaceService $workspace;
+    private ExamStudentWorkspaceService $workspace;
 
-    public function __construct(ExamSituationWorkspaceService $workspace)
+    public function __construct(ExamStudentWorkspaceService $workspace)
     {
         $this->workspace = $workspace;
     }
 
     public function exams(array $filters, User $actor): LengthAwarePaginator
     {
-        return $this->workspace->exams(['page' => $filters['page'] ?? 1], $actor, $this->scope());
+        return $this->workspace->exams(['page' => $filters['page'] ?? 1], $actor);
     }
 
     public function context(int $examId, array $filters, User $actor): array
     {
-        $context = $this->workspace->context($examId, $filters, $actor, $this->scope());
+        $context = $this->workspace->context($examId, $filters, $actor, self::MESSAGE_NOT_IN_PROGRESS);
         $ids = $context['page']->getCollection()->pluck('id_estudiante')->all();
 
         $context['incident_counts'] = $ids === [] ? [] : DB::table('reporte_estudiante')
@@ -38,16 +35,5 @@ class InProgressIncidentWorkspaceService
             ->pluck('total', 'id_estudiante')->all();
 
         return $context;
-    }
-
-    private function scope(): array
-    {
-        return [
-            'states' => [Exam::EN_CURSO],
-            'feature' => 'incidents',
-            'exclude_expelled' => true,
-            'with_summaries' => false,
-            'state_message' => self::MESSAGE_NOT_IN_PROGRESS,
-        ];
     }
 }

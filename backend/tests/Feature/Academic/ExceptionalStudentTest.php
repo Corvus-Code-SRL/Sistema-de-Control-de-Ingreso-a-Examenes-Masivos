@@ -445,6 +445,17 @@ class ExceptionalStudentTest extends TestCase
         $this->register($studentId, $examId)->assertForbidden()->assertJsonPath('message', self::FORBIDDEN_MESSAGE);
     }
 
+    public function test_un_auxiliar_temporal_recibe_403(): void
+    {
+        $examId = $this->runningExam();
+        $studentId = $this->createStudent();
+        $this->actAsUserId($this->createTeacherWithRole(Role::AUXILIAR_TEMPORAL, 'TMP4321', 'temporal.hu023@test.com'));
+
+        $this->getJson(self::EXAMS_URL)->assertForbidden();
+        $this->getJson($this->optionsUrl($examId))->assertForbidden();
+        $this->register($studentId, $examId)->assertForbidden()->assertJsonPath('message', self::FORBIDDEN_MESSAGE);
+    }
+
     public function test_el_administrador_recibe_403(): void
     {
         $examId = $this->runningExam();

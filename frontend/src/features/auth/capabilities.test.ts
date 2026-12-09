@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { areaForRole, capabilitiesOf, hasCapability } from './capabilities'
 
 describe('capacidades por rol', () => {
-  it('situaciones excepcionales permite docente, invitado y auxiliar, pero no administrador', () => {
-    expect(hasCapability('Docente', 'situaciones.registrar')).toBe(true)
-    expect(hasCapability('Invitado', 'situaciones.registrar')).toBe(true)
-    expect(hasCapability('Auxiliar', 'situaciones.registrar')).toBe(true)
-    expect(hasCapability('Administrador', 'situaciones.registrar')).toBe(false)
-    expect(hasCapability(null, 'situaciones.registrar')).toBe(false)
+  it('registrar beneficios permite docente, invitado, auxiliar y auxiliar temporal, pero no administrador', () => {
+    expect(hasCapability('Docente', 'beneficios.registrar')).toBe(true)
+    expect(hasCapability('Invitado', 'beneficios.registrar')).toBe(true)
+    expect(hasCapability('Auxiliar', 'beneficios.registrar')).toBe(true)
+    expect(hasCapability('Auxiliar temporal', 'beneficios.registrar')).toBe(true)
+    expect(hasCapability('Administrador', 'beneficios.registrar')).toBe(false)
+    expect(hasCapability(null, 'beneficios.registrar')).toBe(false)
   })
 
   it('el Docente incluye lo operativo del Auxiliar, salvo lo propio de la auxiliatura', () => {
@@ -73,19 +74,20 @@ describe('seguimiento de ingreso (HU-066)', () => {
 })
 
 describe('Auxiliar temporal (HU-067)', () => {
-  it('conserva sus capacidades de puerta y suma la consulta de seguimiento', () => {
+  it('conserva sus capacidades de puerta y suma el seguimiento y el reporte de incidencias', () => {
     expect([...capabilitiesOf('Auxiliar temporal')].sort()).toEqual([
       'asignaciones.horario',
+      'beneficios.registrar',
       'examenes.consultar-seguimiento-ingreso',
+      'incidencias.registrar',
       'ingreso.operar',
       'ingreso.puerta',
     ])
   })
 
-  it('no tiene incidencias, situaciones excepcionales, grupos, asignaciones ni Central de Riesgo', () => {
+  it('no revisa incidencias ni tiene grupos, asignaciones ni Central de Riesgo', () => {
     for (const capability of [
-      'incidencias.registrar',
-      'situaciones.registrar',
+      'incidencias.revisar',
       'grupos.gestionar',
       'asignaciones.consultar',
       'riesgo.consultar',

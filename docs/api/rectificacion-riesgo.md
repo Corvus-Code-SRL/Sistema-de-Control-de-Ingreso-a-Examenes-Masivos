@@ -32,16 +32,15 @@ Una solicitud solo tiene sentido si el docente puede responderla. Si la cuenta d
 - Pasados los `sciem.rectificacion.dias_docente_inactivo` días (180 por defecto, aproximadamente un semestre) puede **rectificar el registro directamente**, sin confirmación, con el mismo motivo obligatorio y la misma confirmación en dos pasos.
 - Antes de eso responde 409: «El docente que aprobó este registro ya no está activo. Podrá rectificarlo sin su confirmación a partir del {dd/mm/aaaa}.»
 
-**De dónde sale la fecha de inactividad.** Toda la lógica está en un solo lugar: `ApprovingTeacherStatusService`.
+**De dónde sale la fecha de inactividad.** `ApprovingTeacherStatusService` usa la primera fuente disponible en el orden de la tabla.
 
 | Fuente (`fuente`) | Cuándo se usa | Fecha |
 |---|---|---|
-| `ROL_CERRADO` | El docente ya no tiene ningún rol docente abierto | El cierre (`usuario_rol.fecha_fin`) de su último rol docente |
-| `PRIMERA_DETECCION` | No hay fecha de cierre: la cuenta no está `ACTIVO` pero su rol sigue abierto, o el reporte no tiene aprobador (datos antiguos) | La primera vez que un Administrador **intentó** enviarle una solicitud o rectificar uno de sus registros |
+| `CUENTA_DESHABILITADA` | La cuenta sigue inactiva y tiene una fecha de deshabilitación registrada | `usuario.fecha_deshabilitacion` |
+| `ROL_CERRADO` | La fuente anterior no aplica, no queda ningún rol docente abierto y existe una fecha de cierre | La fecha de cierre más reciente de sus roles docentes (`usuario_rol.fecha_fin`) |
+| `PRIMERA_DETECCION` | Ninguna de las dos fechas anteriores está disponible. También aplica a reportes sin aprobador | La primera vez que un Administrador **intentó** enviarle una solicitud o rectificar uno de sus registros |
 
-La primera detección se guarda en `docente_inactivo_deteccion` (una fila por cuenta o, sin aprobador, por registro) **fuera** de la transacción del intento, así que se conserva aunque ese intento responda 409, y no se mueve en los intentos siguientes: los N días son reales y no se pueden reiniciar. **Nunca** se usa la fecha en que el registro entró a la Central. Si el docente vuelve a estar activo, la detección se borra en el siguiente intento. Solo consultar la ficha del registro no guarda nada: mientras no haya un intento, `puede_rectificar_desde` es `null`.
-
-> **Regla futura (no implementada).** Cuando exista la gestión de habilitar y deshabilitar cuentas, la fecha de inactividad saldrá **únicamente** de la fecha de deshabilitación de la cuenta, porque una cuenta puede conservar su rol estando deshabilitada. Entonces `ROL_CERRADO` y `PRIMERA_DETECCION` dejan de usarse y el cambio se hace solo en `ApprovingTeacherStatusService`. Hoy no hay flujo que deshabilite cuentas ni que escriba la acción `DESHABILITAR`, por eso no existe esa fecha.
+La primera detección se guarda en `docente_inactivo_deteccion` (una fila por cuenta o, sin aprobador, por registro) **fuera** de la transacción del intento, así que se conserva aunque ese intento responda 409, y no se mueve en los intentos siguientes: los N días son reales y no se pueden reiniciar. **Nunca** se usa la fecha en que el registro entró a la Central. La detección se borra si un intento encuentra al docente activo. Consultar la ficha no registra una detección. Si el docente está inactivo y ninguna de las tres fuentes aporta una fecha, `puede_rectificar_desde` es `null`.
 
 ## Rutas del Administrador
 
@@ -146,7 +145,7 @@ Un estudiante que no existe responde **404**. Un estudiante sin registros activo
 | `rechazos` | Cuántas solicitudes rechazó el docente («Rectificación rechazada N veces») |
 | `vencidas` | Cuántas vencieron sin respuesta (cuenta aparte, incluida una pendiente pasada de fecha) |
 | `ultimo_rechazo` | El último rechazo: motivo, fecha y evidencia (`null` si no adjuntó imagen), descargable en `GET /api/rectificacion-riesgo/solicitudes/{id}/evidencia`; `null` si nunca se rechazó |
-| `docente` | Estado del docente aprobador: `activo`, `inactivo_desde`, `fuente` (`ROL_CERRADO` o `PRIMERA_DETECCION`), `puede_rectificar_desde` y `puede_rectificar_sin_confirmacion` (si ya se puede usar la ruta directa) |
+| `docente` | Estado del docente aprobador: `activo`, `inactivo_desde`, `fuente` (`CUENTA_DESHABILITADA`, `ROL_CERRADO`, `PRIMERA_DETECCION` o `null` si no se determina una fecha de inactividad), `puede_rectificar_desde` y `puede_rectificar_sin_confirmacion` (si ya se puede usar la ruta directa) |
 | `dias_vencimiento`, `dias_docente_inactivo` | Los plazos configurados, para que la interfaz los muestre sin fijarlos en el cliente |
 
 ### GET /api/rectificacion-riesgo/registros/{id}
@@ -291,7 +290,7 @@ Todo en **una sola transacción**. Primero se marca `VENCIDA` lo que ya venció 
 
 - **Aceptar**: marca el registro como rectificado con el administrador solicitante y su motivo, marca la solicitud `ACEPTADA` y escribe en la bitácora `ACEPTAR_RECTIFICACION` (tabla `solicitud_rectificacion`) **y** `RECTIFICAR_REGISTRO` (tabla `central_riesgo`, firmada por el docente). `RECTIFICAR_REGISTRO` se sigue escribiendo porque es la señal de que el registro salió de la Central. Después de confirmar se actualizan los **antecedentes del estudiante en los controles de ingreso abiertos** (snapshot en Redis); si esa actualización falla, la rectificación **no se revierte** y se registra una advertencia.
 - **Rechazar**: guarda la imagen (solo con todas las validaciones superadas; si la transacción falla, el archivo se borra), marca la solicitud `RECHAZADA` y escribe `RECHAZAR_RECTIFICACION`. El registro y los antecedentes no se tocan.
-- **Rectificar sin confirmación**: bloquea el registro, verifica el estado del docente y marca el registro con el administrador y su motivo. Escribe **solo** `RECTIFICAR_SIN_CONFIRMACION`, con el registro, el docente inactivo (`id_usuario_docente_inactivo`), el motivo, la fecha desde la que se considera inactivo (`inactivo_desde`) y su origen (`fuente_inactividad`: `ROL_CERRADO` o `PRIMERA_DETECCION`). Si el registro tenía solicitudes `PENDIENTE`, las cierra como `VENCIDA` en la misma transacción (sin respuesta, sin rechazo y sin entrada de bitácora propia) y deja sus ids en `solicitudes_cerradas` del `nuevo_valor`; así ninguna queda huérfana ni cuenta como pendiente del docente.
+- **Rectificar sin confirmación**: bloquea el registro, verifica el estado del docente y marca el registro con el administrador y su motivo. Escribe **solo** `RECTIFICAR_SIN_CONFIRMACION`, con el registro, el docente inactivo (`id_usuario_docente_inactivo`), el motivo, la fecha desde la que se considera inactivo (`inactivo_desde`) y su origen (`fuente_inactividad` con `CUENTA_DESHABILITADA`, `ROL_CERRADO` o `PRIMERA_DETECCION`). Si el registro tenía solicitudes `PENDIENTE`, las cierra como `VENCIDA` en la misma transacción (sin respuesta, sin rechazo y sin entrada de bitácora propia) y deja sus ids en `solicitudes_cerradas` del `nuevo_valor`; así ninguna queda huérfana ni cuenta como pendiente del docente.
 
 El envío de una solicitud (`SOLICITAR_RECTIFICACION`) bloquea el registro, marca las vencidas de ese registro (liberan el índice único), comprueba al docente y que no haya otra pendiente, y la inserta. Si una pendiente pasada de fecha todavía no fue marcada por la tarea, no bloquea una solicitud nueva.
 

@@ -2,13 +2,11 @@
 ARG PHP_TAG=8.0.30-apache-bullseye
 ARG NODE_TAG=22.23.2-bookworm-slim
 ARG COMPOSER_TAG=2.9
-ARG POSTGRES_TAG=15.0
+# El cliente PostgreSQL (pg_dump/pg_restore) se instala desde PGDG; no depende de POSTGRES_TAG.
+ARG PG_CLIENT_MAJOR=18
 
 FROM composer:${COMPOSER_TAG} AS composer_bin
 RUN composer self-update 2.9.6
-
-FROM postgres:${POSTGRES_TAG} AS pg_client
-RUN cp -L "$(ldconfig -p | awk '$1 == "libpq.so.5" { print $NF; exit }')" /tmp/libpq.so.5
 
 FROM node:${NODE_TAG} AS frontend_build
 WORKDIR /build/frontend
@@ -58,13 +56,12 @@ RUN pecl install redis-6.0.2 \
     && php --ri redis | grep -F "Version => 6.0.2" \
     && rm -rf /tmp/pear
 
-# El proyecto necesita pg_dump 15.0 para sus respaldos y restauraciones.
-COPY --from=pg_client /usr/lib/postgresql/15/bin/pg_dump /usr/local/bin/pg_dump
-COPY --from=pg_client /usr/lib/postgresql/15/bin/pg_restore /usr/local/bin/pg_restore
-COPY --from=pg_client /tmp/libpq.so.5 /usr/local/lib/libpq.so.5
-RUN ldconfig \
-    && pg_dump --version | grep -F '15.0' \
-    && pg_restore --version | grep -F '15.0'
+# pg_dump/pg_restore deben ser de una version igual o mayor que la del servidor (hoy PostgreSQL 18; un
+# pg_dump 18 tambien respalda servidores anteriores). Se instalan desde el repositorio oficial PGDG,
+# fijados a la version mayor ${PG_CLIENT_MAJOR}. bullseye ya no esta en apt.postgresql.org: su
+# paquete vive en apt-archive.postgresql.org. /usr/local/bin precede a /usr/bin en el PATH.
+ARG PG_CLIENT_MAJOR
+RUN curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/keyrings/pgdg.asc     && echo 'deb [signed-by=/usr/share/keyrings/pgdg.asc] https://apt-archive.postgresql.org/pub/repos/apt bullseye-pgdg main'        > /etc/apt/sources.list.d/pgdg.list     && apt-get -o Acquire::Check-Valid-Until=false update     && apt-get install -y --no-install-recommends "postgresql-client-${PG_CLIENT_MAJOR}"     && ln -s "/usr/lib/postgresql/${PG_CLIENT_MAJOR}/bin/pg_dump" /usr/local/bin/pg_dump     && ln -s "/usr/lib/postgresql/${PG_CLIENT_MAJOR}/bin/pg_restore" /usr/local/bin/pg_restore     && pg_dump --version | grep -F "(PostgreSQL) ${PG_CLIENT_MAJOR}."     && pg_restore --version | grep -F "(PostgreSQL) ${PG_CLIENT_MAJOR}."     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer_bin /usr/bin/composer /usr/local/bin/composer
 RUN composer --version | grep -F '2.9.6'

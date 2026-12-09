@@ -81,11 +81,13 @@ Una acción sin etiqueta conocida conserva el texto crudo de `operacion` en `acc
 }
 ```
 
+El selector de acciones usa el catálogo de `accion`. La lista de acciones permitidas para cuentas de sistema se aplica a las filas consultadas.
+
 Los módulos salen de `config('sciem.bitacora.modulos')`. **La Central de Riesgo no figura** en el selector: sus contextos académico y de admisión no se mezclan.
 
 ## GET /api/bitacora/{id}
 
-`{id}` son hasta 9 dígitos; un id que no existe o no es numérico responde **404** (nunca 500).
+`{id}` admite de 1 a 9 dígitos. Si el identificador tiene otro formato, la operación no existe o la operación está excluida por la regla de visibilidad, la ruta responde **404**.
 
 **200**
 
@@ -125,9 +127,20 @@ Se ocultan (sin distinguir mayúsculas, tildes ni separadores, así que `Passwor
 
 Se muestran, por ser parte de lo que el Administrador necesita auditar: correo, IP, motivo y los textos libres. La lista vive en `config('sciem.bitacora.campos_ocultos')` y la aplica `App\Support\Audit\AuditLogSanitizer`.
 
+## Visibilidad de las operaciones de sistema
+
+El listado, el detalle y los reportes de bitácora (HU-068) aplican la misma regla. Las operaciones de cuentas de sistema solo se muestran si coinciden con una entrada de `sciem.bitacora.acciones_sistema_visibles` por código de acción y, cuando la entrada indica una tabla, por tabla afectada.
+
+| Acción permitida | Tabla afectada |
+| ---------------- | -------------- |
+| `VENCER_AUXILIAR_TEMPORAL` | `auxiliar_temporal` |
+| `MODIFICAR` | `gestion_periodo` |
+
+Con la lista vacía se ocultan todas las operaciones de cuentas de sistema. El filtro se aplica también al buscar por acción. Las operaciones de personas siguen las reglas habituales de consulta.
+
 ## Limitación conocida: cuenta de sistema y ADM0001
 
-En la base actual la cuenta de sistema y el administrador `ADM0001` **comparten el mismo `id_usuario`**. La bitácora solo guarda ese id y el tipo de autor («Sistema» o persona) se decide por el código SIS de la cuenta a la que el id resuelve (`SystemAccounts::isSystemCode`). Con un id compartido no hay forma de distinguir quién firmó: las operaciones de ambos aparecen con la misma identidad, sea «Sistema» o la del administrador.
+En la base actual la cuenta de sistema y el administrador `ADM0001` **comparten el mismo `id_usuario`**. La bitácora solo guarda ese id y el tipo de autor («Sistema» o persona) se decide por el código SIS de la cuenta a la que el id resuelve (`SystemAccounts::isSystemCode`). Cuando el id es compartido, las operaciones de ambas cuentas se atribuyen a la misma identidad. Si el código SIS corresponde al sistema, también se les aplica la lista de acciones permitidas.
 
 El código **no** lo rodea a propósito. Queda resuelto al reconstruir Supabase con `ADM0000X` con su propio `id_usuario`; no requiere cambios en esta API.
 

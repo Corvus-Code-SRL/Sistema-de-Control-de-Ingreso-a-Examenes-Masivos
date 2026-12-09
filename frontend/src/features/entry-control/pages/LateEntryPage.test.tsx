@@ -249,7 +249,7 @@ describe('HU-037: registrar estudiante con retraso', () => {
 
   it('«Rechazar» ante la advertencia registra el intento y abre el reporte, como en el control de ingreso', async () => {
     const user = userEvent.setup()
-    mockApiWith((request) => (request.url.endsWith('/tipos-falta') ? { body: { data: FAULT_TYPES } } : undefined))
+    mockApiWith((request) => (request.url.includes('/tipos-falta') ? { body: { data: FAULT_TYPES } } : undefined))
     vi.spyOn(examInProgressService, 'get').mockResolvedValue(makeExamInProgress())
     vi.spyOn(lateEntryService, 'verify').mockResolvedValue(makeLateEntryVerification({
       otro_examen: makeOtherExamWarning(),
@@ -276,7 +276,7 @@ describe('HU-037: registrar estudiante con retraso', () => {
   it('un veredicto negativo registra el intento y se reporta con el mismo formulario', async () => {
     const user = userEvent.setup()
     const { calls } = mockApiWith((request) => {
-      if (request.url.endsWith('/tipos-falta')) return { body: { data: FAULT_TYPES } }
+      if (request.url.includes('/tipos-falta')) return { body: { data: FAULT_TYPES } }
       if (request.url.endsWith('/retrasos/intentos/91/reporte')) {
         return { status: 201, body: { data: { id_reporte_est: 300, id_intento: 91, estado: 'PENDIENTE' } } }
       }
@@ -296,6 +296,8 @@ describe('HU-037: registrar estudiante con retraso', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Reportar incidencia' })
     expect(within(dialog).getByText('El CI no coincide con el registrado')).toBeInTheDocument()
     await waitFor(() => expect(within(dialog).getByRole('combobox')).toBeEnabled())
+    // El ingreso con retraso ofrece los tipos del control de ingreso.
+    expect(calls.some((call) => call.url.endsWith('/tipos-falta?contexto=INGRESO'))).toBe(true)
     await user.click(within(dialog).getByRole('combobox'))
     await user.click(await screen.findByRole('option', { name: 'Suplantación' }))
     await user.type(within(dialog).getByRole('textbox', { name: 'Descripción' }), 'Presentó un carnet que no es suyo.')
@@ -312,7 +314,7 @@ describe('HU-037: registrar estudiante con retraso', () => {
   it('un intento ya reportado avisa sin duplicar el reporte', async () => {
     const user = userEvent.setup()
     mockApiWith((request) => {
-      if (request.url.endsWith('/tipos-falta')) return { body: { data: FAULT_TYPES } }
+      if (request.url.includes('/tipos-falta')) return { body: { data: FAULT_TYPES } }
       if (request.url.endsWith('/retrasos/intentos/91/reporte')) {
         return { status: 422, body: { message: 'Datos inválidos', errors: { id_intento: ['Este intento ya fue reportado.'] } } }
       }
@@ -425,7 +427,7 @@ describe('HU-037: registrar estudiante con retraso', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     const { calls } = mockApiWith((request) => {
-      if (request.url.endsWith('/tipos-falta')) return { body: { data: FAULT_TYPES } }
+      if (request.url.includes('/tipos-falta')) return { body: { data: FAULT_TYPES } }
       if (request.url.endsWith('/retrasos/intentos/91/reporte')) {
         return { status: 201, body: { data: { id_reporte_est: 300, id_intento: 91, estado: 'PENDIENTE' } } }
       }

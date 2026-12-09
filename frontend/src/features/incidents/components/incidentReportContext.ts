@@ -1,6 +1,6 @@
 import type { ExamInProgress, InProgressStudent } from '@/features/exams'
 import { incidentService } from '../services/incidentService'
-import { formatSituationTime } from '../types/exam-situation.types'
+import { formatWorkspaceTime } from '../types/exam-workspace.types'
 import type { ExamIncidentContext } from '../types/incident.types'
 
 /** ¿Se puede reportar a este estudiante ahora? Regla del acceso «Reportar incidencia». */
@@ -33,7 +33,7 @@ export async function loadIncidentReportContext(
     context: {
       origin: 'EN_CURSO', examId: exam.id_examen, examName: exam.nombre_examen,
       student, roomId: student.id_ambiente!, roomName: student.ambiente ?? '—',
-      timeLabel: formatSituationTime(exam.hora_servidor_en),
+      timeLabel: formatWorkspaceTime(exam.hora_servidor_en),
     },
   }
 }

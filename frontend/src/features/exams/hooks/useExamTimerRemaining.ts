@@ -1,6 +1,6 @@
 import { useEffect, useReducer } from 'react'
 import type { ExamTimer } from '../services/examTimerService'
-import type { ExamClockSync } from '../utils/examClock'
+import { sleptMs, type ExamClockSync } from '../utils/examClock'
 
 export const TIMER_WARNING_SECONDS = 10 * 60
 
@@ -13,7 +13,7 @@ export function formatExamTimer(seconds: number) {
 /** Instante (reloj monótono) en que el cronómetro llega a cero; nunca después del fin oficial vigente. */
 export function examTimerDeadline(timer: ExamTimer | undefined, clock: ExamClockSync | null): number {
   const endsAt = examTimerEndsAt(timer)
-  return clock ? clock.sampledMonoMs + (endsAt - clock.serverNowMs) : NaN
+  return clock ? clock.sampledMonoMs + (endsAt - clock.serverNowMs) - sleptMs(clock) : NaN
 }
 
 export function examTimerEndsAt(timer: ExamTimer | undefined): number {

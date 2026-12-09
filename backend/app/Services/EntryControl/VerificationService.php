@@ -131,7 +131,8 @@ class VerificationService
             'total' => $summary['total'],
             'latest' => $latest === null ? null : [
                 'tipo_falta' => $latest['tipo_falta']['nombre'],
-                'fecha_registro' => Carbon::parse($latest['fecha_registro'])->toDateString(),
+                'fecha_registro' => Carbon::parse($latest['fecha_registro'])
+                    ->setTimezone(config('sciem.zona_horaria'))->toDateString(),
             ],
         ];
 

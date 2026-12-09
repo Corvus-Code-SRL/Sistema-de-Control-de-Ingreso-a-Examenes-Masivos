@@ -9,7 +9,7 @@ import type { ResetPasswordResult, UserAccount } from '../types/users.types'
  *
  * `ask` abre la confirmación y `confirm` la ejecuta. Si sale bien, la contraseña temporal queda en `result`
  * hasta que se cierra con `closeResult`: solo vive en memoria mientras el diálogo está abierto. El error del
- * servidor (409: cuenta deshabilitada, ya cambiada por otro) se muestra en la misma confirmación.
+ * servidor (409: cuenta deshabilitada o de auxiliar temporal) se muestra en la misma confirmación.
  */
 export function usePasswordReset() {
   const [pending, setPending] = useState<UserAccount | null>(null)

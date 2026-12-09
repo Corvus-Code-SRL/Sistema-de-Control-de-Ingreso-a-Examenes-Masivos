@@ -13,6 +13,9 @@ use App\Services\Incidents\IncidentReviewService;
 use App\Support\CurrentUser;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
+/**
+ * Expone la consulta, aprobación y rechazo de reportes de incidencias del examen.
+ */
 class IncidentReviewController extends Controller
 {
     private IncidentReviewService $incidents;

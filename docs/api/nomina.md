@@ -31,6 +31,7 @@ Convenciones: prefijo `/api`, cabecera `Accept: application/json`. Las respuesta
 | Código SIS | Solo dígitos, de **8 a 12** (`SCIEM_ESTUDIANTE_COD_SIS_MIN` y `_MAX`). Se normaliza: recorta, colapsa espacios (incluido el espacio duro de Excel) y pasa a mayúsculas |
 | Nombres y apellidos | Hasta 50 caracteres los nombres y 30 los apellidos |
 | Filas vacías | Se omiten y no cuentan para el tope |
+| Número de fila | `numero_fila` es correlativo y **empieza en 1**: no cuenta el encabezado ni las filas vacías, así que es el mismo número que ve el docente en la vista previa. Los mensajes «idéntica a la fila N» usan esa numeración |
 
 Hay una plantilla descargable en `/plantillas/nomina-plantilla.csv`.
 
@@ -50,9 +51,9 @@ No escribe nada: guarda las filas leídas bajo un **token** y devuelve su clasif
     "filas_validas": 2,
     "filas_inconsistentes": 1,
     "filas": [
-      { "numero_fila": 2, "codigo_sis": "300000001", "apellidos": "MUÑOZ SOLIZ", "nombres": "JOSÉ", "estado": "new_student", "errores": [] },
-      { "numero_fila": 3, "codigo_sis": "300000002", "apellidos": "PEÑA ROJAS", "nombres": "ANA", "estado": "already_enrolled", "errores": [] },
-      { "numero_fila": 4, "codigo_sis": null, "apellidos": "SIN CODIGO", "nombres": "MARIA", "estado": "inconsistent", "errores": ["missing_sis_code"] }
+      { "numero_fila": 1, "codigo_sis": "300000001", "apellidos": "MUÑOZ SOLIZ", "nombres": "JOSÉ", "estado": "new_student", "errores": [] },
+      { "numero_fila": 2, "codigo_sis": "300000002", "apellidos": "PEÑA ROJAS", "nombres": "ANA", "estado": "already_enrolled", "errores": [] },
+      { "numero_fila": 3, "codigo_sis": null, "apellidos": "SIN CODIGO", "nombres": "MARIA", "estado": "inconsistent", "errores": ["missing_sis_code"] }
     ]
   }
 }

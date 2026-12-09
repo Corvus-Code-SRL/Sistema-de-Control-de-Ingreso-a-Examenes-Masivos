@@ -132,6 +132,57 @@ Contiene las notificaciones generadas por el sistema.
 
 Los Services no leen `auth()` ni el resolver `App\Support\CurrentUser`: reciben al usuario como argumento desde el Controller. Detalle y regla del código SIS en [`usuario-actual.md`](usuario-actual.md).
 
+### Ciclo de vida del examen y control de ingreso
+
+El planificador revisa cada minuto la apertura del ingreso, el inicio programado y la finalización. Al preparar
+el control de ingreso en Redis se registra `ingreso_abierto_en` y el examen sigue `PROGRAMADO`. Una vez
+alcanzada la hora de inicio, pasa a `EN_CURSO` si el control ya se abrió y el examen todavía está dentro de
+su duración programada. El docente propietario puede cancelar un examen `PROGRAMADO` antes de la apertura
+o cerrar el ingreso ordinario si el control está abierto y preparado y el examen está `EN_CURSO`.
+
+El docente propietario puede finalizar manualmente un examen `EN_CURSO` antes de su plazo de cierre
+automático. El planificador desactiva el snapshot de ingreso a partir del fin programado. La finalización
+cambia el estado a `FINALIZADO` al cumplirse el margen de cierre automático contado desde el fin oficial
+vigente para un examen `EN_CURSO` (10 minutos por defecto). Si sigue `PROGRAMADO`, aplica el plazo de
+recuperación contado desde el fin programado (120 minutos por defecto). El cierre manual guarda el instante
+de la operación en `fin_real_en` y el automático guarda el plazo calculado. Ambos completan en
+`examen_estudiante` la nómina de cierre y conservan los ingresos ya registrados.
+[Transiciones del examen](../../backend/app/Services/Exams/ExamLifecycleService.php) ·
+[Cálculo de plazos](../../backend/app/Services/Exams/ExamTimingService.php).
+
+### Cronómetro de resolución y horario oficial
+
+El cronómetro de resolución (HU-038) mide ese tiempo por separado del control de ingreso. El docente
+propietario lo inicia en un examen `EN_CURSO` con `POST /api/examenes/{exam}/cronometro` y
+`minutos` contados desde ese instante. El `PUT` de la misma ruta aplica `ajuste_minutos` como una suma
+o resta al vencimiento guardado. El ajuste requiere un cronómetro iniciado y un entero distinto de cero.
+El vencimiento resultante debe quedar después de la hora actual y, como máximo, en el fin oficial vigente.
+Al vencer el cronómetro, el examen conserva su estado.
+[Servicio del cronómetro](../../backend/app/Services/Exams/ExamTimerService.php).
+
+El docente propietario puede ampliar el horario oficial (HU-047) una sola vez con
+`POST /api/examenes/{exam}/ampliar-horario`. Se admite en un examen `EN_CURSO` desde el fin programado
+hasta antes del cierre automático y se valida la disponibilidad de los ambientes. Los minutos adicionales se
+suman al fin programado. El nuevo fin desplaza el plazo de cierre automático y cambia el límite de
+resolución para los siguientes ajustes del cronómetro. El vencimiento guardado del cronómetro se conserva
+hasta que el docente lo ajuste. [Ampliación del horario](../../backend/app/Services/Exams/ExamScheduleExtensionService.php).
+
+### Seguimiento de ingreso
+
+El seguimiento (HU-066) consulta exámenes académicos en curso, finalizados o programados cuyo ingreso ya se
+abrió. El propietario y los colaboradores con invitación aceptada ven todos los grupos y ambientes. Cada
+auxiliar habilitado ve las filas de su ambiente y las que todavía no tienen ambiente resuelto. Si falta una
+asignación de ambiente para el auxiliar, el acceso requiere que el examen tenga un único ambiente. El auxiliar
+temporal requiere un perfil activo para ese examen y pierde acceso al finalizar.
+
+El detalle pagina y filtra por nombre o código SIS, carrera, ambiente (incluido «sin ambiente»), habilitación,
+estado de ingreso, tipo de estudiante y expulsión. Los filtros se aplican antes de paginar. El detalle y el
+resumen calculan sus estadísticas sobre todo el alcance autorizado del actor. Para los exámenes
+finalizados, la consulta toma la nómina de cierre y presenta como ausentes a quienes estaban habilitados y no
+ingresaron. [Alcance por actor](../../backend/app/Services/Exams/ExamAttendanceAccess.php) ·
+[Consulta y filtros](../../backend/app/Services/Exams/ExamAttendanceQueryService.php) ·
+[Sondeo de la interfaz](decisions/0001-actualizacion-en-tiempo-real-por-consulta-periodica.md).
+
 ## 4. Central de Riesgo
 
 SCIEM mantiene dos Centrales de Riesgo independientes.

@@ -18,7 +18,7 @@ use Throwable;
 class InProgressIncidentService
 {
     public function __construct(
-        private ExamSituationAccessService $access,
+        private ExamControlAccessService $access,
         private ExamExpulsionService $expulsions,
         private AuditLogService $audit,
         private IncidentEvidenceStorage $evidence
@@ -37,16 +37,15 @@ class InProgressIncidentService
             return DB::transaction(function () use ($examId, $studentId, $input, $file, $actor, &$path) {
                 // Mismo orden de bloqueo que el cierre y los traslados: examen, luego asistencia.
                 $exam = Exam::query()->whereKey($examId)->lockForUpdate()->firstOrFail();
-                $access = $this->access->forFeature('incidents');
-                $scope = $access->roomScope($exam, $actor);
-                $access->assertInStates($exam, [Exam::EN_CURSO], $this->notInProgressMessage($exam));
+                $scope = $this->access->roomScope($exam, $actor);
+                $this->access->assertInStates($exam, [Exam::EN_CURSO], $this->notInProgressMessage($exam));
                 $attendance = DB::table('examen_estudiante')->where('id_examen', $examId)
                     ->where('id_estudiante', $studentId)->lockForUpdate()->first();
                 if ($attendance === null || $attendance->id_ambiente === null) {
                     throw new ExamStateException('El estudiante no tiene un ingreso registrado en este examen.');
                 }
                 $roomId = (int) $attendance->id_ambiente;
-                $access->assertRoomAllowed($exam, $roomId, $scope);
+                $this->access->assertRoomAllowed($exam, $roomId, $scope);
                 $this->expulsions->assertNotExpelled($attendance->expulsado_en);
                 if (! in_array($attendance->estado_ingreso, ['INGRESO', 'CON_RETRASO'], true)) {
                     throw new ExamStateException('Solo puede reportar a un estudiante presente.');

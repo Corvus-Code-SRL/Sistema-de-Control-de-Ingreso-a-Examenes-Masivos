@@ -30,6 +30,9 @@ class LateEntryIncidentReportTest extends TestCase
     use DatabaseTransactions;
     use SeedsLateEntryExam;
 
+    private const UNAVAILABLE_TYPE =
+        'El tipo de falta seleccionado no está disponible para este reporte.';
+
     private const WRONG_CI = '0000001';
     private const DESCRIPTION = 'Presentó un carnet que no corresponde a la fotografía.';
     /** Id de ambiente que no pertenece al examen sembrado. */
@@ -152,6 +155,19 @@ class LateEntryIncidentReportTest extends TestCase
             ->assertJsonPath('data.veredicto', VerificationService::DUPLICATE);
 
         $this->assertSame(3, $this->attemptsCount());
+    }
+
+    public function test_el_ingreso_con_retraso_usa_los_tipos_del_contexto_de_ingreso(): void
+    {
+        $attemptId = $this->deniedAttempt();
+        $typeId = fn (string $name): int => (int) DB::table('tipo_falta')->where('nombre', $name)->value('id_falta');
+
+        $this->report($attemptId, ['id_tipo_falta' => $typeId('Copia en examen')])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.id_tipo_falta.0', self::UNAVAILABLE_TYPE);
+        $this->assertSame(0, DB::table('reporte_estudiante')->count());
+
+        $this->report($attemptId, ['id_tipo_falta' => $typeId('Intento de ingreso indebido')])->assertCreated();
     }
 
     public function test_el_resultado_autorizado_no_registra_nada(): void

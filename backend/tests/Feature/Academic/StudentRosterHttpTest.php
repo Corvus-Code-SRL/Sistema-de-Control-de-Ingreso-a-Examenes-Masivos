@@ -83,7 +83,7 @@ class StudentRosterHttpTest extends TestCase
                 'filas_inconsistentes' => 1,
                 'filas' => [
                     [
-                        'numero_fila' => 2,
+                        'numero_fila' => 1,
                         'codigo_sis' => '20260001',
                         'apellidos' => 'PEREZ ROJAS',
                         'nombres' => 'ANA MARIA',
@@ -91,7 +91,7 @@ class StudentRosterHttpTest extends TestCase
                         'errores' => [],
                     ],
                     [
-                        'numero_fila' => 3,
+                        'numero_fila' => 2,
                         'codigo_sis' => '20260002',
                         'apellidos' => 'LOPEZ',
                         'nombres' => 'CARLOS',
@@ -99,7 +99,7 @@ class StudentRosterHttpTest extends TestCase
                         'errores' => [],
                     ],
                     [
-                        'numero_fila' => 4,
+                        'numero_fila' => 3,
                         'codigo_sis' => '20260003',
                         'apellidos' => null,
                         'nombres' => 'MARIA',
@@ -388,7 +388,7 @@ class StudentRosterHttpTest extends TestCase
                 'filas_inconsistentes' => 0,
                 'filas' => [
                     [
-                        'numero_fila' => 2,
+                        'numero_fila' => 1,
                         'codigo_sis' => '00123456',
                         'apellidos' => 'MAMANI QUISPE',
                         'nombres' => 'LUIS ALBERTO',
@@ -396,7 +396,7 @@ class StudentRosterHttpTest extends TestCase
                         'errores' => [],
                     ],
                     [
-                        'numero_fila' => 3,
+                        'numero_fila' => 2,
                         'codigo_sis' => '20260020',
                         'apellidos' => 'ROJAS FLORES',
                         'nombres' => 'MARIA',
@@ -753,12 +753,12 @@ class StudentRosterHttpTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.filas_validas', 1)
             ->assertJsonPath('data.filas_inconsistentes', 3)
-            ->assertJsonPath('data.filas.1.numero_fila', 3)
+            ->assertJsonPath('data.filas.1.numero_fila', 2)
             ->assertJsonPath('data.filas.1.estado', StudentRosterPreviewResult::INCONSISTENT)
             ->assertJsonPath('data.filas.1.errores', ['sis_code_not_numeric'])
-            ->assertJsonPath('data.filas.2.numero_fila', 4)
+            ->assertJsonPath('data.filas.2.numero_fila', 3)
             ->assertJsonPath('data.filas.2.errores', ['sis_code_invalid_length'])
-            ->assertJsonPath('data.filas.3.numero_fila', 5)
+            ->assertJsonPath('data.filas.3.numero_fila', 4)
             ->assertJsonPath('data.filas.3.errores', ['sis_code_invalid_length']);
     }
 
@@ -780,7 +780,7 @@ class StudentRosterHttpTest extends TestCase
             ->assertJsonPath('data.filas_validas', 2)
             ->assertJsonPath('data.filas_inconsistentes', 1)
             ->assertJsonPath('data.filas.0.errores', [])
-            ->assertJsonPath('data.filas.2.numero_fila', 4)
+            ->assertJsonPath('data.filas.2.numero_fila', 3)
             ->assertJsonPath('data.filas.2.errores', ['duplicate_row_in_file']);
 
         $this->postJson(

@@ -83,7 +83,7 @@ import {
   RestablecerContrasenaPage,
 } from '@/features/users'
 import {
-  ExamSituationsPage,
+  RegisterStudentBenefitPage,
   IncidentsPage,
   ReportIncidentPage,
 } from '@/features/incidents'
@@ -308,7 +308,7 @@ function DocenteRoutes() {
           element={guarded('examenes.distribuir-habilitados', <RoomDistributionPage />)}
         />
 
-        <Route path="/situacion-excepcional" element={guarded('situaciones.registrar', <ExamSituationsPage />)} />
+        <Route path="/estudiante-beneficio" element={guarded('beneficios.registrar', <RegisterStudentBenefitPage />)} />
         <Route path="/reportar-incidencia" element={guarded('incidencias.registrar', <ReportIncidentPage />)} />
         <Route path="/control-ingreso" element={guarded('ingreso.operar', <OpenEntryControlsPage />)} />
         {examAttendanceRoutes}
@@ -367,7 +367,7 @@ function AuxiliarRoutes() {
       <Route element={<AssistantLayout />}>
         <Route path="/" element={<Navigate to="/mis-examenes" replace />} />
         <Route path="/mis-examenes" element={guarded('ingreso.operar', <MyAssignmentsPage />)} />
-        <Route path="/situacion-excepcional" element={guarded('situaciones.registrar', <ExamSituationsPage />)} />
+        <Route path="/estudiante-beneficio" element={guarded('beneficios.registrar', <RegisterStudentBenefitPage />)} />
         <Route path="/reportar-incidencia" element={guarded('incidencias.registrar', <ReportIncidentPage />)} />
         <Route path="/control-ingreso" element={guarded('ingreso.operar', <OpenEntryControlsPage />)} />
         {examAttendanceRoutes}

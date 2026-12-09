@@ -20,7 +20,7 @@ class IncidentTypeTest extends TestCase
         $this->assertSame('tipo_falta', $type->getTable());
         $this->assertSame('id_falta', $type->getKeyName());
         $this->assertFalse($type->usesTimestamps());
-        $this->assertSame(['nombre', 'descripcion'], $type->getFillable());
+        $this->assertSame(['nombre', 'descripcion', 'contexto', 'activo', 'es_otra'], $type->getFillable());
     }
 
     public function test_guarda_nombre_y_descripcion(): void

@@ -7,7 +7,7 @@ Route::post('examenes/{examen}/estudiantes/{estudiante}/incidencias', [InProgres
     ->where(['examen' => '[0-9]{1,9}', 'estudiante' => '[0-9]{1,9}'])
     ->name('incidents.in-progress.store');
 
-// HU-042: acceso «Reportar incidencia» (solo exámenes En curso); no depende de las rutas de HU-057.
+// HU-042: acceso «Reportar incidencia» (solo exámenes En curso).
 Route::get('incidencias/examenes', [InProgressIncidentController::class, 'exams'])
     ->name('incidents.in-progress.exams');
 

@@ -11,7 +11,7 @@ function activeItemId(role: RoleName, pathname: string): string | null {
 }
 
 describe('menú del Auxiliar temporal (HU-067)', () => {
-  it('ve sus exámenes, seguimiento y las operaciones de puerta autorizadas', () => {
+  it('ve sus exámenes, seguimiento, las operaciones de puerta y el reporte de incidencias', () => {
     const items = visibleSections(capabilitiesOf('Auxiliar temporal')).flatMap((section) =>
       section.items.map((item) => item.label)
     )
@@ -21,17 +21,19 @@ describe('menú del Auxiliar temporal (HU-067)', () => {
       'Control de ingreso',
       'Seguimiento de ingreso',
       'Control del examen',
+      'Registrar estudiante con beneficio',
+      'Reportar incidencia',
       'Registrar estudiante con retraso'
     ])
   })
 
-  it('el Auxiliar conserva «Mis grupos» y las secciones de incidencias, que el temporal no ve', () => {
+  it('el Auxiliar conserva «Mis grupos» y las secciones de incidencias; el temporal solo ve «Reportar incidencia»', () => {
     const items = visibleSections(capabilitiesOf('Auxiliar')).flatMap((section) =>
       section.items.map((item) => item.label)
     )
 
     expect(items).toEqual(
-      expect.arrayContaining(['Mis grupos', 'Registrar situación excepcional', 'Reportar incidencia'])
+      expect.arrayContaining(['Mis grupos', 'Registrar estudiante con beneficio', 'Reportar incidencia'])
     )
   })
 

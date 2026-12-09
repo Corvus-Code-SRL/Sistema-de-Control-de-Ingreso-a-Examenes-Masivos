@@ -120,8 +120,7 @@ class TemporaryAssistantLateEntryTest extends TestCase
         $this->getJson("/api/examenes/{$this->exam->id_examen}/en-curso")
             ->assertOk()
             ->assertJsonPath('data.id_examen', (int) $this->exam->id_examen)
-            ->assertJsonPath('data.incidencias_habilitadas', false)
-            ->assertJsonPath('data.situaciones_habilitadas', false);
+            ->assertJsonPath('data.incidencias_habilitadas', true);
 
         $this->getJson('/api/examenes/' . $this->otherExam()->id_examen . '/en-curso')->assertForbidden();
     }

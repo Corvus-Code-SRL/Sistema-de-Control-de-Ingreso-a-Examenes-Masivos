@@ -5,6 +5,7 @@ namespace App\Services\RiskCenter\Academic;
 use App\Models\RiskCenter;
 use Illuminate\Support\Facades\DB;
 use App\Support\Database\AccentInsensitiveSearch;
+use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -171,7 +172,9 @@ class RiskCenterQueryService
                     'total' => 0,
                     'latest' => [
                         'tipo_falta' => $row->nombre,
-                        'fecha_registro' => substr((string) $row->fecha_registro, 0, 10),
+                        // El día lo da la zona de la sede: pasadas las 20:00 en UTC ya es el día siguiente.
+                        'fecha_registro' => Carbon::parse($row->fecha_registro)
+                            ->setTimezone(config('sciem.zona_horaria'))->toDateString(),
                     ],
                 ];
             }

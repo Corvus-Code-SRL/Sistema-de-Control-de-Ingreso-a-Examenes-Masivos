@@ -51,7 +51,9 @@ $selectedSubject = DB::table('materia')
 - Validación siempre vía Form Requests (`php artisan make:request`), nunca manual dispersa.
 - Relaciones Eloquent tipadas con return type, camelCase (`groups()`, `teachers()`).
 - Un Controller por recurso, en `app/Http/Controllers/<Modulo>/`.
-- Rutas de cada módulo en `routes/api/<modulo>.php`. `routes/api.php` las carga dentro de un solo grupo `auth:sanctum`; el login es la única ruta pública.
+- Rutas de cada módulo en `routes/api/<modulo>.php`. `routes/api.php` las carga dentro de un solo grupo `auth:sanctum`. Fuera de ese grupo están `POST /api/auth/login`,
+  `POST /api/registro-identidad/consultar` y `POST /api/registro-identidad`.
+  El login usa `throttle:login` y las rutas de identidad usan `throttle:identity`.
 
 ## Comentarios y documentación
 

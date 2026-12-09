@@ -14,7 +14,8 @@ import type { Area, RoleName } from './types/auth.types'
  * las comparten los roles que ejercen la docencia. Las propias de la auxiliatura
  * (`asignaciones.consultar`) quedan fuera de esa herencia.
  *
- * El Auxiliar temporal (HU-067) opera la puerta de su examen (`ingreso.operar`, `ingreso.puerta`).
+ * El Auxiliar temporal (HU-067) opera la puerta de su examen (`ingreso.operar`, `ingreso.puerta`) y reporta
+ * incidencias (`incidencias.registrar`) como un Auxiliar, siempre dentro de su examen y su ambiente.
  * Puede consultar el seguimiento de ingreso mediante el permiso independiente de HU-066.
  * Crearlo es una función del Docente y del Invitado (`temporary_assistants`).
  *
@@ -82,7 +83,7 @@ export const CAPABILITIES_BY_FEATURE = {
     'examenes.gestionar',
     'ingreso.operar',
     'incidencias.registrar',
-    'situaciones.registrar',
+    'beneficios.registrar',
   ],
   exam_assistants: ['auxiliares.examen'],
   incidents: ['incidencias.revisar'],
@@ -108,11 +109,11 @@ export const ROLE_OWN_CAPABILITIES = {
   Auxiliar: [
     'ingreso.operar',
     'incidencias.registrar',
-    'situaciones.registrar',
+    'beneficios.registrar',
     'asignaciones.consultar',
     'ingreso.puerta',
   ],
-  'Auxiliar temporal': ['ingreso.operar', 'ingreso.puerta'],
+  'Auxiliar temporal': ['ingreso.operar', 'incidencias.registrar', 'beneficios.registrar', 'ingreso.puerta'],
   Administrador: ['administracion.gestionar'],
   Docente: [],
   Invitado: [],

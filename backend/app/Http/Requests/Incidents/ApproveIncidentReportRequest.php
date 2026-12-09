@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Incidents;
 
-use App\Models\Role;
 use App\Services\Security\UserRoleService;
 use App\Support\CurrentUser;
 use Illuminate\Auth\Access\AuthorizationException;

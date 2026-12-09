@@ -1,6 +1,6 @@
 # API de autenticación (RNF-02)
 
-Inicio de sesión con **tokens de Sanctum**. **El login es la única ruta pública de la API**: todas las demás exigen la sesión (ver «Sesión y token») y, sin ella, responden **401** en JSON (aunque el cliente no mande `Accept: application/json`). Cada operación se atribuye a la cuenta autenticada (`CurrentUser`); no existe ya un usuario fijo de respaldo.
+El inicio de sesión emite un **token de Sanctum**. Las tres rutas públicas se enumeran en la tabla. Las demás rutas exigen sesión (ver «Sesión y token») y, sin ella, responden **401** en JSON aunque falte `Accept: application/json`. Las operaciones autenticadas se atribuyen a la cuenta de la sesión (`CurrentUser`). La API carece de un usuario fijo de respaldo.
 
 Pantalla de acceso: el mockup [`17-login.html`](../design/rnf-02/17-login.html) y lo que cambió respecto a él en [`cambios-al-diseno.md`](../design/rnf-02/cambios-al-diseno.md).
 
@@ -8,15 +8,21 @@ Convenciones: prefijo `/api`, JSON, cabecera `Accept: application/json`. Las res
 
 | Método | Ruta | Autenticación |
 |---|---|---|
-| POST | `/api/auth/login` | No — limitador `login` (ver «Límite de intentos») |
+| POST | `/api/auth/login` | Sin sesión. Limitador `throttle:login` por código SIS normalizado e IP, y por IP (ver «Límite de intentos»). |
+| POST | `/api/registro-identidad/consultar` | Sin sesión. Token del enlace personal. Limitador `throttle:identity`. |
+| POST | `/api/registro-identidad` | Sin sesión. Token del enlace personal. Limitador `throttle:identity`. |
 | POST | `/api/auth/logout` | Token |
 | GET | `/api/auth/yo` | Token |
 | POST | `/api/auth/confirmar-password` | Token |
 | POST | `/api/auth/cambiar-contrasenia` | Token — `throttle:5,1` por cuenta |
 
+Las tres rutas públicas quedan fuera de `auth:sanctum` y excluyen `throttle:api`. `RoutesRequireAuthenticationTest` verifica la lista exacta y sus limitadores.
+
+El token del enlace personal autoriza el [registro de identidad](registro-identidad.md) y se envía como `token` en el cuerpo de ambas peticiones. Consultar el enlace no lo consume. Completar el registro consume el enlace vigente. Ambas rutas aplican `identity.headers` y `throttle:identity`, con dos topes configurables por minuto. El valor predeterminado por IP es **120** (`SCIEM_RATE_IDENTIDAD_IP`) y el valor por token es **10** (`SCIEM_RATE_IDENTIDAD_TOKEN`). Al superar cualquiera de los dos se responde **429**.
+
 ## Rutas protegidas y roles
 
-Las rutas de `routes/api/*.php` se cargan dentro de **un solo grupo `auth:sanctum`** (`routes/api.php`); el login se declara fuera de él. `RoutesRequireAuthenticationTest` recorre todas las rutas registradas y falla si alguna queda abierta.
+`routes/api.php` carga las rutas de `routes/api/*.php` dentro del grupo `auth:sanctum`.
 
 Además del token, cada endpoint comprueba el **rol vigente de una cuenta ACTIVA**. Una cuenta deshabilitada con un token todavía vigente recibe 403:
 

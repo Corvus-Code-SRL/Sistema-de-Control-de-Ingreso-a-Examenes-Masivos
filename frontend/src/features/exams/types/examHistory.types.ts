@@ -16,6 +16,14 @@ export interface HistoryList {
   total: number
 }
 
+/** Estudiante con beneficio registrado durante el examen (HU-057). */
+export interface HistoryBenefit {
+  hora: string
+  cod_sis: string
+  estudiante: string
+  registrado_por: string | null
+}
+
 export interface HistorySummary {
   id_examen: number
   nombre_examen: string
@@ -29,4 +37,5 @@ export interface HistorySummary {
   totales: { a_tiempo: number; con_retraso: number; ausentes: number; no_habilitados: number; sin_clasificar: number; incidencias: number }
   linea_tiempo: { tipo: 'apertura' | 'cierre_ingreso' | 'inicio' | 'retraso' | 'incidencia' | 'fin'; fecha_hora: string; descripcion: string; detalle: string }[]
   ambientes: { id_ambiente: number; nro_aula: string; presentes: number; auxiliares: string[] }[]
+  beneficios: HistoryBenefit[]
 }

@@ -11,6 +11,9 @@ use App\Services\EntryControl\EntryConfirmationService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 
+/**
+ * Delega la confirmación de ingresos y el registro de intentos rechazados.
+ */
 class StudentEntryController extends Controller
 {
     public function confirm(

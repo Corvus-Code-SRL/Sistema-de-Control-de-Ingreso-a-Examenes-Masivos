@@ -196,7 +196,7 @@ class RiskCenterTestDataSeeder extends Seeder
         $copy = $types['Copia en examen'];
         $impersonation = $types['Suplantación de identidad'];
         $material = $types['Material no permitido'];
-        $conduct = $types['Conducta indebida'];
+        $conduct = $types['Desacato a indicaciones'];
         $teacher = Ids::TEACHER_FIXED;
         [$a1, $a2] = [Ids::ASSISTANT_1, Ids::ASSISTANT_2];
 

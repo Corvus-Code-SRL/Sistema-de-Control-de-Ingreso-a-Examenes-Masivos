@@ -1,4 +1,5 @@
 import type { CollaboratorInvitationState, InvitableExam } from '../types/collaborator.types'
+import { formatCampusDateTime } from '@/lib/campusTime'
 
 /** Nombre del estado tal como se muestra al docente. */
 export const INVITATION_STATE_LABELS: Record<CollaboratorInvitationState, string> = {
@@ -43,12 +44,9 @@ export function examOptionLabel(exam: InvitableExam): string {
     .join(' · ')
 }
 
-/** Fecha y hora de envío en la hora local del navegador: «13/11/2026 09:00». */
+/** Fecha y hora de envío en la hora de la sede: «13/11/2026 09:00». */
 export function formatSentAt(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
+  const formatted = formatCampusDateTime(iso)
 
-  const pad = (value: number) => String(value).padStart(2, '0')
-
-  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+  return formatted === '—' ? iso : formatted
 }

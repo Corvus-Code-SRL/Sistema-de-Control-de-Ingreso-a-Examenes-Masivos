@@ -45,14 +45,46 @@ superusuario. El paquete Sanctum no ejecuta su propia migración de `personal_ac
 
 ## 2. Base que ya tiene el esquema (compartida o de producción)
 
-`php artisan migrate` solo registra esta migración y no cambia ni una tabla, siempre que la tabla `migrations` ya
-contenga las 43 migraciones anteriores. **No hay que recrear nada.** Para comprobarlo antes, `php artisan migrate --pretend`
-debe listar únicamente `2026_12_01_000000_create_consolidated_schema`.
+Si la base ya tiene objetos de SCIEM y las 43 migraciones anteriores están registradas, la migración consolidada
+solo se registra. Laravel puede aplicar en la misma ejecución las migraciones posteriores pendientes.
 
-Si la base compartida no las tiene todas (por ejemplo, le faltan migraciones recientes), la migración aborta. En ese
-caso **no se recrea**: se lleva primero al día con la versión anterior del código (la que aún trae las migraciones
-individuales, es decir el commit `ff7b44ae` o uno anterior) y después se actualiza al código nuevo. Antes de cualquier
-cambio en una base compartida o de producción se hace un respaldo (`docs/database/respaldo-y-restauracion.md`).
+### Comprobación previa de solo lectura
+
+Laravel 8 devuelve resultados vacíos para los `SELECT` en modo `migrate --pretend`. La migración consolidada depende de
+esas consultas para inspeccionar el esquema y el historial, así que ese modo no permite comprobar cuál sería su resultado.
+
+1. Conéctese a la base de destino con un rol de solo lectura. Confirme que es la misma conexión que usará Laravel,
+   incluida la configuración efectiva si está en caché. En PostgreSQL, verifique la base y si existe la tabla de historial.
+
+   ```sql
+   SELECT current_database() AS base, to_regclass('public.migrations') AS historial;
+   ```
+
+2. Si existe `public.migrations`, consulte los nombres registrados.
+
+   ```sql
+   SELECT migration, batch
+   FROM public.migrations
+   ORDER BY batch, migration;
+   ```
+
+   Si figura `2026_12_01_000000_create_consolidated_schema`, Laravel ya la considera aplicada. Si falta y la base tiene
+   objetos de SCIEM, compare los nombres, sin la extensión `.php`, con cada entrada de `REPLACED_MIGRATIONS` en la
+   [migración consolidada](../../backend/database/migrations/2026_12_01_000000_create_consolidated_schema.php).
+   `php artisan migrate:status` permite ver las migraciones presentes en el código actual. Las 43 sustituidas ya no tienen
+   archivos en esa versión, por lo que su comprobación se hace en la tabla de historial.
+
+3. Inspeccione las definiciones de `public` con un volcado **solo de esquema** (`pg_dump --schema-only --schema=public`)
+   contra el mismo destino, con un cliente compatible. Compare tablas, tipos, funciones, índices y triggers con
+   [`sciem_creacion.sql`](../../backend/database/schema/sciem_creacion.sql) y con las migraciones posteriores que figuren
+   como aplicadas. La guarda distingue los objetos de la aplicación de los objetos de extensiones y de los asociados
+   a `migrations`. El historial por sí solo no verifica las definiciones.
+
+Si la consolidada está pendiente y una base compartida ya tiene objetos de SCIEM, la guarda aborta cuando faltan
+migraciones anteriores o no hay un historial utilizable. En ese caso **no se recrea**. Se lleva primero al día con la
+versión anterior del código (la que aún trae las migraciones individuales, es decir el commit `ff7b44ae` o uno
+anterior) y después se actualiza al código nuevo. Antes de cualquier cambio en una base compartida o de producción
+se hace un [respaldo](respaldo-y-restauracion.md).
 
 Diferencia del esquema de Supabase frente al de una base local: `pgcrypto` vive en el esquema `extensions` (no en
 `public`), y Supabase trae sus propios esquemas (`auth`, `storage`, `realtime`...). No afectan a `public`.

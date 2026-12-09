@@ -3,7 +3,7 @@ import { ApiError } from '@/lib/api-client'
 import { ATTEMPT_REPORT_ERRORS } from '../components/reportIncidentMessages'
 import { incidentService } from '../services/incidentService'
 import {
-  REPORT_INCIDENT_FLOW,
+  FAULT_CONTEXT, REPORT_INCIDENT_FLOW,
   type IncidentFormErrors, type IncidentReportInput, type IncidentType, type IncidentDialogContext,
 } from '../types/incident.types'
 
@@ -12,6 +12,8 @@ const EVIDENCE_TYPES = ['image/jpeg', 'image/png', 'application/pdf']
 
 export function useReportIncident(context: IncidentDialogContext, onReported: (alreadyReported: boolean) => void) {
   const duringExam = 'origin' in context && context.origin === 'EN_CURSO'
+  // El ingreso con retraso es parte del control de ingreso.
+  const faultContext = duringExam ? FAULT_CONTEXT.IN_PROGRESS : FAULT_CONTEXT.ENTRY
   const attemptErrors = ATTEMPT_REPORT_ERRORS['flow' in context && context.flow
     ? context.flow
     : REPORT_INCIDENT_FLOW.ENTRY_CONTROL]
@@ -35,14 +37,14 @@ export function useReportIncident(context: IncidentDialogContext, onReported: (a
     const controller = new AbortController()
     setLoadingTypes(true)
     setCatalogError(null)
-    void incidentService.types(controller.signal)
+    void incidentService.types(faultContext, controller.signal)
       .then((items) => { if (!controller.signal.aborted) setTypes(items) })
       .catch(() => {
         if (!controller.signal.aborted) setCatalogError('No se pudieron cargar los tipos de falta.')
       })
       .finally(() => { if (!controller.signal.aborted) setLoadingTypes(false) })
     return () => controller.abort()
-  }, [catalogVersion])
+  }, [catalogVersion, faultContext])
 
   async function submit(input: IncidentReportInput) {
     if (blocked || sending.current || loadingTypes || catalogError || types.length === 0) return
