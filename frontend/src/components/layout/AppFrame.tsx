@@ -1,5 +1,6 @@
 import { useCallback, useId, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { Menu, PanelLeft } from 'lucide-react'
+import { ConnectionStatus } from '@/components/common/ConnectionStatus'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
@@ -145,6 +146,8 @@ export function AppFrame({ mode, header, mainRef, dock, children }: AppFrameProp
             <AvatarFallback className="text-xs">{user.iniciales}</AvatarFallback>
           </Avatar>
         </header>
+
+        <ConnectionStatus />
 
         <main
           ref={mainRef}
