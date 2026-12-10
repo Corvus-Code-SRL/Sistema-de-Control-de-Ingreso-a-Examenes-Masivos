@@ -72,6 +72,126 @@ describe('useEntryStatus', () => {
     expect(request).toHaveBeenCalledTimes(9)
   })
 
+  it('avisa y espacia los reintentos si /contexto falla por red, y se recupera solo', async () => {
+    vi.useFakeTimers()
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+    const contextRequest = vi.spyOn(entryControlService, 'context')
+      .mockResolvedValueOnce(context)
+      .mockRejectedValueOnce(new ApiError(0, 'Sin conexión.'))
+      .mockRejectedValueOnce(new ApiError(0, 'Sin conexión.'))
+      .mockRejectedValueOnce(new ApiError(0, 'Sin conexión.'))
+      .mockResolvedValue(context)
+    vi.spyOn(entryControlService, 'status').mockResolvedValue(status)
+
+    const { result } = await mount()
+    await advance(5000)
+    expect(contextRequest).toHaveBeenCalledTimes(2)
+    expect(result.current.statusError).toBe('Sin conexión.')
+    expect(result.current.status).toEqual(status)
+
+    await advance(5000)
+    expect(contextRequest).toHaveBeenCalledTimes(3)
+    await advance(9999)
+    expect(contextRequest).toHaveBeenCalledTimes(3)
+    await advance(1)
+    expect(contextRequest).toHaveBeenCalledTimes(4)
+    await advance(20000)
+    expect(contextRequest).toHaveBeenCalledTimes(5)
+    expect(result.current.statusError).toBeNull()
+
+    await advance(5000)
+    expect(contextRequest).toHaveBeenCalledTimes(6)
+  })
+
+  it('avisa si /contexto responde 5xx y mantiene el intervalo normal', async () => {
+    vi.useFakeTimers()
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+    const contextRequest = vi.spyOn(entryControlService, 'context')
+      .mockResolvedValueOnce(context)
+      .mockRejectedValueOnce(new ApiError(503, 'Service Unavailable'))
+      .mockResolvedValue(context)
+    vi.spyOn(entryControlService, 'status').mockResolvedValue(status)
+
+    const { result } = await mount()
+    await advance(5000)
+    expect(result.current.statusError).toBe('El servidor no pudo responder. Intente nuevamente.')
+    await advance(5000)
+    expect(contextRequest).toHaveBeenCalledTimes(3)
+    expect(result.current.statusError).toBeNull()
+  })
+
+  it.each([
+    ['sin red', new ApiError(0, 'Sin conexión.')],
+    ['con un 5xx', new ApiError(500, 'Error del servidor.')],
+  ])('al actualizar %s conserva la pantalla y el aviso se quita solo', async (_case, failure) => {
+    vi.useFakeTimers()
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+    const contextRequest = vi.spyOn(entryControlService, 'context').mockResolvedValue(context)
+    vi.spyOn(entryControlService, 'status').mockResolvedValue(status)
+
+    const { result } = await mount()
+    contextRequest.mockRejectedValueOnce(failure)
+    await act(async () => { await result.current.reload() })
+
+    expect(result.current.loading).toBe(false)
+    expect(result.current.error).toBeNull()
+    expect(result.current.context).toEqual(context)
+    expect(result.current.status).toEqual(status)
+    expect(result.current.statusError).not.toBeNull()
+
+    await advance(5000)
+    expect(result.current.statusError).toBeNull()
+  })
+
+  it('no muestra la carga mientras actualiza un examen ya cargado', async () => {
+    const contextRequest = vi.spyOn(entryControlService, 'context').mockResolvedValue(context)
+    vi.spyOn(entryControlService, 'status').mockResolvedValue(status)
+
+    const { result } = await mount()
+    contextRequest.mockReturnValueOnce(new Promise(() => undefined))
+    act(() => { void result.current.reload() })
+
+    expect(result.current.loading).toBe(false)
+    expect(result.current.context).toEqual(context)
+  })
+
+  it.each([403, 404])('un %i al actualizar sigue bloqueando la pantalla', async (code) => {
+    const contextRequest = vi.spyOn(entryControlService, 'context').mockResolvedValue(context)
+    vi.spyOn(entryControlService, 'status').mockResolvedValue(status)
+
+    const { result } = await mount()
+    contextRequest.mockRejectedValueOnce(new ApiError(code, 'No tiene acceso.'))
+    await act(async () => { await result.current.reload() })
+
+    expect(result.current.error).toBe('No tiene acceso.')
+  })
+
+  it('no reabre un control terminado si al actualizar no hay red', async () => {
+    vi.useFakeTimers()
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+    const contextRequest = vi.spyOn(entryControlService, 'context').mockResolvedValue(context)
+    vi.spyOn(entryControlService, 'status')
+      .mockResolvedValueOnce(status)
+      .mockRejectedValueOnce(new ApiError(409, 'El control ha terminado.'))
+
+    const { result } = await mount()
+    await advance(5000)
+    expect(result.current.ended).toBe(true)
+
+    contextRequest.mockRejectedValueOnce(new ApiError(0, 'Sin conexión.'))
+    await act(async () => { await result.current.reload() })
+    expect(result.current.ended).toBe(true)
+  })
+
+  it('una primera carga sin red queda como error para reintentar', async () => {
+    vi.spyOn(entryControlService, 'context').mockRejectedValue(new ApiError(0, 'Sin conexión.'))
+
+    const { result } = await mount()
+
+    expect(result.current.error).toBe('Sin conexión.')
+    expect(result.current.context).toBeNull()
+  })
+
   it('detiene el sondeo al recibir 409 y conserva el último estado', async () => {
     vi.useFakeTimers()
     Object.defineProperty(document, 'hidden', { configurable: true, value: false })

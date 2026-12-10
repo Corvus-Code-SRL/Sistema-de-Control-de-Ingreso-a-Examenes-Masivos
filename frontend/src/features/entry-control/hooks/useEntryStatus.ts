@@ -16,6 +16,11 @@ function message(error: unknown): string {
   return error instanceof Error ? error.message : 'No se pudo cargar el control de ingreso.'
 }
 
+/** Sin red, sin respuesta a tiempo o con un 5xx: lo que ya está en pantalla sigue valiendo. */
+function isUnavailable(error: unknown): boolean {
+  return error instanceof ApiError && error.isUnavailable
+}
+
 export function useEntryStatus(examId: number) {
   const [context, setContext] = useState<EntryContext | null>(null)
   const [status, setStatus] = useState<EntryStatus | null>(null)
@@ -37,6 +42,7 @@ export function useEntryStatus(examId: number) {
   const inFlight = useRef(false)
   const networkFailures = useRef(0)
   const endedRef = useRef(false)
+  const hasLoaded = useRef(false)
   // Hasta cuándo manda la espera de un 429: el sondeo la lee al terminar cada turno para no saltársela.
   const rateLimitedUntil = useRef(0)
 
@@ -49,6 +55,26 @@ export function useEntryStatus(examId: number) {
     setStatusError(throttleNotice(seconds))
     setLastUpdatedAt((previous) => previous ?? Date.now())
     return true
+  }, [])
+
+  /** Fallo de /contexto o de /estado: avisa que los datos quedaron viejos y fija la espera del reintento. */
+  const registerFailure = useCallback((cause: unknown) => {
+    if (pauseForRateLimit(cause)) return
+    if (cause instanceof ApiError && cause.isNetworkFailure) {
+      networkFailures.current += 1
+      setPollDelay(Math.min(FIRST_RETRY_MS * 2 ** (networkFailures.current - 1), MAX_RETRY_MS))
+    } else {
+      networkFailures.current = 0
+      setPollDelay(NORMAL_POLL_MS)
+    }
+    setStatusError(message(cause))
+    setLastUpdatedAt((previous) => previous ?? Date.now())
+  }, [pauseForRateLimit])
+
+  const clearFailure = useCallback(() => {
+    networkFailures.current = 0
+    setPollDelay(NORMAL_POLL_MS)
+    setStatusError(null)
   }, [])
 
   const refresh = useCallback(async (force = false) => {
@@ -65,9 +91,7 @@ export function useEntryStatus(examId: number) {
         if (isFullStatus(next)) setStatus(next)
         setOpeningFailure(null)
       }
-      networkFailures.current = 0
-      setPollDelay(NORMAL_POLL_MS)
-      setStatusError(null)
+      clearFailure()
       const updatedAt = Date.now()
       setLastUpdatedAt(updatedAt)
       try {
@@ -82,31 +106,26 @@ export function useEntryStatus(examId: number) {
         setStatusError(null)
         return
       }
-      if (pauseForRateLimit(cause)) return
-      if (cause instanceof ApiError && cause.isNetworkFailure) {
-        networkFailures.current += 1
-        setPollDelay(Math.min(FIRST_RETRY_MS * 2 ** (networkFailures.current - 1), MAX_RETRY_MS))
-      } else {
-        networkFailures.current = 0
-        setPollDelay(NORMAL_POLL_MS)
-      }
-      setStatusError(message(cause))
-      setLastUpdatedAt((previous) => previous ?? Date.now())
+      registerFailure(cause)
     } finally {
       inFlight.current = false
     }
-  }, [examId, pauseForRateLimit])
+  }, [examId, clearFailure, registerFailure])
 
   const load = useCallback(async () => {
-    endedRef.current = false
-    networkFailures.current = 0
-    setEnded(false)
-    setPollDelay(NORMAL_POLL_MS)
-    setLoading(true)
-    setError(null)
-    setStatusError(null)
+    // Al actualizar un examen ya cargado la pantalla sigue a la vista; «Cargando» es solo de la primera carga.
+    const reloading = hasLoaded.current
+    if (!reloading) {
+      setLoading(true)
+      setError(null)
+    }
     try {
       const nextContext = await entryControlService.context(examId)
+      hasLoaded.current = true
+      endedRef.current = false
+      setEnded(false)
+      setError(null)
+      clearFailure()
       setContext(nextContext)
       if (!nextContext.ingreso_ordinario_cerrado && (nextContext.estado === 'PROGRAMADO' || nextContext.estado === 'EN_CURSO')) {
         await refresh(true)
@@ -116,15 +135,23 @@ export function useEntryStatus(examId: number) {
         setOpeningFailure(null)
       }
     } catch (cause) {
+      if (reloading && isUnavailable(cause)) {
+        registerFailure(cause)
+        return
+      }
+      setStatusError(null)
       setError(message(cause))
       setLastUpdatedAt((previous) => previous ?? Date.now())
     } finally {
       setLoading(false)
     }
-  }, [examId, refresh])
+  }, [examId, refresh, clearFailure, registerFailure])
 
   useEffect(() => {
     version.current = undefined
+    hasLoaded.current = false
+    endedRef.current = false
+    setEnded(false)
     setContext(null)
     setStatus(null)
     setOpeningFailure(null)
@@ -138,10 +165,12 @@ export function useEntryStatus(examId: number) {
       const nextContext = await entryControlService.context(examId)
       if (signal.aborted) return undefined
       setContext(nextContext)
-      if (!nextContext.ingreso_ordinario_cerrado) await refresh()
+      if (nextContext.ingreso_ordinario_cerrado) clearFailure()
+      else await refresh()
     } catch (cause) {
       if (signal.aborted) return undefined
-      pauseForRateLimit(cause)
+      if (isUnavailable(cause)) registerFailure(cause)
+      else pauseForRateLimit(cause)
     }
     // Un 429 (del contexto o del estado) es una espera del servidor que ningún disparo se salta.
     const retryAfterMs = rateLimitedUntil.current - Date.now()
