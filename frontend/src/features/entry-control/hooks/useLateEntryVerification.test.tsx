@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/api-client'
+import { NETWORK_MESSAGES } from '@/lib/networkMessages'
 import { makeLateEntryRequest, makeLateEntryVerification } from '@/test/lateEntryFixtures'
 import { LATE_ENTRY_MESSAGES } from '../components/lateEntryMessages'
 import { lateEntryService } from '../services/lateEntryService'
@@ -65,6 +66,17 @@ describe('useLateEntryVerification', () => {
     expect(hook.result.current.notice).toBe(LATE_ENTRY_MESSAGES.registered('Lucía Fernández Rojas', '10:30'))
     expect(hook.result.current.result).toBeNull()
     expect(hook.result.current.sis).toBe('')
+  })
+
+  it('si registrar con retraso falla por red, avisa que pudo quedar guardado', async () => {
+    vi.spyOn(lateEntryService, 'verify').mockResolvedValue(makeLateEntryVerification())
+    vi.spyOn(lateEntryService, 'register').mockRejectedValue(new ApiError(0, 'Sin conexión.'))
+    const hook = mount()
+
+    await verifyStudent(hook)
+    await act(async () => { await hook.result.current.register(5) })
+
+    expect(hook.result.current.error).toBe(NETWORK_MESSAGES.unconfirmedEntry)
   })
 
   it('no escribe si el veredicto no autoriza', async () => {

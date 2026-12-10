@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ApiError } from '@/lib/api-client'
+import { unconfirmedEntryMessage } from '@/lib/networkMessages'
 import { throttleWaitSeconds } from '@/lib/throttle'
 import { LATE_ENTRY_MESSAGES } from '../components/lateEntryMessages'
 import { lateEntryService } from '../services/lateEntryService'
@@ -141,8 +142,8 @@ export function useLateEntryVerification(
     }
   }
 
-  async function handleWriteError(cause: unknown) {
-    setError(messageOf(cause, LATE_ENTRY_MESSAGES.actionFailed))
+  async function handleWriteError(cause: unknown, message: string | null = null) {
+    setError(message ?? messageOf(cause, LATE_ENTRY_MESSAGES.actionFailed))
     if (!(cause instanceof ApiError && cause.status === 409)) return
     onConflict()
     const payload = verificationInput()
@@ -179,7 +180,9 @@ export function useLateEntryVerification(
       reset()
       setNotice(LATE_ENTRY_MESSAGES.registered(name, registration.hora_ingreso))
     } catch (cause) {
-      if (!roomWarning.capture(cause, () => void register(roomId, confirmOtherExam, true))) await handleWriteError(cause)
+      if (!roomWarning.capture(cause, () => void register(roomId, confirmOtherExam, true))) {
+        await handleWriteError(cause, unconfirmedEntryMessage(cause))
+      }
     } finally {
       setBusy(null)
     }

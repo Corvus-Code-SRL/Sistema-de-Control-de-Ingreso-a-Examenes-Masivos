@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '@/lib/api-client'
+import { unconfirmedEntryMessage } from '@/lib/networkMessages'
 import { entryControlService } from '../services/entryControlService'
 import type { CurrentRejectedAttempt, EntryActionInput, RejectionReason, StudentMatch, Verification, VerificationInput } from '../types/entry-control.types'
 import { normalizeCiInput } from '@/lib/ci'
@@ -123,7 +124,8 @@ export function useStudentVerification(examId: number, roomId: number | null, on
         } catch { /* Conserva el error original. */ }
       }
     }
-    setError(cause instanceof Error ? cause.message : 'No se pudo registrar el ingreso.')
+    setError(unconfirmedEntryMessage(cause)
+      ?? (cause instanceof Error ? cause.message : 'No se pudo registrar el ingreso.'))
   }
 
   async function reject(motivo: RejectionReason, observacion: string): Promise<CurrentRejectedAttempt | null> {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '@/lib/api-client'
+import { unconfirmedEntryMessage } from '@/lib/networkMessages'
 import { EXCEPTIONAL_MESSAGES } from '../components/exceptionalStudentMessages'
 import { exceptionalStudentService } from '../services/exceptionalStudentService'
 import type {
@@ -105,7 +106,9 @@ export function useExceptionalStudentFlow(
 
         return true
       } catch (cause) {
-        const message = failureMessage(cause, EXCEPTIONAL_MESSAGES.registerFailed)
+        const message =
+          unconfirmedEntryMessage(cause) ??
+          failureMessage(cause, EXCEPTIONAL_MESSAGES.registerFailed)
 
         setFormError(message)
 

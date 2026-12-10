@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { NETWORK_MESSAGES } from '@/lib/networkMessages'
 import { mockApi, mockApiWith, mockNetworkFailure } from '@/test/http'
 import { renderWithRouter } from '@/test/render'
 import { EntryControlPage } from './EntryControlPage'
@@ -118,6 +119,83 @@ describe('EntryControlPage', () => {
       vi.useRealTimers()
       if (hidden) Object.defineProperty(document, 'hidden', hidden)
     }
+  })
+
+  it('avisa si se cae toda la red, no solo la consulta del estado', async () => {
+    mockApi(routes())
+    const onlineFetch = globalThis.fetch
+    let offline = false
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      offline ? Promise.reject(new TypeError('Failed to fetch')) : onlineFetch(input, init)))
+    const hidden = Object.getOwnPropertyDescriptor(document, 'hidden')
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+    vi.useFakeTimers()
+    try {
+      await act(async () => {
+        renderWithRouter(<EntryControlPage />, { route: '/examenes/7/control-ingreso', path: '/examenes/:examId/control-ingreso' })
+      })
+
+      offline = true
+      await act(async () => { await vi.advanceTimersByTimeAsync(ENTRY_CONTROL_POLL_MS) })
+      expect(screen.getByText(/Datos sin actualizar desde \d{2}:\d{2}/)).toBeInTheDocument()
+      expect(screen.getByLabelText('Código SIS')).toBeInTheDocument()
+
+      offline = false
+      await act(async () => { await vi.advanceTimersByTimeAsync(ENTRY_CONTROL_POLL_MS) })
+      expect(screen.queryByText(/Datos sin actualizar/)).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+      if (hidden) Object.defineProperty(document, 'hidden', hidden)
+    }
+  })
+
+  it('conserva el formulario al pulsar «Actualizar» sin red y se recupera solo', async () => {
+    mockApi(routes())
+    const onlineFetch = globalThis.fetch
+    let offline = false
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      offline ? Promise.reject(new TypeError('Failed to fetch')) : onlineFetch(input, init)))
+    const hidden = Object.getOwnPropertyDescriptor(document, 'hidden')
+    Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+    vi.useFakeTimers()
+    try {
+      await act(async () => {
+        renderWithRouter(<EntryControlPage />, { route: '/examenes/7/control-ingreso', path: '/examenes/:examId/control-ingreso' })
+      })
+
+      offline = true
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Actualizar' })) })
+      expect(screen.getByText(/Datos sin actualizar desde \d{2}:\d{2}/)).toBeInTheDocument()
+      expect(screen.getByLabelText('Código SIS')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+      expect(screen.queryByText(/Cargando examen/)).not.toBeInTheDocument()
+
+      offline = false
+      await act(async () => { await vi.advanceTimersByTimeAsync(ENTRY_CONTROL_POLL_MS) })
+      expect(screen.queryByText(/Datos sin actualizar/)).not.toBeInTheDocument()
+      expect(screen.getByLabelText('Código SIS')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+      if (hidden) Object.defineProperty(document, 'hidden', hidden)
+    }
+  })
+
+  it('si confirmar el ingreso falla por red, avisa que pudo quedar guardado', async () => {
+    mockApi(routes())
+    const onlineFetch = globalThis.fetch
+    vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).endsWith('/confirmar-ingreso')
+        ? Promise.reject(new TypeError('Failed to fetch'))
+        : onlineFetch(input, init)))
+    const user = userEvent.setup()
+    renderWithRouter(<EntryControlPage />, { route: '/examenes/7/control-ingreso', path: '/examenes/:examId/control-ingreso' })
+
+    await user.type(await screen.findByLabelText('Código SIS'), student.cod_sis)
+    await user.click(screen.getByRole('button', { name: 'Verificar estudiante' }))
+    await user.click(await screen.findByRole('button', { name: 'Aceptar ingreso' }))
+
+    expect(await screen.findByText(NETWORK_MESSAGES.unconfirmedEntry)).toBeInTheDocument()
+    expect(screen.queryByText(/Ingreso registrado/)).not.toBeInTheDocument()
   })
 
   it('muestra al estudiante de otro examen con sus antecedentes, sin aceptar y con reporte', async () => {
