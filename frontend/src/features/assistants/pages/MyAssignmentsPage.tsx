@@ -1,4 +1,4 @@
-import { CalendarClock, Clock, DoorOpen } from 'lucide-react'
+import { CalendarClock, ClipboardList, Clock, DoorOpen } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AppShell } from '@/components/layout/AppShell'
 import { EmptyState } from '@/components/common/EmptyState'
@@ -85,21 +85,26 @@ function AssistantExamCard({ exam }: { exam: AssistantExam }) {
         </p>
       )}
 
-      {exam.control_ingreso_abierto && (
-        <Button asChild size="sm">
-          <Link to={`/examenes/${exam.id_examen}/control-ingreso`}>
-            <DoorOpen className="size-4" aria-hidden="true" />
-            Controlar ingreso
-          </Link>
-        </Button>
-      )}
+      {(exam.control_ingreso_abierto || exam.estado === 'EN_CURSO') && (
+        <div className="flex flex-col gap-2 pt-2 sm:flex-row">
+          {exam.control_ingreso_abierto && (
+            <Button asChild className="w-full sm:w-auto">
+              <Link to={`/examenes/${exam.id_examen}/control-ingreso`}>
+                <DoorOpen aria-hidden="true" />
+                Controlar ingreso
+              </Link>
+            </Button>
+          )}
 
-      {exam.estado === 'EN_CURSO' && (
-        <Button asChild size="sm">
-          <Link to={`/examenes/${exam.id_examen}/seguimiento-ingreso`}>
-            Ver seguimiento de ingreso
-          </Link>
-        </Button>
+          {exam.estado === 'EN_CURSO' && (
+            <Button asChild variant="outline" className="w-full sm:w-auto">
+              <Link to={`/examenes/${exam.id_examen}/seguimiento-ingreso`}>
+                <ClipboardList aria-hidden="true" />
+                Ver seguimiento de ingreso
+              </Link>
+            </Button>
+          )}
+        </div>
       )}
     </article>
   )

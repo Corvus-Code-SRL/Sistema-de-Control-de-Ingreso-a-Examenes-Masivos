@@ -1,6 +1,6 @@
 # Componentes y tamaños de SCIEM
 
-Versión 1.3.2 · Requerimiento RNF-19 · Fuente de verdad: `frontend/src/components/ui/`
+Versión 1.3.3 · Requerimiento RNF-19 · Fuente de verdad: `frontend/src/components/ui/`
 
 ## 1. Propósito y alcance
 
@@ -195,6 +195,9 @@ Las fechas se calculan con `lib/calendarDate.ts`, sin zona horaria.
 - **Ancho**: la pantalla sí decide el ancho de un control (`w-full sm:w-64`), con la escala de Tailwind y
   ocupando todo el ancho en el celular. Un ancho fijo en píxeles sin prefijo (`w-[200px]`) desborda en pantallas
   chicas.
+- **`flex-1` en una columna**: un control dentro de una fila que en el celular pasa a columna (`flex flex-col
+  sm:flex-row`) lleva `sm:flex-1`, nunca `flex-1`. En una columna, `flex-1` vuelve 0 su alto base y anula el de la
+  primitiva: el buscador de Rectificar registro medía 30 px en vez de 48.
 
 ## 5. Verificación
 
@@ -389,6 +392,41 @@ sigan el orden de tabulación.
 Cada `TabsTrigger` tiene su `TabsContent`: sin él, `aria-controls` apunta a un elemento que no existe. Solo el panel
 activo se dibuja.
 
+### 3.12. Acciones de una tarjeta
+
+- **Tamaño:** la acción principal de una tarjeta usa `default` (48/40 px); si hay una segunda acción, lleva el mismo
+  tamaño. `sm` queda para acciones dentro de filas densas (tablas, «Actualizar»).
+- **Disposición:** en una fila propia, `flex flex-col gap-2 sm:flex-row`, con los botones `w-full sm:w-auto`: en el
+  celular, apilados y a todo el ancho; desde `sm`, en fila con la misma altura. Los botones nunca van sueltos como
+  hermanos de los textos de la tarjeta: `space-y-*` les daría margen a unos y no a otros, y quedarían desalineados.
+- **Junto a los datos:** si el botón va al lado de los datos de la tarjeta, la fila es `flex flex-col gap-3
+  sm:flex-row sm:items-start sm:justify-between` y el bloque de datos `min-w-0 sm:flex-1`. Nada de `flex-wrap`: la
+  posición del botón no puede depender del largo del título.
+- **Jerarquía:** la principal con la variante `default` y la secundaria con `outline`. La misma acción lleva el mismo
+  icono en todas las vistas (seguimiento de ingreso: `ClipboardList`, el del menú).
+- **Peligro:** rechazar o reportar desde una tarjeta usa `variant="danger-outline"`; no se arma con `outline` más
+  clases de color, porque el fondo de `outline` se mezcla con el tono de la tarjeta.
+
+Lo usan «Mis exámenes», el catálogo de «Seguimiento de ingreso» y el veredicto del control de ingreso.
+
+### 3.13. Hojas laterales (`Sheet`)
+
+- Solo se desplaza el cuerpo. El encabezado y el pie quedan fijos con `shrink-0`; el cuerpo lleva
+  `sciem-scroll-thin min-h-0 flex-1`. El `SheetContent` no lleva `overflow-y-auto`: con él se desplaza la hoja
+  entera y la barra ocupa también el alto del encabezado.
+- En el celular la hoja ocupa todo el ancho (`data-[side=right]:w-full`) y su ancho máximo empieza en `sm`
+  (`data-[side=right]:sm:max-w-md`).
+- Los valores largos (navegador, UUID) van en `grid-cols-[auto_minmax(0,1fr)]` con `wrap-anywhere`, para que corten
+  línea dentro de su columna.
+
+Lo usa el detalle de Bitácora (`AuditLogDetailPanel`).
+
+### 3.14. Etiquetas cortas
+
+Una etiqueta entra en una línea a 360 px. `Label` usa `leading-none`, así que dos líneas quedan pegadas: se acorta el
+texto («Código SIS, CI o nombre del estudiante»), no se cambia el interlineado. Lo mismo vale para el texto de ejemplo
+del campo: no se corta a 360 px.
+
 ## 6. Pendientes
 
 Fase 3 (patrón de vistas), vistos en la revisión visual del 01/12:
@@ -453,3 +491,4 @@ RNF-19 si conviene subirles el tiempo o aligerarlas):
 | 1.3.0 | 2026-12-01 | RNF-19 | Iconos (3.8): solo Lucide, escala 12/14/16/20 y 24 ilustrativo, con guardianes de `<svg>` y de escala; el menú no repite iconos dentro de cada rol. Espaciado, alineación y bordes (3.9): icono en la primera línea, ritmo vertical, radios y bordes. `ErrorState` sin período vigente. Pendientes nuevos. |
 | 1.3.1 | 2026-12-02 | RNF-19 | Desplazamiento del menú lateral (3.9): barra fina con los colores del sidebar, degradados de «hay más» y entrada activa a la vista al cambiar de ruta. La línea de la barra superior llega hasta el borde junto a la barra de la página. |
 | 1.3.2 | 2026-12-02 | RNF-19 | Panel de sugerencias del control de ingreso (3.10): flotante, 4 filas visibles, dentro de la ventana y con flechas. `DatePicker` `resetKey`, `FormSelect` `emptyOptionLabel`, `AlertDialog` con desplazamiento, pestañas con su panel (3.11) y objetivos táctiles de los botones de cerrar avisos. |
+| 1.3.3 | 2026-12-11 | RNF-19 | Celular: sin `flex-1` en controles que pasan a columna (4); acciones de tarjeta en `default`, apiladas en el celular y en fila desde `sm`, `danger-outline` para rechazar (3.12); hojas con encabezado y pie fijos y barra fina en el cuerpo (3.13); etiquetas y textos de ejemplo en una línea a 360 px (3.14). Se corrigen Mis exámenes, Seguimiento de ingreso, Rectificar registro, el veredicto del control de ingreso y el detalle de Bitácora. |
