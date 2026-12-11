@@ -50,11 +50,11 @@ function ChangeRow({ change }: { change: AuditChange }) {
   return (
     <li className="space-y-1 py-3">
       <p className="text-sm font-medium text-foreground">{change.etiqueta}</p>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5 text-sm">
         <dt className="text-muted-foreground">Anterior</dt>
-        <dd className="break-words text-foreground">{formatValue(change.anterior)}</dd>
+        <dd className="wrap-anywhere text-foreground">{formatValue(change.anterior)}</dd>
         <dt className="text-muted-foreground">Nuevo</dt>
-        <dd className="break-words text-foreground">{formatValue(change.nuevo)}</dd>
+        <dd className="wrap-anywhere text-foreground">{formatValue(change.nuevo)}</dd>
       </dl>
     </li>
   )
@@ -116,9 +116,9 @@ export function AuditLogDetailPanel({ id, onClose }: AuditLogDetailPanelProps) {
       <SheetContent
         side="right"
         showCloseButton={false}
-        className="gap-0 overflow-y-auto data-[side=right]:w-full data-[side=right]:sm:max-w-md"
+        className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md"
       >
-        <SheetHeader className="flex-row items-start justify-between gap-3 border-b border-border-soft">
+        <SheetHeader className="shrink-0 flex-row items-start justify-between gap-3 border-b border-border-soft">
           <div className="space-y-1">
             <SheetTitle>Detalle de la operación</SheetTitle>
             <SheetDescription className="flex items-center gap-1 text-xs">
@@ -135,11 +135,11 @@ export function AuditLogDetailPanel({ id, onClose }: AuditLogDetailPanelProps) {
           </SheetClose>
         </SheetHeader>
 
-        <div className="flex-1 py-4">
+        <div className="sciem-scroll-thin min-h-0 flex-1 py-4">
           {id === null ? <InvalidId /> : <Loaded id={id} />}
         </div>
 
-        <SheetFooter className="border-t border-border-soft">
+        <SheetFooter className="shrink-0 border-t border-border-soft">
           <p className="text-xs text-muted-foreground">La bitácora no se edita ni se elimina.</p>
           <SheetClose className={buttonVariants({ variant: 'outline' })}>Cerrar</SheetClose>
         </SheetFooter>
