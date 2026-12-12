@@ -174,6 +174,7 @@ Ficha completa de un registro **activo**, para que el administrador revise todo 
 - `hecho.fecha_hora` es la del intento de ingreso si el reporte nace de uno y, si no, la del reporte.
 - `ambiente` es `null` si no se conoce el aula.
 - `evidencia` es `null` si el reporte no tiene archivo; el archivo se baja de `GET /api/central-riesgo/{id}/evidencia` (HU-046), que mientras el registro esté activo sirve al Administrador.
+- `evidencias` trae los archivos del reporte (de 0 a 3), en orden, cada uno con `orden`; `evidencia` es el primero. El segundo y el tercero se bajan con `?orden=2` y `?orden=3`.
 
 ### POST /api/rectificacion-riesgo/registros/{id}/solicitudes
 
@@ -211,7 +212,7 @@ Mismo cuerpo que la solicitud (`motivo`). **200** con el registro ya rectificado
 | GET | `/api/solicitudes-rectificacion/conteo` | Cuántas solicitudes pendientes y vigentes tiene (para el badge del menú) |
 | POST | `/api/solicitudes-rectificacion/{id}/aceptar` | Acepta: el registro sale de la Central |
 | POST | `/api/solicitudes-rectificacion/{id}/rechazar` | Rechaza con motivo y, si quiere, una imagen |
-| GET | `/api/solicitudes-rectificacion/{id}/evidencia-reporte` | Descarga la evidencia del reporte original (si existe) |
+| GET | `/api/solicitudes-rectificacion/{id}/evidencia-reporte` | Descarga la evidencia del reporte original (si existe); `?orden=N` elige el archivo. La tarjeta trae la lista en `evidencias` |
 | GET | `/api/solicitudes-rectificacion/{id}/evidencia-rechazo` | Descarga la imagen del rechazo (si la hay) |
 
 ### Quién puede usarlas
@@ -271,7 +272,7 @@ Cuerpo `multipart/form-data` (o JSON si no hay imagen):
 | Campo | Regla |
 |---|---|
 | `motivo` | Obligatorio, de 10 a 500 caracteres, se recorta («El motivo es obligatorio») |
-| `evidencia` | Opcional. Imagen jpg, png o webp de hasta 5 MB («Formato o tamaño no permitido. Use una imagen jpg, png o webp de hasta 5 MB.»). Se guarda en el disco privado bajo `evidencias/rectificaciones/` |
+| `evidencia` | Opcional. Imagen jpg, png o webp de hasta 9 MB («Formato o tamaño no permitido. Use una imagen jpg, png o webp de hasta 9 MB.»). Se guarda en el disco privado bajo `evidencias/rectificaciones/` |
 
 **200** con la tarjeta actualizada (`estado: RECHAZADA`, con `respuesta`).
 
