@@ -16,12 +16,12 @@ const ATTEMPT_REPORT_PATH: Record<ReportIncidentFlow, (examId: number, attemptId
     `/control-ingreso/examenes/${examId}/retrasos/intentos/${attemptId}/reporte`,
 }
 
-/** Campos comunes de todo reporte: tipo de falta, descripción y evidencia opcional. */
+/** Campos comunes de todo reporte: tipo de falta, descripción y hasta tres archivos de evidencia. */
 function reportBody(input: IncidentReportInput): FormData {
   const body = new FormData()
   body.append('id_tipo_falta', input.incidentTypeId)
   body.append('descripcion', input.description.trim())
-  if (input.evidence) body.append('evidencia', input.evidence)
+  input.evidence.forEach((file) => body.append('evidencias[]', file))
   return body
 }
 
