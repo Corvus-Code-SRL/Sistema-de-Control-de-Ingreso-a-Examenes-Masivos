@@ -338,7 +338,7 @@ class LateEntryIncidentReportTest extends TestCase
             'descripcion' => 'corta',
             'evidencia' => UploadedFile::fake()->create('nota.txt', 10, 'text/plain'),
         ])->assertStatus(422)->assertJsonValidationErrors(['id_tipo_falta', 'descripcion', 'evidencia']);
-        $this->report($attemptId, ['evidencia' => UploadedFile::fake()->create('grande.pdf', 6000, 'application/pdf')])
+        $this->report($attemptId, ['evidencia' => UploadedFile::fake()->create('grande.pdf', 9319, 'application/pdf')])
             ->assertStatus(422)
             ->assertJsonValidationErrors(['evidencia']);
 

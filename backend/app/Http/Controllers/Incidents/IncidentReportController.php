@@ -22,7 +22,7 @@ class IncidentReportController extends Controller
             (int) $input['examen'],
             (int) $input['intento'],
             $input,
-            $request->file('evidencia'),
+            $request->evidenceFiles(),
             $request->user()
         );
 
@@ -38,7 +38,7 @@ class IncidentReportController extends Controller
             (int) $input['examen'],
             (int) $input['intento'],
             $input,
-            $request->file('evidencia'),
+            $request->evidenceFiles(),
             $request->user()
         );
 
