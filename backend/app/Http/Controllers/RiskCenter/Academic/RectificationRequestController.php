@@ -88,7 +88,7 @@ class RectificationRequestController extends Controller
         CurrentUser $currentUser,
         int $id
     ): StreamedResponse {
-        return $this->evidence->response($this->requestEvidence->locateReportEvidence($id, $currentUser->id()));
+        return $this->evidence->response($this->requestEvidence->locateReportEvidence($id, $currentUser->id(), $request->evidenceOrder()));
     }
 
     /** GET /api/solicitudes-rectificacion/{id}/evidencia-rechazo */

@@ -15,6 +15,7 @@ use App\Support\ReportStatus;
 use App\Support\Storage\EvidenceStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
@@ -89,11 +90,11 @@ class IncidentReviewService
      * @throws IncidentReportNotFoundException
      * @throws IncidentOwnershipException
      */
-    public function findEvidencePublicId(string $teacherId, string $reporte): ?string
+    public function findEvidencePublicId(string $teacherId, string $reporte, int $order = 1): ?string
     {
         $report = $this->resolveReport($teacherId, $reporte);
 
-        return $report->evidencia_public_id;
+        return $report->evidencePaths()[$order] ?? null;
     }
 
     /**
@@ -302,6 +303,7 @@ class IncidentReviewService
             'incidentRoom',
             'riskCenter',
             'voidedRiskCenter',
+            'evidences',
         ];
     }
 
@@ -312,7 +314,8 @@ class IncidentReviewService
     private function toDto(StudentReport $r): array
     {
         $exam = $r->exam;
-        $evidencia = $this->evidenciaDto($r);
+        $evidencias = $this->evidenciasDto($r);
+        $evidencia = $evidencias === [] ? null : Arr::except($evidencias[0], ['orden']);
         $room = $r->origen === 'EN_CURSO' ? $r->incidentRoom : $r->entryAttempt?->classroom;
 
         return [
@@ -348,6 +351,7 @@ class IncidentReviewService
             'descripcion'   => $r->descripcion,
             'evidencia_url' => $evidencia['url'] ?? null,
             'evidencia'     => $evidencia,
+            'evidencias'    => $evidencias,
 
             'reportante' => [
                 'nombre_completo' => $r->userReporter
@@ -402,34 +406,26 @@ class IncidentReviewService
      * La evidencia se describe con EvidenceStorage (misma abstracción que la CR) y se
      * sirve por una ruta autenticada; nunca se expone una URL pública.
      */
-    private function evidenciaDto(StudentReport $r): ?array
+    private function evidenciasDto(StudentReport $r): array
     {
-        if ($r->evidencia_public_id === null) {
-            return null;
-        }
+        $url = "/docente/incidencias/estudiante-{$r->id_reporte_est}/evidencia";
 
-        $desc = $this->evidence->describe($r->evidencia_public_id);
+        return array_map(function (array $file) use ($url): array {
+            $extension = strtolower(pathinfo($file['nombre_archivo'], PATHINFO_EXTENSION));
 
-        if ($desc === null) {
-            return null;
-        }
-
-        $nombre = $desc['nombre_archivo'];
-        $extension = strtolower(pathinfo($nombre, PATHINFO_EXTENSION));
-
-        $tipo = match ($extension) {
-            'png', 'jpg', 'jpeg', 'gif', 'webp' => 'imagen',
-            'pdf'                                => 'PDF',
-            default                              => 'archivo',
-        };
-
-        return [
-            'nombre'       => $nombre,
-            'tipo'         => $tipo,
-            'tamano_bytes' => $desc['tamano_bytes'],
-            'disponible'   => $desc['disponible'],
-            'url' => "/docente/incidencias/estudiante-{$r->id_reporte_est}/evidencia",
-        ];
+            return [
+                'nombre'       => $file['nombre_archivo'],
+                'tipo'         => match ($extension) {
+                    'png', 'jpg', 'jpeg', 'gif', 'webp' => 'imagen',
+                    'pdf'                                => 'PDF',
+                    default                              => 'archivo',
+                },
+                'tamano_bytes' => $file['tamano_bytes'],
+                'disponible'   => $file['disponible'],
+                'url'          => $file['orden'] === 1 ? $url : "{$url}?orden={$file['orden']}",
+                'orden'        => $file['orden'],
+            ];
+        }, $this->evidence->describeAll($r->evidencePaths()));
     }
 
     private function motivoLegible(string $motivo): string

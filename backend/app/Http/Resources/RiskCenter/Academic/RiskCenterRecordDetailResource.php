@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\RiskCenter\Academic;
 
+use App\Support\Storage\EvidenceStorage;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
@@ -12,14 +13,14 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class RiskCenterRecordDetailResource extends JsonResource
 {
-    /** @var array{nombre_archivo: string, tamano_bytes: int|null, disponible: bool}|null */
-    private ?array $evidence;
+    /** @var array<int, array{nombre_archivo: string, tamano_bytes: int|null, disponible: bool, orden: int}> */
+    private array $evidences;
 
-    public function __construct($resource, ?array $evidence)
+    public function __construct($resource, array $evidences)
     {
         parent::__construct($resource);
 
-        $this->evidence = $evidence;
+        $this->evidences = $evidences;
     }
 
     public function toArray($request): array
@@ -62,7 +63,8 @@ class RiskCenterRecordDetailResource extends JsonResource
             ],
             'observacion' => $report->observacion_revision,
             'fecha_registro' => $this->fecha_registro->toIso8601String(),
-            'evidencia' => $this->evidence,
+            'evidencia' => EvidenceStorage::first($this->evidences),
+            'evidencias' => $this->evidences,
         ];
     }
 }

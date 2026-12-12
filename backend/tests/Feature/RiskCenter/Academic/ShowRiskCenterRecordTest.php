@@ -96,6 +96,9 @@ class ShowRiskCenterRecordTest extends TestCase
                 'observacion' => 'Confirmado con el carnet original en la puerta.',
                 'fecha_registro' => '2026-10-20T14:21:00+00:00',
                 'evidencia' => ['nombre_archivo' => 'foto_carnet.jpg', 'tamano_bytes' => 5, 'disponible' => true],
+                'evidencias' => [
+                    ['nombre_archivo' => 'foto_carnet.jpg', 'tamano_bytes' => 5, 'disponible' => true, 'orden' => 1],
+                ],
             ]]);
     }
 

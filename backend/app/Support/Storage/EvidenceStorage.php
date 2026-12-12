@@ -92,6 +92,43 @@ class EvidenceStorage
     }
 
     /**
+     * describe() de cada ruta, con su número de orden.
+     *
+     * @param  array<int, string>  $paths rutas por número de orden
+     * @return array<int, array{nombre_archivo: string, tamano_bytes: int|null, disponible: bool, orden: int}>
+     */
+    public function describeAll(array $paths): array
+    {
+        $files = [];
+
+        foreach ($paths as $order => $path) {
+            $description = $this->describe($path);
+
+            if ($description !== null) {
+                $files[] = $description + ['orden' => (int) $order];
+            }
+        }
+
+        return $files;
+    }
+
+    /**
+     * El primer archivo de describeAll(), sin su orden: la forma que tenía la API con una sola evidencia.
+     *
+     * @param  array<int, array<string, mixed>>  $files
+     */
+    public static function first(array $files): ?array
+    {
+        if ($files === []) {
+            return null;
+        }
+
+        unset($files[0]['orden']);
+
+        return $files[0];
+    }
+
+    /**
      * Respuesta que transmite el archivo con su Content-Type y el nombre original en Content-Disposition.
      *
      * @param  array{disk: string, path: string}  $location

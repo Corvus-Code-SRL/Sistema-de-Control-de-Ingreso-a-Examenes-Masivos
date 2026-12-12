@@ -26,11 +26,11 @@ class RiskCenterEvidenceService
      * @throws ModelNotFoundException si el registro no existe, no tiene evidencia, la ruta guardada sale de
      *         evidencias/ o el archivo no está en ningún disco
      */
-    public function locate(int $id): array
+    public function locate(int $id, int $order = 1): array
     {
         $record = $this->records->find($id);
 
-        $location = $this->storage->locate($record->studentReport->evidencia_public_id);
+        $location = $this->storage->locate($record->studentReport->evidencePaths()[$order] ?? null);
 
         if ($location === null) {
             throw new ModelNotFoundException('El registro no tiene una evidencia disponible.');
