@@ -47,6 +47,12 @@ final class FacePhoto
         }
 
         [$width, $height] = [(int) $info[0], (int) $info[1]];
+        $angle = $this->orientationAngle($path, $info[2]);
+
+        // Los límites se aplican a la foto ya derecha: girada un cuarto de vuelta, ancho y alto se cambian.
+        if (abs($angle) === 90) {
+            [$width, $height] = [$height, $width];
+        }
 
         if ($width < $this->minWidth || $height < $this->minHeight) {
             throw new InvalidFacePhotoException(
@@ -56,7 +62,10 @@ final class FacePhoto
 
         // Se revisa antes de abrirla: una imagen enorme agotaría la memoria al descomprimirla.
         if ($width * $height > $this->maxPixels) {
-            throw new InvalidFacePhotoException('La foto tiene demasiados píxeles. Use una foto normal del celular.');
+            throw new InvalidFacePhotoException(sprintf(
+                'La foto tiene demasiada resolución (máximo %d MP). Tómela en el modo normal de la cámara.',
+                intdiv($this->maxPixels, 1000000)
+            ));
         }
 
         $source = $info[2] === IMAGETYPE_JPEG ? @imagecreatefromjpeg($path) : @imagecreatefrompng($path);
@@ -65,7 +74,7 @@ final class FacePhoto
             throw new InvalidFacePhotoException('Formato no permitido. Use JPG o PNG.');
         }
 
-        $source = $this->applyOrientation($source, $path, $info[2]);
+        $source = $this->rotate($source, $angle);
 
         try {
             return [
@@ -111,21 +120,25 @@ final class FacePhoto
      * Las fotos del celular suelen venir «acostadas» con una marca EXIF que dice cómo girarlas. Como la
      * salida no lleva EXIF, el giro se aplica aquí. Sin la extensión exif, la foto queda como viene.
      */
-    private function applyOrientation(\GdImage $image, string $path, int $type): \GdImage
+    private function orientationAngle(string $path, int $type): int
     {
         if ($type !== IMAGETYPE_JPEG || ! function_exists('exif_read_data')) {
-            return $image;
+            return 0;
         }
 
         $exif = @exif_read_data($path);
         $orientation = is_array($exif) ? (int) ($exif['Orientation'] ?? 1) : 1;
-        $angles = [3 => 180, 6 => -90, 8 => 90];
 
-        if (! isset($angles[$orientation])) {
+        return [3 => 180, 6 => -90, 8 => 90][$orientation] ?? 0;
+    }
+
+    private function rotate(\GdImage $image, int $angle): \GdImage
+    {
+        if ($angle === 0) {
             return $image;
         }
 
-        $rotated = imagerotate($image, $angles[$orientation], 0);
+        $rotated = imagerotate($image, $angle, 0);
 
         if ($rotated === false) {
             return $image;

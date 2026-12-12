@@ -34,10 +34,12 @@ describe('validateCi', () => {
 })
 
 describe('validatePhoto', () => {
-  it('exige una foto JPG o PNG de hasta 5 MB', () => {
+  it('exige una foto JPG o PNG de hasta 9 MB', () => {
     expect(validatePhoto(null)).toBe(MESSAGES.photoRequired)
     expect(validatePhoto(file('a.gif', 'image/gif', 1000))).toBe(MESSAGES.photoType)
-    expect(validatePhoto(file('a.jpg', 'image/jpeg', 5 * 1024 * 1024 + 1))).toBe(MESSAGES.photoSize)
+    expect(validatePhoto(file('a.jpg', 'image/jpeg', 9 * 1024 * 1024 + 1))).toBe(MESSAGES.photoSize)
+    expect(validatePhoto(file('a.jpg', 'image/jpeg', 9 * 1024 * 1024))).toBeNull()
+    expect(MESSAGES.photoSize).toBe('La foto supera 9 MB.')
     expect(validatePhoto(file('a.png', 'image/png', 1000))).toBeNull()
   })
 })

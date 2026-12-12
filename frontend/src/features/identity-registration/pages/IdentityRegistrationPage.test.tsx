@@ -198,7 +198,7 @@ describe('IdentityRegistrationPage', () => {
     expect(screen.getByText('El CI no puede tener más de 12 caracteres.')).toBeInTheDocument()
   })
 
-  it('CA-6 · CA-7: rechaza otro formato o más de 5 MB y deja el campo vacío', async () => {
+  it('CA-6 · CA-7: rechaza otro formato o más de 9 MB y deja el campo vacío', async () => {
     respond(VALID_LINK)
     renderPage()
     const input = (await screen.findByLabelText(/Fotografía del rostro/)) as HTMLInputElement
@@ -207,8 +207,34 @@ describe('IdentityRegistrationPage', () => {
     expect(screen.getByText('Formato no permitido. Use JPG o PNG.')).toBeInTheDocument()
     expect(screen.queryByAltText('Vista previa de su foto')).not.toBeInTheDocument()
 
-    fireEvent.change(input, { target: { files: [photo('foto.jpg', 'image/jpeg', 6 * 1024 * 1024)] } })
-    expect(screen.getByText('La foto supera 5 MB.')).toBeInTheDocument()
+    fireEvent.change(input, { target: { files: [photo('foto.jpg', 'image/jpeg', 9 * 1024 * 1024 + 1)] } })
+    expect(screen.getByText('La foto supera 9 MB.')).toBeInTheDocument()
+    expect(screen.getByText(/JPG o PNG · hasta 9 MB/)).toBeInTheDocument()
+  })
+
+  it('rechaza una foto de más de 20 megapíxeles y dice cómo tomarla', async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 8160, height: 6120, close: vi.fn() })))
+    respond(VALID_LINK)
+    renderPage()
+    const input = (await screen.findByLabelText(/Fotografía del rostro/)) as HTMLInputElement
+
+    fireEvent.change(input, { target: { files: [photo()] } })
+
+    expect(
+      await screen.findByText('La foto tiene demasiada resolución (máximo 20 MP). Tómela en el modo normal de la cámara.')
+    ).toBeInTheDocument()
+    expect(screen.queryByAltText('Vista previa de su foto')).not.toBeInTheDocument()
+  })
+
+  it('acepta una foto de 12 megapíxeles', async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 4000, height: 3000, close: vi.fn() })))
+    respond(VALID_LINK)
+    renderPage()
+    const input = (await screen.findByLabelText(/Fotografía del rostro/)) as HTMLInputElement
+
+    fireEvent.change(input, { target: { files: [photo()] } })
+
+    expect(await screen.findByAltText('Vista previa de su foto')).toBeInTheDocument()
   })
 
   it('CA-8: muestra la vista previa y permite cambiarla', async () => {

@@ -357,10 +357,27 @@ class IdentityRegistrationTest extends TestCase
     }
 
     // CA-7
-    public function test_rechaza_una_foto_de_mas_de_5_mb(): void
+    public function test_rechaza_una_foto_de_mas_de_9_mb(): void
     {
-        $this->submit($this->sentLink()['token'], ['foto' => UploadedFile::fake()->image('foto.jpg', 600, 800)->size(5121)])
-            ->assertStatus(422)->assertJsonPath('errors.foto.0', 'La foto supera 5 MB.');
+        $this->submit($this->sentLink()['token'], ['foto' => UploadedFile::fake()->image('foto.jpg', 600, 800)->size(9319)])
+            ->assertStatus(422)->assertJsonPath('errors.foto.0', 'La foto supera 9 MB.');
+    }
+
+    public function test_acepta_una_foto_de_exactamente_9_mb(): void
+    {
+        $this->submit($this->sentLink()['token'], ['foto' => UploadedFile::fake()->image('foto.jpg', 600, 800)->size(9216)])
+            ->assertCreated();
+    }
+
+    public function test_rechaza_una_foto_de_mas_de_20_megapixeles_y_dice_como_tomarla(): void
+    {
+        $this->submit($this->sentLink()['token'], ['foto' => UploadedFile::fake()->image('foto.jpg', 5001, 4000)])
+            ->assertStatus(422)->assertJsonPath(
+                'errors.foto.0',
+                'La foto tiene demasiada resolución (máximo 20 MP). Tómela en el modo normal de la cámara.'
+            );
+
+        $this->assertSame([], Storage::disk('local')->allFiles('identidad/fotos'));
     }
 
     public function test_rechaza_una_foto_demasiado_pequena(): void
