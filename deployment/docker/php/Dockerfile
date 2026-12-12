@@ -19,11 +19,12 @@ RUN printf '%s\n' \
 #                y HU-069 recodifica con el la foto del estudiante (lee JPG o PNG y guarda JPEG).
 #                Sin opciones de configure gd se compila solo con PNG: por eso libjpeg62-turbo-dev
 #                y --with-jpeg. WebP no se usa.
+#   exif      -> HU-069 lee la orientacion de la foto del celular para guardarla derecha.
 #   redis     -> cliente phpredis (REDIS_CLIENT por defecto en config/database.php)
 RUN apt-get -o Acquire::Check-Valid-Until=false update \
     && apt-get install -y --no-install-recommends libpq-dev libzip-dev libpng-dev libjpeg62-turbo-dev unzip git \
     && docker-php-ext-configure gd --with-jpeg \
-    && docker-php-ext-install pdo_pgsql bcmath zip gd \
+    && docker-php-ext-install pdo_pgsql bcmath zip gd exif \
     && pecl install redis-6.0.2 \
     && docker-php-ext-enable redis \
     && rm -rf /var/lib/apt/lists/* /tmp/pear
