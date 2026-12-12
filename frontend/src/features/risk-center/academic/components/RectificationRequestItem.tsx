@@ -9,7 +9,7 @@ import { getRequestRejectionEvidence, getRequestReportEvidence } from '../servic
 import type { RectificationRequestCard } from '../types/riskRectification.types'
 import { formatDate, formatDayMonthTime, formatPlainDate, formatTime } from '../utils/format'
 import { timeLeftUntil } from '../utils/rectificationMode'
-import { EvidenceLink } from './EvidenceLink'
+import { EvidenceLink, EvidenceLinks } from './EvidenceLink'
 import { FaultTypeBadge } from './FaultTypeBadge'
 import { RejectRequestForm } from './RejectRequestForm'
 import { RespondConfirmDialog, type PendingResponse } from './RespondConfirmDialog'
@@ -118,9 +118,10 @@ export function RectificationRequestItem({ request, onResponded }: Rectification
           {request.evidencia === null ? (
             <span className="text-muted-foreground">Sin evidencia</span>
           ) : (
-            <EvidenceLink
+            <EvidenceLinks
               id={request.id_solicitud_rect}
               evidence={request.evidencia}
+              files={request.evidencias}
               fetcher={getRequestReportEvidence}
               label="Descargar evidencia del reporte"
             />

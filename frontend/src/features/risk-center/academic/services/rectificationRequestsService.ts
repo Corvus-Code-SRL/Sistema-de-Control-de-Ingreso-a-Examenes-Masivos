@@ -47,8 +47,10 @@ export async function rejectRectificationRequest(
   return response.data
 }
 
-export function getRequestReportEvidence(requestId: number, signal?: AbortSignal): Promise<Blob> {
-  return apiClient<Blob>(`${BASE}/${requestId}/evidencia-reporte`, { responseType: 'blob', signal })
+export function getRequestReportEvidence(requestId: number, signal?: AbortSignal, order = 1): Promise<Blob> {
+  const query = order > 1 ? { orden: order } : undefined
+
+  return apiClient<Blob>(`${BASE}/${requestId}/evidencia-reporte`, { responseType: 'blob', query, signal })
 }
 
 export function getRequestRejectionEvidence(requestId: number, signal?: AbortSignal): Promise<Blob> {

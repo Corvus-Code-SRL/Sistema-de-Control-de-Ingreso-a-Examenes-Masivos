@@ -7,8 +7,8 @@ const REVOKE_AFTER_MS = 60_000
 /** Tipos que el navegador muestra en una pestaña; el resto se descarga. */
 const VIEWABLE_TYPE = /^(image\/(png|jpeg|gif|webp)|application\/pdf)$/
 
-/** Pide un archivo por id; por defecto, la evidencia de un registro de la Central. */
-export type EvidenceFetcher = (id: number, signal?: AbortSignal) => Promise<Blob>
+/** Pide un archivo por id; por defecto, la evidencia de un registro de la Central. `order` elige cuál. */
+export type EvidenceFetcher = (id: number, signal?: AbortSignal, order?: number) => Promise<Blob>
 
 /**
  * Abre o descarga una evidencia.
@@ -20,7 +20,8 @@ export type EvidenceFetcher = (id: number, signal?: AbortSignal) => Promise<Blob
 export function useEvidenceDownload(
   recordId: number,
   fileName: string,
-  fetcher: EvidenceFetcher = getRiskCenterEvidence
+  fetcher: EvidenceFetcher = getRiskCenterEvidence,
+  order?: number
 ) {
   const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle')
   const [message, setMessage] = useState<string | null>(null)
@@ -38,7 +39,7 @@ export function useEvidenceDownload(
     setMessage(null)
 
     try {
-      const file = await fetcher(recordId, current.signal)
+      const file = await fetcher(recordId, current.signal, order)
       const url = URL.createObjectURL(file)
       const link = document.createElement('a')
 
@@ -60,7 +61,7 @@ export function useEvidenceDownload(
       setMessage(cause instanceof ApiError ? cause.message : 'No se pudo abrir la evidencia.')
       setStatus('error')
     }
-  }, [recordId, fileName, fetcher])
+  }, [recordId, fileName, fetcher, order])
 
   return { open, status, message }
 }

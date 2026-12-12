@@ -3,7 +3,7 @@ import { Lock } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import type { RectifiableRecordDetail } from '../types/riskRectification.types'
 import { formatDate, formatDayMonthTime, formatPlainDate, formatTime } from '../utils/format'
-import { EvidenceLink } from './EvidenceLink'
+import { EvidenceLinks } from './EvidenceLink'
 import { FaultTypeBadge } from './FaultTypeBadge'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -76,7 +76,7 @@ export function RectifyRecordCard({ record }: { record: RectifiableRecordDetail 
           {record.evidencia === null ? (
             <span className="text-muted-foreground">Sin evidencia</span>
           ) : (
-            <EvidenceLink id={record.id_cr_estudiante} evidence={record.evidencia} />
+            <EvidenceLinks id={record.id_cr_estudiante} evidence={record.evidencia} files={record.evidencias} />
           )}
         </Field>
       </dl>
