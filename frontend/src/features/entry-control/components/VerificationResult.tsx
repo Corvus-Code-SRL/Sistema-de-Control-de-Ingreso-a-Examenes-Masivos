@@ -155,8 +155,8 @@ export function VerificationResult({
     {allowed && <p className={`flex items-start gap-2 text-sm ${cautious ? 'font-medium text-danger-fg' : 'text-ok-fg'}`}><AlertTriangle className="mt-0.5 size-4 shrink-0" />Compare el nombre y el código SIS con la documentación disponible antes de decidir.</p>}
     {extra}
     {footer ?? <div className={layout.row}>
-      {allowed ? <><Button type="button" variant="outline" className={`${layout.button} border-danger/40 text-danger-fg hover:bg-danger-soft`} disabled={busy} onClick={onReject}>{actions.rejectLabel}</Button><Button type="button" className={layout.button} disabled={busy} onClick={onConfirm}>{busy ? actions.busyLabel : actions.confirmLabel}</Button></> : <>
-        {canReport && onReport && <Button type="button" variant="outline" className={`${layout.button} border-danger/40 text-danger-fg hover:bg-danger-soft`} disabled={busy || reported} onClick={onReport}><Flag className="size-4" />{reported ? 'Ya reportado' : 'Reportar incidencia'}</Button>}
+      {allowed ? <><Button type="button" variant="danger-outline" className={layout.button} disabled={busy} onClick={onReject}>{actions.rejectLabel}</Button><Button type="button" className={layout.button} disabled={busy} onClick={onConfirm}>{busy ? actions.busyLabel : actions.confirmLabel}</Button></> : <>
+        {canReport && onReport && <Button type="button" variant="danger-outline" className={layout.button} disabled={busy || reported} onClick={onReport}><Flag className="size-4" />{reported ? 'Ya reportado' : 'Reportar incidencia'}</Button>}
         <Button type="button" variant="outline" className={layout.button} onClick={onNext}><RotateCcw className="size-4" />{isAssistant ? 'Nueva verificación' : 'Siguiente estudiante'}</Button>
       </>}
     </div>}

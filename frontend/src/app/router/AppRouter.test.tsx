@@ -545,7 +545,7 @@ describe('AppRouter — Central de Riesgo por área', () => {
 
     expect(await screen.findByRole('heading', { name: 'Rectificar registro de la central' })).toBeInTheDocument()
     expect(app.pathname).toBe('/rectificar-registro')
-    expect(screen.getByLabelText(/código sis, carnet de identidad o nombre/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/código sis, ci o nombre/i)).toBeInTheDocument()
   })
 
   it('quien solo consulta la Central no ve la entrada y, por enlace directo, recibe el aviso de permiso', async () => {
@@ -555,7 +555,7 @@ describe('AppRouter — Central de Riesgo por área', () => {
 
     expect(await screen.findByText('No tiene permiso para ver esta sección.')).toBeInTheDocument()
     expect(app.pathname).toBe('/rectificar-registro')
-    expect(screen.queryByLabelText(/código sis, carnet de identidad o nombre/i)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(/código sis, ci o nombre/i)).not.toBeInTheDocument()
 
     await openAllSections(user, await screen.findByRole('navigation', { name: 'Navegación principal' }))
     expect(screen.queryByRole('link', { name: 'Rectificar registro de la central' })).not.toBeInTheDocument()
