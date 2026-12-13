@@ -49,8 +49,8 @@ function ExamAttendanceCatalog() {
           {data.map((exam) => (
             <li key={exam.id_examen}>
               <article className="rounded-xl border bg-card p-4 shadow-sm">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 space-y-1">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 space-y-1 sm:flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="sciem-h3 wrap-anywhere">{exam.nombre_examen}</h2>
                       <ExamStatusBadge status={exam.estado} entryOpen={Boolean(exam.ingreso_abierto_en)} />
@@ -67,11 +67,12 @@ function ExamAttendanceCatalog() {
                       Ambientes: {exam.ambientes.map((room) => room.nro_aula).join(', ') || 'Sin ambiente asignado'}
                     </p>
                   </div>
-                  <Button asChild size="sm">
+                  <Button asChild className="w-full sm:w-auto">
                     <Link
                       to={examAttendancePath(exam.id_examen)}
                       aria-label={`Consultar seguimiento de ${exam.nombre_examen}`}
                     >
+                      <ClipboardList aria-hidden="true" />
                       Consultar seguimiento
                     </Link>
                   </Button>
