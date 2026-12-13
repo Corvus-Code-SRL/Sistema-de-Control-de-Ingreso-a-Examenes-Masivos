@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Upload, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { MAX_PHOTO_MB } from '@/config/uploads'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { formatFileSize } from '../utils/format'
@@ -122,7 +123,7 @@ export function RejectRequestForm({ requestId, onReview, onCancel }: RejectReque
         )}
 
         <p id={`${id}-image-hint`} className="text-xs text-muted-foreground">
-          JPG, PNG o WEBP, hasta 5 MB.
+          JPG, PNG o WEBP, hasta {MAX_PHOTO_MB} MB.
         </p>
         {imageError !== null && (
           <p id={`${id}-image-error`} role="alert" className="text-xs text-danger-fg">

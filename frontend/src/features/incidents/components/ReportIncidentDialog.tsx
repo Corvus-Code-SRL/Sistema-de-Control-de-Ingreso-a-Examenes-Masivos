@@ -1,5 +1,4 @@
-import { useId, useRef, useState } from 'react'
-import { FileText, Upload, X } from 'lucide-react'
+import { useId, useState } from 'react'
 import { FormSelect } from '@/components/common/FormSelect'
 import { Button } from '@/components/ui/button'
 import {
@@ -10,7 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useReportIncident } from '../hooks/useReportIncident'
 import type { IncidentDialogContext } from '../types/incident.types'
-import { FilePicker } from '@/components/common/FilePicker'
+import { EvidenceFilesField } from './EvidenceFilesField'
 
 interface Props {
   context: IncidentDialogContext
@@ -30,18 +29,13 @@ export function ReportIncidentDialog({ context, onClose, onReported, readOnly = 
   const duringExam = 'origin' in context
   const [retire, setRetire] = useState(false)
   const fieldId = useId()
-  const fileInput = useRef<HTMLInputElement>(null)
   const [incidentTypeId, setIncidentTypeId] = useState('')
   const [description, setDescription] = useState('')
-  const [evidence, setEvidence] = useState<File | null>(null)
+  const [evidence, setEvidence] = useState<File[]>([])
+  const [evidenceProblem, setEvidenceProblem] = useState<string | null>(null)
   const report = useReportIncident(context, onReported)
 
   const disabled = report.busy || report.blocked || readOnly
-
-  function clearEvidence() {
-    setEvidence(null)
-    if (fileInput.current) fileInput.current.value = ''
-  }
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open && !report.busy) onClose() }}>
@@ -119,50 +113,16 @@ export function ReportIncidentDialog({ context, onClose, onReported, readOnly = 
               </p>
               {report.errors.descripcion && <p role="alert" className="text-sm text-danger-fg">{report.errors.descripcion}</p>}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor={`${fieldId}-evidence`}>Evidencia (opcional)</Label>
-              <FilePicker
-                ref={fileInput}
-                id={`${fieldId}-evidence`}
-                accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf"
-                disabled={disabled}
-                onChange={(event) => setEvidence(event.target.files?.[0] ?? null)}
-                aria-invalid={!!report.errors.evidencia}
-                aria-describedby={`${fieldId}-evidence-help`}
-              />
-              {evidence ? <div className="flex items-center gap-3 rounded-lg border bg-muted/50 p-3">
-                <FileText className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{evidence.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {(evidence.size / 1024 / 1024).toLocaleString('es-BO', { maximumFractionDigits: 2 })} MB
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  disabled={disabled}
-                  onClick={clearEvidence}
-                  aria-label="Quitar evidencia"
-                >
-                  <X className="size-4" />
-                </Button>
-              </div> : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-auto w-full justify-start border-dashed p-4 text-left"
-                  disabled={disabled}
-                  onClick={() => fileInput.current?.click()}
-                >
-                  <Upload className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <span className="whitespace-normal">Adjunte una foto o un PDF</span>
-                </Button>
-              )}
-              <p id={`${fieldId}-evidence-help`} className="text-xs text-muted-foreground">JPG, PNG o PDF, hasta 5 MB.</p>
-              {report.errors.evidencia && <p role="alert" className="text-sm text-danger-fg">{report.errors.evidencia}</p>}
-            </div>
+            <EvidenceFilesField
+              id={`${fieldId}-evidence`}
+              files={evidence}
+              disabled={disabled}
+              error={evidenceProblem ?? report.errors.evidencia}
+              onChange={(files, problem) => {
+                setEvidence(files)
+                setEvidenceProblem(problem)
+              }}
+            />
             {duringExam && <div className="space-y-2 rounded-lg border p-3">
               <label className="flex items-start gap-2 text-sm" htmlFor={`${fieldId}-retire`}>
                 <Checkbox id={`${fieldId}-retire`} checked={retire} disabled={disabled}

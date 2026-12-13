@@ -42,7 +42,7 @@ class RiskCenterRecordController extends Controller
 
         return new RiskCenterRecordDetailResource(
             $record,
-            $this->evidence->describe($record->studentReport->evidencia_public_id)
+            $this->evidence->describeAll($record->studentReport->evidencePaths())
         );
     }
 }

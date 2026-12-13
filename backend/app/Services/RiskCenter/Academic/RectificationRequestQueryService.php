@@ -106,7 +106,7 @@ class RectificationRequestQueryService
     }
 
     /**
-     * Carga lo que muestra la tarjeta y agrega los atributos `rechazos_previos`, `evidencia_reporte_info` y
+     * Carga lo que muestra la tarjeta y agrega los atributos `rechazos_previos`, `evidencias_reporte_info` y
      * `evidencia_rechazo_info`, que no se guardan.
      *
      * @param Collection<int, RectificationRequest> $requests
@@ -119,6 +119,7 @@ class RectificationRequestQueryService
             'record.studentReport.incidentType',
             'record.studentReport.exam.subject',
             'record.studentReport.entryAttempt',
+            'record.studentReport.evidences',
             'requester',
         ]);
 
@@ -135,8 +136,8 @@ class RectificationRequestQueryService
 
             $request->setAttribute('rechazos_previos', $previous);
             $request->setAttribute(
-                'evidencia_reporte_info',
-                $this->evidence->describe($request->record->studentReport->evidencia_public_id)
+                'evidencias_reporte_info',
+                $this->evidence->describeAll($request->record->studentReport->evidencePaths())
             );
             $request->setAttribute('evidencia_rechazo_info', $this->evidence->describe($request->evidencia_public_id));
         }

@@ -26,7 +26,7 @@ class AnswerRectificationRequestTest extends TestCase
     use SeedsRiskCenterRecords;
     use SeedsSecurityAccounts;
 
-    private const IMAGE_MESSAGE = 'Formato o tamaño no permitido. Use una imagen jpg, png o webp de hasta 5 MB.';
+    private const IMAGE_MESSAGE = 'Formato o tamaño no permitido. Use una imagen jpg, png o webp de hasta 9 MB.';
 
     private array $context;
 
@@ -347,7 +347,7 @@ class AnswerRectificationRequestTest extends TestCase
 
                 return new UploadedFile($path, 'falsa.jpg', 'image/jpeg', null, true);
             }],
-            'más de 5 MB' => [fn () => UploadedFile::fake()->create('grande.jpg', 5121, 'image/jpeg')],
+            'más de 9 MB' => [fn () => UploadedFile::fake()->create('grande.jpg', 9319, 'image/jpeg')],
         ];
     }
 
@@ -362,9 +362,9 @@ class AnswerRectificationRequestTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
-    public function test_una_imagen_de_exactamente_5_mb_es_valida(): void
+    public function test_una_imagen_de_exactamente_9_mb_es_valida(): void
     {
-        $this->reject(['evidencia' => UploadedFile::fake()->create('limite.png', 5120, 'image/png')])->assertOk();
+        $this->reject(['evidencia' => UploadedFile::fake()->create('limite.png', 9216, 'image/png')])->assertOk();
     }
 
     /** @return array<string, array{0: array<string, mixed>}> */

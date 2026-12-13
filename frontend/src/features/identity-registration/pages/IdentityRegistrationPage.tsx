@@ -25,7 +25,8 @@ const FIELDS: IdentityField[] = ['confirmacion', 'ci_numero', 'ci_complemento', 
 
 const NETWORK_FAILURE = 'No se pudo enviar. Revise su conexión e intente de nuevo; sus datos siguen aquí.'
 const SERVER_FAILURE = 'No se pudo guardar su registro. Intente de nuevo en unos minutos.'
-const LOAD_FAILURE = 'No se pudo abrir el enlace. Revise su conexión y recargue la página.'
+const TOO_LARGE_FAILURE = 'La foto pesa demasiado para el servidor. Tome otra en el modo normal de la cámara.'
+const LOAD_FAILURE ='No se pudo abrir el enlace. Revise su conexión y recargue la página.'
 
 type ValidLink = Extract<IdentityLinkInfo, { estado: 'VIGENTE' }>
 
@@ -170,6 +171,8 @@ export function IdentityRegistrationPage() {
           // Vuelve a la captura con los datos escritos y el error junto a su campo.
           setServerErrors(fieldErrorsFrom(error))
           setState({ kind: 'captura', link })
+        } else if (error.status === 413) {
+          setFailure(TOO_LARGE_FAILURE)
         } else if (error.isTooManyRequests) {
           setFailure('Demasiados intentos. Espere un minuto e intente de nuevo.')
         } else {

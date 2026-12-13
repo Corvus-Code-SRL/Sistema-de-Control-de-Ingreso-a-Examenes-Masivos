@@ -66,6 +66,28 @@ class StudentReport extends Model
         'id_usuario_revisor'
     ];
 
+    public function evidences(): HasMany
+    {
+        return $this->hasMany(ReportEvidence::class, 'id_reporte_est', 'id_reporte_est')->orderBy('orden');
+    }
+
+    /**
+     * Rutas de la evidencia por número de orden. Un reporte sin filas en evidencia_reporte (anterior a la tabla
+     * o sembrado a mano) tiene como mucho la de evidencia_public_id.
+     *
+     * @return array<int, string>
+     */
+    public function evidencePaths(): array
+    {
+        $paths = $this->evidences->pluck('ruta', 'orden')->all();
+
+        if ($paths !== []) {
+            return $paths;
+        }
+
+        return $this->evidencia_public_id === null ? [] : [1 => $this->evidencia_public_id];
+    }
+
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class, 'id_estudiante', 'id_estudiante');

@@ -10,6 +10,7 @@ use App\Models\StudentReport;
 use App\Models\User;
 use App\Services\Security\AuditLogService;
 use App\Services\EntryControl\RoomAssignmentService;
+use App\Support\FaultTypeContext;
 use Database\Seeders\IncidentTypeSeeder;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -46,7 +47,8 @@ class CreateIncidentReportTest extends TestCase
             'id_examen' => $this->exam->id_examen,
             'id_ambiente' => $this->aulaId,
             'id_estudiante' => Student::query()->firstOrFail()->id_estudiante,
-            'id_tipo_falta' => IncidentType::query()->firstOrFail()->id_falta,
+            'id_tipo_falta' => IncidentType::query()->availableIn(FaultTypeContext::ENTRY)
+                ->orderBy('id_falta')->firstOrFail()->id_falta,
         ];
         $this->attemptId = $this->insertEntryAttempt($this->context);
         $this->actingAs(User::query()->findOrFail($this->docenteId));
@@ -231,7 +233,7 @@ class CreateIncidentReportTest extends TestCase
     {
         foreach ([
             UploadedFile::fake()->create('video.mp4', 100, 'video/mp4'),
-            UploadedFile::fake()->create('grande.pdf', 5121, 'application/pdf'),
+            UploadedFile::fake()->create('grande.pdf', 9319, 'application/pdf'),
         ] as $file) {
             $this->post($this->url(), $this->payload(['evidencia' => $file]), ['Accept' => 'application/json'])
                 ->assertStatus(422)->assertJsonValidationErrors('evidencia');

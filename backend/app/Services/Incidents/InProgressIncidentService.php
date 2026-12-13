@@ -9,8 +9,7 @@ use App\Models\User;
 use App\Services\Exams\ExamExpulsionService;
 use App\Services\Security\AuditLogService;
 use App\Support\ReportStatus;
-use App\Support\Storage\IncidentEvidenceStorage;
-use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -21,20 +20,21 @@ class InProgressIncidentService
         private ExamControlAccessService $access,
         private ExamExpulsionService $expulsions,
         private AuditLogService $audit,
-        private IncidentEvidenceStorage $evidence
+        private ReportEvidenceService $evidence
     ) {
     }
 
+    /** @param \Illuminate\Http\UploadedFile[] $files */
     public function report(
         int $examId,
         int $studentId,
         array $input,
-        ?UploadedFile $file,
+        array $files,
         User $actor
     ): StudentReport {
-        $path = null;
+        $paths = [];
         try {
-            return DB::transaction(function () use ($examId, $studentId, $input, $file, $actor, &$path) {
+            return DB::transaction(function () use ($examId, $studentId, $input, $files, $actor, &$paths) {
                 // Mismo orden de bloqueo que el cierre y los traslados: examen, luego asistencia.
                 $exam = Exam::query()->whereKey($examId)->lockForUpdate()->firstOrFail();
                 $scope = $this->access->roomScope($exam, $actor);
@@ -55,7 +55,7 @@ class InProgressIncidentService
                         'El estudiante cambió de ambiente. Cierre y vuelva a abrir el reporte.'
                     );
                 }
-                $path = $file === null ? null : $this->evidence->store($file);
+                $this->evidence->upload($files, $paths);
                 $timestamp = now('UTC')->format('Y-m-d H:i:sP');
                 $retire = (bool) $input['retirar'];
                 $attributes = [
@@ -70,10 +70,11 @@ class InProgressIncidentService
                     'id_usuario_reportante' => $actor->id_usuario,
                     'fecha_reporte' => $timestamp,
                     'estado' => ReportStatus::PENDING,
-                    'evidencia_url' => $path,
-                    'evidencia_public_id' => $path,
+                    'evidencia_url' => $paths[0] ?? null,
+                    'evidencia_public_id' => $paths[0] ?? null,
                 ];
                 $reportId = DB::table('reporte_estudiante')->insertGetId($attributes, 'id_reporte_est');
+                $this->evidence->record((int) $reportId, $paths);
                 if ($retire) {
                     DB::table('examen_estudiante')->where('id_examen', $examId)
                         ->where('id_estudiante', $studentId)->update(['expulsado_en' => $timestamp]);
@@ -92,16 +93,17 @@ class InProgressIncidentService
                     'CREAR',
                     'reporte_estudiante',
                     null,
-                    array_merge($attributes, ['id_reporte_est' => (int) $reportId]),
+                    array_merge(
+                        Arr::except($attributes, ['evidencia_url', 'evidencia_public_id']),
+                        ['id_reporte_est' => (int) $reportId, 'cantidad_fotos' => count($paths)]
+                    ),
                     $actor->id_usuario
                 );
 
                 return StudentReport::query()->findOrFail($reportId);
             });
         } catch (Throwable $exception) {
-            if ($path !== null) {
-                $this->evidence->delete($path);
-            }
+            $this->evidence->discard($paths);
             throw $exception;
         }
     }

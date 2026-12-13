@@ -58,6 +58,7 @@ export interface IncidentEvidence {
   tamano_bytes: number | null
   disponible: boolean
   url: string
+  orden?: number
 }
 
 /** DTO completo de una incidencia en la vista de revisión (HU-045). */
@@ -73,6 +74,8 @@ export interface IncidentReview {
   descripcion: string | null
   evidencia_url: string | null
   evidencia: IncidentEvidence | null
+  /** Todos los archivos, en orden; `evidencia` es el primero. */
+  evidencias?: IncidentEvidence[]
   reportante: IncidentReporter
   fecha_reporte: string
   hora_reporte: string
@@ -140,7 +143,7 @@ export type IncidentDialogContext = ReportIncidentContext | ExamIncidentContext
 export interface IncidentReportInput {
   incidentTypeId: string
   description: string
-  evidence: File | null
+  evidence: File[]
   retire?: boolean
 }
 

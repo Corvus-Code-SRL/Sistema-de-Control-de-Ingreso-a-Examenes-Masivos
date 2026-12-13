@@ -17,6 +17,7 @@ class IncidentReviewDetailResource extends JsonResource
                 'descripcion'   => $r['descripcion'],
                 'evidencia_url' => $r['evidencia_url'],
                 'evidencia'     => $r['evidencia'],
+                'evidencias'    => $r['evidencias'],
                 'intento'       => $r['intento'],
                 'revisor'       => $r['revisor'],
             ]

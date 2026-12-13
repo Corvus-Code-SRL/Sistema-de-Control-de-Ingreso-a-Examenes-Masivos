@@ -26,11 +26,11 @@ class RectificationEvidenceService
      *
      * @throws ModelNotFoundException si no hay evidencia o el archivo no está en ningún disco
      */
-    public function locateReportEvidence(int $requestId, string $teacherId): array
+    public function locateReportEvidence(int $requestId, string $teacherId, int $order = 1): array
     {
         $request = $this->requests->findForTeacher($requestId, $teacherId);
 
-        return $this->locate($request->record->studentReport->evidencia_public_id);
+        return $this->locate($request->record->studentReport->evidencePaths()[$order] ?? null);
     }
 
     /**

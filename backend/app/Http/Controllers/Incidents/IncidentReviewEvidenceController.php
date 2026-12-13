@@ -25,7 +25,7 @@ class IncidentReviewEvidenceController extends Controller
     /** GET /api/docente/incidencias/{reporte}/evidencia */
     public function show(ShowIncidentReportRequest $request, CurrentUser $currentUser, string $reporte): StreamedResponse
     {
-        $publicId = $this->incidents->findEvidencePublicId($currentUser->id(), $reporte);
+        $publicId = $this->incidents->findEvidencePublicId($currentUser->id(), $reporte, $request->evidenceOrder());
 
         $location = $this->storage->locate($publicId);
 

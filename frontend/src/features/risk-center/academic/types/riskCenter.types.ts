@@ -29,6 +29,7 @@ export interface RiskCenterEvidence {
   nombre_archivo: string
   tamano_bytes: number | null
   disponible: boolean
+  orden?: number
 }
 
 export interface RiskCenterRecordDetail {
@@ -59,6 +60,8 @@ export interface RiskCenterRecordDetail {
   observacion: string | null
   fecha_registro: string
   evidencia: RiskCenterEvidence | null
+  /** Todos los archivos, en orden; `evidencia` es el primero. */
+  evidencias?: RiskCenterEvidence[]
 }
 
 export interface RiskCenterListResponse {

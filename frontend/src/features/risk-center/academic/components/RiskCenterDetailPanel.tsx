@@ -19,7 +19,7 @@ import { useRiskCenterRecord } from '../hooks/useRiskCenterRecord'
 import type { RiskCenterRecordDetail } from '../types/riskCenter.types'
 import { initialsOf } from '@/lib/format'
 import { formatDate, formatDayMonthTime, formatPlainDate, formatTime } from '../utils/format'
-import { EvidenceLink } from './EvidenceLink'
+import { EvidenceLinks } from './EvidenceLink'
 import { FaultTypeBadge } from './FaultTypeBadge'
 
 interface RiskCenterDetailPanelProps {
@@ -90,7 +90,7 @@ function Detail({ record }: { record: RiskCenterRecordDetail }) {
 
         {record.evidencia && (
           <Field label="Evidencia">
-            <EvidenceLink id={record.id_cr_estudiante} evidence={record.evidencia} />
+            <EvidenceLinks id={record.id_cr_estudiante} evidence={record.evidencia} files={record.evidencias} />
           </Field>
         )}
       </dl>

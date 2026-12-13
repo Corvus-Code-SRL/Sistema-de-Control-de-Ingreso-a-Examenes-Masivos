@@ -55,6 +55,8 @@ export async function getFaultTypes(signal?: AbortSignal): Promise<FaultType[]> 
 }
 
 /** La evidencia solo se entrega con la sesión: se pide como archivo, no se enlaza por URL pública. */
-export function getRiskCenterEvidence(id: number, signal?: AbortSignal): Promise<Blob> {
-  return apiClient<Blob>(`/central-riesgo/${id}/evidencia`, { responseType: 'blob', signal })
+export function getRiskCenterEvidence(id: number, signal?: AbortSignal, order = 1): Promise<Blob> {
+  const query = order > 1 ? { orden: order } : undefined
+
+  return apiClient<Blob>(`/central-riesgo/${id}/evidencia`, { responseType: 'blob', query, signal })
 }

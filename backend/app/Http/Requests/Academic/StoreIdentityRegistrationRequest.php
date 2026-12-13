@@ -4,6 +4,7 @@ namespace App\Http\Requests\Academic;
 
 use App\Support\Identity\CiNumber;
 use App\Support\Identity\InvalidCiException;
+use App\Support\Uploads\PhotoLimit;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -15,8 +16,6 @@ use Illuminate\Validation\Validator;
  */
 class StoreIdentityRegistrationRequest extends FormRequest
 {
-    public const MAX_PHOTO_KB = 5120;
-
     private ?CiNumber $ci = null;
 
     public function authorize(): bool
@@ -31,12 +30,14 @@ class StoreIdentityRegistrationRequest extends FormRequest
             'confirmacion' => ['accepted'],
             'ci_numero' => ['required', 'string', 'max:40'],
             'ci_complemento' => ['nullable', 'string', 'max:10'],
-            'foto' => ['required', 'file', 'mimetypes:image/jpeg,image/png', 'max:' . self::MAX_PHOTO_KB],
+            'foto' => ['required', 'file', 'mimetypes:image/jpeg,image/png', 'max:' . PhotoLimit::kilobytes()],
         ];
     }
 
     public function messages(): array
     {
+        $tooHeavy = 'La foto supera ' . PhotoLimit::label() . '.';
+
         return [
             'confirmacion.accepted' => 'Confirme que los datos son suyos.',
             'ci_numero.required' => 'Ingrese su número de CI.',
@@ -44,9 +45,9 @@ class StoreIdentityRegistrationRequest extends FormRequest
             'ci_complemento.max' => 'El complemento tiene a lo sumo ' . CiNumber::MAX_COMPLEMENT_LENGTH . ' caracteres.',
             'foto.required' => 'Falta la fotografía.',
             'foto.file' => 'Falta la fotografía.',
-            'foto.uploaded' => 'La foto supera 5 MB.',
+            'foto.uploaded' => $tooHeavy,
             'foto.mimetypes' => 'Formato no permitido. Use JPG o PNG.',
-            'foto.max' => 'La foto supera 5 MB.',
+            'foto.max' => $tooHeavy,
         ];
     }
 

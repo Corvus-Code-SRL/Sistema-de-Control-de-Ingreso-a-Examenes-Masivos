@@ -59,7 +59,7 @@ export function initialRequests(): RectificationRequestCard[] {
 interface StubOptions {
   requests?: RectificationRequestCard[]
   /** Toda respuesta (aceptar o rechazar) falla con este estado y mensaje. */
-  respondFail?: { status: number; message: string }
+  respondFail?: { status: number; message: string; invalidJson?: boolean }
   listFail?: boolean
 }
 
@@ -94,7 +94,11 @@ export function stubRequestsApi(options: StubOptions = {}): RequestsApi {
 
       if (!found) return { status: 404, body: { message: 'No existe la solicitud indicada.' } }
 
-      if (options.respondFail) return { status: options.respondFail.status, body: { message: options.respondFail.message } }
+      if (options.respondFail) {
+        const { status, message, invalidJson } = options.respondFail
+
+        return { status, invalidJson, body: { message } }
+      }
 
       if (found.estado !== 'PENDIENTE') {
         return { status: 409, body: { message: 'Esta solicitud ya fue respondida o venció.' } }

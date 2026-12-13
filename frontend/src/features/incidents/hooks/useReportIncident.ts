@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
+import { MAX_REPORT_FILES } from '@/config/uploads'
 import { ApiError } from '@/lib/api-client'
 import { ATTEMPT_REPORT_ERRORS } from '../components/reportIncidentMessages'
 import { incidentService } from '../services/incidentService'
+import { EVIDENCE_MESSAGES, evidenceError } from '../utils/evidenceFiles'
 import {
   FAULT_CONTEXT, REPORT_INCIDENT_FLOW,
   type IncidentFormErrors, type IncidentReportInput, type IncidentType, type IncidentDialogContext,
 } from '../types/incident.types'
 
-const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024
-const EVIDENCE_TYPES = ['image/jpeg', 'image/png', 'application/pdf']
+/** El servidor nombra el campo `evidencia`, `evidencias` o `evidencias.N`. */
+const EVIDENCE_ERROR_KEY = /^evidencias?(\.|$)/
 
 export function useReportIncident(context: IncidentDialogContext, onReported: (alreadyReported: boolean) => void) {
   const duringExam = 'origin' in context && context.origin === 'EN_CURSO'
@@ -56,15 +58,10 @@ export function useReportIncident(context: IncidentDialogContext, onReported: (a
     if (description.length < 10 || description.length > 500) {
       nextErrors.descripcion = 'La descripción debe tener entre 10 y 500 caracteres.'
     }
-    if (input.evidence && (
-      !EVIDENCE_TYPES.includes(input.evidence.type)
-      || input.evidence.size > MAX_EVIDENCE_BYTES
-      || input.evidence.size === 0
-    )) {
-      nextErrors.evidencia = duringExam
-        ? 'Formato o tamaño no permitido. Use jpg, png o pdf de hasta 5 MB.'
-        : 'Formato o tamaño no permitido'
-    }
+    const fileProblem = input.evidence.length > MAX_REPORT_FILES
+      ? EVIDENCE_MESSAGES.count
+      : input.evidence.map(evidenceError).find((problem) => problem !== null)
+    if (fileProblem) nextErrors.evidencia = fileProblem
     setErrors(nextErrors)
     setError(null)
     if (Object.keys(nextErrors).length) return
@@ -85,12 +82,16 @@ export function useReportIncident(context: IncidentDialogContext, onReported: (a
         return
       }
       if (cause instanceof ApiError && cause.status === 422) {
+        const evidenceKey = Object.keys(cause.errors).find((key) => EVIDENCE_ERROR_KEY.test(key))
         setErrors({
           id_tipo_falta: cause.errors.id_tipo_falta?.[0],
           descripcion: cause.errors.descripcion?.[0],
-          evidencia: cause.errors.evidencia?.[0],
+          evidencia: evidenceKey ? cause.errors[evidenceKey]?.[0] : undefined,
         })
         setError('Revise los datos del reporte.')
+      } else if (cause instanceof ApiError && cause.status === 413) {
+        // El servidor descartó la petición entera: no se creó nada y se puede reintentar con menos peso.
+        setError(EVIDENCE_MESSAGES.tooLarge)
       } else if (cause instanceof ApiError && cause.isNetworkFailure) {
         setBlocked(duringExam)
         setError(duringExam
