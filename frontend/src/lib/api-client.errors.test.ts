@@ -81,6 +81,15 @@ describe('api-client — el error trae estado, código y Retry-After', () => {
     expect(error.status).toBe(401)
     expect(error.motivo).toBe('credenciales_invalidas')
   })
+
+  it('un 413 sin mensaje dice que el archivo pesa demasiado', async () => {
+    mockApiWith(() => ({ status: 413, invalidJson: true }))
+
+    const error = (await apiPost('/auth/login', {}, { skipAuth: true }).catch((e: unknown) => e)) as ApiError
+
+    expect(error.status).toBe(413)
+    expect(error.message).toBe('El archivo pesa demasiado para el servidor. Pruebe con uno más liviano.')
+  })
 })
 
 describe('api-client — el 403 del login llega como dato', () => {

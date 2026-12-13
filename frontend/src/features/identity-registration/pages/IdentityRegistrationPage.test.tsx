@@ -336,6 +336,21 @@ describe('IdentityRegistrationPage', () => {
     expect(screen.getByLabelText(/Número de CI/)).toHaveValue('7894561')
   })
 
+  it('ante un 413 dice que la foto pesa demasiado y conserva lo escrito', async () => {
+    respond(VALID_LINK, () => ({ status: 413, body: { message: '' } }))
+    renderPage()
+    const user = await fillValidForm()
+
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    await user.click(await screen.findByRole('button', { name: 'Confirmar y enviar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'La foto pesa demasiado para el servidor. Tome otra en el modo normal de la cámara.'
+    )
+    await user.click(screen.getByRole('button', { name: 'Volver a editar' }))
+    expect(screen.getByLabelText(/Número de CI/)).toHaveValue('7894561')
+  })
+
   it('CA-3: si venció con el formulario abierto, muestra «El enlace ya venció»', async () => {
     respond(VALID_LINK, () => ({ status: 410, body: { message: 'El enlace ya venció.', estado: 'VENCIDO' } }))
     renderPage()

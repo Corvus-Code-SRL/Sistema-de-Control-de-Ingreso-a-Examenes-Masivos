@@ -186,6 +186,25 @@ describe('RectificationRequestsPage — rechazar', () => {
     return screen.findByRole('form', { name: 'Rechazar solicitud' })
   }
 
+  it.each([
+    ['el proxy (HTML)', { status: 413, message: '', invalidJson: true }],
+    ['Laravel (mensaje vacío)', { status: 413, message: '' }],
+  ])('ante un 413 de %s avisa que el archivo pesa demasiado', async (_origin, respondFail) => {
+    const user = setup()
+    stubRequestsApi({ respondFail })
+    renderPage()
+
+    const form = await openRejectForm(user)
+
+    await user.type(within(form).getByLabelText(/motivo del rechazo/i), REASON)
+    await user.click(within(form).getByRole('button', { name: 'Rechazar solicitud' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sí, rechazar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'El archivo pesa demasiado para el servidor. Pruebe con uno más liviano.'
+    )
+  })
+
   it('«Rechazar» abre el formulario: motivo obligatorio e imagen opcional que admite galería y cámara', async () => {
     const user = setup()
     stubRequestsApi()
