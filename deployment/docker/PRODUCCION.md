@@ -219,7 +219,7 @@ Los respaldos dentro del volumen `backups` no protegen contra la pérdida del se
 
 ## Red, proxy y límites
 
-Compose crea una red interna: `DB_HOST=postgres` y `REDIS_HOST=redis`. Redis no publica puertos. PostgreSQL publica `5433` solo en `127.0.0.1` para administración local o mediante túnel SSH; no queda accesible directamente desde otras PC. Apache expone `127.0.0.1:18080`; el proxy institucional debe ofrecer HTTPS, conservar `Host` y `Authorization`, reenviar `X-Forwarded-Proto`, `X-Forwarded-For` y `X-Forwarded-Port`, y aceptar cargas de al menos 16 MB. Si el proxy está en otro servidor o contenedor, adaptar red y firewall antes de desplegar.
+Compose crea una red interna: `DB_HOST=postgres` y `REDIS_HOST=redis`. Redis no publica puertos. PostgreSQL publica `5433` solo en `127.0.0.1` para administración local o mediante túnel SSH; no queda accesible directamente desde otras PC. Apache expone `127.0.0.1:18080`; el proxy institucional debe ofrecer HTTPS, conservar `Host` y `Authorization`, reenviar `X-Forwarded-Proto`, `X-Forwarded-For` y `X-Forwarded-Port`, y aceptar cargas de al menos 32 MB (un reporte con 3 archivos de 9 MB pesa hasta 28,3 MB). Consulte además a infraestructura el tiempo máximo de lectura de la petición en el proxy: con una conexión lenta, estas cargas tardan en llegar. Si el proxy está en otro servidor o contenedor, adaptar red y firewall antes de desplegar.
 
 Detrás del proxy, Laravel tiene que saber que puede confiar en él para tomar la IP real del cliente (límites por IP del RNF-03, bitácora) y el esquema HTTPS. Se declara con `SCIEM_PROXIES_CONFIABLES` en el `.env`:
 
