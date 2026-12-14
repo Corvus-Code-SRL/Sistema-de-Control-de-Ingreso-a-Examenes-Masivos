@@ -11,6 +11,7 @@ use App\Support\Audit\AuditContext;
 use App\Support\Database\SciemPostgresConnector;
 use App\Support\Identity\CiKeyring;
 use App\Support\Identity\FacePhoto;
+use App\Support\Images\ImageCompressor;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Sanctum\Sanctum;
 
@@ -52,6 +53,13 @@ class AppServiceProvider extends ServiceProvider
                 (string) config('sciem.identidad.ci_hmac_clave'),
                 (string) config('sciem.identidad.ci_cifrado_clave'),
                 (string) config('app.key')
+            );
+        });
+
+        $this->app->bind(ImageCompressor::class, function () {
+            return new ImageCompressor(
+                (int) config('sciem.imagenes.lado_max'),
+                (int) config('sciem.imagenes.calidad')
             );
         });
 

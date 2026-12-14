@@ -148,6 +148,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Compresión de las fotos guardadas
+    |--------------------------------------------------------------------------
+    |
+    | La evidencia de un reporte y la imagen de rechazo se reducen en el servidor antes de guardarse
+    | (ImageCompressor); el comando sciem:comprimir-imagenes hace lo mismo con las ya guardadas. La foto de
+    | identidad no usa estos valores: FacePhoto ya la recorta a 800 × 1000.
+    |
+    | - lado_max: píxeles del lado largo. El frontend repite el predeterminado en src/config/uploads.ts.
+    | - calidad: calidad JPG, de 1 a 100.
+    |
+    */
+
+    'imagenes' => [
+        'lado_max' => (int) env('SCIEM_IMAGEN_LADO_MAX', 2048),
+        'calidad' => (int) env('SCIEM_IMAGEN_CALIDAD', 82),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Discos de las evidencias de reportes
     |--------------------------------------------------------------------------
     |
