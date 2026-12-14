@@ -58,6 +58,7 @@ class IncidentReportService
         array $files,
         User $actor
     ): StudentReport {
+        $files = $this->evidence->prepare($files);
         $paths = [];
 
         try {
@@ -102,6 +103,7 @@ class IncidentReportService
         array $files,
         User $actor
     ): StudentReport {
+        $files = $this->evidence->prepare($files);
         $paths = [];
 
         try {

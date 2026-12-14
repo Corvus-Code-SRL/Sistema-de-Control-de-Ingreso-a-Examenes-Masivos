@@ -9,6 +9,7 @@ use App\Exceptions\RiskCenter\RectificationRequestPendingException;
 use App\Exceptions\RiskCenter\RiskRecordAlreadyRectifiedException;
 use App\Models\RectificationRequest;
 use App\Services\Security\AuditLogService;
+use App\Support\Images\UploadCompressor;
 use App\Support\Storage\RectificationEvidenceStorage;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -38,18 +39,22 @@ class RectificationRequestService
 
     private AuditLogService $auditLog;
 
+    private UploadCompressor $compressor;
+
     public function __construct(
         RiskCenterRectificationService $rectifications,
         ApprovingTeacherStatusService $teacherStatus,
         RectificationExpiryService $expiry,
         RectificationEvidenceStorage $evidence,
-        AuditLogService $auditLog
+        AuditLogService $auditLog,
+        UploadCompressor $compressor
     ) {
         $this->rectifications = $rectifications;
         $this->teacherStatus = $teacherStatus;
         $this->expiry = $expiry;
         $this->evidence = $evidence;
         $this->auditLog = $auditLog;
+        $this->compressor = $compressor;
     }
 
     /**
@@ -197,6 +202,8 @@ class RectificationRequestService
     ): RectificationRequest {
         $this->expiry->expireOne($requestId);
 
+        // La imagen se reduce antes de bloquear las filas.
+        $image = $image === null ? null : $this->compressor->prepare($image);
         $storedPath = null;
 
         try {

@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\Concerns\SeedsAcademicCatalog;
 use Tests\Concerns\SeedsIdentityLinks;
+use Tests\Concerns\MakesTestPhotos;
 use Tests\TestCase;
 
 /**
@@ -28,6 +29,7 @@ use Tests\TestCase;
 class IdentityRegistrationTest extends TestCase
 {
     use DatabaseTransactions;
+    use MakesTestPhotos;
     use SeedsAcademicCatalog;
     use SeedsIdentityLinks;
 
@@ -430,5 +432,40 @@ class IdentityRegistrationTest extends TestCase
         }
 
         $this->open(IdentityToken::generate()['token'])->assertStatus(429);
+    }
+
+    public function test_el_comando_de_compresion_no_toca_una_foto_ya_procesada(): void
+    {
+        $this->submit($this->sentLink()['token'], [
+            'foto' => $this->photoUpload($this->withOrientation($this->jpegBytes(2048, 1536), 6), 'rostro.jpg'),
+        ])->assertCreated();
+
+        $row = $this->identity();
+        $disk = Storage::disk(IdentityPhotoStorage::DISK);
+        $photo = $disk->get($row->foto_ruta);
+        $this->assertSame([800, 1000], array_slice(getimagesize($disk->path($row->foto_ruta)), 0, 2));
+        $this->assertStringNotContainsString('Exif', $photo);
+        $this->assertSame('image/jpeg', $disk->mimeType($row->foto_ruta));
+
+        $this->artisan('sciem:comprimir-imagenes', ['--aplicar' => true])->assertExitCode(0);
+
+        $this->assertSame($row->foto_ruta, $this->identity()->foto_ruta);
+        $this->assertSame($photo, $disk->get($row->foto_ruta));
+    }
+
+    public function test_el_comando_comprime_una_foto_de_identidad_que_no_salio_de_face_photo(): void
+    {
+        $this->submit($this->sentLink()['token'])->assertCreated();
+        $row = $this->identity();
+        $disk = Storage::disk(IdentityPhotoStorage::DISK);
+        $disk->put($row->foto_ruta, $this->jpegBytes(2600, 3200));
+
+        $this->artisan('sciem:comprimir-imagenes', ['--aplicar' => true])->assertExitCode(0);
+
+        $path = $this->identity()->foto_ruta;
+        $this->assertNotSame($row->foto_ruta, $path);
+        $this->assertStringStartsWith(IdentityPhotoStorage::DIRECTORY . '/', $path);
+        $this->assertSame(2048, getimagesize($disk->path($path))[1]);
+        $this->assertSame($row->foto_miniatura_ruta, $this->identity()->foto_miniatura_ruta);
     }
 }

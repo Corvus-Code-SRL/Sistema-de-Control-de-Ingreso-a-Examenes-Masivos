@@ -3,6 +3,7 @@
 namespace App\Services\Incidents;
 
 use App\Models\ReportEvidence;
+use App\Support\Images\UploadCompressor;
 use App\Support\Storage\IncidentEvidenceStorage;
 use Illuminate\Http\UploadedFile;
 
@@ -16,9 +17,23 @@ class ReportEvidenceService
 {
     private IncidentEvidenceStorage $storage;
 
-    public function __construct(IncidentEvidenceStorage $storage)
+    private UploadCompressor $compressor;
+
+    public function __construct(IncidentEvidenceStorage $storage, UploadCompressor $compressor)
     {
         $this->storage = $storage;
+        $this->compressor = $compressor;
+    }
+
+    /**
+     * Reduce las fotos; va antes de abrir la transacción para no retener filas bloqueadas mientras GD trabaja.
+     *
+     * @param UploadedFile[] $files
+     * @return UploadedFile[]
+     */
+    public function prepare(array $files): array
+    {
+        return array_map([$this->compressor, 'prepare'], $files);
     }
 
     /**

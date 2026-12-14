@@ -214,6 +214,8 @@ describe('IdentityRegistrationPage', () => {
 
   it('rechaza una foto de más de 20 megapíxeles y dice cómo tomarla', async () => {
     vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 8160, height: 6120, close: vi.fn() })))
+    // El navegador no logra reducirla (sin canvas): queda el rechazo de siempre.
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
     respond(VALID_LINK)
     renderPage()
     const input = (await screen.findByLabelText(/Fotografía del rostro/)) as HTMLInputElement
@@ -224,6 +226,31 @@ describe('IdentityRegistrationPage', () => {
       await screen.findByText('La foto tiene demasiada resolución (máximo 20 MP). Tómela en el modo normal de la cámara.')
     ).toBeInTheDocument()
     expect(screen.queryByAltText('Vista previa de su foto')).not.toBeInTheDocument()
+  })
+
+  it('acepta una foto de más de 20 megapíxeles si el navegador puede reducirla', async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 8160, height: 6120, close: vi.fn() })))
+    const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({ fillRect: vi.fn(), drawImage: vi.fn() } as never)
+    const encode = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob')
+      .mockImplementation((done) => done(new Blob(['x'], { type: 'image/jpeg' })))
+    respond(VALID_LINK)
+    renderPage()
+    const input = (await screen.findByLabelText(/Fotografía del rostro/)) as HTMLInputElement
+
+    fireEvent.change(input, { target: { files: [photo('grande.jpg', 'image/jpeg', 4000)] } })
+
+    expect(await screen.findByAltText('Vista previa de su foto')).toBeInTheDocument()
+    expect(screen.queryByText(/demasiada resolución/)).not.toBeInTheDocument()
+
+    // El tope de 9 MB sigue midiéndose sobre el archivo elegido, antes de reducirlo.
+    encode.mockClear()
+    fireEvent.change(input, { target: { files: [photo('enorme.jpg', 'image/jpeg', 9 * 1024 * 1024 + 1)] } })
+    expect(screen.getByText('La foto supera 9 MB.')).toBeInTheDocument()
+    expect(encode).not.toHaveBeenCalled()
+
+    context.mockRestore()
+    encode.mockRestore()
   })
 
   it('acepta una foto de 12 megapíxeles', async () => {

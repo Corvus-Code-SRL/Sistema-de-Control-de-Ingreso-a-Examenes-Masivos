@@ -1,5 +1,6 @@
 import type { ExamInProgress } from '@/features/exams'
 import { apiClient, apiPost } from '@/lib/api-client'
+import { downscaleImage } from '@/lib/downscaleImage'
 import type { ExamWorkspace, WorkspaceExamsPage, WorkspaceFilters } from '../types/exam-workspace.types'
 import {
   REPORT_INCIDENT_FLOW, type FaultContext, type IncidentReport, type IncidentReportInput, type IncidentType,
@@ -17,11 +18,12 @@ const ATTEMPT_REPORT_PATH: Record<ReportIncidentFlow, (examId: number, attemptId
 }
 
 /** Campos comunes de todo reporte: tipo de falta, descripción y hasta tres archivos de evidencia. */
-function reportBody(input: IncidentReportInput): FormData {
+async function reportBody(input: IncidentReportInput): Promise<FormData> {
   const body = new FormData()
   body.append('id_tipo_falta', input.incidentTypeId)
   body.append('descripcion', input.description.trim())
-  input.evidence.forEach((file) => body.append('evidencias[]', file))
+  // De una en una: abrir tres fotos grandes a la vez puede agotar la memoria del celular.
+  for (const file of input.evidence) body.append('evidencias[]', await downscaleImage(file))
   return body
 }
 
@@ -46,7 +48,7 @@ export const incidentService = {
   async reportDuringExam(
     examId: number, studentId: number, roomId: number, input: IncidentReportInput,
   ): Promise<IncidentReport> {
-    const body = reportBody(input)
+    const body = await reportBody(input)
     body.append('id_ambiente', String(roomId))
     body.append('retirar', input.retire ? '1' : '0')
     const response = await apiPost<DataResponse<IncidentReport>>(
@@ -71,7 +73,7 @@ export const incidentService = {
   ): Promise<IncidentReport> {
     const response = await apiPost<DataResponse<IncidentReport>>(
       ATTEMPT_REPORT_PATH[flow](examId, attemptId),
-      reportBody(input),
+      await reportBody(input),
     )
     return response.data
   },

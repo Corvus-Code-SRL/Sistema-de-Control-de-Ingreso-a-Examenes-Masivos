@@ -20,12 +20,14 @@ use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Tests\Concerns\SeedsExamCatalog;
 use Tests\Concerns\SeedsRiskCenterRecords;
+use Tests\Concerns\MakesTestPhotos;
 use Tests\TestCase;
 
 /** Hasta tres archivos de evidencia (JPG, PNG o PDF, 9 MB cada uno) por reporte. */
 class ReportEvidenceFilesTest extends TestCase
 {
     use DatabaseTransactions;
+    use MakesTestPhotos;
     use SeedsExamCatalog;
     use SeedsRiskCenterRecords;
 
@@ -234,5 +236,27 @@ class ReportEvidenceFilesTest extends TestCase
             'Los archivos pesan demasiado. Adjunte hasta 3 de 9 MB cada uno.',
             json_decode($response->getContent(), true)['message']
         );
+    }
+
+    public function testStoresThePhotosCompressedAndServesThemWithTheRightContentType(): void
+    {
+        $id = $this->send(['evidencias' => [
+            $this->photoUpload($this->withOrientation($this->jpegBytes(3000, 2000), 6), 'rostro.jpg'),
+            $this->photoUpload($this->pngBytes(2400, 1600), 'captura.png'),
+            $this->photoUpload($this->pngBytes(2400, 1600, true), 'recorte.png'),
+        ]])->assertCreated()->json('data.id_reporte_est');
+
+        $paths = DB::table('evidencia_reporte')->where('id_reporte_est', $id)->orderBy('orden')->pluck('ruta');
+        $disk = Storage::disk('local');
+
+        $this->assertSame(['jpg', 'jpg', 'png'], $paths->map(fn ($path) => pathinfo($path, PATHINFO_EXTENSION))->all());
+        $this->assertSame([1365, 2048], array_slice(getimagesize($disk->path($paths[0])), 0, 2));
+        $this->assertSame([2048, 1365], array_slice(getimagesize($disk->path($paths[1])), 0, 2));
+        $this->assertSame($paths[0], StudentReport::query()->findOrFail($id)->evidencia_public_id);
+
+        foreach (['image/jpeg', 'image/jpeg', 'image/png'] as $index => $type) {
+            $this->get("/api/docente/incidencias/estudiante-{$id}/evidencia?orden=" . ($index + 1))
+                ->assertOk()->assertHeader('Content-Type', $type);
+        }
     }
 }
