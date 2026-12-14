@@ -19,6 +19,8 @@ La conexión PostgreSQL se toma de la configuración privada del entorno institu
 2. Aplica `migrate --force` y después `db:seed --force`. A continuación ejecuta el alta del administrador inicial, intenta limpiar los snapshots de ingreso en Redis y muestra el estado de las migraciones.
 3. Compose habilita el arranque de `corvus-web` y `corvus-scheduler` cuando `corvus-init` termina correctamente.
 
+**Cada actualización exige reconstruir la imagen** (`docker compose ... up --build -d` o el equivalente de la plataforma). Sin reconstruir, Compose reutiliza la imagen local anterior (`pull_policy: never` en `corvus-web` y `corvus-scheduler` impide además descargar otra) y se despliega la versión vieja.
+
 Si falla `sciem:respaldar`, el script de `origin/main` emite un aviso y continúa con las migraciones. Un error al consultar el estado de la base detiene la inicialización. El éxito de `corvus-init` por sí solo no acredita un respaldo recuperable. Antes de autorizar una actualización con datos existentes, confirme con infraestructura que dispone de un respaldo verificado.
 
 ## Perfil autónomo
@@ -36,7 +38,7 @@ Las instrucciones y los comandos siguientes corresponden al Compose de `release/
 | `deployment/docker/apache/mpm-prefork.conf` | Limita Apache a 30 procesos en paralelo, por debajo de `max_connections` (100) de PostgreSQL. |
 | `deployment/docker/postgres/init/01-sciem.sh` | Al crear un volumen PostgreSQL vacío, crea `pgcrypto`, el rol `sciem_app` y sus permisos iniciales. |
 | `deployment/docker/scripts/entrypoint.sh` | Prepara directorios y ejecuta `config:cache`, `route:cache` y `view:cache` en cada contenedor Laravel. |
-| `deployment/docker/scripts/init-app.sh` | Pasos de cada despliegue, en orden: verifica las claves del CI, respalda, migra, ejecuta los seeders normales, crea el primer administrador humano, limpia el control de ingreso en Redis y comprime las fotos guardadas. Ver «Qué hace cada despliegue». |
+| `deployment/docker/scripts/init-app.sh` | Pasos de cada despliegue, en orden: verifica las claves del CI, respalda, migra, ejecuta los seeders normales, crea el primer administrador humano y limpia el control de ingreso en Redis. Ver «Qué hace cada despliegue». |
 | `deployment/docker/scripts/db-state.php` | Dice si la base está vacía (primera instalación) o ya tiene datos, para decidir si hay algo que respaldar antes de migrar. |
 | `deployment/docker/scripts/bootstrap-admin.php` | Alta inicial no interactiva desde variables; usa `UserService` y omite el alta si ya hay administrador humano activo. |
 | `deployment/docker/scripts/finalize-db.sh` | Revoca `CREATE` sobre la base después de las migraciones. |
@@ -166,38 +168,130 @@ Nunca dejar `false` en el servidor real. Tras cambiarla, recrear los contenedore
 | Paso | Comando | Si falla |
 | --- | --- | --- |
 | 1 | `php artisan sciem:verificar-claves-ci` | **Aborta.** Faltan o son inválidas las claves del CI (`SCIEM_CI_HMAC_CLAVE`, `SCIEM_CI_CIFRADO_CLAVE`). |
-| 2 | `php artisan sciem:respaldar` | **Aborta si falla el respaldo.** Se omite cuando la base está vacía. |
+| 2 | `php artisan sciem:respaldar` | En Webtis (`origin/main`) **solo avisa** y el despliegue continúa **sin respaldo**; en el autónomo (`release/v1.0.0`) **aborta**. Se omite cuando la base está vacía. |
 | 3 | `php artisan migrate --force` | **Aborta.** |
 | 4 | `php artisan db:seed --force` | **Aborta.** Carga catálogos y la cuenta de sistema, y deja un período académico vigente si no hay ninguno (`AcademicPeriodSeeder`, ver «Período académico vigente»). |
 | 5 | `bootstrap-admin.php --from-env` | **Aborta.** Crea el primer administrador humano; si ya existe uno, no hace nada. |
 | 6 | `php artisan sciem:limpiar-control-ingreso` | **Solo avisa** y el despliegue continúa. |
-| 7 | `php artisan sciem:comprimir-imagenes --aplicar --limite-segundos=120` | **Solo avisa** y el despliegue continúa. |
-| 8 | `php artisan migrate:status` | **Aborta.** |
+| 7 | `php artisan migrate:status` | **Aborta.** |
 
 - **Cuando un paso obligatorio falla**, `app-init` termina con error, `db-finalize` no corre y `web` y `scheduler` no arrancan (dependen de que `db-finalize` termine correctamente). Revisar el motivo con `logs app-init`, corregirlo y repetir `up --build -d`.
 - **Respaldo (paso 2).** En la primera instalación (la base no tiene ninguna tabla) se omite, con la línea «Primera instalación (la base no tiene tablas): se omite el respaldo» en el log. Se omite **solo** si `db-state.php` confirma que la base está vacía; si no puede consultarla (por ejemplo, sin conexión), el paso falla en vez de saltarse el respaldo. Si la base tiene tablas pero no la tabla de migraciones, se respalda igual.
 - **Limpieza de Redis (paso 6).** Redis conserva sus datos entre despliegues; este paso borra únicamente las claves `entry-control:*` (snapshots del control de ingreso de la versión anterior) con `SCAN`, respetando el prefijo de la aplicación. No usa `KEYS` ni `FLUSHALL`: las sesiones, los límites de peticiones y los locks no se tocan. Es **no fatal** a propósito: si Redis falla en ese momento, las migraciones ya terminaron bien y un problema de Redis no debe dejar el sitio caído. El log muestra `AVISO: no se pudo limpiar Redis; el despliegue continúa`; cuando Redis responda, ejecutar `docker compose ... exec -u www-data web php artisan sciem:limpiar-control-ingreso`.
-- **Compresión de fotos (paso 7).** Reduce las fotos de evidencia, de rechazo de rectificación e identidad ya guardadas (lado largo 2048 px, JPG calidad 82) y actualiza sus rutas en la base. Las originales quedan en `storage/app/originales/`. Deja de tomar archivos a los 120 s (`timeout` corta el comando a los 180 s): lo pendiente se procesa en el siguiente despliegue. Sin fotos nuevas, no cambia nada. Ver «Fotos guardadas».
 - **No se ejecuta `queue:restart`** porque `QUEUE_CONNECTION=sync`: no hay un worker que reiniciar. Si algún día se activa una cola real, hay que agregar ese paso.
 - **Desplegar fuera de los horarios de examen.** La limpieza elimina los snapshots del control de ingreso de los exámenes abiertos: el sistema los reconstruye, pero durante ese momento el control de ingreso de un examen en curso puede tardar o fallar. Además, `web` y `scheduler` se recrean y se corta el servicio unos instantes. Programar el despliegue cuando no haya exámenes en curso ni próximos a abrirse.
 - Los seeders de datos de prueba (`TestData*`, `Sprint*QaSeeder`, `GroupTestDataSeeder`, `RiskCenterTestDataSeeder`) no forman parte de `DatabaseSeeder` ni de ningún script de este directorio, y no deben ejecutarse en producción. Tampoco `migrate:fresh`, `migrate:refresh` ni `db:wipe`.
 
 ## Fotos guardadas
 
-Las fotos nuevas se comprimen al subirlas. Para las ya guardadas, el paso 7 del despliegue ejecuta el comando; también se puede correr a mano, **siempre como `www-data`** (como `root`, los archivos nuevos no serían legibles para la web y el comando los rechaza):
+Las fotos nuevas se comprimen al subirlas. **El despliegue no modifica las ya guardadas.** Comprimirlas es un procedimiento manual, que infraestructura ejecuta **una sola vez**, con la versión nueva ya desplegada y fuera de los horarios de examen.
+
+> **Este procedimiento no se ensayó.** Antes de usarlo en producción, probarlo completo, incluida la reversión, sobre una copia de la base y de `storage/app`.
+
+El comando reduce las fotos de evidencia, de rechazo de rectificación y de identidad (lado largo 2048 px y JPG calidad 82, salvo que `SCIEM_IMAGEN_LADO_MAX` o `SCIEM_IMAGEN_CALIDAD` digan otra cosa), cambia sus rutas en la base y deja las originales en `storage/app/originales/`.
+
+### Preparación
+
+Los comandos son del Compose institucional y se ejecutan en el servidor, desde la carpeta del despliegue. Reemplazar `PROYECTO` por el nombre del proyecto en ejecución (`docker compose ls`):
 
 ```bash
-# Simulación: no cambia nada.
-docker compose exec -u www-data -e HOME=/tmp corvus-scheduler php artisan sciem:comprimir-imagenes --dry-run
-# Ejecución.
-docker compose exec -u www-data -e HOME=/tmp corvus-scheduler php artisan sciem:comprimir-imagenes --aplicar
+DC="docker compose --env-file .env -f docker-compose.yml -p PROYECTO"
+$DC ps -a
 ```
 
-Las originales se conservan en `storage/app/originales/` (con sus metadatos, incluida la ubicación si la traían). Se borran solo a pedido, cuando ya se comprobó que las fotos se ven bien y no se va a restaurar un respaldo de la base anterior a la compresión, que apunta a las rutas antiguas:
+`ps -a` debe mostrar los contenedores que ya están en marcha. Con otro nombre de proyecto, Compose crearía volúmenes vacíos y no tocaría los datos reales. No redesplegar mientras dure el procedimiento.
+
+Se usa `run --rm --no-deps corvus-scheduler` porque ese servicio monta los mismos volúmenes (`app_storage` y `backups`) y usa la misma configuración de base que `corvus-web`. El `entrypoint` de la imagen ejecuta los comandos como `www-data`: no agregar `-u`.
+
+### 1. Detener la aplicación
 
 ```bash
-docker compose exec -u www-data -e HOME=/tmp corvus-scheduler php artisan sciem:comprimir-imagenes --borrar-originales           # solo cuenta
-docker compose exec -u www-data -e HOME=/tmp corvus-scheduler php artisan sciem:comprimir-imagenes --borrar-originales --aplicar # borra
+$DC stop corvus-web corvus-scheduler
+```
+
+Desde aquí el sitio queda fuera de servicio, y así la base y los archivos no cambian entre la copia y la compresión.
+
+### 2. Respaldar la base y sacar la copia del servidor
+
+```bash
+$DC run --rm --no-deps -T corvus-scheduler php artisan sciem:respaldar
+```
+
+Anotar el nombre que muestra (`sciem_AAAAMMDD_HHMMSS.dump`) y usarlo en lugar de `ARCHIVO.dump`:
+
+```bash
+$DC run --rm --no-deps -T corvus-scheduler pg_restore --list /respaldos/ARCHIVO.dump
+$DC run --rm --no-deps -T --entrypoint cat corvus-scheduler /respaldos/ARCHIVO.dump > ARCHIVO.dump
+$DC run --rm --no-deps -T --entrypoint sha256sum corvus-scheduler /respaldos/ARCHIVO.dump
+sha256sum ARCHIVO.dump
+```
+
+`pg_restore --list` debe terminar sin errores y las dos sumas deben coincidir. Copiar `ARCHIVO.dump` **fuera del servidor** y comprobar allí la misma suma.
+
+### 3. Copiar `storage/app` y revisar el espacio libre
+
+```bash
+$DC run --rm --no-deps -T --entrypoint sh corvus-scheduler -c 'du -sh /var/www/sciem/backend/storage/app; df -h /var/www/sciem/backend/storage'
+$DC run --rm --no-deps -T --entrypoint tar corvus-scheduler -C /var/www/sciem/backend/storage -cf - app > storage-app.tar
+tar -tf storage-app.tar > /dev/null
+sha256sum storage-app.tar
+```
+
+El volumen debe tener libre **al menos el tamaño actual de `storage/app`**, porque las originales se conservan junto a las versiones nuevas. El disco donde se escribe `storage-app.tar` necesita ese mismo espacio. Copiar el archivo **fuera del servidor** y comprobar allí la suma.
+
+El respaldo de la base y `storage-app.tar` contienen datos personales: guardarlos en un lugar privado.
+
+### 4. Simular
+
+```bash
+$DC run --rm --no-deps -T corvus-scheduler php artisan sciem:comprimir-imagenes --dry-run
+```
+
+Continuar solo cuando el resumen diga **`Fallidas: 0`**. Cada fallo aparece en una línea `FALLÓ <ruta>: <motivo>`; corregirlo y repetir la simulación. Si no se puede corregir, no aplicar: levantar los servicios (paso 6) y consultar al equipo.
+
+La simulación tiene dos límites:
+
+- No revisa el propietario de los archivos, así que `--aplicar` puede fallar aunque ella dé `Fallidas: 0`.
+- Un archivo que la base referencia pero que no existe cuenta como omitido, no como fallido.
+
+### 5. Aplicar
+
+```bash
+$DC run --rm --no-deps -T corvus-scheduler php artisan sciem:comprimir-imagenes --aplicar
+```
+
+Si termina con fallos, esas fotos quedan como estaban. Corregir la causa y repetir el comando, o revertir.
+
+### 6. Verificar y levantar la aplicación
+
+```bash
+$DC run --rm --no-deps -T corvus-scheduler php artisan sciem:comprimir-imagenes --dry-run
+$DC up -d --no-deps --no-recreate corvus-web corvus-scheduler
+$DC ps -a
+```
+
+La simulación debe decir `Se comprimirían: 0` y `Fallidas: 0`. Con los servicios arriba, abrir en el sistema una evidencia de reporte, una imagen de rechazo de rectificación y una foto de identidad.
+
+### Reversión
+
+Vuelve la base y los archivos al momento de las copias: **se pierde todo lo registrado después**. Decidirla, si es posible, antes de reabrir el sistema. Usar las dos copias de la misma ejecución.
+
+```bash
+$DC stop corvus-web corvus-scheduler
+$DC run --rm --no-deps -T --entrypoint tar corvus-scheduler -C /var/www/sciem/backend/storage -xpf - < storage-app.tar
+$DC run --rm --no-deps -e SCIEM_RESTAURAR_PERMITIDO=true corvus-scheduler php artisan sciem:restaurar ARCHIVO.dump --force
+$DC up -d --no-deps --no-recreate corvus-web corvus-scheduler
+```
+
+`SCIEM_RESTAURAR_PERMITIDO=true` vale solo para ese contenedor temporal; no hace falta cambiar el `.env`. Antes de restaurar, el comando guarda otro respaldo del estado actual. Si `ARCHIVO.dump` ya no está en `/respaldos` (se conservan los más recientes), pedir a infraestructura que lo devuelva al volumen. Ver `docs/database/respaldo-y-restauracion.md`.
+
+### Borrar las originales
+
+Las originales conservan sus metadatos, incluida la ubicación si la traían. Borrarlas solo después de varios días de uso sin problemas, con las copias externas guardadas y cuando **ya no se vaya a restaurar un respaldo anterior a la compresión**, porque apunta a las rutas antiguas. El borrado no se puede deshacer desde el servidor.
+
+```bash
+$DC run --rm --no-deps -T corvus-scheduler php artisan sciem:comprimir-imagenes --borrar-originales           # solo cuenta
+$DC run --rm --no-deps -T corvus-scheduler php artisan sciem:comprimir-imagenes --borrar-originales --aplicar # borra
 ```
 
 ## Período académico vigente
@@ -239,9 +333,19 @@ Los respaldos dentro del volumen `backups` no protegen contra la pérdida del se
 
 ## Red, proxy y límites
 
-Compose crea una red interna: `DB_HOST=postgres` y `REDIS_HOST=redis`. Redis no publica puertos. PostgreSQL publica `5433` solo en `127.0.0.1` para administración local o mediante túnel SSH; no queda accesible directamente desde otras PC. Apache expone `127.0.0.1:18080`; el proxy institucional debe ofrecer HTTPS, conservar `Host` y `Authorization`, reenviar `X-Forwarded-Proto`, `X-Forwarded-For` y `X-Forwarded-Port`, y aceptar cargas de al menos 32 MB (un reporte con 3 archivos de 9 MB pesa hasta 28,3 MB). Consulte además a infraestructura el tiempo máximo de lectura de la petición en el proxy: con una conexión lenta, estas cargas tardan en llegar. Si el proxy está en otro servidor o contenedor, adaptar red y firewall antes de desplegar.
+**Webtis (`origin/main`).** El Compose institucional **no publica ningún puerto**. `corvus-web` y `corvus-scheduler` se conectan a la red interna `corvus_internal` (`REDIS_HOST=corvus-redis`) y a la red externa `coolify`, por donde el proxy llega a Apache (puerto 80 del contenedor). PostgreSQL es externo.
+
+**Autónomo (`release/v1.0.0`).** Compose crea una red interna: `DB_HOST=postgres` y `REDIS_HOST=redis`. Redis no publica puertos. PostgreSQL publica `5433` solo en `127.0.0.1` para administración local o mediante túnel SSH; no queda accesible directamente desde otras PC. Apache expone `127.0.0.1:18080`. Si el proxy está en otro servidor o contenedor, adaptar red y firewall antes de desplegar.
+
+**En ambos perfiles**, el proxy institucional debe:
+
+- Ofrecer HTTPS, conservar `Host` y `Authorization` y reenviar `X-Forwarded-Proto`, `X-Forwarded-For` y `X-Forwarded-Port`.
+- Aceptar cargas de al menos **32 MB** (un reporte con 3 archivos de 9 MB pesa hasta 28,3 MB).
+- Permitir un **tiempo de lectura de la petición de al menos 120 s**, porque con una conexión lenta estas cargas tardan en llegar. Traefik suele traer 60 s por defecto (`respondingTimeouts.readTimeout` del punto de entrada): confirmarlo con infraestructura.
 
 Detrás del proxy, Laravel tiene que saber que puede confiar en él para tomar la IP real del cliente (límites por IP del RNF-03, bitácora) y el esquema HTTPS. Se declara con `SCIEM_PROXIES_CONFIABLES` en el `.env`:
+
+La tabla siguiente es del perfil autónomo; en Webtis no hay `WEB_BIND_IP` ni `WEB_PORT`, e infraestructura debe indicar qué proxies declarar.
 
 | Situación | `WEB_BIND_IP` / `WEB_PORT` | `SCIEM_PROXIES_CONFIABLES` |
 | --- | --- | --- |
