@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/api-client'
+import { downscaleImage } from '@/lib/downscaleImage'
 import type { RectificationInbox, RectificationRequestCard } from '../types/riskRectification.types'
 
 const BASE = '/solicitudes-rectificacion'
@@ -37,7 +38,7 @@ export async function rejectRectificationRequest(
   const body = new FormData()
 
   body.append('motivo', input.motivo)
-  if (input.evidencia !== null) body.append('evidencia', input.evidencia)
+  if (input.evidencia !== null) body.append('evidencia', await downscaleImage(input.evidencia))
 
   const response = await apiClient<{ data: RectificationRequestCard }>(`${BASE}/${requestId}/rechazar`, {
     method: 'POST',

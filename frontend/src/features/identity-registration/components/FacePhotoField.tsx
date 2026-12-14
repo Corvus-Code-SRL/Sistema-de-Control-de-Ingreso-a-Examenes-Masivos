@@ -7,6 +7,7 @@ import {
   exceedsPhotoResolution, formatFileSize, MESSAGES, PHOTO_TYPES, validatePhoto,
 } from '../lib/identityValidation'
 import { FilePicker } from '@/components/common/FilePicker'
+import { downscaleImage } from '@/lib/downscaleImage'
 
 interface FacePhotoFieldProps {
   file: File | null
@@ -63,10 +64,14 @@ export function FacePhotoField({ file, error, disabled = false, onChange }: Face
       return
     }
 
-    void exceedsPhotoResolution(selected).then((tooLarge) => {
+    // Una foto de demasiada resolución se acepta si el navegador logra reducirla.
+    void exceedsPhotoResolution(selected).then(async (tooLarge) => {
+      const photo = tooLarge ? await downscaleImage(selected) : selected
+
       if (current !== selection.current) return
 
-      onChange(tooLarge ? null : selected, tooLarge ? MESSAGES.photoResolution : null)
+      const rejected = tooLarge && photo === selected
+      onChange(rejected ? null : photo, rejected ? MESSAGES.photoResolution : null)
     })
   }
 
