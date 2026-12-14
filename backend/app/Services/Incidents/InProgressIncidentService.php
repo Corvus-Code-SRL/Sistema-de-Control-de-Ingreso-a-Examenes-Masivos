@@ -32,6 +32,7 @@ class InProgressIncidentService
         array $files,
         User $actor
     ): StudentReport {
+        $files = $this->evidence->prepare($files);
         $paths = [];
         try {
             return DB::transaction(function () use ($examId, $studentId, $input, $files, $actor, &$paths) {
