@@ -36,7 +36,7 @@ Las instrucciones y los comandos siguientes corresponden al Compose de `release/
 | `deployment/docker/apache/mpm-prefork.conf` | Limita Apache a 30 procesos en paralelo, por debajo de `max_connections` (100) de PostgreSQL. |
 | `deployment/docker/postgres/init/01-sciem.sh` | Al crear un volumen PostgreSQL vacío, crea `pgcrypto`, el rol `sciem_app` y sus permisos iniciales. |
 | `deployment/docker/scripts/entrypoint.sh` | Prepara directorios y ejecuta `config:cache`, `route:cache` y `view:cache` en cada contenedor Laravel. |
-| `deployment/docker/scripts/init-app.sh` | Pasos de cada despliegue, en orden: verifica las claves del CI, respalda, migra, ejecuta los seeders normales, crea el primer administrador humano y limpia el control de ingreso en Redis. Ver «Qué hace cada despliegue». |
+| `deployment/docker/scripts/init-app.sh` | Pasos de cada despliegue, en orden: verifica las claves del CI, respalda, migra, ejecuta los seeders normales, crea el primer administrador humano, limpia el control de ingreso en Redis y comprime las fotos guardadas. Ver «Qué hace cada despliegue». |
 | `deployment/docker/scripts/db-state.php` | Dice si la base está vacía (primera instalación) o ya tiene datos, para decidir si hay algo que respaldar antes de migrar. |
 | `deployment/docker/scripts/bootstrap-admin.php` | Alta inicial no interactiva desde variables; usa `UserService` y omite el alta si ya hay administrador humano activo. |
 | `deployment/docker/scripts/finalize-db.sh` | Revoca `CREATE` sobre la base después de las migraciones. |
@@ -171,14 +171,34 @@ Nunca dejar `false` en el servidor real. Tras cambiarla, recrear los contenedore
 | 4 | `php artisan db:seed --force` | **Aborta.** Carga catálogos y la cuenta de sistema, y deja un período académico vigente si no hay ninguno (`AcademicPeriodSeeder`, ver «Período académico vigente»). |
 | 5 | `bootstrap-admin.php --from-env` | **Aborta.** Crea el primer administrador humano; si ya existe uno, no hace nada. |
 | 6 | `php artisan sciem:limpiar-control-ingreso` | **Solo avisa** y el despliegue continúa. |
-| 7 | `php artisan migrate:status` | **Aborta.** |
+| 7 | `php artisan sciem:comprimir-imagenes --aplicar --limite-segundos=120` | **Solo avisa** y el despliegue continúa. |
+| 8 | `php artisan migrate:status` | **Aborta.** |
 
 - **Cuando un paso obligatorio falla**, `app-init` termina con error, `db-finalize` no corre y `web` y `scheduler` no arrancan (dependen de que `db-finalize` termine correctamente). Revisar el motivo con `logs app-init`, corregirlo y repetir `up --build -d`.
 - **Respaldo (paso 2).** En la primera instalación (la base no tiene ninguna tabla) se omite, con la línea «Primera instalación (la base no tiene tablas): se omite el respaldo» en el log. Se omite **solo** si `db-state.php` confirma que la base está vacía; si no puede consultarla (por ejemplo, sin conexión), el paso falla en vez de saltarse el respaldo. Si la base tiene tablas pero no la tabla de migraciones, se respalda igual.
 - **Limpieza de Redis (paso 6).** Redis conserva sus datos entre despliegues; este paso borra únicamente las claves `entry-control:*` (snapshots del control de ingreso de la versión anterior) con `SCAN`, respetando el prefijo de la aplicación. No usa `KEYS` ni `FLUSHALL`: las sesiones, los límites de peticiones y los locks no se tocan. Es **no fatal** a propósito: si Redis falla en ese momento, las migraciones ya terminaron bien y un problema de Redis no debe dejar el sitio caído. El log muestra `AVISO: no se pudo limpiar Redis; el despliegue continúa`; cuando Redis responda, ejecutar `docker compose ... exec -u www-data web php artisan sciem:limpiar-control-ingreso`.
+- **Compresión de fotos (paso 7).** Reduce las fotos de evidencia, de rechazo de rectificación e identidad ya guardadas (lado largo 2048 px, JPG calidad 82) y actualiza sus rutas en la base. Las originales quedan en `storage/app/originales/`. Deja de tomar archivos a los 120 s (`timeout` corta el comando a los 180 s): lo pendiente se procesa en el siguiente despliegue. Sin fotos nuevas, no cambia nada. Ver «Fotos guardadas».
 - **No se ejecuta `queue:restart`** porque `QUEUE_CONNECTION=sync`: no hay un worker que reiniciar. Si algún día se activa una cola real, hay que agregar ese paso.
 - **Desplegar fuera de los horarios de examen.** La limpieza elimina los snapshots del control de ingreso de los exámenes abiertos: el sistema los reconstruye, pero durante ese momento el control de ingreso de un examen en curso puede tardar o fallar. Además, `web` y `scheduler` se recrean y se corta el servicio unos instantes. Programar el despliegue cuando no haya exámenes en curso ni próximos a abrirse.
 - Los seeders de datos de prueba (`TestData*`, `Sprint*QaSeeder`, `GroupTestDataSeeder`, `RiskCenterTestDataSeeder`) no forman parte de `DatabaseSeeder` ni de ningún script de este directorio, y no deben ejecutarse en producción. Tampoco `migrate:fresh`, `migrate:refresh` ni `db:wipe`.
+
+## Fotos guardadas
+
+Las fotos nuevas se comprimen al subirlas. Para las ya guardadas, el paso 7 del despliegue ejecuta el comando; también se puede correr a mano, **siempre como `www-data`** (como `root`, los archivos nuevos no serían legibles para la web y el comando los rechaza):
+
+```bash
+# Simulación: no cambia nada.
+docker compose exec -u www-data -e HOME=/tmp corvus-scheduler php artisan sciem:comprimir-imagenes --dry-run
+# Ejecución.
+docker compose exec -u www-data -e HOME=/tmp corvus-scheduler php artisan sciem:comprimir-imagenes --aplicar
+```
+
+Las originales se conservan en `storage/app/originales/` (con sus metadatos, incluida la ubicación si la traían). Se borran solo a pedido, cuando ya se comprobó que las fotos se ven bien y no se va a restaurar un respaldo de la base anterior a la compresión, que apunta a las rutas antiguas:
+
+```bash
+docker compose exec -u www-data -e HOME=/tmp corvus-scheduler php artisan sciem:comprimir-imagenes --borrar-originales           # solo cuenta
+docker compose exec -u www-data -e HOME=/tmp corvus-scheduler php artisan sciem:comprimir-imagenes --borrar-originales --aplicar # borra
+```
 
 ## Período académico vigente
 
