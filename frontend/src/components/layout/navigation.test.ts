@@ -158,7 +158,7 @@ describe('menú por capacidades', () => {
       {
         label: 'Exámenes y grupos',
         items: [
-          ['Mis grupos', undefined],
+          ['Mis grupos', '/mis-cursos'],
           ['Mis exámenes', '/mis-examenes']
         ]
       },

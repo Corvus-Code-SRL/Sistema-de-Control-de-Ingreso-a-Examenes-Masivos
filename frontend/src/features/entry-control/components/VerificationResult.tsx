@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import type { CiState, EntryStudent, Verification, VerificationActions } from '../types/entry-control.types'
 import { Alert } from '@/components/ui/alert'
+import { useScrollIntoViewOnMount } from '../hooks/useScrollIntoViewOnMount'
 
 /** Acciones del control de ingreso normal (HU-032). */
 export const ENTRY_VERIFICATION_ACTIONS: VerificationActions = {
@@ -132,11 +133,13 @@ export function VerificationResult({
   const allowed = result.autorizado
   const cautious = allowed && caution !== undefined
   const layout = ACTION_LAYOUT[actionsLayout]
+  // El resultado aparece al verificar: se baja hasta el final de la tarjeta para dejar a la vista sus botones.
+  const sectionRef = useScrollIntoViewOnMount<HTMLElement>()
   const isAssistant = result.veredicto === 'AUXILIAR_EXAMEN' && result.auxiliar != null
   const canReport = !allowed && result.estudiante != null && result.veredicto !== 'AULA_NO_ASIGNADA'
   const Icon = cautious ? ShieldAlert : allowed ? CheckCircle2 : isAssistant ? UserRound : CircleX
   const tone = cautious ? 'border-warn-border bg-warn-tint' : allowed ? 'border-ok/30 bg-ok-tint' : isAssistant ? 'border-border bg-card' : 'border-danger/25 bg-danger-tint'
-  return <section aria-live="polite" aria-labelledby="entry-verdict" className={`${actionsLayout === 'card' ? '@container ' : ''}space-y-4 rounded-xl border p-4 shadow-sm sm:p-6 ${tone}`}>
+  return <section ref={sectionRef} aria-live="polite" aria-labelledby="entry-verdict" className={`${actionsLayout === 'card' ? '@container ' : ''}space-y-4 rounded-xl border p-4 shadow-sm sm:p-6 ${tone}`}>
     <div className="flex gap-3">
       <Icon className={`mt-0.5 size-6 shrink-0 ${cautious ? 'text-warn-fg' : allowed ? 'text-ok' : isAssistant ? 'text-brand-deep' : 'text-danger'}`} aria-hidden="true" />
       <div><h2 id="entry-verdict" className={`text-lg font-bold ${cautious ? 'text-warn-fg' : allowed ? 'text-ok-fg' : isAssistant ? 'text-brand-deep' : 'text-danger-fg'}`}>{cautious ? caution : verdictLabel(result.veredicto)}</h2><p className="mt-1 text-sm">{result.motivo}</p></div>

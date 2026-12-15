@@ -14,10 +14,13 @@ interface Props {
   examId: number
   sis: string
   ci: string
+  /** Texto de la búsqueda por nombre; se conserva hasta verificar. */
+  name: string
   disabled: boolean
   busy: boolean
   onSisChange: (value: string) => void
   onCiChange: (value: string) => void
+  onNameChange: (value: string) => void
   onSelect: (student: StudentMatch) => void
   onVerify: () => void
   /** Sugerencias y búsqueda por nombre; dependen del control abierto, así que el ingreso con retraso las apaga. */
@@ -51,7 +54,7 @@ export function IdentificationForm(props: Props) {
             <p className="text-xs text-muted-foreground">El CI no se muestra ni se guarda: el sistema solo lo compara.</p>
           </div>
         </div>
-        {suggestions && <StudentSearch examId={props.examId} onSelect={props.onSelect} disabled={props.disabled} searchSource={props.searchSource} />}
+        {suggestions && <StudentSearch examId={props.examId} value={props.name} onValueChange={props.onNameChange} onSelect={props.onSelect} disabled={props.disabled} searchSource={props.searchSource} />}
         <Button type="submit" size="lg" className="w-full" disabled={props.disabled || props.busy || (props.sis === '' && props.ci === '') || (props.sis !== '' && !isValidSis(props.sis)) || !isValidCi(props.ci)}>
           {props.busy ? <Spinner aria-hidden="true" /> : <ArrowRight className="size-4" aria-hidden="true" />}
           {props.busy ? 'Verificando…' : 'Verificar estudiante'}

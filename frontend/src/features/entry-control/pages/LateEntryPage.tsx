@@ -352,10 +352,12 @@ function LateEntryWorkspace({ exam, onConflict }: { exam: ExamInProgress; onConf
             examId={exam.id_examen}
             sis={verification.sis}
             ci={verification.ci}
+            name={verification.name}
             disabled={missingRoom || busy !== null}
             busy={busy === 'verify'}
             onSisChange={verification.changeSis}
             onCiChange={verification.changeCi}
+            onNameChange={verification.changeName}
             onSelect={verification.choose}
             onVerify={() => void verification.verify()}
             searchSource={LATE_ENTRY_SEARCH}
@@ -365,7 +367,7 @@ function LateEntryWorkspace({ exam, onConflict }: { exam: ExamInProgress; onConf
           {result ? (
             <VerificationResult
               result={result}
-              presentedCi={verification.ci}
+              presentedCi={verification.presentedCi}
               subjectName={exam.materia}
               busy={busy !== null}
               actions={actions}

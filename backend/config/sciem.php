@@ -269,6 +269,7 @@ return [
         'exam_extension' => [Role::DOCENTE, Role::INVITADO],
         'exam_schedule' => [Role::DOCENTE, Role::INVITADO],
         'assistant_schedule' => [Role::AUXILIAR, Role::AUXILIAR_TEMPORAL],
+        'assistant_groups' => [Role::AUXILIAR],
     ],
 
     /*
@@ -314,6 +315,8 @@ return [
         'exam_extension' => ['examenes.ampliar-horario'],
         'exam_schedule' => ['examenes.consultar-horario'],
         'assistant_schedule' => ['asignaciones.horario'],
+        // «Mis grupos» de solo lectura: su pantalla es la capacidad propia del Auxiliar, asignaciones.consultar.
+        'assistant_groups' => [],
     ],
 
     'permisos_propios' => [

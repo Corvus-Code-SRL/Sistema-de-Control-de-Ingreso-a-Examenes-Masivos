@@ -2,9 +2,13 @@
 
 namespace App\Http\Requests\Academic;
 
+use App\Services\Security\UserRoleService;
+use App\Support\CurrentUser;
+use Illuminate\Auth\Access\AuthorizationException;
+
 /**
- * Estudiantes de un grupo (HU-020): solo un docente activo (GroupManagementRequest); que el grupo
- * sea suyo lo decide GroupPolicy en el Controller.
+ * Estudiantes de un grupo (HU-020): un docente activo o un Auxiliar (solo lectura); que el grupo sea suyo o
+ * que el auxiliar esté incorporado a él lo decide GroupPolicy::read en el Controller.
  */
 class ListGroupStudentsRequest extends GroupManagementRequest
 {
@@ -12,6 +16,16 @@ class ListGroupStudentsRequest extends GroupManagementRequest
 
     // Un OFFSET desbordado haría fallar la consulta: se acota la página que se puede pedir.
     private const MAX_PAGE = 100000;
+
+    public function authorize(CurrentUser $currentUser, UserRoleService $roles): bool
+    {
+        return $roles->isTeacher($currentUser->id()) || $roles->canUse($currentUser->id(), 'assistant_groups');
+    }
+
+    protected function failedAuthorization(): void
+    {
+        throw new AuthorizationException('Solo un docente o un auxiliar del grupo puede ver su nómina.');
+    }
 
     public function rules(): array
     {

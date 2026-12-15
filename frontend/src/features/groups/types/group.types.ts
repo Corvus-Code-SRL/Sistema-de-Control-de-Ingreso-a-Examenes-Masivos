@@ -80,6 +80,8 @@ export interface GroupDetailMeta {
   es_periodo_activo: boolean
   /** Un examen del grupo está en ingreso o en curso: el grupo no se puede editar (HU-019). */
   edicion_bloqueada: boolean
+  /** Quien lo lee no lo dicta (un auxiliar incorporado): no puede modificarlo. */
+  solo_lectura?: boolean
   /** Carreras que atiende el grupo, la principal primero (HU-021, multicarrera). */
   carreras?: GroupCareer[]
   /** Carreras que ofertan la materia y que el grupo todavía no atiende. */

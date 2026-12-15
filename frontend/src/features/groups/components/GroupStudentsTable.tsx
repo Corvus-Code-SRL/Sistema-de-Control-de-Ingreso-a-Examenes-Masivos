@@ -40,6 +40,8 @@ interface GroupStudentsTableProps {
   correctingPage: boolean
   /** El grupo admite cargar la nómina (activo, del período vigente y del docente). */
   canUploadRoster?: boolean
+  /** El Auxiliar solo consulta: el vacío no habla de cargar la nómina. */
+  readOnly?: boolean
   /** Carreras del grupo (HU-021). Con alguna se ofrece el filtro; con más de una, también la columna. */
   careers?: GroupCareer[]
   /** Carrera filtrada; sin ella, todas. */
@@ -73,6 +75,7 @@ export function GroupStudentsTable({
   onPageChange,
   correctingPage,
   canUploadRoster = false,
+  readOnly = false,
   careers = [],
   careerId,
   onCareerChange,
@@ -141,9 +144,11 @@ export function GroupStudentsTable({
             icon={Users}
             title="Este grupo aún no tiene estudiantes"
             description={
-              canUploadRoster
-                ? 'Cárguela desde «Cargar nómina de estudiantes», en el menú, para verlos aquí.'
-                : 'Este grupo ya no admite cargar la nómina.'
+              readOnly
+                ? 'El docente aún no ha cargado la nómina de este grupo.'
+                : canUploadRoster
+                  ? 'Cárguela desde «Cargar nómina de estudiantes», en el menú, para verlos aquí.'
+                  : 'Este grupo ya no admite cargar la nómina.'
             }
           />
         )}

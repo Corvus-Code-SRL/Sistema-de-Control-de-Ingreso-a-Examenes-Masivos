@@ -4,8 +4,8 @@ import { IdentificationForm } from './IdentificationForm'
 
 function renderForm(overrides: Partial<Parameters<typeof IdentificationForm>[0]> = {}) {
   const props = {
-    examId: 1, sis: '', ci: '', disabled: false, busy: false,
-    onSisChange: vi.fn(), onCiChange: vi.fn(), onSelect: vi.fn(), onVerify: vi.fn(),
+    examId: 1, sis: '', ci: '', name: '', disabled: false, busy: false,
+    onSisChange: vi.fn(), onCiChange: vi.fn(), onNameChange: vi.fn(), onSelect: vi.fn(), onVerify: vi.fn(),
     ...overrides,
   }
   render(<IdentificationForm {...props} />)

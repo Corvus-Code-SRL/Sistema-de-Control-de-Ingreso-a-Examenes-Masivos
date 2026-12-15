@@ -44,6 +44,7 @@ export type AccessFeature =
   | 'exam_extension'
   | 'exam_schedule'
   | 'assistant_schedule'
+  | 'assistant_groups'
 
 /**
  * Qué roles ejercen cada función. El Invitado (docente sin código SIS) ejerce la docencia, habilita
@@ -75,6 +76,7 @@ export const ACCESS_BY_FEATURE: Record<AccessFeature, readonly RoleName[]> = {
   exam_extension: ['Docente', 'Invitado'],
   exam_schedule: ['Docente', 'Invitado'],
   assistant_schedule: ['Auxiliar', 'Auxiliar temporal'],
+  assistant_groups: ['Auxiliar'],
 }
 
 export const CAPABILITIES_BY_FEATURE = {
@@ -103,6 +105,8 @@ export const CAPABILITIES_BY_FEATURE = {
   exam_extension: ['examenes.ampliar-horario'],
   exam_schedule: ['examenes.consultar-horario'],
   assistant_schedule: ['asignaciones.horario'],
+  // «Mis grupos» de solo lectura: su pantalla es `asignaciones.consultar`, capacidad propia del Auxiliar.
+  assistant_groups: [],
 } as const
 
 export const ROLE_OWN_CAPABILITIES = {
