@@ -10,6 +10,7 @@ import { toManualRejection, toRejectedAttempt, withManualRejection, withReported
 export function useStudentVerification(examId: number, roomId: number | null, onChange: () => void) {
   const [sis, setSis] = useState('')
   const [ci, setCi] = useState('')
+  const [name, setName] = useState('')
   const [result, setResult] = useState<Verification | null>(null)
   const [rejectedAttempt, setRejectedAttempt] = useState<CurrentRejectedAttempt | null>(null)
   const [busy, setBusy] = useState<'verify' | 'confirm' | 'reject' | null>(null)
@@ -22,6 +23,7 @@ export function useStudentVerification(examId: number, roomId: number | null, on
   function reset() {
     setSis('')
     setCi('')
+    setName('')
     setResult(null)
     setRejectedAttempt(null)
     setError(null)
@@ -39,6 +41,11 @@ export function useStudentVerification(examId: number, roomId: number | null, on
     setResult(null)
     setRejectedAttempt(null)
     setError(null)
+  }
+
+  /** El nombre buscado no es un dato de la verificación: solo se conserva en el campo hasta verificar. */
+  function changeName(value: string) {
+    setName(value)
   }
 
   function choose(student: StudentMatch) {
@@ -157,5 +164,5 @@ export function useStudentVerification(examId: number, roomId: number | null, on
     setResult((current) => withReported(current, attemptId))
   }
 
-  return { sis, ci, result, rejectedAttempt, busy, error, notice, roomWarning, setNotice, changeSis, changeCi, choose, verify, confirm, reject, reset, markReported }
+  return { sis, ci, name, result, rejectedAttempt, busy, error, notice, roomWarning, setNotice, changeSis, changeCi, changeName, choose, verify, confirm, reject, reset, markReported }
 }

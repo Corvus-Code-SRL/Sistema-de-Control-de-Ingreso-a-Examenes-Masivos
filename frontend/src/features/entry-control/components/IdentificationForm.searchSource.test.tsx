@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react'
+import { useState } from 'react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { StudentSearchSource } from '../types/entry-control.types'
@@ -10,21 +11,35 @@ function source(): StudentSearchSource {
   return { byName: vi.fn().mockResolvedValue([lucia]), bySis: vi.fn().mockResolvedValue([lucia]) }
 }
 
-function renderForm(searchSource: StudentSearchSource, sis = '', onSelect = vi.fn()) {
-  render(
+interface HarnessProps {
+  searchSource: StudentSearchSource
+  sis: string
+  onSelect: () => void
+}
+
+function Harness({ searchSource, sis, onSelect }: HarnessProps) {
+  const [name, setName] = useState('')
+
+  return (
     <IdentificationForm
       examId={7}
       sis={sis}
       ci=""
+      name={name}
       disabled={false}
       busy={false}
       onSisChange={vi.fn()}
       onCiChange={vi.fn()}
+      onNameChange={setName}
       onSelect={onSelect}
       onVerify={vi.fn()}
       searchSource={searchSource}
     />
   )
+}
+
+function renderForm(searchSource: StudentSearchSource, sis = '', onSelect = vi.fn()) {
+  render(<Harness searchSource={searchSource} sis={sis} onSelect={onSelect} />)
   return onSelect
 }
 
