@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { mockApiWith } from '@/test/http'
@@ -32,6 +32,16 @@ async function complete(user: ReturnType<typeof userEvent.setup>) {
 
 const posts = (calls: { method: string }[]) => calls.filter((call) => call.method === 'POST')
 
+const evidenceInput = () => screen.getByLabelText('Evidencia (opcional)') as HTMLInputElement
+
+const image = (name: string, type = 'image/jpeg') => new File(['imagen'], name, { type })
+
+function sized(name: string, type: string, size: number): File {
+  const file = new File(['x'], name, { type })
+  Object.defineProperty(file, 'size', { value: size })
+  return file
+}
+
 describe('HU-042 ReportIncidentDialog', () => {
   it('precarga los datos del intento y consulta el catálogo real', async () => {
     const { calls } = setup()
@@ -61,7 +71,7 @@ describe('HU-042 ReportIncidentDialog', () => {
     expect(request.body).toBeInstanceOf(FormData)
     const body = request.body as FormData
     expect(body.get('id_tipo_falta')).toBe('4')
-    expect(body.has('evidencia')).toBe(false)
+    expect(body.has('evidencias[]')).toBe(false)
     expect(body.has('id_estudiante')).toBe(false)
     expect(body.has('estado')).toBe(false)
     expect(request.headers['Content-Type']).toBeUndefined()
@@ -71,23 +81,31 @@ describe('HU-042 ReportIncidentDialog', () => {
     const { user, calls, onReported } = setup()
     await complete(user)
     const file = new File(['evidencia'], type === 'application/pdf' ? 'prueba.pdf' : 'prueba.jpg', { type })
-    await user.upload(screen.getByLabelText('Evidencia (opcional)'), file)
+    await user.upload(evidenceInput(), file)
     await user.click(screen.getByRole('button', { name: 'Enviar a revisión' }))
     await waitFor(() => expect(onReported).toHaveBeenCalledWith(false))
     const body = calls.find((call) => call.method === 'POST')!.body as FormData
-    expect(body.get('evidencia')).toBe(file)
+    expect(body.getAll('evidencias[]')).toEqual([file])
   })
 
-  it.each(['format', 'size'])('rechaza evidencia inválida por %s', async (kind) => {
-    const { user, calls } = setup()
+  it.each([
+    ['otro formato', () => new File(['texto'], 'prueba.txt', { type: 'text/plain' }), 'Formato no permitido. Use JPG, PNG o PDF.'],
+    ['un archivo vacío', () => new File([], 'vacio.jpg', { type: 'image/jpeg' }), 'Formato no permitido. Use JPG, PNG o PDF.'],
+    ['más de 9 MB', () => sized('grande.pdf', 'application/pdf', 9 * 1024 * 1024 + 1), 'El archivo supera 9 MB.'],
+  ])('no agrega %s y explica por qué', async (_, make, message) => {
+    const { user } = setup()
     await complete(user)
-    const file = kind === 'format'
-      ? new File(['texto'], 'prueba.txt', { type: 'text/plain' })
-      : new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'grande.pdf', { type: 'application/pdf' })
-    await user.upload(screen.getByLabelText('Evidencia (opcional)'), file)
-    await user.click(screen.getByRole('button', { name: 'Enviar a revisión' }))
-    expect(screen.getByText('Formato o tamaño no permitido')).toBeInTheDocument()
-    expect(posts(calls)).toHaveLength(0)
+    await user.upload(evidenceInput(), make())
+    expect(screen.getByRole('alert')).toHaveTextContent(message)
+    expect(screen.getByText('0 de 3')).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Archivos adjuntos' })).not.toBeInTheDocument()
+  })
+
+  it('acepta un archivo de exactamente 9 MB', async () => {
+    const { user } = setup()
+    await user.upload(evidenceInput(), sized('limite.jpg', 'image/jpeg', 9 * 1024 * 1024))
+    expect(screen.getByText('1 de 3')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('cancelar no envía un reporte', async () => {
@@ -137,22 +155,112 @@ describe('HU-042 ReportIncidentDialog', () => {
   it('permite quitar la evidencia y enviar sin ella', async () => {
     const { user, calls, onReported } = setup()
     await complete(user)
-    await user.upload(screen.getByLabelText('Evidencia (opcional)'), new File(['pdf'], 'prueba.pdf', { type: 'application/pdf' }))
+    await user.upload(evidenceInput(), new File(['pdf'], 'prueba.pdf', { type: 'application/pdf' }))
     expect(screen.getByText('prueba.pdf')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Quitar evidencia' }))
+    await user.click(screen.getByRole('button', { name: 'Quitar archivo 1' }))
     expect(screen.queryByText('prueba.pdf')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Enviar a revisión' }))
     await waitFor(() => expect(onReported).toHaveBeenCalledWith(false))
     const body = calls.find((call) => call.method === 'POST')!.body as FormData
-    expect(body.has('evidencia')).toBe(false)
+    expect(body.has('evidencias[]')).toBe(false)
   })
 
-  it('la selección visual abre el input de archivo', async () => {
+  it('«Cargar foto» abre los archivos y «Tomar foto», la cámara trasera', async () => {
     const { user } = setup()
-    const fileInput = screen.getByLabelText('Evidencia (opcional)') as HTMLInputElement
-    const click = vi.spyOn(fileInput, 'click')
-    await user.click(screen.getByRole('button', { name: 'Adjunte una foto o un PDF' }))
-    expect(click).toHaveBeenCalledOnce()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cargar foto' })).toBeEnabled())
+    const files = vi.spyOn(evidenceInput(), 'click')
+    const camera = document.querySelector('input[capture="environment"]') as HTMLInputElement
+    const shutter = vi.spyOn(camera, 'click')
+    await user.click(screen.getByRole('button', { name: 'Cargar foto' }))
+    expect(files).toHaveBeenCalledOnce()
+    expect(shutter).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Tomar foto' }))
+    expect(shutter).toHaveBeenCalledOnce()
+    expect(camera.accept).toBe('image/jpeg,image/png')
+  })
+
+  it('la sección de fotos empieza con la sugerencia, encima de los botones', () => {
+    setup()
+    const hint = screen.getByText('Se sugiere tomar foto del rostro de la persona')
+    expect(hint).toHaveClass('text-sm', 'font-medium', 'text-info')
+    expect(hint.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    const button = screen.getByRole('button', { name: 'Tomar foto' })
+    expect(hint.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(evidenceInput()).toHaveAccessibleDescription(/rostro de la persona/)
+  })
+
+  it('muestra hasta tres archivos con su contador y entonces no deja agregar más', async () => {
+    const { user, calls, onReported } = setup()
+    await complete(user)
+    expect(screen.getByText('0 de 3')).toBeInTheDocument()
+    const files = [image('uno.jpg'), image('dos.png', 'image/png'), new File(['pdf'], 'acta.pdf', { type: 'application/pdf' })]
+    await user.upload(evidenceInput(), files.slice(0, 1))
+    expect(screen.getByText('1 de 3')).toBeInTheDocument()
+    await user.upload(evidenceInput(), files.slice(1))
+    expect(screen.getByText('3 de 3')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Archivos adjuntos' })).getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.getByText('acta.pdf')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tomar foto' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cargar foto' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Enviar a revisión' }))
+    await waitFor(() => expect(onReported).toHaveBeenCalledWith(false))
+    const body = calls.find((call) => call.method === 'POST')!.body as FormData
+    expect(body.getAll('evidencias[]')).toEqual(files)
+  })
+
+  it('si se eligen cuatro agrega tres y avisa', async () => {
+    const { user } = setup()
+    await user.upload(evidenceInput(), ['1', '2', '3', '4'].map((name) => image(`${name}.jpg`)))
+    expect(screen.getByText('3 de 3')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Puede adjuntar hasta 3 archivos.')
+    expect(screen.queryByText('4.jpg')).not.toBeInTheDocument()
+  })
+
+  it('reemplaza y quita cada archivo sin tocar los demás', async () => {
+    const { user, calls, onReported } = setup()
+    await complete(user)
+    const [first, second, third] = [image('uno.jpg'), image('dos.jpg'), image('tres.jpg')]
+    await user.upload(evidenceInput(), [first, second, third])
+
+    const replacement = image('nueva.jpg')
+    await user.click(screen.getByRole('button', { name: 'Reemplazar archivo 2' }))
+    await user.upload(evidenceInput(), replacement)
+    expect(screen.queryByText('dos.jpg')).not.toBeInTheDocument()
+    expect(screen.getByText('3 de 3')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Quitar archivo 1' }))
+    expect(screen.getByText('2 de 3')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Cargar foto' })).toBeEnabled()
+
+    await user.click(screen.getByRole('button', { name: 'Enviar a revisión' }))
+    await waitFor(() => expect(onReported).toHaveBeenCalledWith(false))
+    const body = calls.find((call) => call.method === 'POST')!.body as FormData
+    expect(body.getAll('evidencias[]')).toEqual([replacement, third])
+  })
+
+  it('un reemplazo inválido deja el archivo anterior', async () => {
+    const { user } = setup()
+    await user.upload(evidenceInput(), image('uno.jpg'))
+    await user.click(screen.getByRole('button', { name: 'Reemplazar archivo 1' }))
+    await user.upload(evidenceInput(), new File(['x'], 'nota.txt', { type: 'text/plain' }))
+    expect(screen.getByText('uno.jpg')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Formato no permitido. Use JPG, PNG o PDF.')
+  })
+
+  it('muestra el error del servidor de un archivo concreto', async () => {
+    const { user } = setup(422, { errors: { 'evidencias.1': ['El archivo supera 9 MB.'] } })
+    await complete(user)
+    await user.click(screen.getByRole('button', { name: 'Enviar a revisión' }))
+    expect(await screen.findByText('El archivo supera 9 MB.')).toBeInTheDocument()
+  })
+
+  it('ante un 413 dice que los archivos pesan demasiado y permite reintentar', async () => {
+    const { user, onReported } = setup(413, null)
+    await complete(user)
+    await user.click(screen.getByRole('button', { name: 'Enviar a revisión' }))
+    expect(await screen.findByText('Los archivos pesan demasiado. Adjunte hasta 3 de 9 MB cada uno.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Enviar a revisión' })).toBeEnabled()
+    expect(onReported).not.toHaveBeenCalled()
   })
 
 })

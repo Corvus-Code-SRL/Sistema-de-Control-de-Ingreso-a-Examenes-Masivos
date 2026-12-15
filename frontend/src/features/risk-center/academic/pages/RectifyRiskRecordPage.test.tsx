@@ -27,7 +27,7 @@ const location = () => screen.getByTestId('location').textContent
 type User = ReturnType<typeof userEvent.setup>
 
 async function search(user: User, term: string) {
-  await user.type(screen.getByLabelText(/código sis, carnet de identidad o nombre/i), term)
+  await user.type(screen.getByLabelText(/código sis, ci o nombre/i), term)
   await user.click(screen.getByRole('button', { name: 'Buscar' }))
 }
 
@@ -64,7 +64,7 @@ describe('RectifyRiskRecordPage — búsqueda de estudiantes', () => {
     renderPage()
 
     expect(screen.getByRole('heading', { name: 'Rectificar registro de la central' })).toBeInTheDocument()
-    expect(screen.getByLabelText(/código sis, carnet de identidad o nombre/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/código sis, ci o nombre/i)).toBeInTheDocument()
     expect(api.calls).toHaveLength(0)
   })
 
@@ -280,7 +280,7 @@ describe('RectifyRiskRecordPage — búsqueda de estudiantes', () => {
     await user.click(await screen.findByRole('button', { name: 'Buscar otro estudiante' }))
 
     expect(location()).toBe('/rectificar-registro')
-    expect(screen.getByLabelText(/código sis, carnet de identidad o nombre/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/código sis, ci o nombre/i)).toBeInTheDocument()
   })
 
   it('no ofrece ningún control para eliminar, borrar ni reactivar', async () => {

@@ -2,8 +2,12 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Camera, Images } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { formatFileSize, PHOTO_TYPES, validatePhoto } from '../lib/identityValidation'
+import { MAX_PHOTO_MB } from '@/config/uploads'
+import {
+  exceedsPhotoResolution, formatFileSize, MESSAGES, PHOTO_TYPES, validatePhoto,
+} from '../lib/identityValidation'
 import { FilePicker } from '@/components/common/FilePicker'
+import { downscaleImage } from '@/lib/downscaleImage'
 
 interface FacePhotoFieldProps {
   file: File | null
@@ -28,6 +32,8 @@ const PHOTO_HELP_ID = 'registro-identidad-foto-ayuda'
 export function FacePhotoField({ file, error, disabled = false, onChange }: FacePhotoFieldProps) {
   const galleryRef = useRef<HTMLInputElement>(null)
   const cameraRef = useRef<HTMLInputElement>(null)
+  /** Cuenta las elecciones: la revisión de una foto anterior no debe pisar a la última. */
+  const selection = useRef(0)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
 
   useEffect(() => {
@@ -51,7 +57,22 @@ export function FacePhotoField({ file, error, disabled = false, onChange }: Face
     if (!selected) return
 
     const problem = validatePhoto(selected)
-    onChange(problem ? null : selected, problem)
+    const current = ++selection.current
+
+    if (problem || typeof createImageBitmap !== 'function') {
+      onChange(problem ? null : selected, problem)
+      return
+    }
+
+    // Una foto de demasiada resolución se acepta si el navegador logra reducirla.
+    void exceedsPhotoResolution(selected).then(async (tooLarge) => {
+      const photo = tooLarge ? await downscaleImage(selected) : selected
+
+      if (current !== selection.current) return
+
+      const rejected = tooLarge && photo === selected
+      onChange(rejected ? null : photo, rejected ? MESSAGES.photoResolution : null)
+    })
   }
 
   const describedBy = [error ? PHOTO_ERROR_ID : null, PHOTO_HELP_ID].filter(Boolean).join(' ')
@@ -122,7 +143,7 @@ export function FacePhotoField({ file, error, disabled = false, onChange }: Face
         </p>
       ) : null}
       <p id={PHOTO_HELP_ID} className="text-xs text-muted-foreground">
-        JPG o PNG · hasta 5 MB. Foto reciente de su rostro, de frente, sin gafas oscuras, gorras ni sombreros.
+        JPG o PNG · hasta {MAX_PHOTO_MB} MB. Foto reciente de su rostro, de frente, sin gafas oscuras, gorras ni sombreros.
       </p>
     </div>
   )

@@ -41,6 +41,7 @@ use App\Support\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use App\Support\Uploads\PhotoLimit;
 use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Request;
 use App\Exceptions\Incidents\IncidentAlreadyReviewedException;
@@ -163,10 +164,22 @@ class Handler extends ExceptionHandler
             }
         });
 
-        // El cuerpo superó post_max_size (16 MB): PHP lo descarta y Laravel responde sin mensaje.
+        // El cuerpo superó post_max_size (30 MB): PHP lo descarta y Laravel responde sin mensaje.
         $this->renderable(function (PostTooLargeException $e, Request $request) {
             if ($request->is('api/grupos/*/nomina/*')) {
                 return ApiResponse::error('La nómina no puede superar los 10 MB.', 413);
+            }
+
+            if ($request->is(
+                'api/control-ingreso/examenes/*/intentos/*/reporte',
+                'api/control-ingreso/examenes/*/retrasos/intentos/*/reporte',
+                'api/examenes/*/estudiantes/*/incidencias'
+            )) {
+                return ApiResponse::error(sprintf(
+                    'Los archivos pesan demasiado. Adjunte hasta %d de %s cada uno.',
+                    config('sciem.uploads.max_report_files'),
+                    PhotoLimit::label()
+                ), 413);
             }
         });
     }

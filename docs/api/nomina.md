@@ -93,7 +93,7 @@ El token **vive 15 minutos**, es de **un solo uso**, y queda atado al docente y 
 | 422 | `El archivo debe tener formato CSV o XLSX.` | Otra extensión |
 | 422 | `La nómina no puede superar los 10 MB.` | Archivo de más de 10 MB |
 | 422 | `No se pudo recibir la nómina. Verifique que no supere los 10 MB y vuelva a intentarlo.` | PHP descartó el archivo (más de 12 MB) |
-| 413 | `La nómina no puede superar los 10 MB.` | El cuerpo superó `post_max_size` (16 MB) |
+| 413 | `La nómina no puede superar los 10 MB.` | El cuerpo superó `post_max_size` (30 MB) |
 | 422 | `El archivo CSV está vacío.` / `El archivo CSV no contiene encabezados.` | CSV sin contenido |
 | 422 | `El archivo CSV no es un archivo de texto. Guárdelo como CSV con codificación UTF-8 y vuelva a cargarlo.` | Contenido binario |
 | 422 | `El archivo XLSX está vacío.` / `No se pudo procesar el archivo XLSX.` | XLSX vacío o corrupto |

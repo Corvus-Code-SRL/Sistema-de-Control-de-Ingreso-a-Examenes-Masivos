@@ -198,7 +198,7 @@ describe('IdentityRegistrationPage', () => {
     expect(screen.getByText('El CI no puede tener más de 12 caracteres.')).toBeInTheDocument()
   })
 
-  it('CA-6 · CA-7: rechaza otro formato o más de 5 MB y deja el campo vacío', async () => {
+  it('CA-6 · CA-7: rechaza otro formato o más de 9 MB y deja el campo vacío', async () => {
     respond(VALID_LINK)
     renderPage()
     const input = (await screen.findByLabelText(/Fotografía del rostro/)) as HTMLInputElement
@@ -207,8 +207,61 @@ describe('IdentityRegistrationPage', () => {
     expect(screen.getByText('Formato no permitido. Use JPG o PNG.')).toBeInTheDocument()
     expect(screen.queryByAltText('Vista previa de su foto')).not.toBeInTheDocument()
 
-    fireEvent.change(input, { target: { files: [photo('foto.jpg', 'image/jpeg', 6 * 1024 * 1024)] } })
-    expect(screen.getByText('La foto supera 5 MB.')).toBeInTheDocument()
+    fireEvent.change(input, { target: { files: [photo('foto.jpg', 'image/jpeg', 9 * 1024 * 1024 + 1)] } })
+    expect(screen.getByText('La foto supera 9 MB.')).toBeInTheDocument()
+    expect(screen.getByText(/JPG o PNG · hasta 9 MB/)).toBeInTheDocument()
+  })
+
+  it('rechaza una foto de más de 20 megapíxeles y dice cómo tomarla', async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 8160, height: 6120, close: vi.fn() })))
+    // El navegador no logra reducirla (sin canvas): queda el rechazo de siempre.
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    respond(VALID_LINK)
+    renderPage()
+    const input = (await screen.findByLabelText(/Fotografía del rostro/)) as HTMLInputElement
+
+    fireEvent.change(input, { target: { files: [photo()] } })
+
+    expect(
+      await screen.findByText('La foto tiene demasiada resolución (máximo 20 MP). Tómela en el modo normal de la cámara.')
+    ).toBeInTheDocument()
+    expect(screen.queryByAltText('Vista previa de su foto')).not.toBeInTheDocument()
+  })
+
+  it('acepta una foto de más de 20 megapíxeles si el navegador puede reducirla', async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 8160, height: 6120, close: vi.fn() })))
+    const context = vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue({ fillRect: vi.fn(), drawImage: vi.fn() } as never)
+    const encode = vi.spyOn(HTMLCanvasElement.prototype, 'toBlob')
+      .mockImplementation((done) => done(new Blob(['x'], { type: 'image/jpeg' })))
+    respond(VALID_LINK)
+    renderPage()
+    const input = (await screen.findByLabelText(/Fotografía del rostro/)) as HTMLInputElement
+
+    fireEvent.change(input, { target: { files: [photo('grande.jpg', 'image/jpeg', 4000)] } })
+
+    expect(await screen.findByAltText('Vista previa de su foto')).toBeInTheDocument()
+    expect(screen.queryByText(/demasiada resolución/)).not.toBeInTheDocument()
+
+    // El tope de 9 MB sigue midiéndose sobre el archivo elegido, antes de reducirlo.
+    encode.mockClear()
+    fireEvent.change(input, { target: { files: [photo('enorme.jpg', 'image/jpeg', 9 * 1024 * 1024 + 1)] } })
+    expect(screen.getByText('La foto supera 9 MB.')).toBeInTheDocument()
+    expect(encode).not.toHaveBeenCalled()
+
+    context.mockRestore()
+    encode.mockRestore()
+  })
+
+  it('acepta una foto de 12 megapíxeles', async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 4000, height: 3000, close: vi.fn() })))
+    respond(VALID_LINK)
+    renderPage()
+    const input = (await screen.findByLabelText(/Fotografía del rostro/)) as HTMLInputElement
+
+    fireEvent.change(input, { target: { files: [photo()] } })
+
+    expect(await screen.findByAltText('Vista previa de su foto')).toBeInTheDocument()
   })
 
   it('CA-8: muestra la vista previa y permite cambiarla', async () => {
@@ -306,6 +359,21 @@ describe('IdentityRegistrationPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Confirmar y enviar' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/Revise su conexión/)
+    await user.click(screen.getByRole('button', { name: 'Volver a editar' }))
+    expect(screen.getByLabelText(/Número de CI/)).toHaveValue('7894561')
+  })
+
+  it('ante un 413 dice que la foto pesa demasiado y conserva lo escrito', async () => {
+    respond(VALID_LINK, () => ({ status: 413, body: { message: '' } }))
+    renderPage()
+    const user = await fillValidForm()
+
+    await user.click(screen.getByRole('button', { name: 'Continuar' }))
+    await user.click(await screen.findByRole('button', { name: 'Confirmar y enviar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'La foto pesa demasiado para el servidor. Tome otra en el modo normal de la cámara.'
+    )
     await user.click(screen.getByRole('button', { name: 'Volver a editar' }))
     expect(screen.getByLabelText(/Número de CI/)).toHaveValue('7894561')
   })

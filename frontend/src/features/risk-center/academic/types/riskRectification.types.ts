@@ -20,6 +20,8 @@ export interface EvidenceInfo {
   nombre_archivo: string
   tamano_bytes: number | null
   disponible: boolean
+  /** Posición entre los archivos del reporte (1 a 3). */
+  orden?: number
 }
 
 /** De dónde sale la fecha desde la que un docente inactivo cuenta como inactivo. */
@@ -105,6 +107,8 @@ export interface RectifiableRecordDetail {
   tipo_falta: FaultType
   descripcion: string | null
   evidencia: EvidenceInfo | null
+  /** Todos los archivos, en orden; `evidencia` es el primero. */
+  evidencias?: EvidenceInfo[]
   reportante: { nombre_completo: string; fecha: string }
   aprobador: { nombre_completo: string; fecha: string } | null
   fecha_registro: string
@@ -146,6 +150,8 @@ export interface RectificationRequestCard {
   descripcion: string | null
   fecha_registro: string
   evidencia: EvidenceInfo | null
+  /** Todos los archivos, en orden; `evidencia` es el primero. */
+  evidencias?: EvidenceInfo[]
   rechazos_previos: number
   registro_rectificado: boolean
   respuesta: { motivo: string; evidencia: EvidenceInfo | null } | null

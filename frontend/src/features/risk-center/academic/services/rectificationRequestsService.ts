@@ -1,4 +1,5 @@
 import { apiClient } from '@/lib/api-client'
+import { downscaleImage } from '@/lib/downscaleImage'
 import type { RectificationInbox, RectificationRequestCard } from '../types/riskRectification.types'
 
 const BASE = '/solicitudes-rectificacion'
@@ -37,7 +38,7 @@ export async function rejectRectificationRequest(
   const body = new FormData()
 
   body.append('motivo', input.motivo)
-  if (input.evidencia !== null) body.append('evidencia', input.evidencia)
+  if (input.evidencia !== null) body.append('evidencia', await downscaleImage(input.evidencia))
 
   const response = await apiClient<{ data: RectificationRequestCard }>(`${BASE}/${requestId}/rechazar`, {
     method: 'POST',
@@ -47,8 +48,10 @@ export async function rejectRectificationRequest(
   return response.data
 }
 
-export function getRequestReportEvidence(requestId: number, signal?: AbortSignal): Promise<Blob> {
-  return apiClient<Blob>(`${BASE}/${requestId}/evidencia-reporte`, { responseType: 'blob', signal })
+export function getRequestReportEvidence(requestId: number, signal?: AbortSignal, order = 1): Promise<Blob> {
+  const query = order > 1 ? { orden: order } : undefined
+
+  return apiClient<Blob>(`${BASE}/${requestId}/evidencia-reporte`, { responseType: 'blob', query, signal })
 }
 
 export function getRequestRejectionEvidence(requestId: number, signal?: AbortSignal): Promise<Blob> {

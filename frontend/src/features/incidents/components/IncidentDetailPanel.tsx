@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { ArrowLeft, Check, FileImage, FileX, X } from 'lucide-react'
+import { ArrowLeft, Check, FileImage, FileText, FileX, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
+import { LazyThumbnail } from '@/components/common/LazyThumbnail'
 import { LoadingState } from '@/components/common/LoadingState'
 import { ErrorState } from '@/components/common/ErrorState'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
@@ -10,9 +11,9 @@ import { formatFileSize } from '@/lib/format'
 import { ApproveIncidentModal } from './ApproveIncidentModal'
 import { RejectIncidentModal } from './RejectIncidentModal'
 import { IncidentStateBadge } from './IncidentStateBadge'
-import { approveIncident, getIncident, rejectIncident } from '../services/incidentsService'
+import { approveIncident, getIncident, getIncidentEvidence, rejectIncident } from '../services/incidentsService'
 import { useIncidentEvidenceDownload } from '../hooks/useIncidentEvidenceDownload'
-import type { IncidentPerson, IncidentReview } from '../types/incident.types'
+import type { IncidentEvidence, IncidentPerson, IncidentReview } from '../types/incident.types'
 import { formatCampusDateTime } from '@/lib/campusTime'
 
 interface IncidentDetailPanelProps {
@@ -220,40 +221,53 @@ export function IncidentDetailPanel({ incidentId, onReviewed, onBack }: Incident
 /* ===================================================================== */
 
 function EvidenceBlock({ incident }: { incident: IncidentReview }) {
-  const ev = incident.evidencia!
-  const { open, status, message } = useIncidentEvidenceDownload(
-    incident.id,
-    ev.url,
-    ev.nombre
+  const files = incident.evidencias ?? [incident.evidencia!]
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="sciem-label">Evidencia</p>
+      {files.map((file) => (
+        <EvidenceItem key={file.url} reportId={incident.id} file={file} />
+      ))}
+    </div>
   )
+}
+
+function EvidenceItem({ reportId, file: ev }: { reportId: string; file: IncidentEvidence }) {
+  const { open, status, message } = useIncidentEvidenceDownload(reportId, ev.url, ev.nombre)
 
   if (!ev.disponible) {
     return (
-      <div className="flex flex-col gap-2">
-        <p className="sciem-label">Evidencia</p>
-        <p className="flex items-start gap-2 text-sm text-muted-foreground">
-          <FileX className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <span>
-            {ev.nombre}
-            <span className="block text-xs">El archivo de la evidencia no está disponible.</span>
-          </span>
-        </p>
-      </div>
+      <p className="flex items-start gap-2 text-sm text-muted-foreground">
+        <FileX className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <span>
+          {ev.nombre}
+          <span className="block text-xs">El archivo de la evidencia no está disponible.</span>
+        </span>
+      </p>
     )
   }
 
   return (
     <div className="flex flex-col gap-2">
-      <p className="sciem-label">Evidencia</p>
       <button
         type="button"
         onClick={open}
         disabled={status === 'loading'}
         className="flex items-center gap-3 rounded-lg border border-border px-3.5 py-3 text-left hover:bg-muted disabled:opacity-60"
       >
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand-fg">
-          <FileImage className="size-4" aria-hidden="true" />
-        </span>
+        {ev.tipo === 'imagen' ? (
+          <LazyThumbnail
+            source={ev.url}
+            load={(signal) => getIncidentEvidence(reportId, ev.url, signal)}
+            alt=""
+            fallback={<FileImage className="size-5" aria-hidden="true" />}
+          />
+        ) : (
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-md bg-brand-soft text-brand-fg">
+            <FileText className="size-5" aria-hidden="true" />
+          </span>
+        )}
         <div className="flex-1 min-w-0">
           <p className="truncate text-sm font-medium">{ev.nombre}</p>
           <p className="text-xs text-muted-foreground">

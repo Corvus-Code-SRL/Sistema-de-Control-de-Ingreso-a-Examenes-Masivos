@@ -23,7 +23,7 @@ class InProgressIncidentController extends Controller
             (int) $input['examen'],
             (int) $input['estudiante'],
             $input,
-            $request->file('evidencia'),
+            $request->evidenceFiles(),
             $request->user()
         );
 

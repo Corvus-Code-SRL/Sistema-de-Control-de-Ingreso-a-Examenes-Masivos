@@ -77,7 +77,7 @@ En un período nuevo recibe un enlace nuevo (HU-070) y el formulario aparece vac
 | `ci_numero` | obligatorio, solo dígitos | Ingrese su número de CI. · El número de CI solo lleva dígitos. |
 | `ci_complemento` | opcional, letras o números, hasta 2 | El complemento solo lleva letras o números (hasta 2). |
 | número + complemento | ≤ 12 | El CI no puede tener más de 12 caracteres. |
-| `foto` | JPG o PNG reales, ≤ 5 MB, ≥ 240 × 300 | Falta la fotografía. · Formato no permitido. Use JPG o PNG. · La foto supera 5 MB. · La foto es muy pequeña… |
+| `foto` | JPG o PNG reales, ≤ 9 MB, ≥ 240 × 300 y ≤ 20 megapíxeles. Se guarda derecha según su orientación EXIF y sin metadatos | Falta la fotografía. · Formato no permitido. Use JPG o PNG. · La foto supera 9 MB. · La foto es muy pequeña… · La foto tiene demasiada resolución (máximo 20 MP). Tómela en el modo normal de la cámara. |
 
 | Respuesta | Cuándo |
 |---|---|

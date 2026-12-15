@@ -14,9 +14,8 @@ use App\Services\EntryControl\EntryControlSnapshotService;
 use App\Services\EntryControl\LateEntryAccessService;
 use App\Services\Security\AuditLogService;
 use App\Support\ReportStatus;
-use App\Support\Storage\IncidentEvidenceStorage;
 use Illuminate\Database\QueryException;
-use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use LogicException;
@@ -35,14 +34,14 @@ class IncidentReportService
     private EntryControlSnapshotService $snapshots;
     private LateEntryAccessService $lateEntryAccess;
     private AuditLogService $audit;
-    private IncidentEvidenceStorage $evidence;
+    private ReportEvidenceService $evidence;
 
     public function __construct(
         EntryAccessService $access,
         EntryControlSnapshotService $snapshots,
         LateEntryAccessService $lateEntryAccess,
         AuditLogService $audit,
-        IncidentEvidenceStorage $evidence
+        ReportEvidenceService $evidence
     ) {
         $this->access = $access;
         $this->snapshots = $snapshots;
@@ -51,17 +50,19 @@ class IncidentReportService
         $this->evidence = $evidence;
     }
 
+    /** @param \Illuminate\Http\UploadedFile[] $files */
     public function reportAttempt(
         int $examId,
         int $attemptId,
         array $input,
-        ?UploadedFile $file,
+        array $files,
         User $actor
     ): StudentReport {
-        $evidencePath = null;
+        $files = $this->evidence->prepare($files);
+        $paths = [];
 
         try {
-            $report = DB::transaction(function () use ($examId, $attemptId, $input, $file, $actor, &$evidencePath) {
+            $report = DB::transaction(function () use ($examId, $attemptId, $input, $files, $actor, &$paths) {
                 $exam = Exam::query()->whereKey($examId)->lockForUpdate()->firstOrFail();
                 $this->access->assertCanControl($exam, $actor);
 
@@ -77,10 +78,10 @@ class IncidentReportService
 
                 $this->access->assertCanControlRoom($exam, (int) $attempt->id_ambiente, $actor);
 
-                return $this->createAttemptReport($attempt, $input, $file, $actor, $evidencePath);
+                return $this->createAttemptReport($attempt, $input, $files, $actor, $paths);
             });
         } catch (Throwable $exception) {
-            throw $this->failureAfterCleanup($exception, $evidencePath);
+            throw $this->failureAfterCleanup($exception, $paths);
         }
 
         $this->snapshots->setPendingReport($examId, (int) $report->id_estudiante, (int) $report->id_reporte_est, true);
@@ -93,18 +94,20 @@ class IncidentReportService
      * estado EN_CURSO, como en HU-042: se puede reportar aunque ya pasó el fin programado.
      *
      * @param array{id_tipo_falta: int, descripcion: string} $input
+     * @param \Illuminate\Http\UploadedFile[] $files
      */
     public function reportLateEntryAttempt(
         int $examId,
         int $attemptId,
         array $input,
-        ?UploadedFile $file,
+        array $files,
         User $actor
     ): StudentReport {
-        $evidencePath = null;
+        $files = $this->evidence->prepare($files);
+        $paths = [];
 
         try {
-            return DB::transaction(function () use ($examId, $attemptId, $input, $file, $actor, &$evidencePath) {
+            return DB::transaction(function () use ($examId, $attemptId, $input, $files, $actor, &$paths) {
                 $exam = Exam::query()->whereKey($examId)->lockForUpdate()->firstOrFail();
                 $access = $this->lateEntryAccess->resolve($exam, $actor);
 
@@ -121,25 +124,27 @@ class IncidentReportService
                 // El auxiliar solo reporta los intentos de su ambiente; el docente, los de cualquiera.
                 $this->lateEntryAccess->controlRoom($exam, $access, (int) $attempt->id_ambiente);
 
-                return $this->createAttemptReport($attempt, $input, $file, $actor, $evidencePath);
+                return $this->createAttemptReport($attempt, $input, $files, $actor, $paths);
             });
         } catch (Throwable $exception) {
-            throw $this->failureAfterCleanup($exception, $evidencePath);
+            throw $this->failureAfterCleanup($exception, $paths);
         }
     }
 
     /**
-     * Valida el intento y crea el reporte con su evidencia y la bitácora. `$evidencePath` queda
-     * con la ruta subida para que quien llama la borre si la transacción falla.
+     * Valida el intento y crea el reporte con sus evidencias y la bitácora. `$paths` queda
+     * con las rutas subidas para que quien llama las borre si la transacción falla.
      *
      * @param array{id_tipo_falta: int, descripcion: string} $input
+     * @param \Illuminate\Http\UploadedFile[] $files
+     * @param string[] $paths
      */
     private function createAttemptReport(
         EntryAttempt $attempt,
         array $input,
-        ?UploadedFile $file,
+        array $files,
         User $actor,
-        ?string &$evidencePath
+        array &$paths
     ): StudentReport {
         if ($attempt->id_estudiante === null) {
             throw ValidationException::withMessages([
@@ -155,7 +160,7 @@ class IncidentReportService
             throw new LogicException('Falta la acción CREAR requerida por la bitácora.');
         }
 
-        $evidencePath = $file === null ? null : $this->evidence->store($file);
+        $this->evidence->upload($files, $paths);
 
         $report = StudentReport::create([
             'id_estudiante' => $attempt->id_estudiante,
@@ -165,27 +170,31 @@ class IncidentReportService
             'id_tipo_falta' => $input['id_tipo_falta'],
             'id_usuario_reportante' => $actor->id_usuario,
             'descripcion' => trim($input['descripcion']),
-            'evidencia_url' => $evidencePath,
-            'evidencia_public_id' => $evidencePath,
+            'evidencia_url' => $paths[0] ?? null,
+            'evidencia_public_id' => $paths[0] ?? null,
             'estado' => ReportStatus::PENDING,
             'fecha_reporte' => now('UTC'),
         ]);
 
-        $this->audit->registrar('CREAR', 'reporte_estudiante', null, $report->toArray(), $actor->id_usuario);
+        $this->evidence->record((int) $report->id_reporte_est, $paths);
+
+        // La bitácora guarda cuántos archivos llegaron, nunca sus rutas.
+        $logged = Arr::except($report->toArray(), ['evidencia_url', 'evidencia_public_id']);
+        $logged['cantidad_fotos'] = count($paths);
+        $this->audit->registrar('CREAR', 'reporte_estudiante', null, $logged, $actor->id_usuario);
 
         return $report;
     }
 
     /**
-     * Borra la evidencia subida y traduce el choque del índice único en «ya reportado»; si no,
+     * Borra las evidencias subidas y traduce el choque del índice único en «ya reportado»; si no,
      * devuelve la excepción original para que quien llama la relance.
+     *
+     * @param string[] $paths
      */
-    private function failureAfterCleanup(Throwable $exception, ?string $evidencePath): Throwable
+    private function failureAfterCleanup(Throwable $exception, array $paths): Throwable
     {
-        // Los archivos no participan en la transacción de PostgreSQL.
-        if ($evidencePath !== null) {
-            $this->evidence->delete($evidencePath);
-        }
+        $this->evidence->discard($paths);
 
         if (
             $exception instanceof QueryException

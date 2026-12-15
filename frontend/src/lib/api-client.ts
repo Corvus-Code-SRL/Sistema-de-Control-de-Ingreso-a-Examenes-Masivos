@@ -141,6 +141,7 @@ export const UPLOAD_REQUEST_TIMEOUT_MS = 120_000
 const NETWORK_ERROR = 'No se pudo conectar con el servidor. Revise su conexión.'
 const TIMEOUT_ERROR = 'El servidor tardó demasiado en responder. Intente de nuevo.'
 const UNEXPECTED_ERROR = 'Ocurrió un error inesperado al consultar el servidor.'
+const TOO_LARGE_ERROR = 'El archivo pesa demasiado para el servidor. Pruebe con uno más liviano.'
 
 export type ApiMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 type Query = Record<string, string | number | undefined>
@@ -381,7 +382,8 @@ async function toApiError(response: Response): Promise<ApiError> {
 
   return new ApiError(
     response.status,
-    body?.message ?? UNEXPECTED_ERROR,
+    // `||` y no `??`: Laravel responde el 413 de `post_max_size` con el mensaje vacío.
+    body?.message || (response.status === 413 ? TOO_LARGE_ERROR : UNEXPECTED_ERROR),
     body?.errors ?? {},
     body?.motivo,
     {

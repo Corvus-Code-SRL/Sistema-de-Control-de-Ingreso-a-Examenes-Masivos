@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\RiskCenter\Academic;
 
+use App\Support\Storage\EvidenceStorage;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
@@ -9,7 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * por qué, y lo que respondió el docente si ya lo hizo.
  *
  * Requiere los datos que carga RectificationRequestQueryService (registro, reporte, estudiante, examen,
- * solicitante y los atributos `rechazos_previos`, `evidencia_reporte_info` y `evidencia_rechazo_info`).
+ * solicitante y los atributos `rechazos_previos`, `evidencias_reporte_info` y `evidencia_rechazo_info`).
  * `estado` es el efectivo: una pendiente pasada de fecha se muestra VENCIDA.
  */
 class RectificationRequestResource extends JsonResource
@@ -50,7 +51,8 @@ class RectificationRequestResource extends JsonResource
             ],
             'descripcion' => $report->descripcion,
             'fecha_registro' => $record->fecha_registro->toIso8601String(),
-            'evidencia' => $this->getAttribute('evidencia_reporte_info'),
+            'evidencia' => EvidenceStorage::first($this->getAttribute('evidencias_reporte_info')),
+            'evidencias' => $this->getAttribute('evidencias_reporte_info'),
             'rechazos_previos' => (int) $this->getAttribute('rechazos_previos'),
             'registro_rectificado' => $record->isRectified(),
             'respuesta' => $this->estado === 'RECHAZADA' ? [

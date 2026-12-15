@@ -24,6 +24,6 @@ class RiskCenterEvidenceController extends Controller
     /** GET /api/central-riesgo/{id}/evidencia */
     public function show(ShowRiskCenterEvidenceRequest $request, int $id): StreamedResponse
     {
-        return $this->storage->response($this->evidenceFiles->locate($id));
+        return $this->storage->response($this->evidenceFiles->locate($id, $request->evidenceOrder()));
     }
 }

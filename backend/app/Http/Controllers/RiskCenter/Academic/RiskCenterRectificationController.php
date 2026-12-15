@@ -86,7 +86,7 @@ class RiskCenterRectificationController extends Controller
 
         return new RectifiableRecordDetailResource(
             $record,
-            $this->evidence->describe($record->studentReport->evidencia_public_id)
+            $this->evidence->describeAll($record->studentReport->evidencePaths())
         );
     }
 

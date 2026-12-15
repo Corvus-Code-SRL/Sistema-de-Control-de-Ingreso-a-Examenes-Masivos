@@ -186,6 +186,25 @@ describe('RectificationRequestsPage — rechazar', () => {
     return screen.findByRole('form', { name: 'Rechazar solicitud' })
   }
 
+  it.each([
+    ['el proxy (HTML)', { status: 413, message: '', invalidJson: true }],
+    ['Laravel (mensaje vacío)', { status: 413, message: '' }],
+  ])('ante un 413 de %s avisa que el archivo pesa demasiado', async (_origin, respondFail) => {
+    const user = setup()
+    stubRequestsApi({ respondFail })
+    renderPage()
+
+    const form = await openRejectForm(user)
+
+    await user.type(within(form).getByLabelText(/motivo del rechazo/i), REASON)
+    await user.click(within(form).getByRole('button', { name: 'Rechazar solicitud' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Sí, rechazar' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'El archivo pesa demasiado para el servidor. Pruebe con uno más liviano.'
+    )
+  })
+
   it('«Rechazar» abre el formulario: motivo obligatorio e imagen opcional que admite galería y cámara', async () => {
     const user = setup()
     stubRequestsApi()
@@ -197,7 +216,7 @@ describe('RectificationRequestsPage — rechazar', () => {
     expect(within(form).getByLabelText(/motivo del rechazo/i)).toBeInTheDocument()
     expect(input).toHaveAttribute('accept', 'image/*')
     expect(input).not.toHaveAttribute('capture')
-    expect(within(form).getByText('JPG, PNG o WEBP, hasta 5 MB.')).toBeInTheDocument()
+    expect(within(form).getByText('JPG, PNG o WEBP, hasta 9 MB.')).toBeInTheDocument()
   })
 
   it('sin motivo muestra «El motivo es obligatorio» y no abre la confirmación', async () => {
@@ -228,14 +247,14 @@ describe('RectificationRequestsPage — rechazar', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
-  it('una imagen de otro formato o de más de 5 MB muestra el mensaje y no se adjunta', async () => {
+  it('una imagen de otro formato o de más de 9 MB muestra el mensaje y no se adjunta', async () => {
     const user = setup()
     stubRequestsApi()
     renderPage()
 
     const form = await openRejectForm(user)
     const input = within(form).getByLabelText(/imagen de respaldo/i)
-    const message = 'Formato o tamaño no permitido. Use una imagen jpg, png o webp de hasta 5 MB.'
+    const message = 'Formato o tamaño no permitido. Use una imagen jpg, png o webp de hasta 9 MB.'
 
     await user.upload(input, new File(['texto'], 'nota.txt', { type: 'text/plain' }))
     expect(within(form).getByText(message)).toBeInTheDocument()
@@ -243,7 +262,7 @@ describe('RectificationRequestsPage — rechazar', () => {
 
     const heavy = new File(['x'], 'grande.png', { type: 'image/png' })
 
-    Object.defineProperty(heavy, 'size', { value: 5 * 1024 * 1024 + 1 })
+    Object.defineProperty(heavy, 'size', { value: 9 * 1024 * 1024 + 1 })
     await user.upload(input, heavy)
 
     expect(within(form).getByText(message)).toBeInTheDocument()

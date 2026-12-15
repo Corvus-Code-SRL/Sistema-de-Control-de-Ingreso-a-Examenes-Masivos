@@ -126,3 +126,24 @@ describe('IncidentDetailPanel', () => {
     expect(await screen.findByText('Sin evidencia adjunta.')).toBeInTheDocument()
   })
 })
+
+describe('IncidentDetailPanel con varios archivos de evidencia', () => {
+  const file = (nombre: string, tipo: string, orden: number) => ({
+    nombre,
+    tipo,
+    tamano_bytes: 2048,
+    disponible: true,
+    url: `/docente/incidencias/estudiante-9926/evidencia${orden > 1 ? `?orden=${orden}` : ''}`,
+    orden,
+  })
+  const evidencias = [file('rostro.jpg', 'imagen', 1), file('material.png', 'imagen', 2), file('acta.pdf', 'PDF', 3)]
+
+  it('muestra los tres, cada uno con su botón para abrirlo', async () => {
+    renderPanel({ ...pending, evidencia: evidencias[0], evidencia_url: evidencias[0].url, evidencias })
+
+    for (const evidence of evidencias) {
+      expect(await screen.findByRole('button', { name: new RegExp(evidence.nombre) })).toBeEnabled()
+    }
+    expect(screen.queryByText('Sin evidencia adjunta.')).not.toBeInTheDocument()
+  })
+})

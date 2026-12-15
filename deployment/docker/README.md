@@ -17,13 +17,14 @@ El [README principal](../../README.md#entornos-y-despliegue) resume las diferenc
 | `postgres` | `postgres:15.0`        | 15.0    | Interno `postgres:5432` · Host `localhost:5433` |
 | `redis`    | `redis:7.4.3`          | 7.4.3   | Interno `redis:6379` · Host `localhost:6379` |
 
-- Extensiones PHP instaladas: `pdo_pgsql`, `bcmath`, `redis`, `zip`, `gd` (el resto de las
+- Extensiones PHP instaladas: `pdo_pgsql`, `bcmath`, `redis`, `zip`, `gd`, `exif` (el resto de las
   exigidas por el README vienen incluidas en la imagen oficial). `gd` la exige
-  `phpoffice/phpspreadsheet`, con el que HU-021 lee las nóminas en XLSX.
-- Límites de subida: `upload_max_filesize = 12M` y `post_max_size = 16M`, definidos en
-  `php/conf.d/sciem-uploads.ini`. Los valores por defecto de PHP (2M y 8M) se quedan por
-  debajo de los 10 MB que admite la nómina de HU-021, y un archivo descartado por PHP
-  nunca llega al validador de Laravel.
+  `phpoffice/phpspreadsheet`, con el que HU-021 lee las nóminas en XLSX; `exif` permite guardar
+  derecha la foto de identidad.
+- Límites de subida: `upload_max_filesize = 12M`, `post_max_size = 30M` y `max_input_time = 120`,
+  definidos en `php/conf.d/sciem-uploads.ini`. Un reporte lleva hasta 3 fotos de 9 MB y la nómina de
+  HU-021, hasta 10 MB; un archivo descartado por PHP nunca llega al validador de Laravel. Si tenía la
+  imagen construida, reconstrúyala (`docker compose -f deployment/docker/docker-compose.dev.yml build app`).
 - PostgreSQL se publica en **5433** para no chocar con una instalación local en 5432.
 - Redis se publica en **6379** para que el backend ejecutado fuera de Docker use `REDIS_HOST=127.0.0.1`.
 - Los datos de PostgreSQL se guardan en el volumen `sciem_postgres_data`.

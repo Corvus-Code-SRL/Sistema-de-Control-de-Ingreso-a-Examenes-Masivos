@@ -94,13 +94,15 @@ Las fechas son ISO 8601 (UTC). La interfaz las muestra en `America/La_Paz`. `exa
 - `examen.carrera` es la carrera **del examen** (`examen.id_carrera → carrera.nombre`), no la del estudiante: un estudiante puede cursar varias carreras a la vez y su código SIS no depende de una carrera. Es `null` si el examen no tiene carrera, y `estudiante` no lleva carrera.
 - `ambiente` es `null` salvo que el reporte nazca de un intento de ingreso (`id_intento`); entonces trae el aula y la hora del intento.
 - `evidencia` es `null` si el reporte no tiene evidencia. **No trae la URL pública**: el archivo se pide a `…/evidencia`. `disponible` es `false` si la ruta guardada no apunta a un archivo existente (y `tamano_bytes` es `null`).
+- `evidencias` trae todos los archivos del reporte (de 0 a 3), en orden, con los mismos campos más `orden`; `evidencia` es el primero.
 - `aprobador` y `observacion` pueden ser `null`.
 
 ## GET /api/central-riesgo/{id}/evidencia
 
 Entrega el archivo con la sesión; la interfaz lo pide como `Blob` con el token y lo abre desde una dirección local temporal. **No hay enlace público.**
 
-- Lee la ruta relativa de `reporte_estudiante.evidencia_public_id` en los discos de `config('sciem.evidencia_discos')` (variable `SCIEM_EVIDENCIA_DISCOS`, por defecto `local,public`), en ese orden: primero el privado (`storage/app`), luego el público. **No depende de `storage:link` ni de `APP_URL`.**
+- `?orden=N` elige el archivo (1 a 3); sin él, el primero.
+- Las rutas están en `evidencia_reporte.ruta` (`reporte_estudiante.evidencia_public_id` conserva la primera). Se lee la ruta relativa en los discos de `config('sciem.evidencia_discos')` (variable `SCIEM_EVIDENCIA_DISCOS`, por defecto `local,public`), en ese orden: primero el privado (`storage/app`), luego el público. **No depende de `storage:link` ni de `APP_URL`.**
 - La ruta debe colgar de `evidencias/`; cualquier ruta que salga de ahí (`..`, ruta absoluta, barra invertida, bytes de control) se trata como si no hubiera archivo.
 - Cabeceras: `Content-Type` real del archivo, `Content-Disposition: inline; filename=<nombre>` para imagen o PDF y `attachment` para cualquier otro tipo, `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox` y `Cache-Control: private, no-store`.
 - **404** si el registro no existe, no tiene evidencia, la ruta no es segura o el archivo falta en los discos.

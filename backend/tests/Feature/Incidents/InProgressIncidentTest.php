@@ -114,7 +114,7 @@ class InProgressIncidentTest extends TestCase
             'evidencia' => UploadedFile::fake()->create('archivo.txt', 1, 'text/plain'),
         ]))->assertStatus(422)->assertJsonPath(
             'errors.evidencia.0',
-            'Formato o tamaño no permitido. Use jpg, png o pdf de hasta 5 MB.'
+            'Formato no permitido. Use JPG, PNG o PDF.'
         );
         $this->assertSame(0, DB::table('reporte_estudiante')->count());
     }
@@ -122,7 +122,7 @@ class InProgressIncidentTest extends TestCase
     public function testOversizeEvidenceIsRejected(): void
     {
         $this->postJson($this->url(), $this->payload([
-            'evidencia' => UploadedFile::fake()->image('grande.png')->size(5121),
+            'evidencia' => UploadedFile::fake()->image('grande.png')->size(9319),
         ]))->assertStatus(422)->assertJsonValidationErrors('evidencia');
     }
 

@@ -1,3 +1,4 @@
+import { MAX_PHOTO_BYTES, MAX_PHOTO_MB } from '@/config/uploads'
 import type { IdentityFieldErrors } from '../types/identityRegistration.types'
 
 /**
@@ -7,7 +8,9 @@ import type { IdentityFieldErrors } from '../types/identityRegistration.types'
 
 export const CI_MAX_LENGTH = 12
 export const CI_COMPLEMENT_MAX_LENGTH = 2
-export const PHOTO_MAX_BYTES = 5 * 1024 * 1024
+export const PHOTO_MAX_BYTES = MAX_PHOTO_BYTES
+/** El mismo tope del servidor (config sciem.registro_identidad.foto.max_pixeles). */
+export const PHOTO_MAX_PIXELS = 20_000_000
 export const PHOTO_TYPES = ['image/jpeg', 'image/png']
 
 export const MESSAGES = {
@@ -18,7 +21,8 @@ export const MESSAGES = {
   complement: 'El complemento solo lleva letras o números (hasta 2).',
   photoRequired: 'Falta la fotografía.',
   photoType: 'Formato no permitido. Use JPG o PNG.',
-  photoSize: 'La foto supera 5 MB.',
+  photoSize: `La foto supera ${MAX_PHOTO_MB} MB.`,
+  photoResolution: 'La foto tiene demasiada resolución (máximo 20 MP). Tómela en el modo normal de la cámara.',
 } as const
 
 /** Quita espacios y guiones, como CiNumber en el servidor. */
@@ -45,6 +49,19 @@ export function validatePhoto(file: File | null): string | null {
   if (file.size > PHOTO_MAX_BYTES) return MESSAGES.photoSize
 
   return null
+}
+
+/** Si el navegador no puede leer las dimensiones responde false: el servidor lo revisa igual. */
+export async function exceedsPhotoResolution(file: File): Promise<boolean> {
+  try {
+    const image = await createImageBitmap(file)
+    const pixels = image.width * image.height
+    image.close()
+
+    return pixels > PHOTO_MAX_PIXELS
+  } catch {
+    return false
+  }
 }
 
 export function validateForm(input: {

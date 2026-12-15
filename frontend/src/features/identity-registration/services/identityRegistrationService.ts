@@ -1,4 +1,5 @@
 import { apiPost } from '@/lib/api-client'
+import { downscaleImage } from '@/lib/downscaleImage'
 import type {
   IdentityLinkInfo,
   IdentityLinkResponse,
@@ -27,7 +28,7 @@ export async function submitIdentityRegistration(input: IdentityRegistrationInpu
   body.append('confirmacion', '1')
   body.append('ci_numero', input.ciNumero)
   body.append('ci_complemento', input.ciComplemento)
-  body.append('foto', input.foto)
+  body.append('foto', await downscaleImage(input.foto))
 
   const response = await apiPost<IdentityRegistrationResponse>('/registro-identidad', body, { skipAuth: true })
 

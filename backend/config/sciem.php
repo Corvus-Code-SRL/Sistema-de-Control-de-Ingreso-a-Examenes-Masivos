@@ -131,6 +131,42 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Subida de fotos y evidencias
+    |--------------------------------------------------------------------------
+    |
+    | - max_photo_kb: peso máximo de cada archivo en la evidencia de un reporte, la foto de identidad y la imagen
+    |   de rechazo de una rectificación (9216 KB = 9 MB). El frontend repite este valor en src/config/uploads.ts.
+    |   PHP y Apache deben admitir una petición con max_report_files de este peso (deployment/docker).
+    | - max_report_files: archivos por reporte; la tabla evidencia_reporte no admite más de 3.
+    |
+    */
+
+    'uploads' => [
+        'max_photo_kb' => (int) env('SCIEM_MAX_PHOTO_KB', 9216),
+        'max_report_files' => 3,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Compresión de las fotos guardadas
+    |--------------------------------------------------------------------------
+    |
+    | La evidencia de un reporte y la imagen de rechazo se reducen en el servidor antes de guardarse
+    | (ImageCompressor); el comando sciem:comprimir-imagenes hace lo mismo con las ya guardadas. La foto de
+    | identidad no usa estos valores: FacePhoto ya la recorta a 800 × 1000.
+    |
+    | - lado_max: píxeles del lado largo. El frontend repite el predeterminado en src/config/uploads.ts.
+    | - calidad: calidad JPG, de 1 a 100.
+    |
+    */
+
+    'imagenes' => [
+        'lado_max' => (int) env('SCIEM_IMAGEN_LADO_MAX', 2048),
+        'calidad' => (int) env('SCIEM_IMAGEN_CALIDAD', 82),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Discos de las evidencias de reportes
     |--------------------------------------------------------------------------
     |
@@ -339,8 +375,8 @@ return [
         'correos_por_dia' => (int) env('SCIEM_IDENTIDAD_MAIL_POR_DIA', 200),
         'revision_minutos' => (int) env('SCIEM_IDENTIDAD_MAIL_REVISION_MINUTOS', 10),
 
-        // HU-069: límites de la foto, revisados en el servidor (FacePhoto). El peso (5 MB) lo valida
-        // StoreIdentityRegistrationRequest. max_pixeles evita agotar la memoria al abrir la imagen.
+        // HU-069: límites de la foto, revisados en el servidor (FacePhoto). El peso (uploads.max_photo_kb) lo
+        // valida StoreIdentityRegistrationRequest. max_pixeles evita agotar la memoria al abrir la imagen.
         'foto' => [
             'min_ancho' => (int) env('SCIEM_IDENTIDAD_FOTO_MIN_ANCHO', 240),
             'min_alto' => (int) env('SCIEM_IDENTIDAD_FOTO_MIN_ALTO', 300),
@@ -641,6 +677,7 @@ return [
             'fin_vigente_antes_en' => 'Fin vigente antes de la ampliación',
             'fin_vigente_en' => 'Fin vigente después de la ampliación',
             'fin_real_en' => 'Fin real',
+            'cantidad_fotos' => 'Archivos de evidencia',
         ],
 
         'campos_ocultos' => [

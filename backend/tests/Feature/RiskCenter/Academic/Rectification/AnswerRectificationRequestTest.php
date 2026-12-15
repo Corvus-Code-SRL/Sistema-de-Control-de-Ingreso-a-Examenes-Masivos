@@ -13,6 +13,7 @@ use RuntimeException;
 use Tests\Concerns\SeedsRectifications;
 use Tests\Concerns\SeedsRiskCenterRecords;
 use Tests\Concerns\SeedsSecurityAccounts;
+use Tests\Concerns\MakesTestPhotos;
 use Tests\TestCase;
 
 /**
@@ -22,11 +23,12 @@ use Tests\TestCase;
 class AnswerRectificationRequestTest extends TestCase
 {
     use DatabaseTransactions;
+    use MakesTestPhotos;
     use SeedsRectifications;
     use SeedsRiskCenterRecords;
     use SeedsSecurityAccounts;
 
-    private const IMAGE_MESSAGE = 'Formato o tamaño no permitido. Use una imagen jpg, png o webp de hasta 5 MB.';
+    private const IMAGE_MESSAGE = 'Formato o tamaño no permitido. Use una imagen jpg, png o webp de hasta 9 MB.';
 
     private array $context;
 
@@ -347,7 +349,7 @@ class AnswerRectificationRequestTest extends TestCase
 
                 return new UploadedFile($path, 'falsa.jpg', 'image/jpeg', null, true);
             }],
-            'más de 5 MB' => [fn () => UploadedFile::fake()->create('grande.jpg', 5121, 'image/jpeg')],
+            'más de 9 MB' => [fn () => UploadedFile::fake()->create('grande.jpg', 9319, 'image/jpeg')],
         ];
     }
 
@@ -362,9 +364,9 @@ class AnswerRectificationRequestTest extends TestCase
         $this->assertSame([], Storage::disk('local')->allFiles());
     }
 
-    public function test_una_imagen_de_exactamente_5_mb_es_valida(): void
+    public function test_una_imagen_de_exactamente_9_mb_es_valida(): void
     {
-        $this->reject(['evidencia' => UploadedFile::fake()->create('limite.png', 5120, 'image/png')])->assertOk();
+        $this->reject(['evidencia' => UploadedFile::fake()->create('limite.png', 9216, 'image/png')])->assertOk();
     }
 
     /** @return array<string, array{0: array<string, mixed>}> */
@@ -595,5 +597,18 @@ class AnswerRectificationRequestTest extends TestCase
 
         $this->actAs($this->createAccount(Role::DOCENTE));
         $this->getJson("/api/rectificacion-riesgo/solicitudes/{$this->requestId}/evidencia")->assertForbidden();
+    }
+
+    public function test_la_imagen_de_rechazo_se_guarda_comprimida_y_se_entrega_como_jpeg(): void
+    {
+        $this->reject(['evidencia' => $this->photoUpload($this->pngBytes(2600, 1800), 'captura.png')])->assertOk();
+
+        $path = $this->requestRow()['evidencia_public_id'];
+
+        $this->assertStringStartsWith('evidencias/rectificaciones/', $path);
+        $this->assertStringEndsWith('.jpg', $path);
+        $this->assertSame(2048, getimagesize(Storage::disk('local')->path($path))[0]);
+        $this->get('/api/solicitudes-rectificacion/' . $this->requestId . '/evidencia-rechazo')
+            ->assertOk()->assertHeader('Content-Type', 'image/jpeg');
     }
 }
