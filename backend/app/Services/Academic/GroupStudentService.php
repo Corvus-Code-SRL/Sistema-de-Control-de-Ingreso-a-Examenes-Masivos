@@ -7,7 +7,6 @@ use App\Models\GroupStudent;
 use App\Models\Student;
 use App\Support\Database\AccentInsensitiveSearch;
 use App\Support\RecordStatus;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -47,19 +46,15 @@ class GroupStudentService
      *     por_carrera: array<int, array{id_carrera: int, nombre: string, total: int}>
      * }
      *
-     * @throws AuthorizationException si el grupo no lo dicta `$teacherId`
+     * Quién puede leer el grupo (su docente o un auxiliar incorporado) lo decide GroupPolicy::read en el
+     * Controller, antes de llamar aquí.
      */
     public function paginateForGroup(
         Group $group,
-        string $teacherId,
         ?string $search,
         int $page,
         ?int $careerId = null
     ): array {
-        if ((string) $group->id_usuario_docente !== $teacherId) {
-            throw new AuthorizationException('Solo el docente que dicta el grupo puede ver su detalle.');
-        }
-
         $career = $this->careerExpression($group);
 
         $query = Student::query()

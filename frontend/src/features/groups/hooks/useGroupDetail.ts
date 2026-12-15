@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { useAsyncResource } from '@/hooks/useAsyncResource'
 import type { ApiError } from '@/lib/api-client'
 import { getGroup } from '../services/groupsService'
+import { useGroupsReadOnly } from './useGroupsReadOnly'
 import type { GroupDetail } from '../types/group.types'
 
 export interface UseGroupDetailResult {
@@ -22,12 +23,14 @@ export interface UseGroupDetailResult {
  * único estado de «no es suyo» venga de donde venga.
  */
 export function useGroupDetail(groupId: number): UseGroupDetailResult {
+  const readOnly = useGroupsReadOnly()
   const resource = useAsyncResource<GroupDetail>(
     useCallback((signal) => getGroup(groupId, signal), [groupId]),
     [groupId]
   )
 
-  const deniedByResource = resource.data !== null && !resource.data.group.es_mio
+  // Quien lee en solo lectura (el Auxiliar) no dicta el grupo: para él `es_mio` es siempre falso.
+  const deniedByResource = !readOnly && resource.data !== null && !resource.data.group.es_mio
   const deniedByStatus = resource.error?.isForbidden ?? false
 
   return {

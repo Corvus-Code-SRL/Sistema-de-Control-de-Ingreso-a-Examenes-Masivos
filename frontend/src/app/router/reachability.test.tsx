@@ -132,6 +132,14 @@ describe('alcance por clics desde el menú lateral', () => {
     expect(within(sidebar).getByRole('link', { name: 'Mis exámenes' })).toBeInTheDocument()
   })
 
+  it.each(['/mis-cursos', '/grupos/100'])('el auxiliar temporal no llega por URL a %s', async (path) => {
+    stubBackend('temporal')
+    renderApp(path)
+
+    expect(await screen.findAllByText('Sin permiso')).not.toHaveLength(0)
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
   it('el auxiliar temporal no ve los accesos de examen del docente en el menú', async () => {
     stubBackend('temporal')
     const user = userEvent.setup()

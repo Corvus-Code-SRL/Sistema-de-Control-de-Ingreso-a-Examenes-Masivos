@@ -450,7 +450,9 @@ export const NAVIGATION: readonly NavSection[] = [
         id: 'assistant-my-groups',
         label: 'Mis grupos',
         icon: Users,
-        capability: 'asignaciones.consultar'
+        capability: 'asignaciones.consultar',
+        to: '/mis-cursos',
+        matches: ['/grupos/:idGrupo']
       },
       {
         id: 'assistant-my-exams',

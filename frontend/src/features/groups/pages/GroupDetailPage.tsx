@@ -15,6 +15,7 @@ import { CourseHeader } from '../components/CourseHeader'
 import { GroupNotFound } from '../components/GroupNotFound'
 import { GroupStudentsTable } from '../components/GroupStudentsTable'
 import { useGroupDetail } from '../hooks/useGroupDetail'
+import { useGroupsReadOnly } from '../hooks/useGroupsReadOnly'
 import { useGroupStudents } from '../hooks/useGroupStudents'
 import { useGroupStudentsFilters } from '../hooks/useGroupStudentsFilters'
 import { courseTitle } from '../types/group.types'
@@ -56,6 +57,8 @@ export function GroupDetailPage() {
 
 function GroupDetailView({ groupId }: { groupId: number }) {
   const { detail, isLoading, isForbidden, isNotFound, error, reload } = useGroupDetail(groupId)
+  // En solo lectura (Auxiliar) no se dibuja ningún control de escritura: no se confía solo en el 403.
+  const readOnly = useGroupsReadOnly()
 
   const { filters, searchInput, setSearchInput, setPage, clear, setCareer } = useGroupStudentsFilters()
   // Se pide en paralelo al detalle: si el grupo no es suyo, el servidor responde 403 y no se muestra.
@@ -90,7 +93,7 @@ function GroupDetailView({ groupId }: { groupId: number }) {
   const isVisible = detail !== null && !isForbidden
   const title = isVisible ? courseTitle(detail.subject, detail.group) : 'Detalle del grupo'
   const canManage =
-    isVisible && detail.group.es_mio && detail.group.activo && detail.meta.es_periodo_activo
+    !readOnly && isVisible && detail.group.es_mio && detail.group.activo && detail.meta.es_periodo_activo
   const enrolledCount =
     students.status === 'error' || students.page === null ? null : students.page.enrolledTotal
 
@@ -190,6 +193,7 @@ function GroupDetailView({ groupId }: { groupId: number }) {
             onPageChange={(next) => setPage(next)}
             correctingPage={correctingPage}
             canUploadRoster={canManage}
+            readOnly={readOnly}
             careers={detail.meta.carreras ?? []}
             careerId={filters.carrera}
             onCareerChange={setCareer}

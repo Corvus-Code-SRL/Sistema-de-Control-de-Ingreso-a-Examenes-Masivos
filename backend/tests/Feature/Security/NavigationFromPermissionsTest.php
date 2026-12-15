@@ -57,7 +57,10 @@ class NavigationFromPermissionsTest extends TestCase
 
         $navigation = $this->getJson('/api/auth/yo')->assertOk()->json('data.navegacion');
 
-        $this->assertSame(['assistant_schedule', 'exam_attendance', 'own_auxiliar'], $navigation['permisos']);
+        $this->assertSame(
+            ['assistant_groups', 'assistant_schedule', 'exam_attendance', 'own_auxiliar'],
+            $navigation['permisos']
+        );
         $this->assertContains('asignaciones.consultar', $navigation['interfaces']);
         $this->assertContains('examenes.consultar-seguimiento-ingreso', $navigation['interfaces']);
     }
