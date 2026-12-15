@@ -160,7 +160,7 @@ describe('SuggestionPanel', () => {
     expect(panel()).toBeNull()
   })
 
-  it('presionar una opción no le quita el foco al campo y el clic llega', async () => {
+  it('presionar una opción no le quita el foco al campo antes de que el clic llegue', async () => {
     const user = userEvent.setup()
     const onSelect = vi.fn()
     render(<Harness onSelect={onSelect} />)
@@ -170,8 +170,19 @@ describe('SuggestionPanel', () => {
     await user.click(first)
 
     expect(onSelect).toHaveBeenCalledWith(STUDENTS[0])
-    expect(field()).toHaveFocus()
     expect(panel()).toBeNull()
+  })
+
+  it('elegir con toque o ratón le quita el foco al campo para cerrar el teclado del celular', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    const [first] = await search(user, '202')
+
+    await user.click(first)
+
+    expect(field()).toHaveValue(STUDENTS[0].cod_sis)
+    expect(field()).not.toHaveFocus()
+    expect(document.activeElement).toBe(document.body)
   })
 
   it('Esc lo cierra, también desde una opción, y vuelve al seguir escribiendo', async () => {
