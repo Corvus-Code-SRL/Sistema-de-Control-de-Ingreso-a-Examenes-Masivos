@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Academic;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Academic\ListGroupStudentsRequest;
 use App\Http\Resources\Academic\GroupStudentResource;
+use App\Services\Academic\AssistantGroupService;
 use App\Services\Academic\GroupService;
 use App\Services\Academic\GroupStudentService;
 use App\Support\CurrentUser;
@@ -19,15 +20,19 @@ class GroupStudentController extends Controller
 
     private GroupStudentService $groupStudentService;
 
+    private AssistantGroupService $assistantGroups;
+
     private CurrentUser $currentUser;
 
     public function __construct(
         GroupService $groupService,
         GroupStudentService $groupStudentService,
+        AssistantGroupService $assistantGroups,
         CurrentUser $currentUser
     ) {
         $this->groupService = $groupService;
         $this->groupStudentService = $groupStudentService;
+        $this->assistantGroups = $assistantGroups;
         $this->currentUser = $currentUser;
     }
 
@@ -38,11 +43,10 @@ class GroupStudentController extends Controller
 
         $teacherId = $this->currentUser->teacherId();
 
-        $this->authorize('view', [$group, $teacherId]);
+        $this->authorize('read', [$group, $teacherId, $this->assistantGroups->isLinkedAssistant($group, $teacherId)]);
 
         $result = $this->groupStudentService->paginateForGroup(
             $group,
-            $teacherId,
             $request->search(),
             $request->page(),
             $request->careerId()

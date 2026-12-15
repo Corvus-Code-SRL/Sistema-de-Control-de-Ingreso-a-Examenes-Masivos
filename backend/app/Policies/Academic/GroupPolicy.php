@@ -22,6 +22,21 @@ class GroupPolicy
         return $this->allowOnlyOwner($group, $teacherId, 'Solo el docente que dicta el grupo puede ver su detalle.');
     }
 
+    /**
+     * Lectura del grupo y de su nómina: el docente que lo dicta o un auxiliar incorporado a él.
+     *
+     * `$linkedAssistant` lo resuelve el Controller con AssistantGroupService (la Policy no consulta datos).
+     * `view` sigue siendo solo del docente: exámenes y auxiliares del grupo no se abren al auxiliar.
+     */
+    public function read(?User $user, Group $group, string $userId, bool $linkedAssistant = false): Response
+    {
+        if ($linkedAssistant) {
+            return Response::allow();
+        }
+
+        return $this->allowOnlyOwner($group, $userId, 'Solo el docente que dicta el grupo puede ver su detalle.');
+    }
+
     public function update(?User $user, Group $group, string $teacherId): Response
     {
         return $this->allowOnlyOwner($group, $teacherId, 'Solo el docente que dicta el grupo puede modificarlo.');

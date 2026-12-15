@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
+import { blurActiveElement } from '../utils/focus'
 
 /** Sugerencias que se ven a la vez; las demás se recorren con el desplazamiento del panel. */
 export const VISIBLE_SUGGESTIONS = 4
@@ -122,8 +123,11 @@ export function SuggestionPanel({ field, open, label, children }: SuggestionPane
             if (target.matches(SUGGESTION_OPTION_SELECTOR)) target.scrollIntoView({ block: 'nearest' })
           }}
           onClick={(event) => {
-            // Al elegir con teclado, la opción desaparece: el foco vuelve al campo y no se pierde.
-            if ((event.target as HTMLElement).closest(SUGGESTION_OPTION_SELECTOR)) focusField()
+            if (!(event.target as HTMLElement).closest(SUGGESTION_OPTION_SELECTOR)) return
+            // Con teclado la opción desaparece: el foco vuelve al campo y no se pierde. Con toque o ratón
+            // (detail > 0) se le quita, para que el teclado del celular no tape «Verificar estudiante».
+            if (event.detail === 0) focusField()
+            else blurActiveElement()
           }}
           // Nunca más alto que el espacio libre de la ventana; dentro, el tope de filas visibles.
           className="max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) gap-0 overflow-hidden p-0"

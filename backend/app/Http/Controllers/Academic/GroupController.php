@@ -8,6 +8,7 @@ use App\Http\Requests\Academic\StoreGroupRequest;
 use App\Http\Requests\Academic\UpdateGroupRequest;
 use App\Http\Resources\Academic\GroupResource;
 use App\Http\Resources\Academic\SubjectCareerResource;
+use App\Services\Academic\AssistantGroupService;
 use App\Services\Academic\GroupService;
 use App\Support\ApiResponse;
 use App\Support\CurrentUser;
@@ -20,11 +21,17 @@ class GroupController extends Controller
 {
     private GroupService $groupService;
 
+    private AssistantGroupService $assistantGroups;
+
     private CurrentUser $currentUser;
 
-    public function __construct(GroupService $groupService, CurrentUser $currentUser)
-    {
+    public function __construct(
+        GroupService $groupService,
+        AssistantGroupService $assistantGroups,
+        CurrentUser $currentUser
+    ) {
         $this->groupService = $groupService;
+        $this->assistantGroups = $assistantGroups;
         $this->currentUser = $currentUser;
     }
 
@@ -34,7 +41,8 @@ class GroupController extends Controller
 
         $teacherId = $this->currentUser->teacherId();
 
-        $this->authorize('view', [$group, $teacherId]);
+        // Lo lee quien lo dicta o un auxiliar incorporado; cualquier otra cuenta recibe 403.
+        $this->authorize('read', [$group, $teacherId, $this->assistantGroups->isLinkedAssistant($group, $teacherId)]);
 
         $result = $this->groupService->showGroup($group, $teacherId);
 

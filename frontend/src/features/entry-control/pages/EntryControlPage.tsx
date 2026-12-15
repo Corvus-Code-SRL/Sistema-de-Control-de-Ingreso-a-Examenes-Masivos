@@ -208,7 +208,7 @@ function EntryControlContent({ examId }: { examId: number }) {
       {verification.error && <Alert variant="destructive">{verification.error}</Alert>}
       {open && <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
         <div className={verification.result ? 'hidden lg:block' : ''}>
-          <IdentificationForm examId={examId} sis={verification.sis} ci={verification.ci} disabled={!open || !hasRoom || verification.busy !== null} busy={verification.busy === 'verify'} onSisChange={verification.changeSis} onCiChange={verification.changeCi} onSelect={verification.choose} onVerify={() => void verification.verify()} />
+          <IdentificationForm examId={examId} sis={verification.sis} ci={verification.ci} name={verification.name} disabled={!open || !hasRoom || verification.busy !== null} busy={verification.busy === 'verify'} onSisChange={verification.changeSis} onCiChange={verification.changeCi} onNameChange={verification.changeName} onSelect={verification.choose} onVerify={() => void verification.verify()} />
         </div>
         <div className="space-y-5">
           {verification.result ? <VerificationResult

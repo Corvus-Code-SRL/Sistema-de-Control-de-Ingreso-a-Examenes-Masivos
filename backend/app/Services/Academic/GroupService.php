@@ -81,6 +81,27 @@ class GroupService
         ];
     }
 
+    /**
+     * Grupos activos del período vigente a los que está incorporado un auxiliar («Mis grupos» de solo
+     * lectura). Mismas reglas de período que las del docente.
+     */
+    public function listGroupsForAssistant(string $assistantId): Collection
+    {
+        return $this->baseGroupQuery()
+            ->where('grupo.id_gestion_periodo', $this->subjectCatalog->activePeriodId())
+            ->where('grupo.estado', RecordStatus::ACTIVE)
+            ->whereExists(function ($query) use ($assistantId): void {
+                $query->selectRaw('1')
+                    ->from('grupo_auxiliar')
+                    ->whereColumn('grupo_auxiliar.id_grupo', 'grupo.id_grupo')
+                    ->where('grupo_auxiliar.id_usuario', $assistantId)
+                    ->where('grupo_auxiliar.estado', RecordStatus::ACTIVE);
+            })
+            ->orderBy('grupo.id_materia')
+            ->orderBy('grupo.num_grupo')
+            ->get();
+    }
+
     public function findGroup(int $groupId): Group
     {
         $group = $this->baseGroupQuery()
@@ -116,6 +137,8 @@ class GroupService
             'meta' => [
                 'id_periodo_activo' => $activePeriodId,
                 'es_periodo_activo' => (int) $group->id_gestion_periodo === $activePeriodId,
+                // Quien lo lee sin dictarlo (un auxiliar incorporado) no puede modificarlo.
+                'solo_lectura' => (string) $group->id_usuario_docente !== $teacherId,
                 // La vista de edición avisa antes de que el docente intente guardar.
                 'edicion_bloqueada' => $this->rosterLock->isLocked((int) $group->id_grupo),
                 // HU-021 multicarrera: carreras que atiende el grupo y las que se le pueden sumar.

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Academic\AssistantController;
+use App\Http\Controllers\Academic\MyAssistantGroupsController;
 use App\Http\Controllers\Academic\MyGroupsController;
 use App\Http\Controllers\Academic\GroupController;
 use App\Http\Controllers\Academic\GroupStudentController;
@@ -114,6 +115,10 @@ Route::prefix('docente')->group(function () {
         ->where('id_examen', '[0-9]{1,9}')
         ->whereUuid('id_usuario');
 });
+
+// «Mis grupos» de solo lectura del Auxiliar: los grupos a los que está incorporado en el período vigente.
+// El detalle y la nómina del grupo usan GET grupos/{id_grupo} y GET grupos/{id_grupo}/estudiantes.
+Route::get('auxiliar/grupos', [MyAssistantGroupsController::class, 'index']);
 
 // HU-008: desvincular una materia de una carrera en el período vigente.
 // GET lista ofertas del período con conteo de grupos; POST cambia estado a INACTIVO.

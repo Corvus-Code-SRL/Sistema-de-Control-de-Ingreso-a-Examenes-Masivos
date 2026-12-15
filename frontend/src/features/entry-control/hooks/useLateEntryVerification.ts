@@ -40,6 +40,9 @@ export function useLateEntryVerification(
 ) {
   const [sis, setSis] = useState('')
   const [ci, setCi] = useState('')
+  const [name, setName] = useState('')
+  // CI con el que se verificó: la tarjeta del resultado lo sigue mostrando aunque el campo ya se haya limpiado.
+  const [presentedCi, setPresentedCi] = useState('')
   const [result, setResult] = useState<LateEntryVerification | null>(null)
   const [sentRequest, setSentRequest] = useState<LateEntryRequest | null>(null)
   const [rejectedAttempt, setRejectedAttempt] = useState<CurrentRejectedAttempt | null>(null)
@@ -50,19 +53,22 @@ export function useLateEntryVerification(
 
   function clearResult() {
     setResult(null)
+    setPresentedCi('')
     setSentRequest(null)
     setRejectedAttempt(null)
     setError(null)
   }
 
-  function applyVerdict(verdict: LateEntryVerification, roomId: number) {
+  function applyVerdict(verdict: LateEntryVerification, roomId: number, presented: string) {
     setResult(verdict)
+    setPresentedCi(presented)
     setRejectedAttempt(toRejectedAttempt(verdict, roomId))
   }
 
   function reset() {
     setSis('')
     setCi('')
+    setName('')
     clearResult()
   }
 
@@ -74,6 +80,11 @@ export function useLateEntryVerification(
   function changeCi(value: string) {
     setCi(normalizeCiInput(value))
     clearResult()
+  }
+
+  /** El nombre buscado no es un dato de la verificación: solo se conserva en el campo hasta verificar. */
+  function changeName(value: string) {
+    setName(value)
   }
 
   /** Una sugerencia completa el campo desde el que se eligió, como en el control de ingreso. */
@@ -101,7 +112,7 @@ export function useLateEntryVerification(
 
   async function refreshVerdict(payload: LateEntryVerificationInput) {
     try {
-      applyVerdict(await lateEntryService.verify(examId, payload), payload.id_ambiente)
+      applyVerdict(await lateEntryService.verify(examId, payload), payload.id_ambiente, payload.ci ?? '')
     } catch (cause) {
       setResult(null)
       setRejectedAttempt(null)
@@ -118,7 +129,7 @@ export function useLateEntryVerification(
     setSentRequest(null)
     setRejectedAttempt(null)
     try {
-      applyVerdict(await lateEntryService.verify(examId, payload), payload.id_ambiente)
+      applyVerdict(await lateEntryService.verify(examId, payload), payload.id_ambiente, payload.ci ?? '')
     } catch (cause) {
       setResult(null)
       setError(messageOf(cause, LATE_ENTRY_MESSAGES.verifyFailed))
@@ -160,6 +171,10 @@ export function useLateEntryVerification(
     setError(null)
     try {
       setSentRequest(await lateEntryService.request(examId, payload))
+      // La solicitud ya salió: los campos quedan libres para el siguiente estudiante; la tarjeta sigue en pantalla.
+      setSis('')
+      setCi('')
+      setName('')
     } catch (cause) {
       if (!roomWarning.capture(cause, () => void request(confirmOtherExam, true))) await handleWriteError(cause)
     } finally {
@@ -220,7 +235,7 @@ export function useLateEntryVerification(
   }
 
   return {
-    sis, ci, result, sentRequest, rejectedAttempt, busy, error, notice, roomWarning,
-    changeSis, changeCi, choose, verify, request, register, reject, reset, setNotice, markReported,
+    sis, ci, name, presentedCi, result, sentRequest, rejectedAttempt, busy, error, notice, roomWarning,
+    changeSis, changeCi, changeName, choose, verify, request, register, reject, reset, setNotice, markReported,
   }
 }
